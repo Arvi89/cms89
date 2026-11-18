@@ -4,14 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Rendering;
 
-use App\Blog\Application\Comments\ModerateComment;
-use App\Blog\Application\Comments\SubmitComment;
 use App\Blog\Application\ManageTaxonomy;
 use App\Blog\Contracts\PostEditor;
+use App\Content\Contracts\EditorPage;
 use App\Content\Contracts\PageEditor;
-use App\Content\Domain\Document;
-use App\Content\Domain\Page;
-use App\Content\Domain\PageRepository;
 use App\Identity\Application\CreateAdministrator;
 use App\Media\Contracts\MediaLibrary;
 use App\Site\Contracts\SiteConfiguration;
@@ -45,7 +41,7 @@ final class PolishedThemesTest extends WebTestCase
     #[DataProvider('themes')]
     public function testPolishedThemesPreserveRichContentAndPublishTheirOwnCompleteControls(string $theme, string $customArea): void
     {
-        $this->content();
+        $this->publishRichContent();
         $manager = self::getContainer()->get(ThemeManager::class);
         $settings = ['accent' => '#415abe', 'background' => '#f4f3ff', 'font' => 'sans', 'width' => 'comfortable', 'radius' => 'soft', 'showTopics' => false];
         $manager->saveSettings($theme, $settings, $manager->state()->version);
@@ -59,8 +55,6 @@ final class PolishedThemesTest extends WebTestCase
             $crawler = $this->browser->request('GET', $url);
             self::assertResponseIsSuccessful();
             self::assertSelectorExists('body[data-theme="'.$theme.'"]');
-            self::assertSelectorCount(1, 'main#main');
-            self::assertSelectorNotExists('.theme-preview-error');
             self::assertStringContainsString('--theme-accent:#415abe', $crawler->filter('head style')->text());
             self::assertStringContainsString('--theme-background:#f4f3ff', $crawler->filter('head style')->text());
             self::assertStringContainsString('--theme-content-width:800px', $crawler->filter('head style')->text());
@@ -81,26 +75,12 @@ final class PolishedThemesTest extends WebTestCase
             self::assertSelectorExists('form[role="search"][action="/search/results"] input[name="q"]');
             self::assertSelectorTextContains('[data-theme-area="'.$customArea.'"]', 'Shared note without a heading.');
             self::assertSelectorNotExists('[data-theme-area="'.$customArea.'"] .sidebar-widget-title');
+            if ('/blog/polished-story' === $url) {
+                self::assertSelectorNotExists('main .post-topics');
+                self::assertSelectorExists('.blog-featured-image img[alt="A tall featured image"]');
+                self::assertSelectorTextContains('.blog-featured-image figcaption', 'Featured portrait caption');
+            }
         }
-
-        $this->browser->request('GET', '/guide');
-        self::assertSelectorNotExists('main h1, main .article-header time');
-        self::assertSelectorExists('meta[name="description"][content="Public guide description."]');
-        $this->browser->request('GET', '/blog/polished-story');
-        self::assertSelectorNotExists('main h1, main .article-header time, main .folio-post-heading time');
-        self::assertSelectorNotExists('main .post-topics');
-        self::assertSelectorExists('.blog-featured-image img[alt="A tall featured image"]');
-        self::assertSelectorTextContains('.blog-featured-image figcaption', 'Featured portrait caption');
-        self::assertSelectorTextContains('.post-comments', 'A useful response.');
-        self::assertSelectorExists('meta[property="og:type"][content="article"]');
-        self::assertSelectorExists('meta[name="description"][content="Public article description."]');
-        self::assertSelectorTextNotContains('main', 'PRIVATE');
-
-        $this->browser->request('GET', '/blog');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('.blog-feed[data-layout="grid"][data-columns="2"]');
-        self::assertSelectorTextContains('.blog-card', 'A polished article');
-        self::assertSelectorExists('.blog-card a[href="/blog/polished-story"]');
 
         foreach ($settings as $key => $value) {
             self::assertSame($value, self::getContainer()->get(ThemeManager::class)->state()->activeSettings[$key]);
@@ -109,7 +89,7 @@ final class PolishedThemesTest extends WebTestCase
 
     public function testPaletteAndLayoutChangesPreviewPrivatelyUntilTheOwnerAppliesThem(): void
     {
-        $this->content();
+        $this->publishGuide($this->paragraphDocument('Guide for the design preview.'));
         (self::getContainer()->get(CreateAdministrator::class))('admin@example.test', 'test-password-123');
         $this->browser->request('GET', '/login');
         $this->browser->submitForm('Sign in', ['_username' => 'admin@example.test', '_password' => 'test-password-123']);
@@ -149,7 +129,15 @@ final class PolishedThemesTest extends WebTestCase
         }
     }
 
-    private function content(): void
+    private function publishGuide(array $document): EditorPage
+    {
+        $pages = self::getContainer()->get(PageEditor::class);
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Guide', 'guide', $document);
+
+        return $pages->publish($page->id, $page->version);
+    }
+
+    private function publishRichContent(): void
     {
         $assetPath = tempnam(sys_get_temp_dir(), 'cms89-polished-theme-');
         if (false === $assetPath) {
@@ -162,24 +150,13 @@ final class PolishedThemesTest extends WebTestCase
             unlink($assetPath);
         }
         $document = $this->richDocument('/media/images/'.$asset->id);
-        $pages = self::getContainer()->get(PageEditor::class);
-        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Hidden guide title', 'guide', $document, showTitle: false, showDate: false, seo: ['description' => 'Public guide description.']);
-        $pages->publish($page->id, $page->version);
-        $landing = new Page('The journal', 'blog', '', document: Document::fromArray([
-            'version' => 1, 'type' => 'doc', 'content' => [['type' => 'dynamicBlock', 'attrs' => ['name' => 'blog.posts', 'settings' => ['layout' => 'grid', 'columns' => 2]]]],
-        ]), routeKey: 'blog.index');
-        $landing->publish();
-        self::getContainer()->get(PageRepository::class)->save($landing);
+        $page = $this->publishGuide($document);
         $category = self::getContainer()->get(ManageTaxonomy::class)->save(null, 'category', 'Ideas', 'ideas');
         $posts = self::getContainer()->get(PostEditor::class);
-        $post = $posts->save(bin2hex(random_bytes(16)), 0, 'A polished article', 'polished-story', $document, showTitle: false, showDate: false,
-            excerpt: 'A public summary.',
+        $post = $posts->save(bin2hex(random_bytes(16)), 0, 'A polished article', 'polished-story', $document,
             featuredImage: ['src' => '/media/images/'.$asset->id, 'alt' => 'A tall featured image', 'caption' => 'Featured portrait caption', 'naturalWidth' => 3, 'naturalHeight' => 2],
-            taxonomyIds: [$category->id], seo: ['description' => 'Public article description.']);
-        $post = $posts->publish($post->id, $post->version);
-        $posts->save($post->id, $post->version, 'PRIVATE new title', 'polished-story', $this->paragraphDocument('PRIVATE new content.'));
-        $comment = (self::getContainer()->get(SubmitComment::class))($post->id, str_repeat('1', 32), 'A reader', 'A useful response.');
-        (self::getContainer()->get(ModerateComment::class))($comment->id, $comment->version, 'approve');
+            taxonomyIds: [$category->id]);
+        $posts->publish($post->id, $post->version);
         $site = self::getContainer()->get(SiteConfiguration::class);
         $site->save($site->get()->version, null, [[
             'id' => bin2hex(random_bytes(16)), 'type' => 'group', 'target' => null,

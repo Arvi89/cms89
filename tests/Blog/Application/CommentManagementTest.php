@@ -17,6 +17,7 @@ use App\Blog\Contracts\Event\CommentModerated;
 use App\Blog\Contracts\Event\CommentReviewConfirmed;
 use App\Blog\Contracts\Event\CommentSubmitted;
 use App\Blog\Contracts\PostMissing;
+use App\Blog\Domain\Comment;
 use App\Blog\Domain\CommentStatus;
 use App\Blog\Domain\PostRepository;
 use App\Blog\Infrastructure\Admin\PluginCommentReports;
@@ -152,10 +153,13 @@ final class CommentManagementTest extends KernelTestCase
     {
         $ids = [];
         for ($index = 0; $index < 502; ++$index) {
-            $comment = ($this->submit)($this->post->id, $this->authorId, 'Reader', 'A reported comment '.$index.'.');
-            ($this->moderate)($comment->id, $comment->version, 'approve');
-            $ids[] = $comment->id;
+            $comment = new Comment($this->post->id, $this->authorId, 'Reader', 'A reported comment '.$index.'.');
+            $comment->moderate('approve');
+            $this->em->persist($comment);
+            $ids[] = $comment->getId();
         }
+        $this->em->flush();
+        $this->em->clear();
         ($this->submit)($this->post->id, $this->authorId, 'Reader', 'Pending approval.');
         $provider = $this->createStub(CommentReviewQueueProvider::class);
         $provider->method('commentIds')->willReturn($ids);

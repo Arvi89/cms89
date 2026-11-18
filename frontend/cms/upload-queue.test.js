@@ -35,7 +35,7 @@ test('stopping keeps completed files and resumes the interrupted and waiting fil
  const pending=queue.start([file('one.png'),file('two.png'),file('three.png')]);
  while(!interrupt)await new Promise(resolve=>setTimeout(resolve,0));
  interrupt();const stopped=await pending;
- assert.equal(stopped.saved,1);assert.equal(stopped.pending,2);
+ assert.deepEqual(stopped.items.map(item=>item.status),['saved','stopped','queued']);
  assert.deepEqual(saved,['one.png']);
  await queue.retry();
  assert.deepEqual(saved,['one.png','two.png','three.png']);
@@ -56,7 +56,7 @@ test('session errors stop the remaining requests and disposal aborts without upd
  const requests=[];
  const queue=new MediaUploadQueue({makeKey:keys(),upload:async file=>{requests.push(file.name);throw Object.assign(new Error('Sign in again'),{status:403});}});
  const result=await queue.start([file('one.png'),file('two.png')]);
- assert.deepEqual(requests,['one.png']);assert.equal(result.pending,1);assert.equal(result.failed,1);
+ assert.deepEqual(requests,['one.png']);assert.deepEqual(result.items.map(item=>item.status),['failed','queued']);
  let signal,updates=0;
  const removed=new MediaUploadQueue({makeKey:keys(),onState:()=>updates++,upload:(_file,_folder,options)=>{
   signal=options.signal;return new Promise((_resolve,reject)=>signal.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')),{once:true}));
@@ -98,7 +98,7 @@ test('a followed login redirect stops the upload queue before its next file',asy
  assert.equal(requests.length,1);
  assert.equal(result.stopped,true);
  assert.equal(result.failed,1);
- assert.equal(result.pending,1);
+ assert.equal(result.items[1].status,'queued');
  assert.match(result.items[0].message,/session expired/);
  assert.equal(result.items[0].media,null);
 });

@@ -1,10 +1,49 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { copyFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+
+const adminScreens = [
+    { name: 'Site navigation', widgets: ['SiteNavigation'], budget: 50_000 },
+    { name: 'Site settings', widgets: ['SiteImageField', 'SiteLinksField'], budget: 45_000 },
+];
+
+const adminScriptBudget = {
+    name: 'admin-script-budget',
+    generateBundle(_options, bundle) {
+        const chunks = Object.values(bundle).filter(file => file.type === 'chunk');
+        const shellBytes = ['public/admin-appearance.js', 'public/cms.js']
+            .reduce((bytes, file) => bytes + gzipSync(readFileSync(file)).length, 0);
+
+        for (const { name, widgets, budget } of adminScreens) {
+            const files = new Set(['editor.js']);
+            for (const widget of widgets) {
+                const source = `/frontend/cms/${widget}.svelte`;
+                const chunk = chunks.find(chunk => chunk.moduleIds.some(id => id.endsWith(source)));
+                if (!chunk) this.error(`Cannot measure ${name}: missing ${widget} in the build.`);
+                files.add(chunk.fileName);
+            }
+
+            let bytes = shellBytes;
+            // A Set visits newly added imports and counts each shared file once per screen.
+            for (const file of files) {
+                const chunk = bundle[file];
+                if (chunk?.type !== 'chunk') this.error(`Cannot measure ${name}: missing script ${file}.`);
+                bytes += gzipSync(chunk.code).length;
+                for (const dependency of chunk.imports) files.add(dependency);
+            }
+
+            const result = `${name} initial JavaScript: ${bytes} bytes gzip (budget ${budget}).`;
+            if (bytes > budget) this.error(result);
+            this.info(result);
+        }
+    },
+};
 
 export default defineConfig({
     publicDir: false,
-    plugins: [svelte(),{
+    plugins: [svelte(), adminScriptBudget, {
         name:'publish-document-styles',
         async closeBundle() {
             await copyFile('frontend/editor/styles/document.css','public/document.css');

@@ -9,7 +9,7 @@
 {% block library %}
 {% import '_icons.html.twig' as ui %}
 {% set homepage_id = site_homepage_id() %}
-<section class="library" aria-label="Page library" data-library data-server-library data-library-singular="page" data-library-plural="pages">
+<section class="library" aria-label="Page library" data-server-library>
     {% include '_content_library_controls.html.twig' with {route: 'admin_pages', plural: 'pages'} %}
     <div data-library-results>
     {% if library.items is empty and (query.q|trim != '' or query.status != 'all') %}
@@ -26,7 +26,7 @@
             <thead><tr><th scope="col">Page title</th><th scope="col">Status</th><th scope="col">Last updated</th><th scope="col" class="align-right">Actions</th></tr></thead>
             <tbody>
             {% for page in library.items %}
-                <tr data-library-row data-library-status="{{ page.status }}" data-library-search-text="{{ (page.title ~ ' ' ~ page.slug)|lower }}">
+                <tr>
                     <td><div class="title-cell"><span class="document-icon">{{ ui.icon('page') }}</span><div><a class="page-title" href="{{ path('admin_editor_edit', {id: page.id}) }}">{{ page.title }}</a>{% if page.id == homepage_id %} <span class="badge">Homepage</span>{% endif %}{% if page.routeKey %} <span class="badge">Blog page</span>{% endif %}<small>/{{ page.slug }} · <a href="{{ path('admin_page_edit', {id: page.id}) }}">Plain-text editor</a></small></div></div></td>
                     <td><span class="badge badge-{{ page.status }}"><span class="status-dot"></span>{{ page.status|capitalize }}</span>{% if page.hasUnpublishedChanges %}<small>Unpublished changes</small>{% endif %}</td>
                     <td><time datetime="{{ page.updatedAt|date('c') }}">{{ page.updatedAt|date('M j, Y') }}</time><small>{{ page.updatedAt|date('H:i') }}</small></td>

@@ -107,7 +107,6 @@ final class PostManagementTest extends KernelTestCase
         self::assertSame(0, $this->queries->published()->total);
         $this->em->clear();
         self::assertEquals($post, $this->editor->get($post->id));
-        self::assertCount(1, $this->queries->all());
         $empty = $this->editor->save(bin2hex(random_bytes(16)), 0, '', '', ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'paragraph']]]);
         self::assertSame('Untitled post', $empty->title);
         self::assertStringStartsWith('post-', $empty->slug);
@@ -251,7 +250,6 @@ final class PostManagementTest extends KernelTestCase
         self::assertCount(1, $this->media->all());
         (new DeletePost($this->repository))($post->id, $post->version);
         self::assertSame([], $this->media->all());
-        self::assertSame([], $this->queries->all());
         $this->expectException(PostMissing::class);
         $this->editor->get($post->id);
     }
@@ -352,7 +350,7 @@ final class PostManagementTest extends KernelTestCase
             } catch (\DomainException) {
             }
         }
-        self::assertSame([], $this->queries->all());
+        self::assertNull($this->repository->find($id));
     }
 
     public function testOverlappingWritersAreRejectedByPersistenceEvenAfterBothReadTheSameVersion(): void

@@ -144,18 +144,17 @@ final class CmsTest extends WebTestCase
         self::assertSelectorNotExists('form[action="/admin/pages/'.$id.'/publish"]');
     }
 
-    public function testWorkspaceLibrariesProvideConsistentSearchAndStatusFilters(): void
+    public function testServerRenderedAdminNavigationWorksWithoutJavaScript(): void
     {
-        $this->draft();
         $this->signIn();
-        foreach (['pages' => 'page', 'posts' => 'post', 'users' => 'user'] as $path => $singular) {
-            $this->browser->request('GET', '/admin/'.$path);
-            self::assertResponseIsSuccessful();
-            self::assertSelectorExists('[data-library][data-library-singular="'.$singular.'"]');
-            self::assertSelectorExists('[data-library] input[type="search"][data-library-search]');
-            self::assertSelectorExists('user' === $singular ? '[data-library-filter="all"][aria-pressed="true"]' : 'a[data-library-filter="all"][aria-current="page"]');
-            self::assertSelectorExists('[data-result-count][role="status"]');
+        self::assertSelectorExists('.sidebar:not([hidden]):not(.is-collapsible)');
+        foreach (['workspace-navigation' => '/admin/pages', 'extension-navigation' => '/admin/plugins', 'workspace-account' => '/account'] as $section => $destination) {
+            self::assertSelectorExists('button[data-sidebar-toggle][hidden][aria-controls~="'.$section.'"]');
+            self::assertSelectorExists('#'.$section.':not([hidden]) a[href="'.$destination.'"]:not([hidden])');
         }
+        $this->browser->click($this->browser->getCrawler()->filter('#workspace-navigation a[href="/admin/pages"]')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main h1', 'Pages');
     }
 
     #[DataProvider('editorialLibraries')]
@@ -172,27 +171,28 @@ final class CmsTest extends WebTestCase
 
         $this->signIn();
         $crawler = $this->browser->request('GET', '/admin/'.$path);
-        $this->browser->submit($crawler->filter('[data-library-query]')->form(['q' => 'édition 50%_']));
-        self::assertSelectorTextContains('[data-result-count]', '27 '.$path);
+        self::assertSelectorExists('nav a[data-library-filter="all"][aria-current="page"]');
+        $this->browser->submit($crawler->filter('form[role="search"]')->form(['q' => 'édition 50%_']));
+        self::assertSelectorTextContains('[data-result-count][role="status"]', '27 '.$path);
         self::assertSelectorTextContains('[data-library-filter="draft"]', '26');
         $crawler = $this->browser->click($this->browser->getCrawler()->filter('[data-library-filter="draft"]')->link());
-        self::assertCount(25, $crawler->filter('[data-library-row]'));
+        self::assertCount(25, $crawler->filter('main tbody tr'));
         $first = $crawler->filter('.page-title')->each(static fn ($node): string => $node->text());
         $second = $this->browser->click($crawler->filter('a[rel="next"]')->link());
-        self::assertCount(1, $second->filter('[data-library-row]'));
+        self::assertCount(1, $second->filter('main tbody tr'));
         self::assertNotContains($second->filter('.page-title')->text(), $first);
         self::assertSelectorTextContains('[data-result-count]', '26 '.$path);
         self::assertSelectorExists('a[rel="prev"]');
 
         $crawler = $this->browser->click($second->filter('[data-library-filter="published"]')->link());
-        self::assertCount(1, $crawler->filter('[data-library-row]'));
-        self::assertSelectorTextContains('[data-library-row]', 'Unpublished changes');
+        self::assertCount(1, $crawler->filter('main tbody tr'));
+        self::assertSelectorTextContains('main tbody tr', 'Unpublished changes');
         $this->browser->submit($crawler->selectButton('Update live')->form());
         self::assertResponseStatusCodeSame(303);
         $this->browser->followRedirect();
         self::assertSelectorExists('[data-library-filter="published"][aria-current="page"]');
         self::assertSelectorTextContains('[data-result-count]', '1 '.rtrim($path, 's'));
-        self::assertSelectorTextNotContains('[data-library-row]', 'Unpublished changes');
+        self::assertSelectorTextNotContains('main tbody tr', 'Unpublished changes');
 
         $this->browser->request('GET', '/admin/'.$path.'?q=absent');
         self::assertSelectorTextContains('.no-results', 'No matching '.$path);
@@ -222,13 +222,13 @@ final class CmsTest extends WebTestCase
         $this->signIn();
         $this->browser->request('GET', '/admin/pages');
         self::assertSelectorExists('a[href="/about"]');
-        self::assertSelectorTextNotContains('[data-library-row]', 'Unpublished changes');
+        self::assertSelectorTextNotContains('main tbody tr', 'Unpublished changes');
 
         $formatted = $page->document;
         $formatted['content'][0]['content'][0]['marks'] = [['type' => 'bold']];
         self::getContainer()->get(PageEditor::class)->save($id, $page->version, $page->title, $page->slug, $formatted);
         $this->browser->request('GET', '/admin/pages');
-        self::assertSelectorTextContains('[data-library-row]', 'Unpublished changes');
+        self::assertSelectorTextContains('main tbody tr', 'Unpublished changes');
         self::assertSelectorTextContains('form[action="/admin/pages/'.$id.'/publish"]', 'Update live');
     }
 

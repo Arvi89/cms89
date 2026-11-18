@@ -1,10 +1,10 @@
 import { after, afterEach, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compileComponent, createTestDom } from './helpers/svelte.js';
-import { emptySeo } from '../cms/document-metadata.js';
 import { updateDynamicBlock, canInsertDynamicBlock } from '../editor/core/dynamic-block.js';
 
 const pageId='a'.repeat(32);
+const defaultSeo={title:'',description:'',socialTitle:'',socialDescription:'',socialImage:null,noIndex:false};
 const documentWith=text=>({type:'doc',content:[{type:'paragraph',attrs:{textAlign:null},content:[{type:'text',text}]}],version:1});
 const mounted=new Set();
 let window, mountPage, compiled, dom;
@@ -116,7 +116,7 @@ test('preview uses unsaved display choices while preserving the internal title',
     assert.equal(requests.length,1);
     assert.equal(requests[0].url,'/admin/editor/preview');
     assert.deepEqual(requests[0].payload,{
-        title:'Homepage',document:documentWith('Welcome home'),showTitle:false,showDate:true,seo:emptySeo(),pageId,sidebar:[],
+        title:'Homepage',document:documentWith('Welcome home'),showTitle:false,showDate:true,seo:defaultSeo,pageId,sidebar:[],
     });
     assert.equal(target.querySelector('iframe').getAttribute('srcdoc'),'<html><body>Preview body</body></html>');
     assert.equal(checkbox(target,'Show page title').checked,false);
@@ -599,7 +599,7 @@ test('search and taxonomy controls persist through local recovery, save, and dra
     await selectTag(target,'Symfony');
     const cached=JSON.parse(window.localStorage.getItem(config.recoveryKey));
     assert.deepEqual(cached.draft.taxonomyIds,[category,tag]);
-    assert.deepEqual(cached.draft.seo,{...emptySeo(),title:'Search optimized title',description:'A useful description',socialTitle:'Sharing title',socialDescription:'Sharing summary',noIndex:true});
+    assert.deepEqual(cached.draft.seo,{...defaultSeo,title:'Search optimized title',description:'A useful description',socialTitle:'Sharing title',socialDescription:'Sharing summary',noIndex:true});
     assert.equal(target.querySelector('.search-result-preview strong').textContent,'Search optimized title');
     button(target,'Preview').click();
     await settle();
@@ -615,7 +615,7 @@ test('search and taxonomy controls persist through local recovery, save, and dra
 
 test('restoring older recovery data preserves current metadata and taxonomy defaults',async()=>{
     const category='c'.repeat(32);
-    const seo={...emptySeo(),title:'Saved search title',description:'Saved description',noIndex:true};
+    const seo={...defaultSeo,title:'Saved search title',description:'Saved description',noIndex:true};
     const config=postConfiguration({seo,taxonomyIds:[category]});
     config.taxonomyTerms=[{id:category,type:'category',name:'Guides'}];
     window.localStorage.setItem(config.recoveryKey,JSON.stringify({

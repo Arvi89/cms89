@@ -9,7 +9,7 @@ interface BackupData
     public function schema(): string;
 
     /** Processes each table inside the same database snapshot, keyed by table name. */
-    public function export(?callable $consumeTable = null): array;
+    public function export(callable $consumeTable): array;
 
     public function fingerprint(): string;
 

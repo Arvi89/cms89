@@ -39,7 +39,7 @@
     {% block page_styles %}{% endblock %}
     <link rel="stylesheet" href="{{ app.request.basePath }}/controls.css?v=3">
     {% if is_admin %}<link rel="stylesheet" href="{{ app.request.basePath }}/admin-appearance.css?v=2">{% endif %}
-    {% if is_admin %}<script src="{{ app.request.basePath }}/cms.js?v=8" defer></script>{% endif %}
+    {% if is_admin %}<script src="{{ app.request.basePath }}/cms.js?v=9" defer></script>{% endif %}
 </head>
 <body class="{{ is_admin ? 'admin-layout' : (is_auth ? 'auth-layout' : 'public-layout') }}">
 <a class="skip-link" href="#main">Skip to content</a>

@@ -1,7 +1,7 @@
 <script>
     import { formatImageSize } from './media-picker.js';
 
-    let {kind = 'all',busy = false,checkingSession = false,collectionName = '',progress = '',items = [],onfiles,onstop,onretry = null,onclear = null,onview = null,onreview = null,continueLabel = 'View uploaded files',selectedIds = []} = $props();
+    let {kind = 'all',busy = false,checkingSession = false,collectionName = '',items = [],onfiles,onstop,onretry = null,onclear = null,onview = null,onreview = null,continueLabel = 'View uploaded files',selectedIds = []} = $props();
     const id=$props.id();
     let dragging=$state(false);
     let chooser=$state();
@@ -79,6 +79,6 @@
             {/each}</ul>
 
         </section>
-    {:else if busy && progress}<p class="media-upload-progress" role="status">Uploading {progress}…</p><button type="button" class="media-outline-button" onclick={onstop}>Stop uploading</button>{/if}
+    {/if}
     <p class="media-upload-explainer">Files are saved to the library as they finish. Insert them into your content when you are ready.</p>
 </div>

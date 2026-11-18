@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { flattenMenu, moveMenuItem, moveMenuSibling, removeMenuItem, updateMenuItem, parentChoices, menuDepth } from './navigation-model.js';
+import { flattenMenu, moveMenuItem, moveMenuSibling, removeMenuItem, updateMenuItem, parentChoices } from './navigation-model.js';
 
 const item=(id,children=[])=>({id,label:id,type:'group',target:null,children});
 
@@ -16,10 +16,6 @@ test('reordering moves a whole branch and leaves the original tree untouched',()
 test('moving an item between parents preserves descendants and depth',()=>{
     const original=[item('a',[item('b')]),item('c')];
     const changed=moveMenuItem(original,'a','c');
-    assert.equal(changed.length,1);
-    assert.equal(changed[0].children[0].id,'a');
-    assert.equal(changed[0].children[0].children[0].id,'b');
-    assert.equal(menuDepth(changed),3);
     assert.deepEqual(flattenMenu(changed).map(row=>[row.id,row.depth,row.parentId]),[['c',0,null],['a',1,'c'],['b',2,'a']]);
 });
 

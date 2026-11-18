@@ -3,8 +3,8 @@
 
 document.querySelectorAll('.js-only').forEach(element => { element.hidden = false; });
 
-// One small enhancement serves every non-paginated workspace library.
-document.querySelectorAll('[data-library]:not([data-server-library])').forEach(library => {
+// Filter the user directory in place.
+document.querySelectorAll('[data-library]').forEach(library => {
     const rows = Array.from(library.querySelectorAll('[data-library-row]'));
     const search = library.querySelector('[data-library-search]');
     const filters = Array.from(library.querySelectorAll('[data-library-filter]'));

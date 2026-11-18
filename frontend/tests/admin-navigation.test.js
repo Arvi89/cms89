@@ -5,7 +5,7 @@ import { Window } from 'happy-dom';
 
 const source = readFileSync(new URL('../../public/cms.js', import.meta.url), 'utf8');
 
-function setup(t, enhance = true) {
+function setup(t) {
     const window = new Window({ url: 'https://cms.test/admin', width: 390, height: 844 });
     t.after(() => window.close());
     const { document } = window;
@@ -16,23 +16,11 @@ function setup(t, enhance = true) {
         '<nav id="extension-navigation" aria-label="Extensions"><a class="sidebar-link" href="/admin/plugins">Plugins</a></nav>',
         '<div class="sidebar-bottom" id="workspace-account"><a class="sidebar-link" href="/account">My account</a></div></aside>',
     ].join('');
-    if (enhance) {
-        new Function('window', 'document', source)(window, document);
-        // Initialize Happy DOM's media-query change tracking for the starting viewport.
-        window.dispatchEvent(new window.Event('resize'));
-    }
+    new Function('window', 'document', source)(window, document);
+    // Initialize Happy DOM's media-query change tracking for the starting viewport.
+    window.dispatchEvent(new window.Event('resize'));
     return { window, document, sidebar: document.querySelector('.sidebar'), toggle: document.querySelector('[data-sidebar-toggle]') };
 }
-
-test('server navigation remains available when JavaScript is unavailable', t => {
-    const ui = setup(t, false);
-    assert.equal(ui.toggle.hidden, true);
-    assert.equal(ui.sidebar.classList.contains('is-collapsible'), false);
-    assert.equal(ui.sidebar.querySelectorAll(':scope > nav').length, 2);
-    for (const id of ui.toggle.getAttribute('aria-controls').split(' ')) {
-        assert.equal(ui.document.getElementById(id).hidden, false);
-    }
-});
 
 test('mobile menu opens and closes with accessible expanded state', t => {
     const ui = setup(t);

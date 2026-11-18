@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\Backups;
 
 use App\Backups\Application\SiteBackups;
-use App\Backups\Contracts\BackupData;
 use App\Blog\Application\ManageSeries;
 use App\Blog\Contracts\PostEditor;
 use App\Content\Contracts\PageEditor;
 use App\Content\Contracts\PublishedPages;
 use App\Identity\Application\CreateAdministrator;
+use App\Identity\Application\ManageUsers;
+use App\Mcp\Application\Connections;
+use App\Mcp\Domain\Action;
+use App\Mcp\Domain\McpStore;
 use App\Media\Contracts\MediaLibrary;
 use App\Plugins\Contracts\PluginManager;
 use App\Publishing\Contracts\PublicationWorkflow;
@@ -50,7 +53,11 @@ final class BackupWorkflowTest extends WebTestCase
         self::bootKernel();
         $em = self::getContainer()->get(EntityManagerInterface::class);
         TestDatabase::reset($em);
-        (self::getContainer()->get(CreateAdministrator::class))('backup@example.test', 'test-password-123');
+        $owner = self::getContainer()->get(ManageUsers::class)->create('backup@example.test', 'test-password-123', 'admin');
+        $connection = self::getContainer()->get(Connections::class)->create($owner->id, 'Backup test', ['read'])['connection'];
+        $receipts = self::getContainer()->get(McpStore::class);
+        $action = new Action($connection, 'fixture-request', hash('sha256', 'fixture'), 'fixture-tool', [], new \DateTimeImmutable());
+        $receipts->record($action);
         $media = self::getContainer()->get(MediaLibrary::class);
         $tmp = tempnam(sys_get_temp_dir(), 'backup-image-');
         $img = imagecreatetruecolor(15, 12);
@@ -79,6 +86,8 @@ final class BackupWorkflowTest extends WebTestCase
         $manifest = json_decode($zip->getFromName('manifest.json'), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(2, $manifest['version']);
         self::assertArrayNotHasKey('tables/identity_users.ndjson', $manifest['files']);
+        self::assertArrayNotHasKey('tables/mcp_connections.ndjson', $manifest['files']);
+        self::assertArrayNotHasKey('tables/mcp_actions.ndjson', $manifest['files']);
         self::assertArrayNotHasKey('tables/plugin_states.ndjson', $manifest['files']);
         self::assertArrayNotHasKey('tables/publishing_previews.ndjson', $manifest['files']);
         self::assertNotFalse($zip->locateName('media/'.basename($original)));
@@ -104,6 +113,8 @@ final class BackupWorkflowTest extends WebTestCase
         self::assertGreaterThan($currentVersion, $pages->get($page->id)->version);
         self::assertSame('Original page', self::getContainer()->get(PublishedPages::class)->bySlug('archived-page')->title);
         self::assertSame($usersBefore, $em->getConnection()->fetchAllAssociative('SELECT * FROM identity_users ORDER BY id'));
+        self::assertSame($action->id, $receipts->action($connection->id, 'fixture-request')?->id);
+        self::assertSame($connection->id, $receipts->byTokenHash($connection->tokenHash)?->id);
         self::assertSame($pluginBefore, $em->getConnection()->fetchAllAssociative('SELECT * FROM plugin_states ORDER BY id'));
         self::assertSame('paused', self::getContainer()->get(PublicationRepository::class)->schedule('post', $post->id)->status);
         self::assertNull($workflow->state('page', $page->id)['preview']);
@@ -194,31 +205,15 @@ final class BackupWorkflowTest extends WebTestCase
     {
         self::bootKernel();
         TestDatabase::reset(self::getContainer()->get(EntityManagerInterface::class));
-        $pages = self::getContainer()->get(PageEditor::class);
-        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Earlier edition', 'earlier', $this->doc('Earlier text'));
-        $archive = $this->archive();
-        $zip = new \ZipArchive();
-        $zip->open($archive);
-        $manifest = json_decode($zip->getFromName('manifest.json'), true, flags: JSON_THROW_ON_ERROR);
-        foreach (array_keys($manifest['files']) as $name) {
-            if (str_starts_with($name, 'tables/')) {
-                unset($manifest['files'][$name]);
-                $zip->deleteName($name);
-            }
-        }
-        $content = json_encode(self::getContainer()->get(BackupData::class)->export(), JSON_THROW_ON_ERROR);
-        $zip->addFromString('content.json', $content);
-        $manifest['files']['content.json'] = hash('sha256', $content);
-        $manifest['version'] = 1;
-        $zip->addFromString('manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR));
-        $zip->close();
-
-        $pages->save($page->id, $page->version, 'Later edition', 'earlier', $this->doc('Later text'));
+        // Exported by d98a7a8 from a site with one published page and no bundled files.
+        $archive = __DIR__.'/fixtures/content-v1.zip';
         $backups = self::getContainer()->get(SiteBackups::class);
         $review = $backups->review($archive);
         self::assertSame(1, $review['counts']['content_pages']);
         $this->cleanup[] = $backups->restore($archive, $review['fingerprint']);
-        self::assertSame('Earlier edition', $pages->get($page->id)->title);
+        $page = self::getContainer()->get(PublishedPages::class)->bySlug('earlier');
+        self::assertSame('Earlier edition', $page->title);
+        self::assertSame('Earlier text', $page->content);
     }
 
     public function testAdminCanDownloadReviewAndRestoreWithPasswordAndCsrfProtection(): void

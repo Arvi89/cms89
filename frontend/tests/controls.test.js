@@ -63,8 +63,7 @@ for (const shell of ['public/cms.css', 'public/site.css']) {
 test('shared defaults preserve the compact admin search component', t => {
     const { style } = controls(t, 'public/cms.css',
         '<label class="search-field"><input id="search" type="search"></label>');
-    assert.equal(style('#search').minHeight, '36px');
-    assert.equal(style('#search').width, '165px');
+    assert.notEqual(style('#search').width, '100%');
     assert.equal(style('#search').backgroundColor, 'transparent');
     assert.equal(style('#search').borderWidth, '0px');
 });

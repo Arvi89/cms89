@@ -85,6 +85,9 @@ npm run build
 
 The build outputs a shared entry point, stylesheet and on-demand JavaScript modules to `public/editor/`. Keep those
 generated assets and `package-lock.json` in version control alongside source changes.
+The build caps initial JavaScript at 50,000 gzip bytes for site navigation and 45,000 for site settings.
+It measures the admin shell scripts, shared entry point, and each screen's widgets with their static imports.
+When adding a widget that mounts on either screen at page load, add it to that screen in `vite.config.js`.
 The editor URLs include a content-derived asset version. No Vite server, Node
 runtime, CDN, or frontend dependency installation is required to run/deploy the CMS.
 Composer installation does not invoke npm.

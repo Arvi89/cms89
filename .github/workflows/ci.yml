@@ -31,7 +31,8 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
-      - run: npm run build
+      - name: Build and check admin JavaScript sizes
+        run: npm run build
       - name: Verify shipped frontend assets
         run: |
           changes=$(git status --porcelain --untracked-files=all -- public/editor public/document.css)

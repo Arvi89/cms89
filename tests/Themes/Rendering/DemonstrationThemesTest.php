@@ -59,6 +59,7 @@ final class DemonstrationThemesTest extends WebTestCase
         self::assertSelectorTextContains('main', 'A published guide.');
         self::assertSelectorNotExists('main h1, main .article-header time');
         self::assertSelectorTextContains('title', 'Public page search title');
+        self::assertSelectorExists('meta[name="description"][content="Public guide description."]');
         self::assertSelectorExists('link[rel="canonical"][href="http://localhost/guide"]');
 
         $this->browser->request('GET', '/blog/discovery');
@@ -169,7 +170,7 @@ final class DemonstrationThemesTest extends WebTestCase
     private function content(): array
     {
         $pages = self::getContainer()->get(PageEditor::class);
-        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'A hidden guide title', 'guide', $this->document('A published guide.'), showTitle: false, showDate: false, seo: ['title' => 'Public page search title']);
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'A hidden guide title', 'guide', $this->document('A published guide.'), showTitle: false, showDate: false, seo: ['title' => 'Public page search title', 'description' => 'Public guide description.']);
         $page = $pages->publish($page->id, $page->version);
         $pages->save($page->id, $page->version, 'PRIVATE guide title', 'guide', $this->document('PRIVATE page revision.'), seo: ['title' => 'PRIVATE search title']);
         $landing = new Page('The journal', 'blog', '', document: Document::fromArray([

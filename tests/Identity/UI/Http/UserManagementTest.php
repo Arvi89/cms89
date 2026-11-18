@@ -54,6 +54,9 @@ final class UserManagementTest extends WebTestCase
         self::assertSelectorExists('.sidebar a[href="/admin/users"][aria-current="page"]');
         self::assertSelectorNotExists('.sidebar a[href="/admin/pages"][aria-current="page"]');
         self::assertSelectorTextContains('table', 'editor@example.test');
+        self::assertSelectorExists('input[type="search"][data-library-search]');
+        self::assertSelectorExists('button[data-library-filter="all"][aria-pressed="true"]');
+        self::assertSelectorTextContains('[data-result-count][role="status"]', '2 users');
         self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('no-store'));
 
         $this->browser->request('GET', '/admin/users/new');

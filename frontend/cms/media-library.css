@@ -98,8 +98,7 @@
 .media-upload-limits { grid-column:2 / -1; }
 .media-upload-dropzone .button { min-height:34px;padding:7px 11px;font-size:.75rem;white-space:nowrap; }
 .media-library-dialog .media-upload-dropzone input.media-upload-file-input { position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap; }
-.media-upload-explainer,.media-upload-progress { font:.72rem/1.5 "Segoe UI",sans-serif;color:var(--muted,#67745f);margin:12px 0 0; }
-.media-upload-progress { color:var(--green,#315b3d);font-weight:600;overflow-wrap:anywhere; }
+.media-upload-explainer { font:.72rem/1.5 "Segoe UI",sans-serif;color:var(--muted,#67745f);margin:12px 0 0; }
 .media-upload-queue { margin-top:16px; }
 .media-upload-summary { display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;outline-offset:4px;scroll-margin:12px; }
 .media-upload-summary strong { display:block;color:var(--ink,#35543a);font:600 .82rem/1.5 "Segoe UI",sans-serif; }

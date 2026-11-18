@@ -1,8 +1,7 @@
 import { isCmsImageSource } from './image-policy.js';
 
-export const emptySeo = () => ({title:'',description:'',socialTitle:'',socialDescription:'',socialImage:null,noIndex:false});
 export function normalizeSeo(value) {
-    const result=emptySeo();
+    const result={title:'',description:'',socialTitle:'',socialDescription:'',socialImage:null,noIndex:false};
     if (!value || typeof value !== 'object' || Array.isArray(value)) return result;
     for (const key of ['title','description','socialTitle','socialDescription']) if (typeof value[key] === 'string') result[key]=value[key];
     result.noIndex=value.noIndex === true;

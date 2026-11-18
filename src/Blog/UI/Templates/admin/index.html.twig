@@ -8,7 +8,7 @@
 </div>
 {% block library %}
 {% import '_icons.html.twig' as ui %}
-<section class="library" aria-label="Post library" data-library data-server-library data-library-singular="post" data-library-plural="posts">
+<section class="library" aria-label="Post library" data-server-library>
     <div class="library-toolbar"><span class="muted">Drafts are private until you publish.</span><div class="row-actions">{% if blog_page %}<a class="text-link" href="{{ path('admin_editor_edit', {id: blog_page.id}) }}">Edit blog page {{ ui.icon('page', 16) }}</a>{% endif %}{% if blog_page and blog_page.status == 'published' %}<a class="text-link" href="{{ path('blog_index') }}">View blog {{ ui.icon('external', 16) }}</a>{% elseif blog_page %}<span class="muted">The blog page is unpublished.</span>{% endif %}</div></div>
     {% include '_content_library_controls.html.twig' with {route: 'admin_posts', plural: 'posts'} %}
     <div data-library-results>
@@ -21,7 +21,7 @@
             <thead><tr><th scope="col">Post title</th><th scope="col">Status</th><th scope="col">Last updated</th><th scope="col" class="align-right">Actions</th></tr></thead>
             <tbody>
             {% for post in library.items %}
-                <tr data-library-row data-library-status="{{ post.status }}" data-library-search-text="{{ post.title ~ ' ' ~ post.slug }}">
+                <tr>
                     <td><div class="title-cell"><span class="document-icon">{{ ui.icon('blog') }}</span><div><a class="page-title" href="{{ path('admin_post_editor_edit', {id: post.id}) }}">{{ post.title }}</a><small>/blog/{{ post.slug }}</small></div></div></td>
                     <td><span class="badge badge-{{ post.status }}"><span class="status-dot"></span>{{ post.status|capitalize }}</span>{% if post.hasUnpublishedChanges %}<small>Unpublished changes</small>{% endif %}</td>
                     <td><time datetime="{{ post.updatedAt|date('c') }}">{{ post.updatedAt|date('M j, Y') }}</time><small>{{ post.updatedAt|date('H:i') }}</small></td>

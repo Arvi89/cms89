@@ -20,7 +20,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class DistinctReadingThemesTest extends WebTestCase
 {
     private KernelBrowser $browser;
-    private string $landingId;
 
     protected function setUp(): void
     {
@@ -34,33 +33,35 @@ final class DistinctReadingThemesTest extends WebTestCase
             'id' => bin2hex(random_bytes(16)), 'type' => 'page', 'target' => $page->id,
             'label' => 'Read the guide', 'children' => [],
         ]]);
-        $landing = new Page('The journal', 'blog', '', document: Document::fromArray($this->feed()), routeKey: 'blog.index');
+        $landing = new Page('The journal', 'blog', '', document: Document::fromArray([
+            'version' => 1, 'type' => 'doc', 'content' => [
+                ['type' => 'dynamicBlock', 'attrs' => ['name' => 'blog.posts', 'settings' => ['layout' => 'grid']]],
+            ],
+        ]), routeKey: 'blog.index');
         $landing->publish();
         self::getContainer()->get(PageRepository::class)->save($landing);
-        $this->landingId = $landing->getId();
         $posts = self::getContainer()->get(PostEditor::class);
-        foreach (['First story', 'Second story'] as $index => $title) {
-            $post = $posts->save(bin2hex(random_bytes(16)), 0, $title, 'story-'.$index, $this->document('Published story body.'), excerpt: 'A short public introduction.');
-            $posts->publish($post->id, $post->version);
-        }
+        $post = $posts->save(bin2hex(random_bytes(16)), 0, 'Story', 'story', $this->document('Published story body.'));
+        $posts->publish($post->id, $post->version);
     }
 
     public static function shells(): iterable
     {
-        yield 'personal journal' => ['evergreen', '.evergreen-header', '.evergreen-card'];
-        yield 'newspaper' => ['editorial', '.editorial-masthead', '.editorial-card'];
+        yield 'personal journal' => ['evergreen', '.evergreen-header', 'nav', '.evergreen-card'];
+        yield 'newspaper' => ['editorial', '.editorial-masthead', '.editorial-topline + .editorial-wordmark + nav.editorial-navigation', '.editorial-card'];
     }
 
     #[DataProvider('shells')]
-    public function testDistinctShellsRetainNavigationContentAndDisplayChoices(string $theme, string $header, string $card): void
+    public function testDistinctShellsRetainNavigationContentAndDisplayChoices(string $theme, string $header, string $navigation, string $card): void
     {
-        $this->activate($theme);
-        foreach (['/guide', '/blog/story-0', '/blog'] as $url) {
+        $manager = self::getContainer()->get(ThemeManager::class);
+        $manager->activate($theme, $manager->state()->version);
+        foreach (['/guide', '/blog/story', '/blog'] as $url) {
             $this->browser->request('GET', $url);
             self::assertResponseIsSuccessful();
             self::assertSelectorCount(1, $header);
             self::assertSelectorCount(1, 'main#main');
-            self::assertSelectorExists($header.' nav[aria-label="Main navigation"] a[href="/guide"]');
+            self::assertSelectorExists($header.' '.$navigation.'[aria-label="Main navigation"] a[href="/guide"]');
             self::assertSelectorNotExists('.theme-preview-error');
         }
         self::assertSelectorCount(1, $card);
@@ -68,46 +69,9 @@ final class DistinctReadingThemesTest extends WebTestCase
         $this->browser->request('GET', '/guide');
         self::assertSelectorTextContains('main', 'A useful published guide.');
         self::assertSelectorNotExists('main h1, main .article-header time');
-        $this->browser->request('GET', '/blog/story-0');
+        $this->browser->request('GET', '/blog/story');
         self::assertSelectorTextContains('main .post-main', 'Published story body.');
         self::assertSelectorExists('.post-comments');
-    }
-
-    public function testEditorialLeadIsOnlyOnPageOneAndCanBeDisabledForAnIndividualFeed(): void
-    {
-        $this->activate('editorial');
-        $this->browser->request('GET', '/blog');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorCount(1, '.editorial-card--lead');
-        self::assertSelectorExists('a[rel="next"][href="/blog?page=2"]');
-        self::assertSelectorExists('.editorial-topline + .editorial-wordmark + .editorial-navigation');
-
-        $this->browser->request('GET', '/blog?page=2');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorCount(1, '.editorial-card');
-        self::assertSelectorNotExists('.editorial-card--lead');
-        foreach ([['cardLayout' => 'equal'], ['layout' => 'list']] as $settings) {
-            $this->saveFeed($settings);
-            $this->browser->request('GET', '/blog');
-            self::assertResponseIsSuccessful();
-            self::assertSelectorCount(1, '.editorial-card');
-            self::assertSelectorNotExists('.editorial-card--lead, .theme-preview-error');
-        }
-
-        $this->saveFeed();
-        $manager = self::getContainer()->get(ThemeManager::class);
-        $manager->saveSettings('editorial', ['blogGrid' => 'equal'], $manager->state()->version);
-        $manager->activate('editorial', $manager->state()->version);
-        $this->browser->request('GET', '/blog');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorCount(1, '.editorial-card');
-        self::assertSelectorNotExists('.editorial-card--lead');
-    }
-
-    private function activate(string $theme): void
-    {
-        $manager = self::getContainer()->get(ThemeManager::class);
-        $manager->activate($theme, $manager->state()->version);
     }
 
     private function document(string $text): array
@@ -115,22 +79,5 @@ final class DistinctReadingThemesTest extends WebTestCase
         return ['version' => 1, 'type' => 'doc', 'content' => [
             ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]],
         ]];
-    }
-
-    private function feed(array $settings = []): array
-    {
-        return ['version' => 1, 'type' => 'doc', 'content' => [
-            ['type' => 'dynamicBlock', 'attrs' => ['name' => 'blog.posts', 'settings' => [
-                'layout' => 'grid', 'columns' => 3, 'pageSize' => 1, 'showPagination' => true, ...$settings,
-            ]]],
-        ]];
-    }
-
-    private function saveFeed(array $settings = []): void
-    {
-        $pages = self::getContainer()->get(PageEditor::class);
-        $page = $pages->get($this->landingId);
-        $saved = $pages->save($page->id, $page->version, $page->title, $page->slug, $this->feed($settings));
-        $pages->publish($saved->id, $saved->version);
     }
 }

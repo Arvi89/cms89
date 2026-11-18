@@ -11,10 +11,8 @@ export class MediaUploadQueue {
     state() {
         const items=this.entries.map(({key,file,status,message,retryable,media})=>({id:key,name:file.name,bytes:file.size,status,message,retryable,media}));
         return {items,running:this.running,
-            progress:this.entries.find(item=>item.status==='uploading')?.file.name || '',
             saved:items.filter(item=>item.status==='saved').length,
             failed:items.filter(item=>item.status==='failed').length,
-            pending:items.filter(item=>['queued','stopped'].includes(item.status)).length,
             stopped:this.stopped,
         };
     }

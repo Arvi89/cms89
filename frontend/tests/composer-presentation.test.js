@@ -16,17 +16,32 @@ function presentation(t,width,editing) {
     window.document.body.innerHTML='<div class="'+(editing?'ProseMirror writing-document':'rich-document')+'">'+['two','three','left-wide','right-wide'].map(grid).join('')+'</div>';
     return layout=>window.getComputedStyle(window.document.querySelector('[data-layout="'+layout+'"]'+(editing?' > .composer-columns-content':'')));
 }
-const columns=style=>Number(style.gridTemplateColumns.match(/^repeat\(([0-9]+)/)?.[1])||(style.gridTemplateColumns.match(/minmax\([^)]+\)|[0-9.]+(?:px|fr|%)/g)||[]).length;
+function columnWeights(style) {
+    const tracks = style.gridTemplateColumns;
+    const weights = Array.from(tracks.matchAll(/([\d.]+)fr\b/g), match => Number(match[1]));
+    const repeat = tracks.match(/^repeat\((\d+),/);
+    return repeat ? Array(Number(repeat[1])).fill(weights).flat() : weights;
+}
+
 for(const editing of [false,true]) {
     test((editing?'editor':'published')+' composer keeps equal and weighted columns on wide screens',t=>{
         const style=presentation(t,1200,editing);
-        assert.equal(columns(style('two')),2);
-        assert.equal(columns(style('three')),3);
-        assert.equal(columns(style('left-wide')),2);
-        assert.equal(columns(style('right-wide')),2);
+        for (const [layout, count] of [['two', 2], ['three', 3]]) {
+            const weights = columnWeights(style(layout));
+            assert.equal(weights.length, count);
+            assert.equal(new Set(weights).size, 1, layout);
+        }
+        const leftWide = columnWeights(style('left-wide'));
+        const rightWide = columnWeights(style('right-wide'));
+        assert.equal(leftWide.length, 2);
+        assert.equal(rightWide.length, 2);
+        assert.ok(leftWide[0] > leftWide[1], 'left column should be wider');
+        assert.ok(rightWide[1] > rightWide[0], 'right column should be wider');
     });
     test((editing?'editor':'published')+' composer stacks every column layout on phones',t=>{
         const style=presentation(t,390,editing);
-        for(const layout of ['two','three','left-wide','right-wide'])assert.equal(columns(style(layout)),1,layout);
+        for (const layout of ['two', 'three', 'left-wide', 'right-wide']) {
+            assert.equal(columnWeights(style(layout)).length, 1, layout);
+        }
     });
 }

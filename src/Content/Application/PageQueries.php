@@ -35,18 +35,6 @@ final readonly class PageQueries
         return $this->snapshot($this->pages->findPublishedBySlug($slug) ?? throw new PageNotFound());
     }
 
-    /** @return list<Page> */
-    public function all(): array
-    {
-        return $this->pages->all();
-    }
-
-    /** @return list<PublishedPage> */
-    public function published(): array
-    {
-        return array_map($this->snapshot(...), $this->pages->published());
-    }
-
     private function snapshot(Page $page): PublishedPage
     {
         return new PublishedPage(

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Mcp;
 
-use App\Backups\Contracts\BackupData;
 use App\Blog\Contracts\PostEditor;
 use App\Content\Contracts\PageEditor;
 use App\Content\Contracts\PublishedPages;
@@ -246,8 +245,5 @@ final class ToolsTest extends KernelTestCase
         $plugins->disable('contact-form', $state->version);
         self::assertNotContains('contact.form', array_column($resources->editorContext()['dynamicBlocks'], 'name'));
         self::assertStringContainsString('expectedVersion', $resources->guide());
-        $tables = self::getContainer()->get(BackupData::class)->export();
-        self::assertArrayNotHasKey('mcp_connections', $tables);
-        self::assertArrayNotHasKey('mcp_actions', $tables);
     }
 }

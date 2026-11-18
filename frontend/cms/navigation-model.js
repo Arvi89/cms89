@@ -1,13 +1,13 @@
 // The persisted tree is the source of truth. Flat rows are a view, never a
 // second store of ordering or parent relationships.
-export const MAX_MENU_DEPTH = 3;
+const MAX_MENU_DEPTH = 3;
 export const MAX_MENU_ITEMS = 100;
 
 export function flattenMenu(items, parentId = null, depth = 0) {
     return items.flatMap(item=>[{...item,parentId,depth},...flattenMenu(item.children || [],item.id,depth+1)]);
 }
 
-export function menuDepth(items) {
+function menuDepth(items) {
     return items.length ? 1 + Math.max(...items.map(item=>menuDepth(item.children || []))) : 0;
 }
 

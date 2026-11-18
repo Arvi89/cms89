@@ -1,5 +1,5 @@
 // Module-owned block registration. The editor only knows the generic definition API.
-export const blogPostsBlock = {
+const blogPostsBlock = {
     name:'blog.posts',
     maxInstances:10,
     defaultsForDocument({document}) {

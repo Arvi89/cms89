@@ -48,7 +48,7 @@ final readonly class DoctrineBackupData implements BackupData
         return hash('sha256', json_encode($this->columns(), JSON_THROW_ON_ERROR));
     }
 
-    public function export(?callable $consumeTable = null): array
+    public function export(callable $consumeTable): array
     {
         $db = $this->em->getConnection();
 
@@ -63,7 +63,7 @@ final readonly class DoctrineBackupData implements BackupData
                 }
                 $order = array_map(static fn (UnqualifiedName $column): string => $column->toSQL($platform), $key->getColumnNames());
                 $rows = $db->iterateAssociative('SELECT * FROM '.$table.' ORDER BY '.implode(', ', $order));
-                $tables[$table] = null === $consumeTable ? iterator_to_array($rows, false) : $consumeTable($table, $rows);
+                $tables[$table] = $consumeTable($table, $rows);
             }
 
             return $tables;

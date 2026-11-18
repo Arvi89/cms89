@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { emptySeo, normalizeSeo, normalizeTaxonomyIds } from './document-metadata.js';
+import { normalizeSeo, normalizeTaxonomyIds } from './document-metadata.js';
 
 const id='a'.repeat(32);
 test('metadata normalization keeps explicit false and only supported text values',()=>{
-    assert.deepEqual(normalizeSeo(null),emptySeo());
-    assert.deepEqual(normalizeSeo([]),emptySeo());
+    const expectedDefaults={title:'',description:'',socialTitle:'',socialDescription:'',socialImage:null,noIndex:false};
+    assert.deepEqual(normalizeSeo(null),expectedDefaults);
+    assert.deepEqual(normalizeSeo([]),expectedDefaults);
     assert.deepEqual(normalizeSeo({title:'Search title',description:3,socialTitle:'Sharing title',noIndex:'true',extra:'ignored'}),{
-        ...emptySeo(),title:'Search title',socialTitle:'Sharing title',
+        ...expectedDefaults,title:'Search title',socialTitle:'Sharing title',
     });
     assert.equal(normalizeSeo({noIndex:true}).noIndex,true);
 });

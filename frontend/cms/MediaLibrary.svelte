@@ -30,7 +30,6 @@
     let videoName=$state('');
     let videoPlaying=$state(false);
     let videoPanel=$state();
-    let uploadProgress=$state('');
     let checkingUploadSession=$state(false);
     let uploadPanel=$state();
     let uploadDiscardPanel=$state();
@@ -373,15 +372,14 @@
 
     const uploadQueue=new MediaUploadQueue({
         upload:(file,folderId,options)=>media.upload(file,folderId,options),
-        onState:state=>{uploadRows=state.items;uploading=state.running;uploadProgress=state.progress;},
+        onState:state=>{uploadRows=state.items;uploading=state.running;},
         onItem:item=>{
             if(multiple && !selectedImages.some(image=>image.id===item.id) && selectedImages.length>=selectionLimit)uploadUnselected++;
             else chooseImage(item,true);
         },
         onComplete:async summary=>{
             if(destroyed)return;
-            const failures=summary.items.filter(item=>item.status==='failed');
-            error=failures.length ? failures.length+' '+(failures.length===1?'file could':'files could')+' not be uploaded. See the per-file results above.' : '';
+            error=summary.failed ? summary.failed+' '+(summary.failed===1?'file could':'files could')+' not be uploaded. See the per-file results above.' : '';
             if(archivedCandidate)error='This item is archived. Restore it before adding it to new content.';
             savedNotice=summary.saved ? (summary.saved===1?'File saved':summary.saved+' files saved')+' in your reusable media library.'+(uploadUnselected ? ' '+uploadUnselected+' extra '+(uploadUnselected===1?'image was':'images were')+' saved without selecting; your gallery selection is full.' : '') : '';
             if(summary.stopped)savedNotice+=(savedNotice?' ':'')+'Upload stopped. Completed files remain saved; retry unfinished files to continue.';
@@ -651,7 +649,7 @@
                     </div>
                 {:else}
                     <div id={instanceId+'-media-panel-'+tab} class="media-source-panel" role="tabpanel" aria-labelledby={instanceId+'-media-tab-'+tab}>
-                        {#if tab === 'upload'}<MediaUpload bind:this={uploadPanel} kind={requestedKind} {busy} checkingSession={checkingUploadSession} collectionName={activeFolder?.name || ''} progress={uploadProgress} items={uploadRows} selectedIds={standalone ? [] : multiple ? selectedImages.map(item=>item.id) : selected ? [selected.id] : []} onfiles={upload} onstop={stopUpload} onretry={retryUpload} onclear={clearUploads} onview={viewUploaded} onreview={multiple ? null : viewUploaded} continueLabel={uploadContinueLabel} />
+                        {#if tab === 'upload'}<MediaUpload bind:this={uploadPanel} kind={requestedKind} {busy} checkingSession={checkingUploadSession} collectionName={activeFolder?.name || ''} items={uploadRows} selectedIds={standalone ? [] : multiple ? selectedImages.map(item=>item.id) : selected ? [selected.id] : []} onfiles={upload} onstop={stopUpload} onretry={retryUpload} onclear={clearUploads} onview={viewUploaded} onreview={multiple ? null : viewUploaded} continueLabel={uploadContinueLabel} />
                         {:else}<MediaVideoLink bind:this={videoPanel} bind:url={videoSource} bind:name={videoName} {busy} onsave={saveVideo} />{/if}
                     </div>
                 {/if}
