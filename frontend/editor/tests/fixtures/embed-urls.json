@@ -1,0 +1,61 @@
+{
+  "valid": [
+    {
+      "url": "https://calendar.google.com/calendar/embed?src=public%40example.test",
+      "provider": "google-calendar"
+    },
+    {
+      "url": "https://calendar.google.com/calendar/embed?src=one&src=two&mode=AGENDA",
+      "provider": "google-calendar"
+    },
+    {
+      "url": "https://www.helloasso.com/associations/our-neighbours/adhesions/membership-2026",
+      "provider": "helloasso"
+    },
+    {
+      "url": "https://www.helloasso.com/associations/our-neighbours/adhesions/membership-2026/widget-vignette",
+      "provider": "helloasso"
+    },
+    {
+      "url": "https://helloasso.com/associations/team/formulaires/1/widget",
+      "provider": "helloasso"
+    },
+    {
+      "url": "https://www.openstreetmap.org/export/embed.html?bbox=2.2%2C48.8%2C2.4%2C49.0&marker=48.9%2C2.3",
+      "provider": "openstreetmap"
+    },
+    {
+      "url": "https://eepurl.com/Abc89",
+      "provider": "mailchimp"
+    },
+    {
+      "url": "https://neighbours.us8.list-manage.com/subscribe?u=abc&id=123",
+      "provider": "mailchimp"
+    },
+    {
+      "url": "https://mailchi.mp/neighbours/newsletter",
+      "provider": "mailchimp"
+    }
+  ],
+  "invalid": [
+    "",
+    "javascript:alert(1)",
+    "https://evil.test/calendar/embed?src=one",
+    "https://calendar.google.com.evil.test/calendar/embed?src=one",
+    "https://evil.test@calendar.google.com/calendar/embed?src=one",
+    "http://calendar.google.com/calendar/embed?src=one",
+    "https://calendar.google.com:443/calendar/embed?src=one",
+    "https://calendar.google.com/calendar/embed",
+    "https://calendar.google.com/calendar/embed?src=",
+    "https://calendar.google.com/calendar/embed?src=%0A",
+    "https://calendar.google.com/calendar/../calendar/embed?src=one",
+    "https://www.helloasso.com/redirect?url=https://evil.test",
+    "https://www.openstreetmap.org/export/embed.html?bbox=2,3,1,4",
+    "https://www.openstreetmap.org/export/embed.html?bbox=2,91,3,92",
+    "https://www.openstreetmap.org/export/embed.html?bbox=2,48,3,49&marker=100,0",
+    "https://example.list-manage.com.evil.test/subscribe?u=a&id=b",
+    "<iframe src=\"https://calendar.google.com/calendar/embed?src=one\"></iframe>",
+    "https://calendar.google.com/calendar/embed?src=one#fragment",
+    "https://calendar.google.com/calendar/embed?src=one\\evil"
+  ]
+}

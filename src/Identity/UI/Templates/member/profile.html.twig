@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+{% block title %}Your account · {{ site_identity().name }}{% endblock %}
+{% block body %}
+<section class="member-area">
+    <div class="page-heading"><div><p class="eyebrow">Your account</p><h1>Hello, {{ account.displayName }}.</h1><p class="muted">@{{ account.username }} · {{ account.email }}</p></div></div>
+    <p><a class="text-link" href="{{ path('member_comments') }}">My comments</a></p>
+    <p class="microcopy">Your email stays private. Contact an administrator if you need to change it.</p>
+    <div class="editor-card">
+    {{ form_start(form, {attr: {class: 'member-form'}}) }}
+        <div class="editor-fields">
+            {% if not form.vars.valid %}<div class="form-alert" role="alert">{{ form_errors(form) }}</div>{% endif %}
+            {{ form_rest(form) }}
+            <p class="microcopy">Saving account changes signs out existing sessions. Sign in again after saving.</p>
+        </div>
+        <div class="editor-savebar"><a class="text-link" href="{{ path('app_home') }}">Back to website</a><button class="button" type="submit">Save profile</button></div>
+    {{ form_end(form) }}
+    </div>
+</section>
+{% endblock %}

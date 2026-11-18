@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Themes\Contracts;
+
+final readonly class Theme
+{
+    public ?array $pageSidebar;
+
+    public function __construct(
+        public string $id,
+        public string $name,
+        public string $version,
+        public string $description,
+        public string $author,
+        public bool $bundled,
+        public string $fingerprint,
+        public string $directory,
+        public array $templates,
+        public array $styles,
+        public array $defaults,
+        public ?array $settings = null,
+        public array $areas = [],
+        ?array $pageSidebar = null,
+        public array $sidebars = [],
+    ) {
+        if (null === $pageSidebar && [] !== $sidebars) {
+            $area = array_key_first($sidebars);
+            if (is_string($area) && is_array($sidebars[$area])) {
+                $pageSidebar = [...$sidebars[$area], 'area' => $area];
+            }
+        }
+        $this->pageSidebar = $pageSidebar;
+    }
+}

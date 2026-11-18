@@ -1,0 +1,307 @@
+deptrac:
+    paths:
+        - ./src
+        - ./packages/contact-form/src
+        - ./packages/ai-moderation/src
+        - ./packages/captcha/src
+    exclude_files:
+        - '#src/Kernel.php$#'
+        - '#src/Migrations/.*#'
+    layers:
+        - name: McpContracts
+          collectors:
+              - { type: classLike, value: '^App\\Mcp\\Contracts\\.*' }
+        - name: McpDomain
+          collectors:
+              - { type: classLike, value: '^App\\Mcp\\Domain\\.*' }
+        - name: McpApplication
+          collectors:
+              - { type: classLike, value: '^App\\Mcp\\Application\\.*' }
+        - name: McpInfrastructure
+          collectors:
+              - { type: classLike, value: '^App\\Mcp\\Infrastructure\\.*' }
+        - name: McpUI
+          collectors:
+              - { type: classLike, value: '^App\\Mcp\\UI\\.*' }
+        - name: McpSdk
+          collectors:
+              - { type: classLike, value: '^Mcp\\.*' }
+        - name: BackupsContracts
+          collectors:
+              - { type: classLike, value: '^App\\Backups\\Contracts\\.*' }
+        - name: BackupsApplication
+          collectors:
+              - { type: classLike, value: '^App\\Backups\\Application\\.*' }
+        - name: BackupsInfrastructure
+          collectors:
+              - { type: classLike, value: '^App\\Backups\\Infrastructure\\.*' }
+        - name: BackupsUI
+          collectors:
+              - { type: classLike, value: '^App\\Backups\\UI\\.*' }
+        - name: PublishingContracts
+          collectors:
+              - { type: classLike, value: '^App\\Publishing\\Contracts\\.*' }
+        - name: PublishingDomain
+          collectors:
+              - { type: classLike, value: '^App\\Publishing\\Domain\\.*' }
+        - name: PublishingApplication
+          collectors:
+              - { type: classLike, value: '^App\\Publishing\\Application\\.*' }
+        - name: PublishingInfrastructure
+          collectors:
+              - { type: classLike, value: '^App\\Publishing\\Infrastructure\\.*' }
+        - name: PublishingUI
+          collectors:
+              - { type: classLike, value: '^App\\Publishing\\UI\\.*' }
+        - name: AdminContracts
+          collectors:
+              - { type: classLike, value: '^App\\Admin\\Contracts\\.*' }
+        - name: AdminUI
+          collectors:
+              - { type: classLike, value: '^App\\Admin\\UI\\.*' }
+        - name: PluginsContracts
+          collectors:
+              - { type: classLike, value: '^App\\Plugins\\Contracts\\.*' }
+        - name: PluginsDomain
+          collectors:
+              - { type: classLike, value: '^App\\Plugins\\Domain\\.*' }
+        - name: PluginsApplication
+          collectors:
+              - { type: classLike, value: '^App\\Plugins\\Application\\.*' }
+        - name: PluginsInfrastructure
+          collectors:
+              - { type: classLike, value: '^App\\Plugins\\Infrastructure\\.*' }
+        - name: PluginsUI
+          collectors:
+              - { type: classLike, value: '^App\\Plugins\\UI\\.*' }
+        - name: AiModerationPlugin
+          collectors:
+              - { type: classLike, value: '^Cms89\\AiModeration\\.*' }
+        - name: CaptchaPlugin
+          collectors:
+              - { type: classLike, value: '^Cms89\\Captcha\\.*' }
+        - name: ContactFormPlugin
+          collectors:
+              - { type: classLike, value: '^Cms89\\ContactForm\\.*' }
+        - name: ContentContracts
+          collectors:
+              - { type: classLike, value: '^App\\Content\\Contracts\\.*' }
+        - name: EditorUI
+          collectors:
+              - { type: classLike, value: '^App\\Editor\\UI\\.*' }
+        - name: ContentDomain
+          collectors:
+              - { type: classLike, value: '^App\\Content\\Domain\\.*' }
+        - name: ContentApplication
+          collectors:
+              - { type: classLike, value: '^App\\Content\\Application\\.*' }
+        - name: ContentInfrastructure
+          collectors:
+              - { type: classLike, value: '^App\\Content\\Infrastructure\\.*' }
+        - name: ContentUI
+          collectors:
+              - { type: classLike, value: '^App\\Content\\UI\\.*' }
+        - name: IdentityContracts
+          collectors:
+              - { type: classLike, value: '^App\\Identity\\Contracts\\.*' }
+        - name: IdentityDomain
+          collectors:
+              - { type: classLike, value: '^App\\Identity\\Domain\\.*' }
+        - name: IdentityApplication
+          collectors:
+              - { type: classLike, value: '^App\\Identity\\Application\\.*' }
+        - name: IdentityInfrastructure
+          collectors:
+              - { type: classLike, value: '^App\\Identity\\Infrastructure\\.*' }
+        - name: IdentityUI
+          collectors:
+              - { type: classLike, value: '^App\\Identity\\UI\\.*' }
+        - name: MediaContracts
+          collectors:
+              - { type: classLike, value: '^App\\Media\\Contracts\\.*' }
+        - name: MediaDomain
+          collectors:
+              - { type: classLike, value: '^App\\Media\\Domain\\.*' }
+        - name: MediaApplication
+          collectors:
+              - { type: classLike, value: '^App\\Media\\Application\\.*' }
+        - name: MediaInfrastructure
+          collectors:
+              - { type: classLike, value: '^App\\Media\\Infrastructure\\.*' }
+        - name: MediaUI
+          collectors:
+              - { type: classLike, value: '^App\\Media\\UI\\.*' }
+        - name: SiteContracts
+          collectors:
+              - { type: classLike, value: '^App\\Site\\Contracts\\.*' }
+        - name: SiteDomain
+          collectors:
+              - { type: classLike, value: '^App\\Site\\Domain\\.*' }
+        - name: SiteApplication
+          collectors:
+              - { type: classLike, value: '^App\\Site\\Application\\.*' }
+        - name: SiteInfrastructure
+          collectors:
+              - { type: classLike, value: '^App\\Site\\Infrastructure\\.*' }
+        - name: SiteUI
+          collectors:
+              - { type: classLike, value: '^App\\Site\\UI\\.*' }
+        - name: BlogContracts
+          collectors:
+              - { type: classLike, value: '^App\\Blog\\Contracts\\.*' }
+        - name: BlogDomain
+          collectors:
+              - { type: classLike, value: '^App\\Blog\\Domain\\.*' }
+        - name: BlogApplication
+          collectors:
+              - { type: classLike, value: '^App\\Blog\\Application\\.*' }
+        - name: BlogInfrastructure
+          collectors:
+              - { type: classLike, value: '^App\\Blog\\Infrastructure\\.*' }
+        - name: BlogUI
+          collectors:
+              - { type: classLike, value: '^App\\Blog\\UI\\.*' }
+        - name: HistoryContracts
+          collectors:
+              - { type: classLike, value: '^App\\History\\Contracts\\.*' }
+        - name: HistoryDomain
+          collectors:
+              - { type: classLike, value: '^App\\History\\Domain\\.*' }
+        - name: HistoryApplication
+          collectors:
+              - { type: classLike, value: '^App\\History\\Application\\.*' }
+        - name: HistoryInfrastructure
+          collectors:
+              - { type: classLike, value: '^App\\History\\Infrastructure\\.*' }
+        - name: HistoryUI
+          collectors:
+              - { type: classLike, value: '^App\\History\\UI\\.*' }
+        - name: PatternsContracts
+          collectors:
+              - { type: classLike, value: '^App\\Patterns\\Contracts\\.*' }
+        - name: PatternsDomain
+          collectors:
+              - { type: classLike, value: '^App\\Patterns\\Domain\\.*' }
+        - name: PatternsApplication
+          collectors:
+              - { type: classLike, value: '^App\\Patterns\\Application\\.*' }
+        - name: PatternsInfrastructure
+          collectors:
+              - { type: classLike, value: '^App\\Patterns\\Infrastructure\\.*' }
+        - name: PatternsUI
+          collectors:
+              - { type: classLike, value: '^App\\Patterns\\UI\\.*' }
+        - name: ThemesContracts
+          collectors:
+              - { type: classLike, value: '^App\\Themes\\Contracts\\.*' }
+        - name: ThemesDomain
+          collectors:
+              - { type: classLike, value: '^App\\Themes\\Domain\\.*' }
+        - name: ThemesApplication
+          collectors:
+              - { type: classLike, value: '^App\\Themes\\Application\\.*' }
+        - name: ThemesInfrastructure
+          collectors:
+              - { type: classLike, value: '^App\\Themes\\Infrastructure\\.*' }
+        - name: ThemesUI
+          collectors:
+              - { type: classLike, value: '^App\\Themes\\UI\\.*' }
+        - name: SearchContracts
+          collectors:
+              - { type: classLike, value: '^App\\Search\\Contracts\\.*' }
+        - name: SearchApplication
+          collectors:
+              - { type: classLike, value: '^App\\Search\\Application\\.*' }
+        - name: SearchInfrastructure
+          collectors:
+              - { type: classLike, value: '^App\\Search\\Infrastructure\\.*' }
+        - name: SearchUI
+          collectors:
+              - { type: classLike, value: '^App\\Search\\UI\\.*' }
+        - name: PsrLog
+          collectors:
+              - { type: classLike, value: '^Psr\\Log\\.*' }
+        - name: Twig
+          collectors:
+              - { type: classLike, value: '^Twig\\.*' }
+        - name: Symfony
+          collectors:
+              - { type: classLike, value: '^Symfony\\.*' }
+        - name: Doctrine
+          collectors:
+              - { type: classLike, value: '^Doctrine\\.*' }
+    ruleset:
+        McpContracts: []
+        McpDomain: [Doctrine]
+        McpApplication: [McpContracts, McpDomain, IdentityContracts, ContentContracts, BlogContracts, Symfony]
+        McpInfrastructure: [McpDomain, McpApplication, IdentityContracts, Doctrine, Symfony]
+        McpUI: [McpApplication, McpDomain, SiteContracts, ContentContracts, BlogContracts, MediaContracts, ThemesContracts, PatternsContracts, PublishingContracts, PublishingUI, IdentityContracts, Symfony, McpSdk]
+        BackupsContracts: [Symfony]
+        BackupsApplication: [BackupsContracts, Symfony]
+        BackupsInfrastructure: [BackupsContracts, Symfony, Doctrine]
+        BackupsUI: [BackupsApplication, Symfony]
+        PublishingContracts: []
+        PublishingDomain: [Doctrine]
+        PublishingApplication: [PublishingContracts, PublishingDomain, Symfony, PsrLog]
+        PublishingInfrastructure: [PublishingContracts, PublishingDomain, Doctrine, Symfony]
+        PublishingUI: [PublishingContracts, PublishingApplication, PublishingDomain, ContentContracts, MediaContracts, SiteContracts, Symfony, Twig]
+        AdminContracts: []
+        AdminUI: [AdminContracts, Symfony, Twig, PsrLog]
+        PluginsContracts: []
+        PluginsDomain: []
+        PluginsApplication: [PluginsContracts, PluginsDomain, Symfony]
+        PluginsInfrastructure: [PluginsContracts, PluginsDomain, Doctrine, Symfony]
+        PluginsUI: [PluginsContracts, Symfony, Twig]
+        AiModerationPlugin: [AdminContracts, PluginsContracts, BlogContracts, Symfony, Doctrine, Twig]
+        ContactFormPlugin: [AdminContracts, PluginsContracts, ContentContracts, ThemesContracts, IdentityContracts, Symfony, Doctrine, Twig]
+        CaptchaPlugin: [PluginsContracts, BlogContracts, Symfony, Twig, PsrLog]
+        ContentContracts: []
+        # The CMS adapter reads current account identity to resume uploads safely after sign-in.
+        EditorUI: [ContentContracts, BlogContracts, MediaContracts, ThemesContracts, SiteContracts, IdentityContracts, Symfony, Twig]
+        ContentDomain: [MediaContracts]
+        ContentApplication: [ContentDomain, ContentContracts, MediaContracts]
+        ContentInfrastructure: [McpContracts, PublishingContracts, PluginsContracts, ContentDomain, ContentApplication, ContentContracts, MediaContracts, SiteContracts, HistoryContracts, IdentityContracts, ThemesContracts, SearchContracts, Doctrine, Symfony]
+        ContentUI: [ContentApplication, ContentContracts, MediaContracts, SiteContracts, Symfony, Twig]
+        IdentityContracts: []
+        IdentityDomain: []
+        IdentityApplication: [IdentityDomain, Symfony]
+        IdentityInfrastructure: [IdentityContracts, IdentityDomain, IdentityApplication, Doctrine, Symfony, PsrLog]
+        IdentityUI: [IdentityApplication, IdentityContracts, Symfony, Twig]
+        MediaContracts: []
+        MediaDomain: [MediaContracts]
+        MediaApplication: [MediaContracts, MediaDomain, Symfony]
+        MediaInfrastructure: [BackupsContracts, MediaContracts, MediaDomain, Doctrine, Symfony]
+        MediaUI: [MediaContracts, MediaApplication, Symfony]
+        SiteContracts: []
+        SiteDomain: [SiteContracts]
+        SiteApplication: [SiteContracts, SiteDomain, Symfony]
+        SiteInfrastructure: [SiteContracts, SiteDomain, MediaContracts, Doctrine, Symfony]
+        SiteUI: [SiteContracts, SiteApplication, Symfony, Twig]
+        # Public comment-form extensions intentionally use Symfony Form; business contracts remain plain PHP.
+        BlogContracts: [Symfony]
+        BlogDomain: []
+        BlogApplication: [BlogDomain, BlogContracts, ContentContracts, IdentityContracts, Symfony]
+        BlogInfrastructure: [McpContracts, PublishingContracts, AdminContracts, BlogDomain, BlogApplication, BlogContracts, ContentContracts, MediaContracts, SiteContracts, HistoryContracts, IdentityContracts, ThemesContracts, SearchContracts, Doctrine, Symfony, PsrLog]
+        BlogUI: [Twig, BlogApplication, BlogContracts, ContentContracts, SiteContracts, IdentityContracts, Symfony]
+
+        HistoryContracts: []
+        HistoryDomain: []
+        HistoryApplication: [HistoryDomain, HistoryContracts, ContentContracts]
+        HistoryInfrastructure: [HistoryDomain, HistoryApplication, HistoryContracts, Doctrine, Symfony]
+        HistoryUI: [HistoryApplication, HistoryContracts, Symfony]
+        PatternsContracts: []
+        PatternsDomain: []
+        PatternsApplication: [PatternsContracts, PatternsDomain, ContentContracts, Symfony]
+        PatternsInfrastructure: [PatternsContracts, PatternsDomain, ContentContracts, MediaContracts, Doctrine, Symfony]
+        PatternsUI: [PatternsContracts, Symfony]
+
+        ThemesContracts: []
+        ThemesDomain: []
+        ThemesApplication: [ThemesContracts, ThemesDomain, Symfony]
+        ThemesInfrastructure: [BackupsContracts, ThemesContracts, ThemesDomain, ThemesApplication, ContentContracts, SiteContracts, MediaContracts, Doctrine, Symfony, Twig, PsrLog]
+        ThemesUI: [ThemesContracts, ThemesApplication, Symfony, Twig]
+
+        SearchContracts: []
+        SearchApplication: [SearchContracts, Symfony]
+        SearchInfrastructure: [SearchContracts, ThemesContracts, SiteContracts, Symfony]
+        SearchUI: [SearchContracts, Symfony, Twig]

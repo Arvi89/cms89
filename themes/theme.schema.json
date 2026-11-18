@@ -1,0 +1,717 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cms89:theme:1",
+  "title": "CMS89 theme manifest, API 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "id",
+    "name",
+    "version",
+    "styles"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 80,
+      "pattern": "\\S"
+    },
+    "version": {
+      "type": "string",
+      "maxLength": 30,
+      "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)$"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 400
+    },
+    "author": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "templates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "layout": {
+          "type": "string",
+          "maxLength": 180,
+          "pattern": "^templates/[a-zA-Z0-9_-][a-zA-Z0-9_./-]*\\.html\\.twig$",
+          "allOf": [
+            {
+              "not": {
+                "pattern": "\\.\\."
+              }
+            },
+            {
+              "not": {
+                "pattern": "//"
+              }
+            },
+            {
+              "not": {
+                "pattern": "/\\."
+              }
+            },
+            {
+              "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(?:/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*$"
+            },
+            {
+              "not": {
+                "pattern": "\\.(?:/|$)"
+              }
+            }
+          ]
+        },
+        "page": {
+          "type": "string",
+          "maxLength": 180,
+          "pattern": "^templates/[a-zA-Z0-9_-][a-zA-Z0-9_./-]*\\.html\\.twig$",
+          "allOf": [
+            {
+              "not": {
+                "pattern": "\\.\\."
+              }
+            },
+            {
+              "not": {
+                "pattern": "//"
+              }
+            },
+            {
+              "not": {
+                "pattern": "/\\."
+              }
+            },
+            {
+              "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(?:/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*$"
+            },
+            {
+              "not": {
+                "pattern": "\\.(?:/|$)"
+              }
+            }
+          ]
+        },
+        "post": {
+          "type": "string",
+          "maxLength": 180,
+          "pattern": "^templates/[a-zA-Z0-9_-][a-zA-Z0-9_./-]*\\.html\\.twig$",
+          "allOf": [
+            {
+              "not": {
+                "pattern": "\\.\\."
+              }
+            },
+            {
+              "not": {
+                "pattern": "//"
+              }
+            },
+            {
+              "not": {
+                "pattern": "/\\."
+              }
+            },
+            {
+              "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(?:/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*$"
+            },
+            {
+              "not": {
+                "pattern": "\\.(?:/|$)"
+              }
+            }
+          ]
+        },
+        "archive": {
+          "type": "string",
+          "maxLength": 180,
+          "pattern": "^templates/[a-zA-Z0-9_-][a-zA-Z0-9_./-]*\\.html\\.twig$",
+          "allOf": [
+            {
+              "not": {
+                "pattern": "\\.\\."
+              }
+            },
+            {
+              "not": {
+                "pattern": "//"
+              }
+            },
+            {
+              "not": {
+                "pattern": "/\\."
+              }
+            },
+            {
+              "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(?:/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*$"
+            },
+            {
+              "not": {
+                "pattern": "\\.(?:/|$)"
+              }
+            }
+          ]
+        },
+        "post-card": {
+          "type": "string",
+          "maxLength": 180,
+          "pattern": "^templates/[a-zA-Z0-9_-][a-zA-Z0-9_./-]*\\.html\\.twig$",
+          "allOf": [
+            {
+              "not": {
+                "pattern": "\\.\\."
+              }
+            },
+            {
+              "not": {
+                "pattern": "//"
+              }
+            },
+            {
+              "not": {
+                "pattern": "/\\."
+              }
+            },
+            {
+              "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(?:/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*$"
+            },
+            {
+              "not": {
+                "pattern": "\\.(?:/|$)"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "styles": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 180,
+        "pattern": "^assets/[a-zA-Z0-9_-][a-zA-Z0-9_./-]*\\.css$",
+        "allOf": [
+          {
+            "not": {
+              "pattern": "\\.\\."
+            }
+          },
+          {
+            "not": {
+              "pattern": "//"
+            }
+          },
+          {
+            "not": {
+              "pattern": "/\\."
+            }
+          },
+          {
+            "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(?:/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*$"
+          },
+          {
+            "not": {
+              "pattern": "\\.(?:/|$)"
+            }
+          }
+        ]
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "string",
+            "maxLength": 200
+          },
+          {
+            "type": "boolean"
+          }
+        ]
+      },
+      "properties": {
+        "accent": {
+          "type": "string",
+          "pattern": "^#[a-fA-F0-9]{6}$"
+        },
+        "background": {
+          "type": "string",
+          "pattern": "^#[a-fA-F0-9]{6}$"
+        },
+        "text": {
+          "type": "string",
+          "pattern": "^#[a-fA-F0-9]{6}$"
+        },
+        "muted": {
+          "type": "string",
+          "pattern": "^#[a-fA-F0-9]{6}$"
+        },
+        "font": {
+          "enum": [
+            "serif",
+            "sans"
+          ]
+        },
+        "width": {
+          "enum": [
+            "comfortable",
+            "wide"
+          ]
+        },
+        "radius": {
+          "enum": [
+            "square",
+            "soft",
+            "round"
+          ]
+        },
+        "postTopicsPosition": {
+          "enum": [
+            "after-content",
+            "before-content",
+            "left",
+            "right",
+            "hidden"
+          ],
+          "deprecated": true
+        }
+      },
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-zA-Z0-9]{0,39}$",
+        "not": {
+          "const": "version"
+        }
+      },
+      "description": "Fixed core design tokens plus defaults for author-declared custom controls. Every custom control must have a default; runtime validation checks references and select subsets."
+    },
+    "settings": {
+      "type": "object",
+      "maxProperties": 20,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-zA-Z0-9]{0,39}$",
+        "not": {
+          "enum": [
+            "version",
+            "postTopicsPosition"
+          ]
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/setting"
+      },
+      "properties": {
+        "accent": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/setting"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "color"
+                }
+              }
+            }
+          ]
+        },
+        "background": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/setting"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "color"
+                }
+              }
+            }
+          ]
+        },
+        "text": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/setting"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "color"
+                }
+              }
+            }
+          ]
+        },
+        "muted": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/setting"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "color"
+                }
+              }
+            }
+          ]
+        },
+        "font": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/setting"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "select"
+                },
+                "options": {
+                  "propertyNames": {
+                    "enum": [
+                      "serif",
+                      "sans"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "width": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/setting"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "select"
+                },
+                "options": {
+                  "propertyNames": {
+                    "enum": [
+                      "comfortable",
+                      "wide"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "radius": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/setting"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "select"
+                },
+                "options": {
+                  "propertyNames": {
+                    "enum": [
+                      "square",
+                      "soft",
+                      "round"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "areas": {
+      "type": "object",
+      "maxProperties": 8,
+      "propertyNames": {
+        "pattern": "^[a-z][a-zA-Z0-9]{0,39}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/area"
+      }
+    },
+    "pageSidebar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "area",
+        "allowNone",
+        "allowVariations"
+      ],
+      "properties": {
+        "area": {
+          "type": "string",
+          "pattern": "^[a-z][a-zA-Z0-9]{0,39}$"
+        },
+        "allowNone": {
+          "type": "boolean"
+        },
+        "allowVariations": {
+          "type": "boolean"
+        },
+        "contexts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "page",
+              "post",
+              "archive",
+              "home"
+            ]
+          }
+        }
+      }
+    },
+    "sidebars": {
+      "type": "object",
+      "maxProperties": 4,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-zA-Z0-9]{0,39}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/sidebarPolicy"
+      }
+    }
+  },
+  "$comment": "Theme settings are opt-in controls. Absent settings uses seven legacy design controls; an empty settings object exposes none. Runtime validation also checks custom-default references, core select subsets, file existence, ZIP limits and sandbox capabilities. Sidebar areas declare allowed module block types, limits and default ordered placements. Runtime checks global IDs, per-area limits, forty blocks total, registered types and a 500 KB settings limit. Optional area aliases preserve renamed draft/live arrangements; runtime validates unique ownership and rejects aliases that overlap declared area IDs.",
+  "$defs": {
+    "setting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "label"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "color",
+            "select",
+            "boolean",
+            "text"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "\\S"
+        },
+        "help": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "options": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 12,
+          "propertyNames": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "\\S"
+          }
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "select"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "options"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "options"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "maxLength"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "area": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "allowedBlocks",
+        "maxBlocks"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "allowedBlocks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z][a-zA-Z0-9]*(?:\\.[a-z][a-zA-Z0-9]*)+$"
+          }
+        },
+        "maxBlocks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "defaults": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/placement"
+          }
+        },
+        "aliases": {
+          "type": "array",
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]{0,39}$"
+          },
+          "description": "Previous area IDs used to retain saved arrangements after a rename. Canonical names take precedence; aliases must not overlap declared IDs or another area alias."
+        }
+      }
+    },
+    "placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "settings"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "type": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-z][a-zA-Z0-9]*(?:\\.[a-z][a-zA-Z0-9]*)+$"
+        },
+        "settings": {
+          "type": "object"
+        }
+      }
+    },
+    "sidebarPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowNone",
+        "allowVariations"
+      ],
+      "properties": {
+        "area": {
+          "type": "string",
+          "pattern": "^[a-z][a-zA-Z0-9]{0,39}$"
+        },
+        "allowNone": {
+          "type": "boolean"
+        },
+        "allowVariations": {
+          "type": "boolean"
+        },
+        "contexts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "page",
+              "post",
+              "archive",
+              "home"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "not": {
+    "required": [
+      "pageSidebar",
+      "sidebars"
+    ]
+  }
+}

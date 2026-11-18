@@ -1,0 +1,5 @@
+{% extends 'base.html.twig' %}
+{% block title %}Comment changed · CMS89{% endblock %}
+{% block body %}
+<section class="delete-card" role="alert"><p class="eyebrow">A newer review is saved</p><h1>This comment changed.</h1><p>{{ message }}</p><p class="muted">Review the moderation queue before trying this action again.</p><a class="button button-secondary" href="{{ path('admin_comments') }}">Back to comments</a></section>
+{% endblock %}

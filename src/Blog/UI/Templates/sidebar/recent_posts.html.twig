@@ -1,0 +1,9 @@
+<section class="sidebar-widget sidebar-recent-posts">
+    {% if settings.title %}<h3 class="sidebar-widget-title">{{ settings.title }}</h3>{% endif %}
+    {% if posts %}<ul class="sidebar-posts">
+        {% for post in posts %}<li>
+            <a href="{{ path('blog_post', {slug:post.slug}) }}">{{ post.title }}</a>
+            {% if post.showDate %}<time class="sidebar-post-date" datetime="{{ post.publishedAt|date('c') }}">{{ post.publishedAt|date('F j, Y') }}</time>{% endif %}
+        </li>{% endfor %}
+    </ul>{% else %}<p class="sidebar-empty">No posts published yet.</p>{% endif %}
+</section>

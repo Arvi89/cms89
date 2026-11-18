@@ -1,0 +1,10 @@
+{
+    "compilerOptions": {
+        "allowJs": true,
+        "checkJs": false,
+        "moduleResolution": "bundler",
+        "module": "ESNext",
+        "target": "ES2022"
+    },
+    "include": ["frontend/**/*.js", "frontend/**/*.svelte"]
+}

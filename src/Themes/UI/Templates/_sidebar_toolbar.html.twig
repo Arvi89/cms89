@@ -1,0 +1,20 @@
+<section class="sidebar-publishbar" aria-label="Sidebar publication">
+    <div class="sidebar-publish-status">
+        {% if sidebar_active %}
+            <span class="sidebar-state-dot{{ sidebar_pending ? ' is-pending' : '' }}" aria-hidden="true"></span>
+            <div><strong>{{ sidebar_pending ? 'Draft changes ready' : 'Sidebars are up to date' }}</strong><p>{{ sidebar_pending ? 'Publish saved blocks, reusable sidebars and your current assignments together.' : 'Choose assignments below, then publish or save them as a draft.' }}</p></div>
+        {% else %}
+            <div><strong>Editing an inactive theme</strong><p>Save and preview freely. Activate {{ theme.name }} from Design when the whole theme is ready.</p></div>
+        {% endif %}
+    </div>
+    <div class="sidebar-publish-actions">
+        {% if sidebar_previews %}
+        <details class="sidebar-preview-menu"><summary class="button button-secondary button-small">Preview{{ sidebar_editing|default(false) ? ' this sidebar' : ' assignments' }}</summary><div class="sidebar-preview-choices">{% for target in sidebar_previews %}<a href="{{ target.url }}" target="_blank" rel="noopener noreferrer" title="{{ target.title }}">{{ target.label }} <span aria-hidden="true">↗</span></a>{% endfor %}</div></details>
+        {% endif %}
+        {% if sidebar_active %}
+            {{ form_widget(sidebar_assignment_form.publish, {attr:{class:'button button-small',form:'sidebar-assignments-form'}}) }}
+        {% else %}
+            <a class="button button-secondary button-small" href="{{ path('admin_theme_design', {id:theme.id}) }}">Theme design</a>
+        {% endif %}
+    </div>
+</section>

@@ -1,0 +1,77 @@
+{% macro marked(text, marks, index = 0) %}
+    {%- if index >= marks|length -%}{{ text }}
+    {%- else -%}
+        {%- set mark = marks[index] -%}
+        {%- if mark.type == 'bold' -%}<strong>{{ _self.marked(text, marks, index + 1) }}</strong>
+        {%- elseif mark.type == 'italic' -%}<em>{{ _self.marked(text, marks, index + 1) }}</em>
+        {%- elseif mark.type == 'underline' -%}<u>{{ _self.marked(text, marks, index + 1) }}</u>
+        {%- elseif mark.type == 'strike' -%}<s>{{ _self.marked(text, marks, index + 1) }}</s>
+        {%- elseif mark.type == 'code' -%}<code>{{ _self.marked(text, marks, index + 1) }}</code>
+        {%- elseif mark.type == 'superscript' -%}<sup>{{ _self.marked(text, marks, index + 1) }}</sup>
+        {%- elseif mark.type == 'subscript' -%}<sub>{{ _self.marked(text, marks, index + 1) }}</sub>
+        {%- elseif mark.type == 'textColor' -%}<span data-text-color="{{ mark.attrs.tone }}">{{ _self.marked(text, marks, index + 1) }}</span>
+        {%- elseif mark.type == 'highlight' -%}<mark data-highlight="{{ mark.attrs.tone }}">{{ _self.marked(text, marks, index + 1) }}</mark>
+        {%- elseif mark.type == 'link' -%}<a href="{{ mark.attrs.href }}" rel="noopener noreferrer nofollow">{{ _self.marked(text, marks, index + 1) }}</a>
+        {%- endif -%}
+    {%- endif -%}
+{% endmacro %}
+{% macro node(node, context = {}) %}
+    {%- if node.type == 'text' -%}{{ _self.marked(node.text, node.marks|default([])) }}
+    {%- elseif node.type == 'dynamicBlock' -%}{{ document_block(node.attrs.name, node.attrs.settings, context) }}
+    {%- elseif node.type == 'section' -%}
+        <section class="composer-section" data-tone="{{ node.attrs.tone }}" data-width="{{ node.attrs.width }}" data-spacing="{{ node.attrs.spacing }}"><div class="composer-section-inner">{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</div></section>
+    {%- elseif node.type == 'columns' -%}
+        <div class="composer-columns" data-layout="{{ node.attrs.layout }}">{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</div>
+    {%- elseif node.type == 'column' -%}
+        <div class="composer-column">{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</div>
+    {%- elseif node.type == 'button' -%}
+        <div class="composer-button" data-align="{{ node.attrs.align }}"><a href="{{ node.attrs.href }}" class="composer-button-link" data-variant="{{ node.attrs.variant }}">{{ node.attrs.label }}</a></div>
+    {%- elseif node.type == 'linkCard' -%}
+        <a class="composer-link-card" href="{{ node.attrs.href }}"><strong class="composer-link-card-title">{{ node.attrs.title }}</strong>{% if node.attrs.description %}<span class="composer-link-card-description">{{ node.attrs.description }}</span>{% endif %}<span class="composer-link-arrow" aria-hidden="true">→</span></a>
+    {%- elseif node.type == 'embed' -%}
+        {%- set embed = node.attrs.url ? composer_embed(node.attrs.url) : null -%}
+        {%- if embed -%}
+            <figure class="composer-embed" data-provider="{{ embed.provider }}">
+                {% if context.mediaPreview|default(false) %}<div class="composer-embed-placeholder" role="group" aria-label="Embedded content preview"><strong>{{ node.attrs.title }}</strong><p>This external content appears on the published page.</p><a href="{{ embed.sourceUrl }}" target="_blank" rel="noopener noreferrer">Open {{ node.attrs.title }}</a></div>
+                {% elseif embed.embedUrl %}<iframe src="{{ embed.embedUrl }}" title="{{ node.attrs.title }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"{% if embed.provider == 'helloasso' %} allow="payment https://www.helloasso.com https://helloasso.com https://paymenthub.helloassopay.com"{% endif %}></iframe>
+                {% else %}<a class="composer-link-card" href="{{ embed.sourceUrl }}" target="_blank" rel="noopener noreferrer"><strong class="composer-link-card-title">{{ node.attrs.title }}</strong><span class="composer-link-card-description">Open signup form</span><span class="composer-link-arrow" aria-hidden="true">↗</span></a>{% endif %}
+            </figure>
+        {%- elseif context.mediaPreview|default(false) -%}<div class="composer-embed composer-embed-placeholder"><strong>{{ node.attrs.title }}</strong><p>Add an embed URL in the editor.</p></div>{%- endif -%}
+    {%- elseif node.type == 'image' -%}
+        {%- set dimensions = node.attrs.naturalWidth|default(null) and node.attrs.naturalHeight|default(null) -%}
+        <figure class="content-image" data-size="{{ node.attrs.size }}"{% if dimensions %} data-natural-width="{{ node.attrs.naturalWidth }}" data-natural-height="{{ node.attrs.naturalHeight }}"{% endif %}{% if node.attrs.width|default(null) %} data-width="{{ node.attrs.width }}" style="--image-width: {{ node.attrs.width }}%"{% endif %}{% if node.attrs.rotation|default(0) %} data-rotation="{{ node.attrs.rotation }}"{% endif %}{% if node.attrs.flipX|default(false) %} data-flip-x="true"{% endif %}{% if node.attrs.flipY|default(false) %} data-flip-y="true"{% endif %}{% if node.attrs.imageAlign|default('center') != 'center' %} data-image-align="{{ node.attrs.imageAlign }}"{% endif %}><div class="image-frame{{ dimensions ? ' has-dimensions' : '' }}"{% if dimensions %} style="--image-aspect: {{ node.attrs.naturalWidth }} / {{ node.attrs.naturalHeight }}; --image-ratio: {{ node.attrs.naturalWidth / node.attrs.naturalHeight }}"{% endif %}><img src="{{ path('content_image', {id: node.attrs.src|split('/')|last}) }}" alt="{{ node.attrs.alt }}" loading="lazy" decoding="async"></div>{% if node.attrs.caption %}<figcaption>{{ node.attrs.caption }}</figcaption>{% endif %}</figure>
+    {%- elseif node.type == 'gallery' -%}
+        {%- set gallery = document_gallery(node.attrs) -%}
+        <figure class="content-gallery" data-type="gallery"{% if gallery.galleryId|default(null) %} data-gallery-id="{{ gallery.galleryId }}"{% endif %} data-gallery-layout="{{ gallery.layout }}" data-columns="{{ gallery.columns }}" data-gallery-lightbox="{{ gallery.lightbox ? 'true' : 'false' }}" aria-label="Image gallery">
+            <div class="gallery-items">{% for image in gallery.images %}{% set id = image.src|split('/')|last %}<figure class="gallery-item" data-gallery-source="{{ image.src }}">{% if gallery.lightbox %}<a href="{{ path('content_image', {id:id}) }}" aria-label="{{ image.alt ? 'Open ' ~ image.alt : 'Open image ' ~ loop.index }}">{% endif %}<img src="{{ path('media_image_variant', {id:id,width:640}) }}" srcset="{{ path('media_image_variant', {id:id,width:320}) }} 320w, {{ path('media_image_variant', {id:id,width:640}) }} 640w, {{ path('media_image_variant', {id:id,width:1280}) }} 1280w" sizes="(max-width: 600px) 100vw, {{ (100 / gallery.columns)|round }}vw" alt="{{ image.alt }}" loading="lazy" decoding="async">{% if gallery.lightbox %}</a>{% endif %}{% if image.caption %}<figcaption>{{ image.caption }}</figcaption>{% endif %}</figure>{% endfor %}</div>
+        </figure>
+    {%- elseif node.type == 'file' -%}
+        <figure class="content-file" data-type="fileBlock" data-name="{{ node.attrs.name }}" data-title="{{ node.attrs.title }}" data-size="{{ node.attrs.size }}"><a class="media-file-card" href="{{ path('media_file', {id: node.attrs.src|split('/')|last}) }}" download="{{ node.attrs.name }}"><span class="media-card-icon" aria-hidden="true">PDF</span><span class="media-card-copy"><strong>{{ node.attrs.title ?: (node.attrs.name ?: 'PDF document') }}</strong><small>{% if node.attrs.size >= 1048576 %}{{ (node.attrs.size / 1048576)|number_format(1) }} MB{% elseif node.attrs.size > 0 %}{{ (node.attrs.size / 1024)|round(0, 'ceil') }} KB{% else %}PDF document{% endif %}</small></span><span class="media-card-download" aria-hidden="true">↓</span></a></figure>
+    {%- elseif node.type == 'video' -%}
+        {%- set embed = video_embed_url(node.attrs.src) -%}
+        {%- if embed -%}<figure class="content-video" data-type="videoBlock" data-source="{{ node.attrs.src }}" data-media-id="{{ node.attrs.mediaId }}" data-title="{{ node.attrs.title }}">{% if context.mediaPreview|default(false) %}<div class="video-frame video-preview-placeholder" role="group" aria-label="Video preview"><span aria-hidden="true">▶</span><strong>{{ node.attrs.title ?: 'Video' }}</strong><p>Preview video from the media library or view the live page.</p></div>{% else %}<div class="video-frame"><iframe src="{{ embed }}" title="{{ node.attrs.title ?: 'Video' }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe></div>{% endif %}{% if node.attrs.caption %}<figcaption>{{ node.attrs.caption }}</figcaption>{% endif %}</figure>{%- endif -%}
+    {%- elseif node.type == 'hardBreak' -%}<br>
+    {%- elseif node.type == 'horizontalRule' -%}<hr>
+    {%- elseif node.type == 'paragraph' -%}<p{% if node.attrs.textAlign|default(null) %} data-text-align="{{ node.attrs.textAlign }}"{% endif %}>{% for child in node.content|default([]) %}{{ _self.node(child, context) }}{% else %}<br>{% endfor %}</p>
+    {%- elseif node.type == 'heading' -%}<h{{ node.attrs.level }}{% if node.attrs._anchor|default(null) %} id="{{ node.attrs._anchor }}"{% endif %}{% if node.attrs.textAlign|default(null) %} data-text-align="{{ node.attrs.textAlign }}"{% endif %}>{% for child in node.content|default([]) %}{{ _self.node(child, context) }}{% endfor %}</h{{ node.attrs.level }}>
+    {%- elseif node.type == 'bulletList' -%}<ul>{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</ul>
+    {%- elseif node.type == 'orderedList' -%}<ol start="{{ node.attrs.start }}">{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</ol>
+    {%- elseif node.type == 'listItem' -%}<li>{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</li>
+    {%- elseif node.type == 'taskList' -%}<ul data-type="taskList">{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</ul>
+    {%- elseif node.type == 'taskItem' -%}<li data-type="taskItem" data-checked="{{ node.attrs.checked ? 'true' : 'false' }}"><label><input type="checkbox" disabled aria-label="{{ node.attrs.checked ? 'Completed task' : 'Incomplete task' }}"{% if node.attrs.checked %} checked{% endif %}></label><div>{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</div></li>
+    {%- elseif node.type == 'callout' -%}<aside class="content-callout" data-tone="{{ node.attrs.tone }}" aria-label="{{ node.attrs.tone|capitalize }} callout"><span class="callout-label">{{ node.attrs.tone|capitalize }}</span>{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</aside>
+    {%- elseif node.type == 'table' -%}
+        {%- set widths = [] -%}{%- set total = 0 -%}{%- set fixed = true -%}
+        {%- for cell in node.content[0].content -%}{%- for i in 0..(cell.attrs.colspan - 1) -%}
+            {%- set width = cell.attrs.colwidth[i]|default(0) -%}
+            {%- set widths = widths|merge([width]) -%}{%- set total = total + (width > 0 ? width : 120) -%}
+            {%- if width == 0 -%}{%- set fixed = false -%}{%- endif -%}
+        {%- endfor -%}{%- endfor -%}
+        <div class="table-scroll" role="region" aria-label="Content table" tabindex="0"><table style="{{ fixed ? 'width' : 'min-width' }}: {{ total }}px"><colgroup>{% for width in widths %}<col{% if width > 0 %} style="width: {{ width }}px"{% endif %}>{% endfor %}</colgroup><tbody>{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</tbody></table></div>
+    {%- elseif node.type == 'tableRow' -%}<tr>{% for child in node.content|default([]) %}{{ _self.node(child, context) }}{% endfor %}</tr>
+    {%- elseif node.type in ['tableCell', 'tableHeader'] -%}{% set tag = node.type == 'tableHeader' ? 'th' : 'td' %}<{{ tag }} colspan="{{ node.attrs.colspan }}" rowspan="{{ node.attrs.rowspan }}">{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</{{ tag }}>
+    {%- elseif node.type == 'blockquote' -%}<blockquote>{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</blockquote>
+    {%- elseif node.type == 'codeBlock' -%}<pre><code>{% for child in node.content|default([]) %}{{ _self.node(child, context) }}{% endfor %}</code></pre>
+    {%- elseif node.type == 'doc' -%}{% set context = document_context(node, context) %}{% for child in node.content|default([]) %}{{ _self.node(child, context) }}{% endfor %}
+    {%- endif -%}
+{% endmacro %}

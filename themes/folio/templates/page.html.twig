@@ -1,0 +1,8 @@
+<article class="folio-page{{ page.isHomepage ? ' folio-homepage' : '' }}">
+    {{ slots.backLink }}
+    <div class="folio-page-layout{{ not page.showTitle and not page.showDate ? ' folio-page-layout--unheaded' : '' }}">
+        {% if page.showTitle or page.showDate %}<div class="folio-page-heading">{{ slots.header }}</div>{% endif %}
+        <div class="folio-page-body">{{ slots.content }}</div>
+    </div>
+</article>
+{% include 'parts/feature-band.html.twig' %}

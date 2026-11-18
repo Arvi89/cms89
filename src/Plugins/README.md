@@ -1,0 +1,211 @@
+# CMS89 plugin API 1
+
+Plugins are Composer-installed Symfony bundles. Installing supplies code, routes,
+schema and assets; enabling switches the feature on. Bundles remain registered
+while disabled, so saved documents and plugin data remain readable.
+
+[Contact form](../../packages/contact-form/README.md) is the working example.
+
+## User workflow
+
+1. Open **Extensions → Plugins** and enable **Contact form**.
+2. Open **Settings** to configure its shared form text.
+3. Type **/contact** in a page or post and insert **Contact form**, then publish
+   the document normally. Editor Preview forms cannot submit messages.
+4. Read received messages in the administrator-only **Inbox**.
+
+The standalone form is at **/forms/contact**. The **/contact** address remains
+available for a normal editable page containing the block. Submissions are saved
+in the private inbox; the plugin does not send email or require SMTP.
+
+Disabling removes the block from insertion menus and stops its public form.
+Existing blocks stay stored, with an unavailable notice in the editor. The rest
+of each document can still be edited and saved; public rendering omits disabled
+blocks. Settings and received messages remain accessible to administrators.
+Re-enabling restores the feature with its prior configuration.
+
+New plugins start disabled. The list explains unsupported API versions and
+missing/disabled dependencies. Disable enabled dependents before their required
+plugin. There is no uninstall or data-deletion UI: package removal is a separate
+deployment change requiring a content/data migration plan.
+
+## Deployment and package structure
+
+Install/update with Composer and let Symfony Flex register the bundle. Apply
+reviewed migrations and install assets before enabling:
+
+~~~sh
+composer install
+php bin/console doctrine:migrations:migrate --no-interaction
+php bin/console assets:install public
+php bin/console cache:clear
+~~~
+
+The example package is required as **cms89/contact-form:^1.0** from the existing
+Composer path repository, which discovers packages/* directories. Published
+packages use the usual Composer require workflow.
+
+Use type **symfony-bundle**, require **cms89/plugin-api:^1.0**, and use PSR-4
+autoloading and a normal AbstractBundle. The CMS provides that Composer API
+capability, so incompatible hosts are rejected before installation.
+Import autowired/autoconfigured services in loadExtension. The bundle implements
+App\Plugins\Contracts\PluginBundle and returns its stable pluginId(). The host
+imports its config/routes.php, which imports controllers with attribute routes.
+
+Keep owned Doctrine mappings and migrations in the bundle; Contact form registers
+XML mappings and its own migration namespace. Namespace routes, tables and assets.
+Prefer endpoints such as /forms/contact over claiming editable page slugs.
+
+The CMS runs on PHP only. Existing declarative editor controls need no Node
+process or editor rebuild. PHP plugins are trusted application code; the theme
+Twig sandbox does not sandbox their PHP.
+
+## Definition and settings
+
+Implement PluginProvider, tagged **cms89.plugin**. Its definition() returns a
+PluginDefinition with a unique stable ID, name, version, description and
+apiVersion:1. Optional requires lists required plugin IDs; settingsRoute names
+an administrator route; stylesheets lists installed relative CSS paths.
+
+normalizeSettings() supplies defaults and validates the complete settings object.
+Keep it deterministic and free of side effects: installed plugin validators remain
+available while disabled. Use PluginManager instead of state-table access:
+
+~~~php
+$plugin = $plugins->get('contact-form');
+$plugins->configure('contact-form', $plugin->version, $settings);
+~~~
+
+Changes use expected versions and reject stale edits with PluginConflict.
+Enable/disable checks API compatibility and dependencies. Settings changes do not
+publish page content.
+
+## Editor blocks and availability
+
+| Contract in App\Content\Contracts | Service tag | Responsibility |
+| --- | --- | --- |
+| DynamicBlockType | app.document_block_type | Stored settings validation and instance limits |
+| DynamicBlockRenderer | app.document_block_renderer | Server template and data |
+| EditorBlockProvider | app.editor_block_provider | Labels, defaults and editor controls |
+
+Mark the type and editor provider with PluginContribution::pluginId(). Central
+rendering checks the owning type's plugin; the editor catalog omits disabled
+providers. Type validation stays installed while disabled, preserving documents.
+
+Editor definitions are data, not executable scripts. They declare a namespaced
+name such as contact.form, label, description, glyph, keywords, defaults,
+maxInstances and fields. Fields support select, number, checkbox, text and
+textarea; text settings allow up to 500 characters. The editor handles insertion,
+settings, undo and unavailable-block preservation. Generic blocks show a hint;
+server Preview displays their actual content.
+
+Central PluginContribution gating currently covers dynamic rendering and the
+editor catalog. Other integrations, controllers, listeners and application
+services must explicitly check availability:
+
+~~~php
+if (!$plugins->isEnabled('contact-form')) {
+    throw new NotFoundHttpException();
+}
+~~~
+
+Check public handlers and write use cases. Keep private settings/data management
+available to authorized administrators while disabled. Use Symfony Security,
+Form, Validator and CSRF for normal authorization and input validation.
+
+## Administration review queues
+
+Implement App\Admin\Contracts\AttentionProvider and tag the service with
+cms89.admin_attention. Return data-only AttentionItem values with a stable ID,
+label, count and route. Optional navigationRoute and pluginId attach the count
+to the corresponding sidebar link and plugin card:
+
+~~~php
+#[AutoconfigureTag('cms89.admin_attention')]
+final readonly class InboxAttention implements AttentionProvider
+{
+    public function items(): array
+    {
+        return [new AttentionItem(
+            'example.unread', 'Unread messages', 3, 'admin_example_inbox',
+            ['status' => 'unread'], 'Read new messages.',
+            'admin_example_settings', 'example',
+        )];
+    }
+}
+~~~
+
+Use a real aggregate query for the count; never load message bodies or complete
+documents just to count them. The host queries providers only for administrators,
+once per HTTP request. The header, Overview, sidebar and Plugins screen reuse
+that snapshot. Counts refresh on navigation. The header counts nonempty queues.
+
+For comment moderation tools, contribute to the existing Comments inbox instead
+of adding another AttentionProvider. Implement
+App\Blog\Contracts\CommentReviewQueueProvider, tag it with
+app.comment_review_queue_provider, and yield the IDs of comments with unresolved
+concerns. The host combines those IDs with pending comments, counts each comment
+once, and excludes Spam, Trash and missing comments. Saved concerns can remain
+available while the plugin is disabled. Use CommentReviewProvider summaries to
+show the concern and a link to optional check details in the comment row.
+
+Providers may expose saved actionable history while disabled; explain that state
+in the description and stop new work normally. Return only unresolved tasks and
+link directly to their filtered queue. A broken provider is isolated and shows
+an unavailable-count notice rather than an incorrect all-clear message.
+
+## Lifecycle events
+
+See the [public event catalog](EVENTS.md) for supported events, immutable payloads,
+transaction timing and version guarantees. Subscribe with Symfony attributes.
+The [AI moderation plugin](../../packages/ai-moderation/README.md) is a working
+example of durable event-driven background work and public Blog review contracts.
+
+## Signed-in account data
+
+Use App\Identity\Contracts\CurrentIdentity for the current account ID, unique
+username, name and private email. Each method returns null for a guest. Keep the
+plugin independent of Identity's entities and security implementation.
+
+Contact form preloads the account's username/email and disables those Symfony Form
+fields for signed-in users. Submitted replacements are ignored on the server;
+guests keep editable identity fields. Rendered forms must remain private to the
+requesting user and must not enter a shared HTML cache.
+
+## Presentation and verification
+
+Provide semantic markup and scoped default styles using theme tokens such as
+--ink, --muted, --paper, --green and --theme-radius. Themes can override styling
+without changing stored settings. Standalone screens should use the theme page
+presentation, as Contact form does.
+
+Bundle assets live in public/ and assets:install exposes them under
+public/bundles/<bundle-name>/. Declare those relative CSS paths in stylesheets.
+Public pages load enabled plugin styles; administrator screens retain plugin
+styles while disabled so settings/inboxes stay usable. Bump the package version
+when shipping changed assets.
+
+Test actual routes and service contracts: activation/dependencies, version
+conflicts, permissions, invalid input and disabled public writes. For content
+plugins, publish a document, disable the plugin, edit/save that document, then
+re-enable it and verify the block returns. Contact form and editor tests cover
+this lifecycle, including persisted settings and submissions.
+
+## Comment form extensions
+
+The public CommentFormExtension contract uses Symfony Form to add unmapped
+fields and validate them after the core flood/duplicate gate, before a comment
+is saved or CommentSubmitted is dispatched. Mark implementations with the Symfony AutoconfigureTag attribute for
+blog.comment_form_extension, matching the CAPTCHA adapter example. Keep provider calls out of ordinary
+Form constraints so rejected flood attempts never call remote services. The
+optional CAPTCHA package demonstrates a server-verified challenge and preserves
+the form's writing on errors.
+
+A PluginProvider may also implement PluginActivationCheck. Its enableProblem
+method returns a friendly setup reason or null. The manager surfaces that reason
+and prevents enabling incomplete integrations or removing their required
+configuration while active. Disabled plugins remain configurable and retain data.
+Runtime integrations must handle external failures themselves; an active CAPTCHA
+fails closed if its secret becomes unavailable, until repaired or disabled.
+
+The host advertises cms89/plugin-api 1.1 for the comment form and activation-readiness contracts. The CAPTCHA package requires ^1.1; the runtime API major remains 1, so existing ^1.0 plugins remain compatible.

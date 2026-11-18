@@ -1,0 +1,8 @@
+<article class="reading blog-reading mosaic-story mosaic-post" data-mosaic-kind="post">
+    {{ slots.backLink }}
+    {% if slots.header|trim %}<div class="mosaic-story-heading">{{ slots.header }}</div>{% endif %}
+    {{ slots.featuredImage }}
+    <div class="mosaic-story-content">{{ slots.content }}</div>
+    {% if settings.showTopics and slots.topics|trim %}<footer class="mosaic-post-topics">{{ slots.topics }}</footer>{% endif %}
+    {{ slots.comments }}
+</article>

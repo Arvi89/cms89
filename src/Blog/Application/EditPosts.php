@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Blog\Application;
+
+use App\Blog\Contracts\EditConflict;
+use App\Blog\Contracts\EditorPost;
+use App\Blog\Contracts\PostEditor;
+use App\Blog\Contracts\PostMissing;
+use App\Blog\Contracts\SeriesCatalog;
+use App\Blog\Contracts\TaxonomyCatalog;
+use App\Blog\Domain\DuplicateSlug;
+use App\Blog\Domain\Post;
+use App\Blog\Domain\PostRepository;
+use App\Blog\Domain\ReadingOptions;
+use App\Content\Contracts\DocumentFormat;
+use App\Content\Contracts\SeoMetadata;
+
+final readonly class EditPosts implements PostEditor
+{
+    public function __construct(private PostRepository $posts, private DocumentFormat $documents, private ?TaxonomyCatalog $taxonomies = null, private ?SeriesCatalog $series = null)
+    {
+    }
+
+    public function validateSeo(array $seo): array
+    {
+        return SeoMetadata::normalize($seo, $this->documents);
+    }
+
+    public function validateReading(array $reading): array
+    {
+        $reading = ReadingOptions::normalize($reading);
+        if (null !== $reading['seriesId'] && null === $this->series?->find($reading['seriesId'])) {
+            throw new \DomainException('The selected series is no longer available.');
+        }
+
+        return $reading;
+    }
+
+    public function validateDocument(array $document): array
+    {
+        return $this->documents->normalize($document);
+    }
+
+    public function validateFeaturedImage(?array $featuredImage): ?array
+    {
+        if (null === $featuredImage) {
+            return null;
+        }
+        $document = $this->documents->normalize([
+            'version' => 1, 'type' => 'doc', 'content' => [['type' => 'image', 'attrs' => $featuredImage]],
+        ]);
+
+        return $document['content'][0]['attrs'];
+    }
+
+    public function get(string $id): EditorPost
+    {
+        return PostViews::editor($this->posts->find($id) ?? throw new PostMissing());
+    }
+
+    public function save(string $id, int $version, string $title, string $slug, array $document, bool $showTitle = true, bool $showDate = true, string $excerpt = '', ?array $featuredImage = null, array $taxonomyIds = [], ?array $seo = null, ?array $reading = null): EditorPost
+    {
+        $document = $this->documents->normalize($document);
+        $featuredImage = $this->validateFeaturedImage($featuredImage);
+        $seo = null === $seo ? null : $this->validateSeo($seo);
+        if (!array_is_list($taxonomyIds) || count($taxonomyIds) > 50) {
+            throw new \DomainException('Choose up to 50 categories and tags.');
+        }
+        foreach ($taxonomyIds as $termId) {
+            if (!is_string($termId) || null === $this->taxonomies?->find($termId)) {
+                throw new \DomainException('A category or tag no longer exists. Choose another term.');
+            }
+        }
+        $reading = null === $reading ? null : $this->validateReading($reading);
+        $post = $this->posts->find($id);
+        if (null !== $post) {
+            self::expect($post, $version);
+        } elseif (0 !== $version) {
+            throw new PostMissing();
+        }
+        $title = '' === trim($title) ? 'Untitled post' : $title;
+        $slug = '' === trim($slug) ? 'post-'.substr($id, 0, 12) : trim($slug);
+        $existing = $this->posts->findBySlug($slug);
+        if (null !== $existing && $existing->getId() !== $id) {
+            throw new DuplicateSlug();
+        }
+        $text = $this->documents->plainText($document);
+        if (null === $post) {
+            $post = new Post($id, $title, $slug, $document, $text, $showTitle, $showDate, $excerpt, $featuredImage);
+        } else {
+            $post->revise($title, $slug, $document, $text, $showTitle, $showDate, $excerpt, $featuredImage);
+        }
+        $post->setTaxonomyIds($taxonomyIds);
+        if (null !== $seo) {
+            $post->setSeo($seo);
+        }
+        if (null !== $reading) {
+            $post->setReading($reading);
+        }
+        $this->posts->save($post);
+
+        return PostViews::editor($post);
+    }
+
+    public function publish(string $id, int $version): EditorPost
+    {
+        $post = $this->posts->find($id) ?? throw new PostMissing();
+        self::expect($post, $version);
+        $post->publish();
+        $this->posts->save($post);
+
+        return PostViews::editor($post);
+    }
+
+    public function unpublish(string $id, int $version): EditorPost
+    {
+        $post = $this->posts->find($id) ?? throw new PostMissing();
+        self::expect($post, $version);
+        $post->unpublish();
+        $this->posts->save($post);
+
+        return PostViews::editor($post);
+    }
+
+    public static function expect(Post $post, int $version): void
+    {
+        if ($post->getVersion() !== $version) {
+            throw new EditConflict();
+        }
+    }
+}

@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+{% set asset_version = editor_asset_version() %}
+{% set is_post = editor_config.contentType|default('page') == 'post' %}
+{% block title %}{{ editor_config.page.version ? (is_post ? 'Edit post' : 'Edit page') : (is_post ? 'Create post' : 'Create page') }} · CMS89{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ app.request.basePath }}/editor/editor.css?v={{ asset_version }}">{% endblock %}
+{% block body %}
+<div id="svelte-editor" data-editor-config="{{ editor_config|json_encode|e('html_attr') }}">
+    <p class="eyebrow">Your writing space</p><h1>Opening the editor…</h1>
+    <p>The editor uses JavaScript.{% if is_post %} <a href="{{ path('admin_posts') }}">Return to posts</a>.{% else %} Existing pages also have a <a href="{{ path('admin_pages') }}">plain-text editor in the page library</a>.{% endif %}</p>
+</div>
+<script type="module" src="{{ app.request.basePath }}/editor/editor.js?v={{ asset_version }}"></script>
+{% endblock %}

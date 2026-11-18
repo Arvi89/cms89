@@ -1,0 +1,9 @@
+{% import '_icons.html.twig' as ui %}
+<div class="library-toolbar js-only" hidden>
+    {% if filters|default([]) %}
+    <div class="filters" role="group" aria-label="{{ filter_label }}">
+        {% for filter in filters %}<button type="button" class="filter{{ loop.first ? ' active' : '' }}" data-library-filter="{{ filter.value }}" aria-pressed="{{ loop.first ? 'true' : 'false' }}">{{ filter.label }} <span>{{ filter.count }}</span></button>{% endfor %}
+    </div>
+    {% endif %}
+    <label class="search-field">{{ ui.icon('search', 17) }}<span class="sr-only">{{ search_label }}</span><input type="search" placeholder="{{ search_label }}…" data-library-search autocomplete="off"></label>
+</div>

@@ -1,0 +1,184 @@
+{
+    "apiVersion": 1,
+    "id": "evergreen",
+    "name": "Evergreen",
+    "version": "1.5.1",
+    "description": "A personal journal with a compact identity, quiet reading pages and open, uncluttered story cards.",
+    "author": "CMS89",
+    "templates": {
+        "post": "templates/post.html.twig",
+        "page": "templates/page.html.twig",
+        "archive": "templates/archive.html.twig",
+        "layout": "templates/layout.html.twig",
+        "post-card": "templates/post-card.html.twig"
+    },
+    "styles": [
+        "assets/theme.css",
+        "assets/post.css",
+        "assets/areas.css",
+        "assets/content.css",
+        "assets/layout.css"
+    ],
+    "defaults": {
+        "accent": "#235448",
+        "background": "#faf9f6",
+        "text": "#203c35",
+        "muted": "#69756e",
+        "font": "serif",
+        "width": "comfortable",
+        "radius": "soft",
+        "postLayout": "reading",
+        "pageLayout": "reading",
+        "archiveLayout": "reading",
+        "showTopics": true,
+        "showDiscussionLink": true,
+        "sidebarHeading": "About this post"
+    },
+    "settings": {
+        "accent": {
+            "type": "color",
+            "label": "Accent",
+            "group": "Colors"
+        },
+        "background": {
+            "type": "color",
+            "label": "Paper",
+            "group": "Colors"
+        },
+        "text": {
+            "type": "color",
+            "label": "Ink",
+            "group": "Colors"
+        },
+        "muted": {
+            "type": "color",
+            "label": "Secondary text",
+            "group": "Colors"
+        },
+        "width": {
+            "type": "select",
+            "label": "Reading width",
+            "group": "Reading",
+            "options": {
+                "comfortable": "Comfortable",
+                "wide": "Wide"
+            }
+        },
+        "postLayout": {
+            "type": "select",
+            "label": "Post theme layout",
+            "group": "Layouts",
+            "options": {
+                "reading": "Focused reading",
+                "sidebar": "Article with details and main sidebar"
+            },
+            "help": "Fallback used when Site sidebars follows Theme layout. Choose site-wide sidebar assignments in Site sidebars."
+        },
+        "pageLayout": {
+            "type": "select",
+            "label": "Page theme layout",
+            "group": "Layouts",
+            "help": "Fallback used when Site sidebars follows Theme layout. Choose site-wide sidebar assignments in Site sidebars.",
+            "options": {
+                "reading": "Content only",
+                "sidebar": "Content with main sidebar"
+            }
+        },
+        "archiveLayout": {
+            "type": "select",
+            "label": "Archive theme layout",
+            "group": "Layouts",
+            "help": "Fallback used when Site sidebars follows Theme layout. Choose site-wide sidebar assignments in Site sidebars.",
+            "options": {
+                "reading": "Content only",
+                "sidebar": "Content with main sidebar"
+            }
+        },
+        "showTopics": {
+            "type": "boolean",
+            "label": "Show categories and tags",
+            "group": "Posts"
+        },
+        "showDiscussionLink": {
+            "type": "boolean",
+            "label": "Show conversation shortcut in the sidebar",
+            "group": "Posts"
+        },
+        "sidebarHeading": {
+            "type": "text",
+            "label": "Post details heading",
+            "group": "Posts",
+            "maxLength": 80
+        },
+        "font": {
+            "type": "select",
+            "label": "Reading typeface",
+            "group": "Typography",
+            "options": {
+                "serif": "Literary serif",
+                "sans": "Modern sans serif"
+            }
+        },
+        "radius": {
+            "type": "select",
+            "label": "Corners",
+            "group": "Details",
+            "options": {
+                "square": "Square",
+                "soft": "Soft",
+                "round": "Round"
+            }
+        }
+    },
+    "pageSidebar": {
+        "area": "mainSidebar",
+        "allowNone": true,
+        "allowVariations": true,
+        "contexts": [
+            "page",
+            "post",
+            "archive",
+            "home"
+        ]
+    },
+    "areas": {
+        "mainSidebar": {
+            "label": "Main sidebar",
+            "description": "Shared sidebar blocks. Pages can use the default, a named variation, or no sidebar; choose the default layouts in Design.",
+            "allowedBlocks": [
+                "blog.recentPosts",
+                "blog.search",
+                "site.search",
+                "blog.categories",
+                "content.custom"
+            ],
+            "maxBlocks": 6,
+            "defaults": [
+                {
+                    "id": "11111111111111111111111111111111",
+                    "type": "blog.recentPosts",
+                    "settings": {
+                        "title": "Recent posts",
+                        "count": 5
+                    }
+                },
+                {
+                    "id": "22222222222222222222222222222222",
+                    "type": "site.search",
+                    "settings": {
+                        "title": "Search the site",
+                        "placeholder": "Search pages and posts"
+                    }
+                },
+                {
+                    "id": "33333333333333333333333333333333",
+                    "type": "blog.categories",
+                    "settings": {
+                        "title": "Categories",
+                        "showCounts": true
+                    }
+                }
+            ]
+        }
+    }
+}

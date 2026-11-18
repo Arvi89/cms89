@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Blog\Domain\Post" table="blog_posts">
+        <indexes><index name="blog_published_date" columns="status,published_at,id"/><index name="blog_published_series" columns="published_series_id,status,published_at"/></indexes>
+        <id name="id" type="string" length="32"/>
+        <field name="title" type="string" length="200"/>
+        <field name="slug" type="string" length="160" unique="true"/>
+        <field name="document" type="json"/>
+        <field name="text" type="text"/>
+        <field name="excerpt" type="string" length="500"/>
+        <field name="featuredImage" type="json" column="featured_image" nullable="true"/>
+        <field name="publishedFeaturedImage" type="json" column="published_featured_image" nullable="true"/>
+        <field name="showTitle" type="boolean" column="show_title"/>
+        <field name="showDate" type="boolean" column="show_date"/>
+        <field name="publishedTitle" type="string" length="200" column="published_title" nullable="true"/>
+        <field name="publishedSlug" type="string" length="160" column="published_slug" nullable="true" unique="true"/>
+        <field name="publishedDocument" type="json" column="published_document" nullable="true"/>
+        <field name="publishedText" type="text" column="published_text" nullable="true"/>
+        <field name="publishedExcerpt" type="string" length="500" column="published_excerpt" nullable="true"/>
+        <field name="publishedShowTitle" type="boolean" column="published_show_title"/>
+        <field name="publishedShowDate" type="boolean" column="published_show_date"/>
+        <field name="seo" type="json" column="seo"><options><option name="default">[]</option></options></field>
+        <field name="publishedSeo" type="json" column="published_seo"><options><option name="default">[]</option></options></field>
+        <field name="seriesId" type="string" length="32" column="series_id" nullable="true"/>
+        <field name="publishedSeriesId" type="string" length="32" column="published_series_id" nullable="true"/>
+        <field name="showToc" type="boolean" column="show_toc"><options><option name="default">0</option></options></field>
+        <field name="publishedShowToc" type="boolean" column="published_show_toc"><options><option name="default">0</option></options></field>
+        <field name="taxonomyIds" type="json" column="taxonomy_ids"><options><option name="default">[]</option></options></field>
+        <field name="publishedTaxonomyIds" type="json" column="published_taxonomy_ids"><options><option name="default">[]</option></options></field>
+        <field name="version" type="integer" column="draft_version" version="true"/>
+        <field name="status" type="string" length="20" enum-type="App\Blog\Domain\PostStatus"/>
+        <field name="createdAt" type="datetime_immutable" column="created_at"/>
+        <field name="updatedAt" type="datetime_immutable" column="updated_at"/>
+        <field name="publishedUpdatedAt" type="datetime_immutable" column="published_updated_at" nullable="true"/>
+        <field name="publishedAt" type="datetime_immutable" column="published_at" nullable="true"/>
+    </entity>
+</doctrine-mapping>

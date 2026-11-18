@@ -1,0 +1,8 @@
+<article class="reading blog-reading atlas-document" data-atlas-view="post">
+    {{ slots.backLink }}
+    {{ slots.header }}
+    {{ slots.featuredImage }}
+    <div class="post-main atlas-document-body">{{ slots.content }}</div>
+    {% if settings.showTopics and slots.topics|trim %}<footer class="post-footer-topics atlas-topics">{{ slots.topics }}</footer>{% endif %}
+    {{ slots.comments }}
+</article>

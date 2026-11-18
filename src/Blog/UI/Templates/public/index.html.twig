@@ -1,0 +1,20 @@
+{% extends 'public_base.html.twig' %}
+{% set sidebar_content_kind = 'archive' %}
+{% import 'document.html.twig' as rich %}
+{% import '_seo.html.twig' as search %}
+{% set archive_route = is_homepage ? 'app_home' : 'blog_index' %}
+{% block title %}{{ page.seo.title|default('') ?: page.title }}{{ page_number > 1 ? ' · Page ' ~ page_number : '' }} · {{ site_identity().name }}{% endblock %}
+{% block page_meta %}{{ search.meta(page.seo, page.title, page.content|slice(0,200), page_number == 1 ? url(archive_route) : url(archive_route, {page:page_number})) }}{% endblock %}
+{% block body %}
+{% set heading %}
+    {% if page.showTitle or page.showDate %}
+    <header class="blog-heading">
+        {% if page.showDate %}<p class="eyebrow"><time datetime="{{ page.publishedAt|date('c') }}">{{ page.publishedAt|date('F j, Y') }}</time></p>{% endif %}
+        {% if page.showTitle %}<h1 id="blog-title">{{ page.title }}</h1>{% endif %}
+    </header>
+    {% endif %}
+{% endset %}
+{% set content %}<div class="page-content rich-document blog-introduction blog-page-content">{{ rich.node(page.document, {mediaPreview: theme.preview or force_public_layout|default(false), pageNumber: page_number, paginationUrl: path(archive_route)}) }}</div>{% endset %}
+{% set fallback %}<section class="blog-archive"{% if page.showTitle %} aria-labelledby="blog-title"{% else %} aria-label="Blog page"{% endif %}>{{ heading }}{{ content }}</section>{% endset %}
+{{ theme_render('archive', {mediaPreview:force_public_layout|default(false),archive:{title:page.title,kind:'blog',page:page_number,showTitle:page.showTitle,showDate:page.showDate},urls:{home:path('app_home'),blog:path('blog_index')}}, {header:heading,backLink:'',content:content}, fallback) }}
+{% endblock %}

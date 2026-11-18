@@ -1,0 +1,5 @@
+{% macro body(featured, content, topics) %}
+    {{ featured }}
+    <div class="post-main">{{ content }}</div>
+    {% if topics|trim %}<footer class="post-footer-topics">{{ topics }}</footer>{% endif %}
+{% endmacro %}

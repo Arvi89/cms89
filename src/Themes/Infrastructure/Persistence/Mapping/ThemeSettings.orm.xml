@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+ <entity name="App\Themes\Domain\ThemeSettings" table="theme_settings">
+  <id name="id" type="string" length="20"/>
+  <field name="version" type="integer" version="true"/>
+  <field name="activeId" type="string" length="40" column="active_id"/>
+  <field name="settingsById" type="json" column="settings_by_id"/>
+  <field name="activeSettings" type="json" column="active_settings"/>
+  <field name="areasById" type="json" column="areas_by_id"><options><option name="default">[]</option></options></field>
+  <field name="activeAreas" type="json" column="active_areas"><options><option name="default">[]</option></options></field>
+  <field name="variationsById" type="json" column="variations_by_id"><options><option name="default">[]</option></options></field>
+  <field name="activeVariations" type="json" column="active_variations"><options><option name="default">[]</option></options></field>
+  <field name="sidebarAssignmentsById" type="json" column="sidebar_assignments_by_id"><options><option name="default">[]</option></options></field>
+  <field name="activeSidebarAssignments" type="json" column="active_sidebar_assignments"><options><option name="default">[]</option></options></field>
+ </entity>
+</doctrine-mapping>

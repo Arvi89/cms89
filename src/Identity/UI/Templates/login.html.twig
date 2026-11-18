@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+{% import '_icons.html.twig' as ui %}
+{% block title %}Sign in · {{ site_identity().name }}{% endblock %}
+{% block body %}
+<div class="auth-grid">
+    <section class="auth-story"><p class="eyebrow">A space of your own</p><p class="auth-story-title">Less noise.<br>More <em>possibility.</em></p><p>A thought becomes a draft.<br>A draft becomes something worth sharing.</p><div class="auth-art" aria-hidden="true"><span></span><span></span><span></span><b>Make room<br>for your ideas.</b></div><small>Your words. Your little corner of the web.</small></section>
+    <section class="login-card" aria-labelledby="login-heading"><p class="eyebrow">Your workspace awaits</p><h1 id="login-heading">Welcome back.</h1><p class="muted">Sign in to your account.</p>
+        {% if error %}<p class="form-alert" role="alert">{% if throttled %}Too many sign-in attempts. Please wait before trying again.{% else %}Unable to sign in. Check your email and password.{% endif %}</p>{% endif %}
+        <form method="post" action="{{ path('app_login') }}">
+            {% if return_path %}<input type="hidden" name="_target_path" value="{{ return_path }}">{% endif %}
+            <label for="username">Email address</label>
+            <input id="username" type="email" name="_username" value="{{ last_username }}" autocomplete="username" placeholder="you@example.com" required autofocus>
+            <label for="password">Password</label>
+            <input id="password" type="password" name="_password" autocomplete="current-password" placeholder="Enter your password" required>
+            <label class="login-remember" for="remember-me">
+                <input id="remember-me" type="checkbox" name="_remember_me" value="1" aria-describedby="remember-me-help">
+                <span>Remember me</span>
+            </label>
+            <p id="remember-me-help" class="help-text muted">Stay signed in on this browser for 30 days.</p>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+            <button class="button full-width" type="submit">Sign in {{ ui.icon('arrow', 18) }}</button>
+        </form>
+        <p class="login-note"><a href="{{ path('member_forgot_password') }}">Forgot your password?</a> · <a href="{{ path('member_verification_resend') }}">Verify your email</a></p>
+        {% if registration_enabled() %}<p class="login-note">New here? <a href="{{ path('member_register', return_path ? {_target_path: return_path} : {}) }}">Create an account</a></p>{% endif %}
+    </section>
+</div>
+{% endblock %}

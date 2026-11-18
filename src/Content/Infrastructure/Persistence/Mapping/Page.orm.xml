@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Content\Domain\Page" table="content_pages">
+        <id name="id" type="string" length="32"/>
+        <field name="routeKey" type="string" length="80" column="route_key" nullable="true" unique="true"/>
+        <field name="title" type="string" length="200"/>
+        <field name="slug" type="string" length="160" unique="true"/>
+        <field name="content" type="text"/>
+        <field name="draftDocument" type="json" column="draft_document" nullable="true"/>
+        <field name="publishedTitle" type="string" length="200" column="published_title" nullable="true"/>
+        <field name="publishedSlug" type="string" length="160" column="published_slug" nullable="true" unique="true"/>
+        <field name="publishedContent" type="text" column="published_content" nullable="true"/>
+        <field name="publishedDocument" type="json" column="published_document" nullable="true"/>
+        <field name="showTitle" type="boolean" column="show_title"><options><option name="default">1</option></options></field>
+        <field name="showDate" type="boolean" column="show_date"><options><option name="default">1</option></options></field>
+        <field name="publishedShowTitle" type="boolean" column="published_show_title"><options><option name="default">1</option></options></field>
+        <field name="publishedShowDate" type="boolean" column="published_show_date"><options><option name="default">1</option></options></field>
+        <field name="seo" type="json" column="seo"><options><option name="default">[]</option></options></field>
+        <field name="publishedSeo" type="json" column="published_seo"><options><option name="default">[]</option></options></field>
+        <field name="sidebar" type="json" column="sidebar"><options><option name="default">[]</option></options></field>
+        <field name="publishedSidebar" type="json" column="published_sidebar"><options><option name="default">[]</option></options></field>
+        <field name="version" type="integer" column="draft_version" version="true"/>
+        <field name="status" type="string" length="20" enum-type="App\Content\Domain\PageStatus"/>
+        <field name="createdAt" type="datetime_immutable" column="created_at"/>
+        <field name="updatedAt" type="datetime_immutable" column="updated_at"/>
+        <field name="publishedUpdatedAt" type="datetime_immutable" column="published_updated_at" nullable="true"/>
+        <field name="publishedAt" type="datetime_immutable" column="published_at" nullable="true"/>
+    </entity>
+</doctrine-mapping>

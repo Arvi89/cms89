@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+{% block title %}Publishing · CMS89{% endblock %}
+{% block body %}
+<div class="page-heading"><div><p class="eyebrow">Your publishing calendar</p><h1>Scheduled publications</h1><p class="muted">Saved versions waiting to go live. All times use {{ timezone }}.</p></div></div>
+<div class="notice"><div><strong>Run the publisher every minute.</strong><p>Use your hosting control panel's cron jobs: <code>php bin/console cms:publish-due --env=prod</code>. A permanent worker is not required.</p></div></div>
+<section class="table-wrap detail-card" tabindex="0">
+{% if items %}
+<table ><thead><tr><th>Content</th><th>Publication time</th><th>Status</th><th></th></tr></thead><tbody>
+{% for item in items %}<tr><td><strong>{{ item.title }}</strong><small>{{ item.type|capitalize }}</small></td><td><time datetime="{{ item.at|date('c') }}">{{ item.at|date('M j, Y, H:i', timezone) }}</time></td><td><span class="badge">{{ item.status|capitalize }}</span>{% if item.error %}<p class="danger-text">{{ item.error }}</p>{% elseif item.status == 'scheduled' and item.at < date() %}<p class="microcopy">Due now. Waiting for the publisher.</p>{% endif %}</td><td><a href="{{ item.editUrl }}">Open editor →</a></td></tr>{% endfor %}
+</tbody></table>
+{% else %}<div class="empty-state"><h2>Nothing scheduled yet.</h2><p>Choose a page or post, then use Publication in its editor settings.</p></div>{% endif %}
+</section>
+{% endblock %}

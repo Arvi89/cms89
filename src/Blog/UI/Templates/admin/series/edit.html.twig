@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ item ? item.title : 'New series' }} · CMS89{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ app.request.basePath }}/series.css?v=1">{% endblock %}
+{% block body %}
+<div class="page-heading"><div><p class="eyebrow">Connected stories</p><h1>{{ item ? 'Edit series' : 'Create a series' }}</h1></div><a class="button button-secondary" href="{{ path('admin_series') }}">All series</a></div>
+{{ form_start(form,{attr:{class:'series-editor'}}) }}{{ form_errors(form) }}
+<section class="settings-panel">{{ form_row(form.title) }}{{ form_row(form.slug) }}{{ form_row(form.description) }}</section>
+<section class="settings-panel"><h2>Reading order</h2><p class="muted">Drag a handle or use the arrows. Choose this series in a post's editor to add it here. Drafts stay private and are skipped in public navigation.</p>
+{{ form_widget(form.order) }}
+<ol class="series-order" data-series-order data-order-field="{{ form.order.vars.id }}">
+{% for post in members %}<li data-post-id="{{ post.id }}"><button class="series-grip" type="button" aria-label="Drag {{ post.title }}" draggable="true">⠿</button><div><strong>{{ post.title }}</strong><span class="microcopy">{{ post.status.value == 'published' ? 'Published' : 'Draft · hidden from visitors' }}</span></div><div class="series-order-actions"><button type="button" data-direction="-1" aria-label="Move {{ post.title }} up">↑</button><button type="button" data-direction="1" aria-label="Move {{ post.title }} down">↓</button><a href="{{ path('admin_post_editor_edit',{id:post.id}) }}">Edit post</a></div></li>{% endfor %}
+</ol>{% if members is empty %}<p class="microcopy">No posts assigned yet. Save this series, then select it in a post's Reading settings.</p>{% endif %}<p class="sr-only" data-order-announcement aria-live="polite"></p>
+</section><button class="button" type="submit">Save series</button>{{ form_end(form) }}
+{% if item %}<form class="series-remove" action="{{ path('admin_series_delete',{id:item.id}) }}" method="post"><input type="hidden" name="_token" value="{{ csrf_token('delete_series_'~item.id) }}"><input type="hidden" name="version" value="{{ item.version }}"><button class="text-link danger-text" type="submit"{% if members %} disabled{% endif %}>Remove empty series</button></form>{% endif %}
+<script type="module" src="{{ app.request.basePath }}/series-order.js?v=1"></script>
+{% endblock %}

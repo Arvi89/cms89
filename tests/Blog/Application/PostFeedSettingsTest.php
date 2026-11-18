@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Blog\Application;
+
+use App\Blog\Application\PostFeedSettings;
+use App\Blog\Infrastructure\Blocks\BlogPostsBlockType;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+final class PostFeedSettingsTest extends KernelTestCase
+{
+    public function testDefaultsAndExplicitOptionsAreStableAndRegisteredForBoundedFeeds(): void
+    {
+        self::bootKernel();
+        $type = self::getContainer()->get(BlogPostsBlockType::class);
+        self::assertSame('blog.posts', $type->name());
+        self::assertSame(10, $type->maxInstances());
+        $defaults = $type->normalize([]);
+        self::assertSame('grid', $defaults['layout']);
+        self::assertSame('theme', $defaults['cardLayout']);
+        self::assertSame(3, $defaults['columns']);
+        self::assertSame(9, $defaults['pageSize']);
+        self::assertTrue($defaults['showImage']);
+        self::assertTrue($defaults['showExcerpt']);
+        self::assertTrue($defaults['showDate']);
+        self::assertTrue($defaults['showPagination']);
+        self::assertSame($defaults, $type->normalize($defaults));
+        self::assertSame(['layout' => 'list', 'cardLayout' => 'equal', 'columns' => 2, 'pageSize' => 4, 'showImage' => false, 'showExcerpt' => false, 'showDate' => false, 'showPagination' => false, 'categoryId' => null, 'tagId' => null], $type->normalize([
+            'layout' => 'list', 'cardLayout' => 'equal', 'columns' => 2, 'pageSize' => 4, 'showImage' => false, 'showExcerpt' => false, 'showDate' => false, 'showPagination' => false,
+        ]));
+    }
+
+    #[DataProvider('invalidSettings')]
+    public function testSettingsCannotSupplyArbitraryQueriesMarkupOrUnboundedCounts(array $settings): void
+    {
+        $this->expectException(\DomainException::class);
+        PostFeedSettings::normalize($settings);
+    }
+
+    public static function invalidSettings(): iterable
+    {
+        yield [['layout' => 'raw-html']];
+        yield [['cardLayout' => 'lead']];
+        yield [['cardLayout' => null]];
+        yield [['cardLayout' => ['equal']]];
+        yield [['columns' => 12]];
+        yield [['pageSize' => 0]];
+        yield [['pageSize' => 25]];
+        yield [['pageSize' => '9']];
+        yield [['showImage' => 'false']];
+        yield [['showExcerpt' => 1]];
+        yield [['showDate' => null]];
+        yield [['showPagination' => 'false']];
+        yield [['showPagination' => 0]];
+        yield [['categoryId' => 'SELECT 1']];
+        yield [['tagId' => false]];
+        yield [['template' => '/secrets']];
+        yield [['query' => 'SELECT * FROM identity_users']];
+    }
+}

@@ -1,0 +1,15 @@
+{% macro group(terms, type) %}
+    {% set items = terms|filter(term => term.type == type) %}
+    {% if items %}
+        {% set label = type == 'category' ? 'Categories' : 'Tags' %}
+        <section class="post-topic-group" data-topic-type="{{ type }}" aria-label="{{ label }}">
+            <h2 class="post-topic-heading">{{ label }}</h2>
+            <ul class="post-topic-links">
+                {% for term in items %}<li><a class="post-topic-link" href="{{ path(type == 'category' ? 'blog_category' : 'blog_tag', {slug:term.slug}) }}">{{ term.name }}</a></li>{% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+{% endmacro %}
+{% macro topics(categories, tags) %}
+    {% if categories|trim or tags|trim %}<nav class="post-topics" aria-label="Post topics">{{ categories }}{{ tags }}</nav>{% endif %}
+{% endmacro %}

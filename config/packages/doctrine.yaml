@@ -1,0 +1,64 @@
+doctrine:
+    dbal:
+        url: '%env(resolve:DATABASE_URL)%'
+    orm:
+        auto_mapping: false
+        validate_xml_mapping: true
+        naming_strategy: doctrine.orm.naming_strategy.underscore
+        mappings:
+            Mcp:
+                type: attribute
+                is_bundle: false
+                dir: "%kernel.project_dir%/src/Mcp/Domain"
+                prefix: 'App\Mcp\Domain'
+            Publishing:
+                type: attribute
+                is_bundle: false
+                dir: "%kernel.project_dir%/src/Publishing/Domain"
+                prefix: "App\\Publishing\\Domain"
+            Content:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Content/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Content\Domain'
+            Identity:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Identity/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Identity\Domain'
+            Media:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Media/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Media\Domain'
+            Site:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Site/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Site\Domain'
+            Blog:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Blog/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Blog\Domain'
+            History:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/History/Infrastructure/Persistence/Mapping'
+                prefix: 'App\History\Domain'
+            Patterns:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Patterns/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Patterns\Domain'
+
+            Themes:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Themes/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Themes\Domain'
+            Plugins:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Plugins/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Plugins\Domain'

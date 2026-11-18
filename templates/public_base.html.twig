@@ -1,0 +1,58 @@
+{% import '_icons.html.twig' as icons %}
+{% import '_navigation.html.twig' as navigation %}
+{% import '_social_links.html.twig' as social %}
+{% set theme = theme_info() %}
+{% set theme_sidebar = theme_page_sidebar(page_sidebar_choice|default(page.sidebar|default([])), sidebar_content_kind|default('page'), is_homepage|default(false)) %}
+{% set public_menu = site_menu() %}
+{% set identity = site_identity() %}
+{% set theme_site = identity|merge({homeUrl:path('app_home')}) %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="{{ theme.settings.accent }}">
+    <title>{% block title %}{{ identity.name }}{% endblock %}</title>
+    {% if identity.icon %}<link rel="icon" type="image/{{ identity.icon.src ends with '.png' ? 'png' : (identity.icon.src ends with '.webp' ? 'webp' : 'jpeg') }}" href="{{ path('content_image',{id:identity.icon.src|split('/')|last}) }}">{% endif %}
+    {% block page_meta %}{% endblock %}
+    {% if theme.preview %}<meta name="robots" content="noindex,nofollow">{% endif %}
+    <link rel="stylesheet" href="{{ app.request.basePath }}/foundation.css?v=3">
+    <link rel="stylesheet" href="{{ app.request.basePath }}/site.css?v=11">
+    <link rel="stylesheet" href="{{ app.request.basePath }}/document.css?v=11">
+    {% for stylesheet in plugin_styles() %}<link rel="stylesheet" href="{{ app.request.basePath }}/{{ stylesheet.path }}?v={{ stylesheet.version|url_encode }}">{% endfor %}
+    {% for stylesheet in theme_styles() %}<link rel="stylesheet" href="{{ stylesheet }}">{% endfor %}
+    <style>:root{ {{ theme_tokens() }} }</style>
+    {% block page_styles %}{% endblock %}
+    <link rel="stylesheet" href="{{ app.request.basePath }}/controls.css?v=3">
+</head>
+<body class="public-layout theme-{{ theme.id }}" data-base-path="{{ app.request.basePath }}" data-theme="{{ theme.id }}"{% if theme.preview %} data-theme-preview="{{ theme.id }}"{% endif %}>
+<a class="skip-link" href="#main">Skip to content</a>
+{% if theme.preview %}
+    <aside class="theme-preview-banner" aria-label="Theme preview"><strong>Previewing {{ theme.name }}</strong><span>Only administrators see this preview. Your live design is unchanged. Forms are disabled here.</span><a href="{{ path('admin_themes') }}">Back to Appearance</a><a href="{{ path('app_home') }}" data-exit-theme-preview>Exit preview</a></aside>
+{% elseif shared_preview|default(false) %}
+    <aside class="theme-preview-banner" aria-label="Draft preview"><strong>Draft preview</strong><span>This saved version is read-only. The link expires {{ preview_expires|date('M j, Y, H:i T') }}.</span></aside>
+{% endif %}
+{% set theme_brand %}<a class="brand" href="{{ path('app_home') }}">{% if identity.logo %}<img class="site-brand-logo" src="{{ path('content_image',{id:identity.logo.src|split('/')|last}) }}" alt="{{ identity.logo.alt }}">{% else %}<span class="brand-mark">{{ identity.name == 'CMS89' ? '89' : identity.name|slice(0,2)|upper }}</span>{% endif %}<span>{{ identity.name }}</span></a>{% endset %}
+{% set theme_navigation %}{% if public_menu %}{{ navigation.items(public_menu) }}{% endif %}{% endset %}
+{% set theme_account %}
+    {% if is_granted('ROLE_EDITOR') %}<a class="button button-small site-workspace-link" href="{{ path('admin_pages') }}">Workspace {{ icons.icon('arrow',16) }}</a>
+    {% elseif app.user %}<a href="{{ path('member_account') }}">My account</a><form action="{{ path('app_logout') }}" method="post" class="inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button class="site-signout" type="submit">Sign out</button></form>
+    {% elseif registration_enabled() %}<a href="{{ path('app_login') }}">Sign in</a><a class="button button-small" href="{{ path('member_register') }}">Join</a>{% endif %}
+{% endset %}
+{% set theme_header %}<header class="site-header">{{ theme_brand }}<nav aria-label="Main navigation" class="site-navigation" data-site-navigation>{{ theme_navigation }}{{ theme_account }}</nav></header>{% endset %}
+{% set theme_content %}
+    {% for message in app.flashes('success') %}<div class="notice" role="status">{{ icons.icon('check',18) }}{{ message }}</div>{% endfor %}
+    {% for message in app.flashes('error') %}<div class="form-alert" role="alert">{{ message }}</div>{% endfor %}
+    {% block body %}{% endblock %}
+{% endset %}
+{% set theme_contact %}{% if identity.contactEmail or identity.socialLinks %}<nav class="site-contact-links" aria-label="Contact and social links">{% if identity.contactEmail %}<a href="mailto:{{ identity.contactEmail }}">Email</a>{% endif %}{{ social.links(identity.socialLinks) }}</nav>{% endif %}{% endset %}
+{% set theme_footer %}{{ theme_contact }}<footer class="site-footer"><a class="brand-word" href="{{ path('app_home') }}">{{ identity.name }}<span class="status-dot"></span></a>{% if theme_site.tagline|trim %}<span>{{ theme_site.tagline }}</span>{% endif %}{% if is_granted('ROLE_EDITOR') %}<a href="{{ path('admin_pages') }}">Workspace {{ icons.icon('arrow',14) }}</a>{% elseif not app.user %}<a href="{{ path('app_login') }}">Sign in {{ icons.icon('arrow',14) }}</a>{% endif %}</footer>{% endset %}
+{% set theme_fallback %}{{ theme_header }}<main id="main" class="site-main">{{ theme_content }}</main>{{ theme_footer }}{% endset %}
+{% if theme.error|default(null) %}<p class="form-alert" role="status">{{ theme.error }}</p>{% endif %}
+{% set rendered_theme = theme_render('layout',{site:theme_site,mediaPreview:force_public_layout|default(false)},{brand:theme_brand,navigation:theme_navigation,account:theme_account,header:theme_header,content:theme_content,footer:theme_footer,contactLinks:theme_contact},theme_fallback) %}
+{{ rendered_theme }}
+{% if (public_menu|filter(item=>item.children is not empty)|length > 0 or 'data-navigation-toggle' in rendered_theme) and not (force_public_layout|default(false)) %}<script type="module" src="{{ app.request.basePath }}/navigation.js?v=2"></script>{% endif %}
+{% if not theme.preview and not (force_public_layout|default(false)) and ('data-gallery-lightbox="true"' in rendered_theme or 'data-gallery-layout="slideshow"' in rendered_theme) %}<script type="module" src="{{ app.request.basePath }}/galleries.js?v=1"></script>{% endif %}
+{% if theme.preview %}<script src="{{ app.request.basePath }}/theme-preview.js?v=7" defer></script>{% endif %}
+</body>
+</html>

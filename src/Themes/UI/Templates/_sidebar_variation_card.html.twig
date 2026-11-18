@@ -1,0 +1,12 @@
+<article class="theme-design-card theme-variation-card" data-sidebar-variation="{{ variation.id }}">
+    <header><div><h3>{{ variation.name }}</h3><p class="microcopy">{{ variation.blocks|length }} {{ variation.blocks|length == 1 ? 'block' : 'blocks' }}</p></div><span class="theme-variation-status">{{ variation.applied ? (variation.pending ? 'Draft changes' : 'Published') : 'Draft' }}</span></header>
+    {% if usage[variation.id]|default([]) %}
+        <ul class="sidebar-usage" aria-label="Assigned content types">{% for label in usage[variation.id] %}<li>{{ label }}</li>{% endfor %}</ul>
+    {% else %}<p class="sidebar-unassigned">No content type assigned. Choose it above, or use it as an individual page exception after publishing.</p>{% endif %}
+    <div class="theme-design-actions"><a class="button button-secondary button-small" href="{{ path('admin_theme_areas', {id:theme.id,variation:variation.id}) }}">Edit blocks &amp; assignments</a></div>
+    <details class="theme-variation-options"><summary>Rename or remove</summary>
+        {{ form_start(variation.rename_form) }}{{ form_widget(variation.rename_form) }}<button class="button button-secondary button-small" type="submit">Rename sidebar</button>{{ form_end(variation.rename_form) }}
+        <p class="microcopy">Publishing a removal makes affected content inherit its default for this region again.</p>
+        {{ form_start(variation.remove_form) }}{{ form_widget(variation.remove_form) }}<button class="text-link danger-text" type="submit">Remove sidebar</button>{{ form_end(variation.remove_form) }}
+    </details>
+</article>

@@ -1,0 +1,84 @@
+{% extends 'base.html.twig' %}
+{% import '_icons.html.twig' as ui %}
+{% block title %}Comments · CMS89{% endblock %}
+{% block body %}
+<div class="page-heading"><div><h1>Comments<span class="heading-dot">.</span></h1><p class="muted">Pending comments and moderation concerns, in one place.</p></div><a class="button button-secondary" href="{{ path('admin_comment_settings') }}">Comment settings</a></div>
+{% if single_comment|default(false) %}<p class="microcopy">Showing one comment. <a href="{{ path('admin_comments', {status: 'review'}) }}">Back to Needs review</a> · <a href="{{ path('admin_comments', {status: 'all'}) }}">Show all comments</a></p>{% endif %}
+<section class="library moderation-library" aria-label="Comment moderation">
+    <div class="library-toolbar moderation-filters">
+        <nav class="moderation-primary-filters" aria-label="Comment inbox">
+        {% for status, label in {review: 'Needs review', all: 'All comments'} %}
+            <a class="filter{{ selected_status == status ? ' active' : '' }}" href="{{ path('admin_comments', {status: status}) }}"{% if selected_status == status %} aria-current="page"{% endif %}>{{ label }} <span>{{ counts[status] }}</span></a>
+        {% endfor %}
+        </nav>
+        <nav class="moderation-status-filters" aria-label="Comment status">
+        {% for status, label in {pending: 'Pending', approved: 'Published', spam: 'Spam', trash: 'Trash'} %}
+            <a class="filter{{ selected_status == status ? ' active' : '' }}" href="{{ path('admin_comments', {status: status}) }}"{% if selected_status == status %} aria-current="page"{% endif %}>{{ label }} <span>{{ counts[status] }}</span></a>
+        {% endfor %}
+        </nav>
+    </div>
+    {% if comments.items is empty %}
+        <div class="empty-state"><span class="empty-icon">{{ ui.icon('comments', 30) }}</span><h2>{{ selected_status == 'review' ? 'You’re all caught up.' : (selected_status == 'pending' ? 'No comments awaiting approval.' : 'No comments here.') }}</h2><p>{{ selected_status == 'review' ? 'There are no pending comments or moderation concerns to review.' : 'Comments with this status will appear here.' }}</p></div>
+    {% else %}
+        <div class="moderation-list">
+        {% for comment in comments.items %}
+            {% set reviews = comment_reviews[comment.id]|default([]) %}
+            <article id="moderation-comment-{{ comment.id }}" class="moderation-comment" data-comment-id="{{ comment.id }}" aria-labelledby="comment-author-{{ comment.id }}">
+                <div class="moderation-comment-header">
+                    <div class="moderation-comment-context">
+                        <a class="moderation-author" id="comment-author-{{ comment.id }}" href="{{ path('admin_user_edit', {id: comment.authorId}) }}">{{ comment.authorName }}</a>
+                        <span>on {% if comment.postSlug %}<a href="{{ path('blog_post', {slug: comment.postSlug, _fragment: comment.status == 'approved' ? 'comment-' ~ comment.id : 'comments'}) }}">{{ comment.postTitle }}</a>{% else %}{{ comment.postTitle }} <small>(unavailable)</small>{% endif %}</span>
+                        <time datetime="{{ comment.createdAt|date('c') }}">{{ comment.createdAt|date('M j, H:i') }}</time>
+                    </div>
+                    <div class="moderation-comment-status">
+                        <span class="badge badge-{{ comment.status == 'approved' ? 'published' : 'draft' }} badge-status-{{ comment.status }}">{{ comment.status == 'approved' ? 'Published' : comment.status|capitalize }}</span>
+                        {% for review in reviews %}
+                            {% if review.state in ['flagged', 'failed', 'queued', 'checking'] %}
+                                <span class="moderation-review-badge" data-review-state="{{ review.state }}">{{ {flagged: 'Flagged', failed: 'Check failed', queued: 'Check queued', checking: 'Checking'}[review.state] }}</span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="moderation-comment-content">
+                    <p class="comment-body">{{ comment.body }}</p>
+                    {% for review in reviews %}
+                        {% if review.state in ['flagged', 'failed'] and review.reason %}
+                            <p class="moderation-review-reason" role="note" data-review-state="{{ review.state }}"><strong>{{ review.state == 'flagged' ? review.label : 'Check failed' }}:</strong> {{ review.reason|length > 240 ? review.reason|slice(0, 240) ~ '…' : review.reason }}</p>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <div class="moderation-comment-toolbar">
+                    <div class="moderation-actions">
+                    {% for action, control in moderation_forms[comment.id] %}
+                        {{ form_start(control.form, {attr: {class: 'inline'}}) }}
+                            <button class="button button-small{{ action in ['approve', 'confirm'] ? '' : ' button-secondary' }}{{ action in ['trash', 'spam'] ? ' danger-text' : '' }}" type="submit">{{ control.label }}</button>
+                        {{ form_end(control.form) }}
+                    {% endfor %}
+                    </div>
+                    {% if reviews %}
+                        <details class="moderation-review-details">
+                            <summary>Review details</summary>
+                            <div>
+                            {% for review in reviews %}
+                                <section class="comment-review moderation-review-detail" role="note" data-review-state="{{ review.state }}">
+                                    <strong>{{ review.label }} · {{ {flagged: 'Flagged', failed: 'Check failed', queued: 'Waiting for check', checking: 'Checking', dismissed: 'Reviewed', clear: 'No concerns', skipped: 'Not checked'}[review.state]|default(review.state|capitalize) }}</strong>
+                                    {% if review.reason %}<p>{{ review.reason }}</p>{% endif %}
+                                    {% if review.url %}<a class="text-link" href="{{ review.url }}">{{ review.state == 'failed' ? 'Retry or inspect check' : 'Open review history' }} →</a>{% endif %}
+                                </section>
+                            {% endfor %}
+                            </div>
+                        </details>
+                    {% endif %}
+                </div>
+            </article>
+        {% endfor %}
+        </div>
+    {% endif %}
+    <div class="library-footer"><span>{{ comments.total }} {{ comments.total == 1 ? 'comment' : 'comments' }}</span><span class="muted">Only published comments are public.</span></div>
+</section>
+{% if comment_pages > 1 %}<nav class="blog-pagination moderation-pagination" aria-label="Moderation pages">
+    {% if comments.page > 1 %}<a class="button button-secondary" rel="prev" href="{{ path('admin_comments', {status: selected_status, page: comments.page - 1}) }}">Previous</a>{% endif %}
+    <span>Page {{ comments.page }} of {{ comment_pages }}</span>
+    {% if comments.page < comment_pages %}<a class="button button-secondary" rel="next" href="{{ path('admin_comments', {status: selected_status, page: comments.page + 1}) }}">Next</a>{% endif %}
+</nav>{% endif %}
+{% endblock %}

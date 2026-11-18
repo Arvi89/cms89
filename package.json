@@ -1,0 +1,27 @@
+{
+  "name": "cms89-editor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "check": "svelte-check --fail-on-warnings",
+    "test": "node --test frontend/editor/tests/*.test.js frontend/cms/*.test.js frontend/tests/*.test.js"
+  },
+  "dependencies": {
+    "@tiptap/core": "^3.0.0",
+    "@tiptap/extension-list": "3.32.2",
+    "@tiptap/extension-placeholder": "^3.0.0",
+    "@tiptap/extension-table": "3.32.2",
+    "@tiptap/pm": "^3.0.0",
+    "@tiptap/starter-kit": "^3.0.0",
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "@emoji-mart/data": "1.2.1",
+    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "happy-dom": "21.0.4",
+    "svelte-check": "^4.0.0",
+    "typescript": "^5.0.0",
+    "vite": "^6.0.0"
+  }
+}

@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Themes\Infrastructure\Packages;
+
+use App\Themes\Contracts\Theme;
+use App\Themes\Contracts\ThemeConflict;
+use App\Themes\Contracts\ThemeInvalid;
+use App\Themes\Contracts\ThemePackages;
+use App\Themes\Contracts\ThemeTemplateValidator;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
+use Symfony\Component\Filesystem\Filesystem;
+
+#[AsAlias(ThemePackages::class)]
+final readonly class ZipThemePackages implements ThemePackages
+{
+    public function __construct(private ThemeDirectories $paths, private ThemeManifest $manifests, private DirectoryThemeCatalog $catalog, private ThemeTemplateValidator $validator, private Filesystem $files)
+    {
+    }
+
+    public function install(string $zipPath): Theme
+    {
+        if (!is_file($zipPath) || is_link($zipPath) || filesize($zipPath) > ThemeFiles::MAX_ZIP_BYTES) {
+            throw new ThemeInvalid('Upload a ZIP theme no larger than 5 MB.');
+        }
+        $zip = new \ZipArchive();
+        if (true !== $zip->open($zipPath, \ZipArchive::CHECKCONS)) {
+            throw new ThemeInvalid('This file is not a readable ZIP theme.');
+        }
+        $staging = $this->paths->installed.'/.staging-'.bin2hex(random_bytes(12));
+        try {
+            $entries = $this->entries($zip);
+            $this->files->mkdir($staging, 0o750);
+            foreach ($entries as [$index, $path, $size]) {
+                $stream = $zip->getStreamIndex($index);
+                if (false === $stream) {
+                    throw new ThemeInvalid('A theme file could not be read.');
+                }
+                try {
+                    $content = stream_get_contents($stream, ThemeFiles::MAX_FILE_BYTES + 1);
+                } finally {
+                    fclose($stream);
+                }
+                if (false === $content || strlen($content) !== $size) {
+                    throw new ThemeInvalid('The theme contains an unreadable or oversized file.');
+                }
+                ThemeFiles::assertAllowed($path, $content);
+                $this->files->dumpFile($staging.'/'.$path, $content);
+            }
+            $theme = $this->manifests->read($staging, false);
+            if (file_exists($this->paths->bundled.'/'.$theme->id) || file_exists($this->paths->installed.'/'.$theme->id)) {
+                throw new ThemeConflict('A theme with this ID is already installed. Use a different ID or remove the inactive version first.');
+            }
+            $this->validator->validate($theme);
+            $target = $this->paths->installed.'/'.$theme->id.'/'.$theme->version;
+            $this->files->mkdir(dirname($target), 0o750);
+            try {
+                $this->files->rename($staging, $target);
+            } catch (\Throwable $error) {
+                $this->files->remove(dirname($target));
+                throw $error;
+            }
+            $this->catalog->forget($theme->id);
+
+            return $this->catalog->get($theme->id);
+        } catch (ThemeInvalid|ThemeConflict $error) {
+            throw $error;
+        } catch (\Throwable $error) {
+            throw new ThemeInvalid('The theme could not be installed. Check its files and try again.', previous: $error);
+        } finally {
+            $zip->close();
+            $this->files->remove($staging);
+        }
+    }
+
+    public function remove(Theme $theme): void
+    {
+        if ($theme->bundled) {
+            throw new ThemeInvalid('Bundled themes remain available as a fallback.');
+        }
+        $base = realpath($this->paths->installed);
+        $directory = realpath($this->paths->installed.'/'.$theme->id);
+        if (false === $base || false === $directory || dirname($directory) !== $base || is_link($this->paths->installed.'/'.$theme->id)) {
+            throw new ThemeInvalid('The theme installation path is invalid.');
+        }
+        $this->files->remove($directory);
+        $this->catalog->forget($theme->id);
+    }
+
+    /** @return list<array{int, string, int}> */
+    private function entries(\ZipArchive $zip): array
+    {
+        if ($zip->numFiles < 1 || $zip->numFiles > 200) {
+            throw new ThemeInvalid('A theme ZIP must contain at most 100 files and 100 directories.');
+        }
+        $entries = [];
+        $names = [];
+        $total = 0;
+        for ($index = 0; $index < $zip->numFiles; ++$index) {
+            $stat = $zip->statIndex($index);
+            if (false === $stat) {
+                throw new ThemeInvalid('The ZIP index is invalid.');
+            }
+            $name = $stat['name'];
+            $directory = str_ends_with($name, '/');
+            if (!ThemeFiles::validPath(rtrim($name, '/'))) {
+                throw new ThemeInvalid('Theme ZIP paths must be relative and cannot contain hidden or parent directories.');
+            }
+            $lower = strtolower(rtrim($name, '/'));
+            if (isset($names[$lower])) {
+                throw new ThemeInvalid('Theme ZIP paths must be unique regardless of letter case.');
+            }
+            $names[$lower] = true;
+            $zip->getExternalAttributesIndex($index, $system, $attributes);
+            $type = ($attributes >> 16) & 0o170000;
+            if (0 !== $type && ($directory ? 0o040000 : 0o100000) !== $type) {
+                throw new ThemeInvalid('Theme ZIPs cannot contain symbolic links or special files.');
+            }
+            if (\ZipArchive::EM_NONE !== $stat['encryption_method']) {
+                throw new ThemeInvalid('Encrypted theme ZIPs are not supported.');
+            }
+            if ($directory) {
+                continue;
+            }
+            if (count($entries) >= ThemeFiles::MAX_FILES || $stat['size'] > ThemeFiles::MAX_FILE_BYTES
+                || ($total += $stat['size']) > ThemeFiles::MAX_TOTAL_BYTES
+                || $stat['size'] > 65536 && $stat['size'] > max(1, $stat['comp_size']) * 200) {
+                throw new ThemeInvalid('The ZIP exceeds theme file, expanded-size or compression limits.');
+            }
+            $entries[] = [$index, $name, $stat['size']];
+        }
+        $manifestPaths = array_values(array_filter(array_column($entries, 1), static fn (string $path): bool => 'theme.json' === $path || 1 === preg_match('~^[^/]+/theme\.json$~D', $path)));
+        if (1 !== count($manifestPaths)) {
+            throw new ThemeInvalid('Include exactly one theme.json at the ZIP root or inside a single theme folder.');
+        }
+        $prefix = 'theme.json' === $manifestPaths[0] ? '' : dirname($manifestPaths[0]).'/';
+        foreach ($entries as &$entry) {
+            if (!str_starts_with($entry[1], $prefix)) {
+                throw new ThemeInvalid('Every ZIP file must be inside the same theme folder.');
+            }
+            $entry[1] = substr($entry[1], strlen($prefix));
+        }
+        unset($entry);
+
+        return $entries;
+    }
+}

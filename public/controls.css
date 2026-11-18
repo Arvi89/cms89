@@ -1,0 +1,127 @@
+/* Common form controls. Native behavior, with colors supplied by the current shell/theme.
+   Keep field defaults light on specificity so individual components can set their layout. */
+:where(button, input, select, textarea) {
+    font: inherit;
+    -webkit-tap-highlight-color: transparent;
+}
+:is(input:where(:not([type=hidden], [type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=submit], [type=button], [type=reset], [type=image])), select, textarea) {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    min-height: var(--control-min-height, 44px);
+    border: 1px solid var(--control-border, var(--line, #d5ddd2));
+    border-radius: var(--control-radius, var(--theme-radius, 6px));
+    padding: var(--control-padding-block, 10px) var(--control-padding-inline, 12px);
+    color: var(--control-fg, var(--ink, #203c35));
+    background-color: var(--control-bg, var(--white, #fff));
+    line-height: 1.5;
+}
+textarea { resize: vertical; }
+select:not([multiple]):not([size]),
+select:not([multiple])[size="1"] {
+    appearance: none;
+    /* currentColor keeps the chevron readable in light and dark themes. */
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: right 16px center, right 11px center;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+    padding-inline-end: 2.5rem;
+    cursor: pointer;
+}
+select[multiple], select[size]:not([size="1"]) { padding: 6px; }
+select option, select optgroup {
+    color: var(--control-fg, var(--ink, #203c35));
+    background: var(--control-bg, var(--white, #fff));
+}
+input[type=checkbox], input[type=radio] {
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    padding: 0;
+    margin: 0 7px 0 0;
+    vertical-align: middle;
+    accent-color: var(--control-focus, var(--green, #235448));
+    cursor: pointer;
+}
+input[type=range] {
+    width: 100%;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    accent-color: var(--control-focus, var(--green, #235448));
+    cursor: pointer;
+}
+input[type=color] {
+    width: 52px;
+    min-height: var(--control-min-height, 44px);
+    padding: 4px;
+    border: 1px solid var(--control-border, var(--line, #d5ddd2));
+    border-radius: var(--control-radius, 6px);
+    background: var(--control-bg, var(--white, #fff));
+    cursor: pointer;
+}
+input[type=file] {
+    max-width: 100%;
+    height: auto;
+    color: var(--control-fg, var(--ink, #203c35));
+    background: var(--control-bg, var(--white, #fff));
+    border: 1px solid var(--control-border, var(--line, #d5ddd2));
+    border-radius: var(--control-radius, 6px);
+    padding: 5px;
+    line-height: 1.5;
+}
+input[type=file]::file-selector-button {
+    font: inherit;
+    color: var(--control-fg, var(--ink, #203c35));
+    background: var(--sage, #eaf0e8);
+    border: 1px solid var(--control-border, var(--line, #d5ddd2));
+    border-radius: var(--control-radius, 6px);
+    padding: 6px 10px;
+    margin-inline-end: 10px;
+    cursor: pointer;
+}
+:where(button:not([class])) {
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid var(--control-border, var(--line, #d5ddd2));
+    border-radius: var(--control-radius, 6px);
+    color: var(--control-fg, var(--ink, #203c35));
+    background: var(--control-bg, var(--white, #fff));
+}
+:is(input, select, textarea, button):focus-visible {
+    outline: 2px solid var(--control-focus, var(--green, #235448));
+    outline-offset: 3px;
+}
+:is(input, textarea)[readonly] { cursor: text; }
+:is(input, select, textarea, button):disabled {
+    cursor: not-allowed;
+    opacity: .6;
+}
+:is(input, select, textarea)[aria-invalid=true] {
+    border-color: var(--danger, #a43932);
+}
+.form-errors {
+    color: var(--danger, #a43932);
+    font-size: .82rem;
+    line-height: 1.6;
+    margin: 6px 0 10px;
+    padding-inline-start: 20px;
+}
+.form-field { min-width: 0; }
+.form-field > .help-text { margin-bottom: 0; line-height: 1.65; }
+@media (forced-colors: active) {
+    select:not([multiple]):not([size]), select:not([multiple])[size="1"] {
+        appearance: auto;
+        background-image: none;
+    }
+}
+
+/* Entry fields remain readable without zooming on touch devices. Themes may
+   supply their own sizes, while the shared fallback keeps a usable baseline. */
+@media(pointer:coarse) {
+    :is(input:where(:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=submit],[type=button],[type=reset],[type=image])),select,textarea) {
+        font-size:max(1rem,1em);
+        min-height:44px;
+    }
+}

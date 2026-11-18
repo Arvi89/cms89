@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ term ? 'Edit' : 'Add' }} {{ type }} · CMS89{% endblock %}
+{% block body %}
+<a class="back-link" href="{{ path('admin_taxonomy_index', {type:type}) }}">← All {{ type == 'category' ? 'categories' : 'tags' }}</a>
+<div class="page-heading"><div><p class="eyebrow">Organize your blog</p><h1>{{ term ? 'Edit' : 'Add' }} {{ type }}<span class="heading-dot">.</span></h1></div></div>
+<section class="editor-card">
+{{ form_start(form) }}<div class="editor-fields">{% if not form.vars.valid %}<div class="form-alert" role="alert">This topic could not be saved.{{ form_errors(form) }}</div>{% endif %}{{ form_row(form.name) }}{{ form_row(form.slug) }}</div><div class="editor-savebar"><span class="muted">Renaming a topic updates its label everywhere.</span><button class="button" type="submit">Save {{ type }}</button></div>{{ form_end(form) }}
+</section>
+{% endblock %}

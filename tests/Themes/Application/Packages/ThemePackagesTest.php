@@ -1,0 +1,549 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Themes\Application\Packages;
+
+use App\Themes\Application\ManageThemes;
+use App\Themes\Contracts\Theme;
+use App\Themes\Contracts\ThemeConflict;
+use App\Themes\Contracts\ThemeDesign;
+use App\Themes\Contracts\ThemeInvalid;
+use App\Themes\Contracts\ThemeMissing;
+use App\Themes\Contracts\ThemeTemplateValidator;
+use App\Themes\Infrastructure\Packages\DirectoryThemeCatalog;
+use App\Themes\Infrastructure\Packages\ThemeDirectories;
+use App\Themes\Infrastructure\Packages\ThemeManifest;
+use App\Themes\Infrastructure\Packages\ZipThemePackages;
+use App\Themes\Infrastructure\Persistence\DoctrineThemeSettingsRepository;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
+use Doctrine\ORM\ORMSetup;
+use Doctrine\ORM\Tools\SchemaTool;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Lock\Store\InMemoryStore;
+
+final class ThemePackagesTest extends KernelTestCase
+{
+    private string $directory;
+    private ThemeDirectories $paths;
+    private Filesystem $files;
+    private EntityManager $em;
+    private DirectoryThemeCatalog $catalog;
+    private ZipThemePackages $packages;
+    private ManageThemes $manager;
+    private LockFactory $locks;
+    private ThemeTemplateValidator $validator;
+
+    protected function setUp(): void
+    {
+        $this->directory = sys_get_temp_dir().'/cms89-theme-test-'.bin2hex(random_bytes(8));
+        $this->files = new Filesystem();
+        $this->paths = new ThemeDirectories($this->directory.'/bundled', $this->directory.'/installed');
+        $this->files->mkdir([$this->paths->bundled, $this->paths->installed]);
+        foreach (['evergreen', 'editorial'] as $id) {
+            foreach ($this->package($id) as $name => $content) {
+                $this->files->dumpFile($this->paths->bundled.'/'.$id.'/'.$name, $content);
+            }
+        }
+        $this->em = $this->entityManager();
+        (new SchemaTool($this->em))->createSchema($this->em->getMetadataFactory()->getAllMetadata());
+        $this->catalog = new DirectoryThemeCatalog($this->paths, new ThemeManifest());
+        $this->validator = new class implements ThemeTemplateValidator {
+            public function validate(Theme $theme): void
+            {
+                foreach ($theme->templates as $path) {
+                    if (str_contains(file_get_contents($theme->directory.'/'.$path), 'forbidden_function')) {
+                        throw new ThemeInvalid('Unsupported template capability.');
+                    }
+                }
+            }
+        };
+        $this->packages = new ZipThemePackages($this->paths, new ThemeManifest(), $this->catalog, $this->validator, $this->files);
+        $this->locks = new LockFactory(new InMemoryStore());
+        $this->manager = $this->manager($this->em);
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->em)) {
+            $this->em->close();
+            $this->em->getConnection()->close();
+        }
+        if (isset($this->directory)) {
+            $this->files->remove($this->directory);
+        }
+        parent::tearDown();
+    }
+
+    public function testBundledThemesAndDefaultStateAreAvailableWithoutWritingSettings(): void
+    {
+        self::assertCount(2, $this->catalog->installed());
+        self::assertTrue($this->catalog->get('evergreen')->bundled);
+        $state = $this->manager->state();
+        self::assertSame('evergreen', $state->activeId);
+        self::assertSame(0, $state->version);
+        self::assertSame([], $state->settingsById);
+        self::assertSame([], $state->activeSettings);
+        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM theme_settings'));
+    }
+
+    public function testRootOrWrappedZipInstallsImmutableThemeWithReproducibleFingerprint(): void
+    {
+        foreach (['root-theme' => '', 'wrapped-theme' => 'downloaded-theme/'] as $id => $prefix) {
+            $theme = $this->manager->install($this->zip($this->package($id), $prefix));
+            self::assertSame($id, $theme->id);
+            self::assertFalse($theme->bundled);
+            self::assertSame($this->paths->installed.'/'.$id.'/1.0.0', $theme->directory);
+            self::assertSame(['assets/theme.css'], $theme->styles);
+            self::assertSame(['page' => 'templates/page.html.twig'], $theme->templates);
+            self::assertSame(ThemeDesign::defaults(), $theme->defaults);
+            self::assertSame($theme->fingerprint, (new DirectoryThemeCatalog($this->paths, new ThemeManifest()))->get($id)->fingerprint);
+            self::assertFileExists($theme->directory.'/assets/theme.css');
+        }
+        self::assertCount(4, $this->catalog->installed());
+        self::assertSame([], glob($this->paths->installed.'/.staging-*'));
+        self::assertSame(0, $this->manager->state()->version, 'Installing does not activate or change live design.');
+    }
+
+    public function testInstalledThemeCanDeclareIndependentSidebarRegionsWithOneLegacyProjection(): void
+    {
+        $files = $this->package('two-sidebars');
+        $manifest = json_decode($files['theme.json'], true, flags: JSON_THROW_ON_ERROR);
+        $area = ['label' => 'Sidebar', 'allowedBlocks' => ['test.widget'], 'maxBlocks' => 3];
+        $manifest['areas'] = ['left' => [...$area, 'label' => 'Navigation'], 'right' => [...$area, 'label' => 'Related content']];
+        $manifest['sidebars'] = [
+            'left' => ['allowNone' => true, 'allowVariations' => true, 'contexts' => ['page', 'post']],
+            'right' => ['allowNone' => false, 'allowVariations' => false, 'contexts' => ['post']],
+        ];
+        $files['theme.json'] = json_encode($manifest, JSON_THROW_ON_ERROR);
+        $theme = $this->manager->install($this->zip($files));
+
+        self::assertSame(['left', 'right'], array_keys($theme->sidebars));
+        self::assertSame('left', $theme->pageSidebar['area']);
+        self::assertSame(['page', 'post'], $theme->sidebars['left']['contexts']);
+        self::assertSame(['post'], $theme->sidebars['right']['contexts']);
+        self::assertFalse($theme->sidebars['right']['allowNone']);
+        self::assertFalse($theme->sidebars['right']['allowVariations']);
+        self::assertSame('Related content', $theme->areas['right']['label']);
+        self::assertSame(0, $this->manager->state()->version);
+    }
+
+    public function testMixingLegacyAndRegionSidebarDeclarationsIsRejectedBeforeInstallation(): void
+    {
+        $files = $this->package('ambiguous-sidebars');
+        $manifest = json_decode($files['theme.json'], true, flags: JSON_THROW_ON_ERROR);
+        $manifest['areas'] = ['sidebar' => ['label' => 'Sidebar', 'allowedBlocks' => ['test.widget'], 'maxBlocks' => 3]];
+        $policy = ['allowNone' => true, 'allowVariations' => true];
+        $manifest['sidebars'] = ['sidebar' => $policy];
+        $manifest['pageSidebar'] = ['area' => 'sidebar', ...$policy];
+        $files['theme.json'] = json_encode($manifest, JSON_THROW_ON_ERROR);
+        try {
+            $this->manager->install($this->zip($files));
+            self::fail('An ambiguous sidebar manifest must not be installed.');
+        } catch (ThemeInvalid $error) {
+            self::assertStringContainsString('not both', $error->getMessage());
+            self::assertDirectoryDoesNotExist($this->paths->installed.'/ambiguous-sidebars');
+            self::assertSame([], glob($this->paths->installed.'/.staging-*'));
+        }
+    }
+
+    public function testInstalledAreaAliasesAreValidatedAndRetained(): void
+    {
+        $files = $this->package('renamed-areas');
+        $manifest = json_decode($files['theme.json'], true, flags: JSON_THROW_ON_ERROR);
+        $manifest['areas'] = ['mainSidebar' => [
+            'label' => 'Main sidebar', 'aliases' => ['postSidebar'],
+            'allowedBlocks' => ['test.widget'], 'maxBlocks' => 6,
+        ]];
+        $files['theme.json'] = json_encode($manifest, JSON_THROW_ON_ERROR);
+        $theme = $this->manager->install($this->zip($files));
+        self::assertSame(['postSidebar'], $theme->areas['mainSidebar']['aliases']);
+        self::assertSame([], $theme->areas['mainSidebar']['defaults']);
+
+        $manifest['id'] = 'ambiguous-areas';
+        $manifest['areas']['mainSidebar']['aliases'] = ['mainSidebar'];
+        $files['theme.json'] = json_encode($manifest, JSON_THROW_ON_ERROR);
+        $this->expectException(ThemeInvalid::class);
+        $this->manager->install($this->zip($files));
+    }
+
+    public static function protectedThemeIds(): iterable
+    {
+        yield 'installed theme' => ['custom-theme'];
+        yield 'bundled theme' => ['evergreen'];
+    }
+
+    #[DataProvider('protectedThemeIds')]
+    public function testAnInstalledOrBundledIdCannotBeOverwrittenEvenWithANewerVersion(string $id): void
+    {
+        $this->manager->install($this->zip($this->package('custom-theme')));
+        $theme = $this->catalog->get($id);
+        $originalStyles = file_get_contents($theme->directory.'/assets/theme.css');
+        $originalManifest = file_get_contents($theme->directory.'/theme.json');
+        $state = $this->manager->state();
+        $files = $this->package($id);
+        $manifest = json_decode($files['theme.json'], true, flags: JSON_THROW_ON_ERROR);
+        $manifest['version'] = '2.0.0';
+        $files['theme.json'] = json_encode($manifest, JSON_THROW_ON_ERROR);
+        $this->expectException(ThemeConflict::class);
+        try {
+            $this->manager->install($this->zip($files));
+        } finally {
+            self::assertSame($originalStyles, file_get_contents($theme->directory.'/assets/theme.css'));
+            self::assertSame($originalManifest, file_get_contents($theme->directory.'/theme.json'));
+            self::assertEquals($state, $this->manager->state());
+            self::assertSame([], glob($this->paths->installed.'/.staging-*'));
+        }
+    }
+
+    public function testSavingDesignIsDraftOnlyAndActivationSnapshotsItUntilExplicitlyApplied(): void
+    {
+        $saved = $this->manager->saveSettings('evergreen', ['accent' => '#AA1122'], 0);
+        self::assertSame('#aa1122', $saved->settingsById['evergreen']['accent']);
+        self::assertSame([], $saved->activeSettings);
+        $active = $this->manager->activate('evergreen', $saved->version);
+        self::assertSame('#aa1122', $active->activeSettings['accent']);
+        $changed = $this->manager->saveSettings('evergreen', ['accent' => '#2244AA', 'font' => 'sans'], $active->version);
+        self::assertSame('#2244aa', $changed->settingsById['evergreen']['accent']);
+        self::assertSame('#aa1122', $changed->activeSettings['accent']);
+        $applied = $this->manager->activate('evergreen', $changed->version);
+        self::assertSame('#2244aa', $applied->activeSettings['accent']);
+        self::assertSame('sans', $applied->activeSettings['font']);
+        $other = $this->manager->activate('editorial', $applied->version);
+        self::assertSame('editorial', $other->activeId);
+        self::assertSame('#2244aa', $other->settingsById['evergreen']['accent']);
+        $restored = $this->manager->activate('evergreen', $other->version);
+        self::assertSame('#2244aa', $restored->activeSettings['accent']);
+        $this->em->clear();
+        self::assertEquals($restored, $this->manager->state());
+    }
+
+    public function testStaleActionsAndConcurrentWritersCannotOverwriteAppearance(): void
+    {
+        $first = $this->manager->saveSettings('evergreen', ['font' => 'sans'], 0);
+        try {
+            $this->manager->activate('editorial', 0);
+            self::fail('Stale actions must conflict.');
+        } catch (ThemeConflict) {
+            self::assertSame('evergreen', $this->manager->state()->activeId);
+        }
+        $secondEm = $this->entityManager();
+        $second = $this->manager($secondEm);
+        self::assertSame($first->version, $second->state()->version);
+        $updated = $this->manager->activate('editorial', $first->version);
+        try {
+            $second->saveSettings('evergreen', ['accent' => '#111111'], $first->version);
+            self::fail('Concurrent updates must conflict.');
+        } catch (ThemeConflict) {
+            self::assertSame('editorial', $this->manager->state()->activeId);
+            self::assertSame($updated->version, $this->manager->state()->version);
+        } finally {
+            $secondEm->close();
+            $secondEm->getConnection()->close();
+        }
+    }
+
+    public function testOnlyInactiveUploadedThemesCanBeRemovedAndTheirPreferencesAreCleared(): void
+    {
+        $this->manager->install($this->zip($this->package('custom-theme')));
+        $saved = $this->manager->saveSettings('custom-theme', ['radius' => 'round'], 0);
+        $active = $this->manager->activate('custom-theme', $saved->version);
+        foreach (['custom-theme', 'evergreen'] as $id) {
+            try {
+                $this->manager->remove($id, $active->version);
+                self::fail('Active or bundled themes cannot be removed.');
+            } catch (ThemeInvalid) {
+                self::assertEquals($active, $this->manager->state());
+                self::assertDirectoryExists($this->catalog->get($id)->directory);
+            }
+        }
+        $switched = $this->manager->activate('evergreen', $active->version);
+        $removed = $this->manager->remove('custom-theme', $switched->version);
+        self::assertArrayNotHasKey('custom-theme', $removed->settingsById);
+        self::assertSame('evergreen', $removed->activeId);
+        self::assertDirectoryDoesNotExist($this->paths->installed.'/custom-theme');
+        $this->expectException(ThemeMissing::class);
+        $this->catalog->get('custom-theme');
+    }
+
+    public function testUnsupportedTemplateCapabilitiesFailBeforeInstallation(): void
+    {
+        $files = $this->package('bad-template');
+        $files['templates/page.html.twig'] = '{{ forbidden_function() }}';
+        $this->expectException(ThemeInvalid::class);
+        try {
+            $this->manager->install($this->zip($files));
+        } finally {
+            self::assertDirectoryDoesNotExist($this->paths->installed.'/bad-template');
+            self::assertSame([], glob($this->paths->installed.'/.staging-*'));
+        }
+    }
+
+    #[DataProvider('invalidFiles')]
+    public function testHostileArchivePathsAndExecutableFilesAreRejected(string $path, string $content): void
+    {
+        $files = $this->package('hostile-theme');
+        $files[$path] = $content;
+        $this->expectException(ThemeInvalid::class);
+        try {
+            $this->manager->install($this->zip($files));
+        } finally {
+            self::assertDirectoryDoesNotExist($this->paths->installed.'/hostile-theme');
+            self::assertFileDoesNotExist($this->directory.'/escape.php');
+        }
+    }
+
+    public static function invalidFiles(): iterable
+    {
+        yield 'parent traversal' => ['../escape.php', '<?php echo 1;'];
+        yield 'absolute path' => ['/tmp/cms89-theme-escape.css', 'body{}'];
+        yield 'backslash path' => ['assets\\bad.css', 'body{}'];
+        yield 'hidden path' => ['.env', 'PASSWORD=no'];
+        yield 'PHP' => ['assets/payload.php', '<?php echo 1;'];
+        yield 'JavaScript' => ['assets/theme.js', 'alert(1)'];
+        yield 'HTML' => ['assets/page.html', '<script>alert(1)</script>'];
+        yield 'SVG' => ['assets/logo.svg', '<svg onload="alert(1)"/>'];
+        yield 'fake image' => ['assets/logo.png', '<script>alert(1)</script>'];
+        yield 'invalid text' => ['assets/bad.css', "body\0{}"];
+        yield 'case collision' => ['assets/THEME.css', 'body{}'];
+        yield 'oversized file' => ['assets/large.css', str_repeat('x', 2097153)];
+        yield 'compression bomb' => ['assets/repeated.css', str_repeat('a', 200000)];
+    }
+
+    public function testSymbolicLinksAreRejectedWithoutFollowingOrExtractingThem(): void
+    {
+        $path = $this->zip($this->package('symlink-theme') + ['assets/link.css' => '/etc/passwd']);
+        $zip = new \ZipArchive();
+        self::assertTrue($zip->open($path));
+        self::assertTrue($zip->setExternalAttributesName('assets/link.css', \ZipArchive::OPSYS_UNIX, 0o120777 << 16));
+        $zip->close();
+        $this->expectException(ThemeInvalid::class);
+        $this->manager->install($path);
+    }
+
+    #[DataProvider('invalidManifest')]
+    public function testInvalidManifestsAreRejectedBeforeTheyBecomeAvailable(string $key, mixed $value): void
+    {
+        $files = $this->package('bad-manifest');
+        $manifest = json_decode($files['theme.json'], true, flags: JSON_THROW_ON_ERROR);
+        $manifest[$key] = $value;
+        $files['theme.json'] = json_encode($manifest, JSON_THROW_ON_ERROR);
+        $this->expectException(ThemeInvalid::class);
+        $this->manager->install($this->zip($files));
+    }
+
+    public static function invalidManifest(): iterable
+    {
+        yield 'API version' => ['apiVersion', 2];
+        yield 'ID traversal' => ['id', '../escape'];
+        yield 'ID too long' => ['id', str_repeat('a', 41)];
+        yield 'version traversal' => ['version', '../escape'];
+        yield 'empty name' => ['name', ''];
+        yield 'missing stylesheet' => ['styles', ['assets/missing.css']];
+        yield 'unknown field' => ['functions', 'functions.php'];
+        yield 'null controls' => ['settings', null];
+        yield 'missing template' => ['templates', ['page' => 'templates/missing.html.twig']];
+        yield 'private template slot' => ['templates', ['admin' => 'templates/page.html.twig']];
+        yield 'bad design color' => ['defaults', ['accent' => 'red;display:none']];
+        yield 'unsupported topics position' => ['defaults', ['postTopicsPosition' => 'center']];
+    }
+
+    public function testManagerRejectsInvalidDesignWithoutChangingLiveOrSavedSettings(): void
+    {
+        $saved = $this->manager->activate('evergreen', 0);
+        foreach ([['unknown' => 'value'], ['accent' => 'red'], ['font' => '<script>'], ['postTopicsPosition' => 'center']] as $design) {
+            try {
+                $this->manager->saveSettings('evergreen', $design, $saved->version);
+                self::fail('Unsupported design data must not be saved.');
+            } catch (ThemeInvalid) {
+                self::assertSame([], $this->manager->state()->settingsById);
+                self::assertSame($saved->activeSettings, $this->manager->state()->activeSettings);
+            }
+        }
+    }
+
+    public function testMutationLockPreventsConcurrentPackageAndSettingsWork(): void
+    {
+        $lock = $this->locks->createLock('cms89.themes.manage', 30);
+        self::assertTrue($lock->acquire());
+        try {
+            $this->expectException(ThemeConflict::class);
+            $this->manager->install($this->zip($this->package('busy-theme')));
+        } finally {
+            $lock->release();
+            self::assertDirectoryDoesNotExist($this->paths->installed.'/busy-theme');
+        }
+    }
+
+    public static function unavailableThemeIds(): iterable
+    {
+        yield 'relative traversal' => ['../evergreen'];
+        yield 'absolute path' => ['/etc/passwd'];
+        yield 'unknown valid ID' => ['missing-theme'];
+        yield 'ID above the length limit' => [str_repeat('a', 41)];
+    }
+
+    #[DataProvider('unavailableThemeIds')]
+    public function testMissingThemeIdsCannotReadOutsideTheCatalog(string $id): void
+    {
+        $this->expectException(ThemeMissing::class);
+        $this->catalog->get($id);
+    }
+
+    public function testDeclaredSettingsControlWritableValuesAndDraftLiveSnapshots(): void
+    {
+        $files = $this->package('declared-controls');
+        $manifest = json_decode($files['theme.json'], true, flags: JSON_THROW_ON_ERROR);
+        $manifest['settings'] = [
+            'accent' => ['type' => 'color', 'label' => 'Accent'],
+            'postLayout' => ['type' => 'select', 'label' => 'Post layout', 'group' => 'Posts', 'options' => ['reading' => 'Reading', 'sidebar' => 'Full sidebar']],
+            'showDiscussionLink' => ['type' => 'boolean', 'label' => 'Discussion link', 'group' => 'Posts'],
+            'sidebarHeading' => ['type' => 'text', 'label' => 'Sidebar heading', 'maxLength' => 40],
+        ];
+        $manifest['defaults'] = ['background' => '#111820', 'postLayout' => 'reading', 'showDiscussionLink' => true, 'sidebarHeading' => 'About this post'];
+        $files['theme.json'] = json_encode($manifest, JSON_THROW_ON_ERROR);
+        $theme = $this->manager->install($this->zip($files));
+        self::assertSame(['accent', 'postLayout', 'showDiscussionLink', 'sidebarHeading'], array_keys(ThemeDesign::controls($theme)));
+        $saved = $this->manager->saveSettings($theme->id, ['postLayout' => 'sidebar', 'showDiscussionLink' => false, 'sidebarHeading' => '<Read this>'], 0);
+        self::assertSame('evergreen', $saved->activeId);
+        self::assertSame([], $saved->activeSettings);
+        self::assertSame('sidebar', $saved->settingsById[$theme->id]['postLayout']);
+        self::assertFalse($saved->settingsById[$theme->id]['showDiscussionLink']);
+        $active = $this->manager->activate($theme->id, $saved->version);
+        self::assertSame('sidebar', $active->activeSettings['postLayout']);
+        self::assertSame('<Read this>', $active->activeSettings['sidebarHeading']);
+        self::assertSame('#111820', $active->activeSettings['background']);
+        foreach ([['background' => '#ffffff'], ['postLayout' => 'left'], ['showDiscussionLink' => 'false'], ['sidebarHeading' => str_repeat('a', 41)], ['version' => 10]] as $tampered) {
+            try {
+                $this->manager->saveSettings($theme->id, $tampered, $active->version);
+                self::fail('Unsupported settings must be rejected.');
+            } catch (ThemeInvalid) {
+                self::assertEquals($active, $this->manager->state());
+            }
+        }
+    }
+
+    public function testPartialSettingsChangesRetainOtherDeclaredPreferences(): void
+    {
+        $first = $this->manager->saveSettings('evergreen', ['accent' => '#aa1122', 'font' => 'sans'], 0);
+        $second = $this->manager->saveSettings('evergreen', ['radius' => 'round'], $first->version);
+        self::assertSame('#aa1122', $second->settingsById['evergreen']['accent']);
+        self::assertSame('sans', $second->settingsById['evergreen']['font']);
+        self::assertSame('round', $second->settingsById['evergreen']['radius']);
+        self::assertSame([], $second->activeSettings);
+    }
+
+    public function testAThemeCanExposeNoControlsAndOldPreferencesCannotOverrideFixedDefaults(): void
+    {
+        $files = $this->package('fixed-design');
+        $manifest = json_decode($files['theme.json'], true, flags: JSON_THROW_ON_ERROR);
+        $manifest['settings'] = new \stdClass();
+        $manifest['defaults'] = ['accent' => '#123456', 'font' => 'sans'];
+        $files['theme.json'] = json_encode($manifest, JSON_THROW_ON_ERROR);
+        $theme = $this->manager->install($this->zip($files));
+        self::assertSame([], ThemeDesign::controls($theme));
+        self::assertSame('#123456', ThemeDesign::resolve($theme, ['accent' => '#ffffff', 'postTopicsPosition' => 'left'])['accent']);
+        self::assertArrayNotHasKey('postTopicsPosition', ThemeDesign::resolve($theme, ['postTopicsPosition' => 'left']));
+        $active = $this->manager->activate($theme->id, 0);
+        self::assertSame('sans', $active->activeSettings['font']);
+        try {
+            $this->manager->saveSettings($theme->id, ['accent' => '#abcdef'], $active->version);
+            self::fail('Fixed colors must not become editable through a direct service call.');
+        } catch (ThemeInvalid) {
+            self::assertEquals($active, $this->manager->state());
+        }
+    }
+
+    public function testRemovedControlsAndChoicesFallBackWithoutRewritingLegacyPreferences(): void
+    {
+        $files = $this->package('choice-design');
+        $manifest = json_decode($files['theme.json'], true, flags: JSON_THROW_ON_ERROR);
+        $manifest['settings'] = ['font' => ['type' => 'select', 'label' => 'Typography', 'options' => ['sans' => 'Sans only']]];
+        $manifest['defaults'] = ['font' => 'sans', 'postTopicsPosition' => 'right'];
+        $files['theme.json'] = json_encode($manifest, JSON_THROW_ON_ERROR);
+        $theme = $this->manager->install($this->zip($files));
+        $legacy = new \App\Themes\Domain\ThemeSettings();
+        $legacy->saveDesign($theme->id, ['font' => 'serif', 'accent' => '#ffffff', 'postTopicsPosition' => 'left']);
+        $legacy->activate($theme->id, $legacy->getSettingsById()[$theme->id]);
+        (new DoctrineThemeSettingsRepository($this->em))->save($legacy);
+        $before = $this->manager->state();
+        $resolved = ThemeDesign::resolve($theme, $before->activeSettings);
+        self::assertSame('sans', $resolved['font']);
+        self::assertSame(ThemeDesign::defaults()['accent'], $resolved['accent']);
+        self::assertArrayNotHasKey('postTopicsPosition', $resolved);
+        self::assertEquals($before, $this->manager->state());
+        self::assertSame('left', $before->activeSettings['postTopicsPosition']);
+    }
+
+    #[DataProvider('invalidControlDefinitions')]
+    public function testInvalidDeclaredControlsFailBeforeInstallation(array $settings, array $defaults = []): void
+    {
+        $files = $this->package('bad-controls');
+        $manifest = json_decode($files['theme.json'], true, flags: JSON_THROW_ON_ERROR);
+        $manifest['settings'] = $settings;
+        $manifest['defaults'] = $defaults;
+        $files['theme.json'] = json_encode($manifest, JSON_THROW_ON_ERROR);
+        $this->expectException(ThemeInvalid::class);
+        $this->manager->install($this->zip($files));
+    }
+
+    public static function invalidControlDefinitions(): iterable
+    {
+        yield 'reserved version' => [['version' => ['type' => 'text', 'label' => 'Version']], ['version' => 'x']];
+        yield 'retired layout control' => [['postTopicsPosition' => ['type' => 'select', 'label' => 'Position', 'options' => ['left' => 'Left']]], ['postTopicsPosition' => 'left']];
+        yield 'unsupported type' => [['layout' => ['type' => 'php', 'label' => 'Layout']], ['layout' => 'x']];
+        yield 'missing custom default' => [['postLayout' => ['type' => 'boolean', 'label' => 'Layout']]];
+        yield 'bad default type' => [['postLayout' => ['type' => 'boolean', 'label' => 'Layout']], ['postLayout' => 'true']];
+        yield 'unknown descriptor field' => [['postLayout' => ['type' => 'boolean', 'label' => 'Layout', 'callback' => 'exec']], ['postLayout' => true]];
+        yield 'missing label' => [['postLayout' => ['type' => 'boolean']], ['postLayout' => true]];
+        yield 'core type changed' => [['accent' => ['type' => 'text', 'label' => 'Accent']]];
+        yield 'core invalid choice' => [['font' => ['type' => 'select', 'label' => 'Font', 'options' => ['script' => 'Script']]]];
+        yield 'default outside subset' => [['font' => ['type' => 'select', 'label' => 'Font', 'options' => ['sans' => 'Sans']]]];
+        yield 'too many fields' => [array_combine(array_map(static fn (int $n): string => 'setting'.$n, range(1, 21)), array_fill(0, 21, ['type' => 'boolean', 'label' => 'Setting']))];
+        yield 'empty select' => [['layout' => ['type' => 'select', 'label' => 'Layout', 'options' => []]], ['layout' => 'reading']];
+        yield 'text max too large' => [['heading' => ['type' => 'text', 'label' => 'Heading', 'maxLength' => 201]], ['heading' => '']];
+        yield 'nontext max' => [['enabled' => ['type' => 'boolean', 'label' => 'Enabled', 'maxLength' => 10]], ['enabled' => true]];
+        yield 'undeclared custom default' => [[], ['sidebarHeading' => 'Hello']];
+    }
+
+    private function entityManager(): EntityManager
+    {
+        $config = ORMSetup::createConfig(true);
+        $config->enableNativeLazyObjects(true);
+        $config->setMetadataDriverImpl(new SimplifiedXmlDriver([dirname(__DIR__, 4).'/src/Themes/Infrastructure/Persistence/Mapping' => 'App\Themes\Domain']));
+
+        return new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $this->directory.'/data.db']), $config);
+    }
+
+    private function manager(EntityManager $em): ManageThemes
+    {
+        return new ManageThemes(new DoctrineThemeSettingsRepository($em), $this->catalog, $this->packages, $this->validator, $this->locks);
+    }
+
+    private function package(string $id): array
+    {
+        return [
+            'theme.json' => json_encode(['apiVersion' => 1, 'id' => $id, 'name' => ucwords(str_replace('-', ' ', $id)), 'version' => '1.0.0', 'description' => 'A test theme', 'author' => 'CMS89 tests', 'templates' => ['page' => 'templates/page.html.twig'], 'styles' => ['assets/theme.css']], JSON_THROW_ON_ERROR),
+            'assets/theme.css' => 'body{color:var(--theme-text)}',
+            'templates/page.html.twig' => '<article>{{ page.title }}</article>',
+        ];
+    }
+
+    private function zip(array $files, string $prefix = ''): string
+    {
+        $path = $this->directory.'/upload-'.bin2hex(random_bytes(5)).'.zip';
+        $zip = new \ZipArchive();
+        self::assertTrue($zip->open($path, \ZipArchive::CREATE));
+        foreach ($files as $name => $content) {
+            self::assertTrue($zip->addFromString($prefix.$name, $content));
+        }
+        self::assertTrue($zip->close());
+
+        return $path;
+    }
+}

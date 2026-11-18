@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping">
+    <entity name="App\Identity\Domain\AccountToken" table="identity_account_tokens">
+        <indexes><index name="identity_token_account_purpose" columns="user_id,purpose"/></indexes>
+        <id name="id" type="string" length="32"/>
+        <field name="tokenHash" type="string" length="64" column="token_hash"/>
+        <field name="userId" type="string" length="32" column="user_id"/>
+        <field name="email" type="string" length="180"/>
+        <field name="userVersion" type="integer" column="user_version"/>
+        <field name="purpose" type="string" length="10"/>
+        <field name="expiresAt" type="datetime_immutable" column="expires_at"/>
+        <field name="usedAt" type="datetime_immutable" column="used_at" nullable="true"/>
+    </entity>
+</doctrine-mapping>

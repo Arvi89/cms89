@@ -1,0 +1,61 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Window } from 'happy-dom';
+const source=readFileSync(new URL('../../public/galleries.js',import.meta.url),'utf8');
+function session(t,layout='grid',lightbox=true){
+    const window=new Window({url:'https://cms.test/gallery'});
+    const document=window.document;
+    window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+    window.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new window.Event('close'));};
+    document.body.innerHTML='<figure class="content-gallery" data-gallery-layout="'+layout+'" data-gallery-lightbox="'+lightbox+'"><div class="gallery-items">'+['First','Second','Third'].map((name,index)=>'<figure class="gallery-item"><a href="/media/images/'+index+'.png"><img src="/thumb/'+index+'.png" alt="'+name+'"></a><figcaption>'+name+' caption</figcaption></figure>').join('')+'</div></figure>';
+    window.eval(source);
+    t.after(()=>window.close());
+    return {window,document,gallery:document.querySelector('.content-gallery')};
+}
+test('a slideshow progressively adds manual controls and announces the current image',t=>{
+    const {window,gallery}=session(t,'slideshow');
+    const items=[...gallery.querySelectorAll('.gallery-item')];
+    assert.equal(items[0].hidden,false);assert.equal(items[1].hidden,true);
+    assert.equal(gallery.getAttribute('aria-roledescription'),'carousel');
+    gallery.querySelector('[aria-label="Next slide"]').click();
+    assert.equal(items[1].hidden,false);
+    assert.equal(gallery.querySelector('[aria-live]').textContent,'Image 2 of 3');
+    gallery.querySelector('[aria-label="Next slide"]').dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));
+    assert.equal(items[0].hidden,false);
+    assert.equal(gallery.querySelectorAll('input[type=checkbox]').length,0);
+    items[0].querySelector('a').focus();
+    items[0].querySelector('a').dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));
+    assert.equal(window.document.activeElement,items[1].querySelector('a'));
+});
+test('lightbox uses the original image, supports keyboard navigation and restores focus and scrolling',t=>{
+    const {window,document,gallery}=session(t);
+    const first=gallery.querySelector('a');
+    first.focus();first.click();
+    const dialog=document.querySelector('.gallery-lightbox');
+    assert.equal(dialog.open,true);
+    assert.equal(dialog.querySelector('img').getAttribute('src'),'https://cms.test/media/images/0.png');
+    assert.equal(document.activeElement,dialog.querySelector('[aria-label="Close image viewer"]'));
+    dialog.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));
+    assert.equal(dialog.querySelector('img').alt,'Second');
+    assert.equal(dialog.querySelector('.gallery-lightbox-caption').textContent,'Second caption');
+    dialog.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+    assert.equal(dialog.open,false);
+    assert.equal(document.activeElement,first);
+    assert.equal(document.documentElement.style.overflow,'');
+    assert.equal(dialog.querySelector('img').hasAttribute('src'),false);
+});
+test('grid links keep their ordinary behavior when lightbox is disabled or a modified click is used',t=>{
+    const {window,document,gallery}=session(t,'grid',false);
+    assert.equal(gallery.querySelector('.gallery-controls'),null);
+    const click=new window.MouseEvent('click',{button:0,bubbles:true,cancelable:true});
+    gallery.querySelector('a').dispatchEvent(click);
+    assert.equal(click.defaultPrevented,false);
+    assert.equal(document.querySelector('.gallery-lightbox'),null);
+    gallery.dataset.galleryEnhanced='';
+    gallery.dataset.galleryLightbox='true';window.eval(source);
+    const modified=new window.MouseEvent('click',{button:0,ctrlKey:true,bubbles:true,cancelable:true});
+    gallery.querySelector('a').dispatchEvent(modified);
+    assert.equal(modified.defaultPrevented,false);
+    assert.equal(document.querySelector('.gallery-lightbox'),null);
+});

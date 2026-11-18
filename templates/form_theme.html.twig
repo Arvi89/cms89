@@ -1,0 +1,17 @@
+{% use 'form_div_layout.html.twig' with form_row_render as base_form_row_render %}
+
+{# Keep Symfony's labels, error IDs and aria-describedby wiring; only add styling hooks. #}
+{% block form_row_render %}
+    {% set row_attr = row_attr|merge({class: (row_attr.class|default('') ~ ' form-field' ~ (errors|length ? ' has-errors' : ''))|trim}) %}
+    {{- block('base_form_row_render') -}}
+{% endblock %}
+
+{% block form_errors %}
+    {% if errors|length > 0 %}
+        <ul class="form-errors">
+            {% for error in errors %}
+                <li id="{{ id ~ '_error' ~ loop.index }}">{{ error.message }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}

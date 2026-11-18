@@ -1,0 +1,33 @@
+{% extends 'public_base.html.twig' %}
+{% set sidebar_content_kind = preview_type|default('page') == 'post' ? 'post' : 'page' %}
+{% set force_public_layout = true %}
+{% import 'document.html.twig' as rich %}
+{% import '@blog/public/_topics.html.twig' as taxonomy %}
+{% import '@blog/public/_post_body.html.twig' as article %}
+{% import '_seo.html.twig' as search %}
+{% import '@blog/public/_reading_tools.html.twig' as reading_ui %}
+{% set reading_view = preview_type|default('page') == 'post' ? post_reading(document,reading_options|default({}),preview_post_id|default(null)) : {document:document,outline:[],series:null} %}
+{% block title %}{{ seo.title|default('') ?: preview_title }} · Preview{% endblock %}
+{% block body %}
+{% set heading %}
+    {% if show_title or show_date %}
+    <div class="article-header">
+        {% if show_date %}<p class="eyebrow"><span class="status-dot"></span> Published <time datetime="{{ 'now'|date('c') }}">{{ 'now'|date('F j, Y') }}</time></p>{% endif %}
+        {% if show_title %}<h1>{{ preview_title }}</h1>{% endif %}
+    </div>
+    {% endif %}
+{% endset %}
+{% set featured %}{% if featured_image|default(null) %}{% include "@blog/public/_featured_image.html.twig" %}{% endif %}{% endset %}
+{% set document_content %}<div class="page-content rich-document">{{ rich.node(reading_view.document, {mediaPreview: true, pageNumber: 1, paginationUrl: path('app_home')}) }}</div>{% endset %}
+{% set content %}{{ reading_ui.toc(reading_view.outline) }}{{ document_content }}{{ reading_ui.series(reading_view.series) }}{% endset %}
+{% set is_post = preview_type|default('page') == 'post' %}
+{% set categories %}{% if is_post %}{{ taxonomy.group(post_terms|default([]), 'category') }}{% endif %}{% endset %}
+{% set tags %}{% if is_post %}{{ taxonomy.group(post_terms|default([]), 'tag') }}{% endif %}{% endset %}
+{% set topics %}{{ taxonomy.topics(categories, tags) }}{% endset %}
+{% set post_categories = post_terms|default([])|filter(term=>term.type == 'category')|map(term=>{name:term.name,slug:term.slug,url:path('blog_category',{slug:term.slug})})|merge([]) %}
+{% set post_tags = post_terms|default([])|filter(term=>term.type == 'tag')|map(term=>{name:term.name,slug:term.slug,url:path('blog_tag',{slug:term.slug})})|merge([]) %}
+{% set body %}{% if is_post %}{{ article.body(featured, content, topics) }}{% else %}{{ featured }}{{ content }}{% endif %}{% endset %}
+{% set fallback %}<article class="reading{{ is_post ? ' blog-reading' : '' }}">{{ heading }}{{ body }}</article>{% endset %}
+{% set details = {title:preview_title,url:path('app_home'),slug:'',excerpt:excerpt|default(''),showTitle:show_title,showDate:show_date,isHomepage:(not is_post and is_homepage|default(false)),publishedAt:'now'|date('c'),publishedDate:'now'|date('F j, Y'),categories:post_categories,tags:post_tags,topicsPosition:'after-content'} %}
+{{ theme_render(preview_type|default('page'), is_post ? {mediaPreview:true,post:details,urls:{home:path('app_home'),blog:path('blog_index')}} : {mediaPreview:true,page:details}, {backLink:'',header:heading,featuredImage:featured,topics:topics,categories:categories,tags:tags,body:body,comments:'',content:content}, fallback) }}
+{% endblock %}

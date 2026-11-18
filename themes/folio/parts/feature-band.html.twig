@@ -1,0 +1,4 @@
+{% if settings.bandVisible %}
+    {% set band %}{{ theme_area('afterContent') }}{% endset %}
+    {% if band|trim %}<section class="folio-feature-band" aria-label="From this site">{{ band }}</section>{% endif %}
+{% endif %}

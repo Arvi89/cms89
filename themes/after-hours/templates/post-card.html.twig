@@ -1,0 +1,13 @@
+{% set category = post.categories|default([])|first %}
+<article class="blog-card after-entry">
+    {% if post.image %}<div class="after-entry-image">{{ slots.image }}</div>{% endif %}
+    <div class="after-entry-main">
+        <div class="after-entry-meta">{% if post.showDate %}<time datetime="{{ post.publishedAt }}">{{ post.publishedDate }}</time>{% endif %}{% if category %}<a href="{{ category.url }}">{{ category.name }}</a>{% endif %}</div>
+        {{ slots.title }}
+        {{ slots.excerpt }}
+    </div>
+    <div class="after-entry-footer">
+        <a class="after-entry-link" href="{{ post.url }}" aria-label="Read {{ post.title }}">Read story <span aria-hidden="true">↗</span></a>
+        {% if post.readingMinutes|default(null) %}<span class="after-entry-time">{{ post.readingMinutes }} min read</span>{% endif %}
+    </div>
+</article>

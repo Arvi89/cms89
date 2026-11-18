@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Site\UI\Form;
+
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\EmailType;
+use Symfony\Component\Form\Extension\Core\Type\HiddenType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\Extension\Core\Type\TimezoneType;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Validator\Constraints as Assert;
+
+final class SiteIdentityType extends AbstractType
+{
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        $builder
+            ->add('name', TextType::class, ['label' => 'Site name', 'constraints' => [new Assert\NotBlank(), new Assert\Length(max: 100)], 'attr' => ['maxlength' => 100]])
+            ->add('tagline', TextType::class, ['label' => 'Tagline', 'required' => false, 'empty_data' => '', 'constraints' => [new Assert\Length(max: 240)], 'attr' => ['maxlength' => 240]])
+            ->add('contactEmail', EmailType::class, ['label' => 'Public contact email', 'required' => false, 'empty_data' => '', 'constraints' => [new Assert\Email(), new Assert\Length(max: 254)], 'help' => 'Shown as an email link wherever your theme presents contact details.'])
+            ->add('logo', IdentityJsonType::class, ['required' => false])
+            ->add('icon', IdentityJsonType::class, ['required' => false])
+            ->add('sharingImage', IdentityJsonType::class, ['required' => false])
+            ->add('timezone', TimezoneType::class, ['label' => 'Publishing timezone', 'help' => 'Scheduled dates and times use this timezone.'])
+            ->add('socialLinks', IdentityJsonType::class)
+            ->add('version', HiddenType::class, ['constraints' => [new Assert\NotBlank(), new Assert\Regex('/^[0-9]{1,10}$/D')]]);
+    }
+}

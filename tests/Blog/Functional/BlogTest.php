@@ -1,0 +1,346 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Blog\Functional;
+
+use App\Blog\Contracts\EditorPost;
+use App\Blog\Contracts\PostEditor;
+use App\Content\Domain\Document;
+use App\Content\Domain\Page;
+use App\Content\Domain\PageRepository;
+use App\Identity\Application\ManageUsers;
+use App\Site\Contracts\SiteConfiguration;
+use App\Tests\Support\TestDatabase;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+
+final class BlogTest extends WebTestCase
+{
+    private KernelBrowser $browser;
+    private string $id;
+    private string $csrf;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+        $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8::'.bin2hex(random_bytes(2)));
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        TestDatabase::reset($em);
+        $landing = new Page('Blog', 'blog', 'Stories, notes, and ideas worth sharing.', routeKey: 'blog.index');
+        $document = $landing->getDocument()->toArray();
+        $document['content'][] = ['type' => 'dynamicBlock', 'attrs' => ['name' => 'blog.posts', 'settings' => ['layout' => 'list', 'pageSize' => 10]]];
+        $landing->reviseDocument('Blog', 'blog', Document::fromArray($document));
+        $landing->setDisplay(true, false);
+        $landing->publish();
+        self::getContainer()->get(PageRepository::class)->save($landing);
+        $users = self::getContainer()->get(ManageUsers::class);
+        $users->create('editor@example.test', 'test-password-123', 'editor');
+        $users->create('visitor@example.test', 'test-password-123', 'user');
+    }
+
+    private function login(string $email = 'editor@example.test'): void
+    {
+        $this->browser->request('GET', '/login');
+        $this->browser->submitForm('Sign in', ['_username' => $email, '_password' => 'test-password-123']);
+        self::assertResponseRedirects();
+    }
+
+    private function editor(): array
+    {
+        $this->login();
+        $crawler = $this->browser->request('GET', '/admin/editor/posts/new');
+        self::assertResponseIsSuccessful();
+        $config = json_decode($crawler->filter('[data-editor-config]')->attr('data-editor-config'), true, flags: JSON_THROW_ON_ERROR);
+        $this->id = $config['page']['id'];
+        $this->csrf = $config['csrf'];
+
+        return $config;
+    }
+
+    private function document(string $text): array
+    {
+        return ['version' => 1, 'type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]],
+        ]];
+    }
+
+    private function send(string $method, string $path, array $payload, ?string $token = null): array
+    {
+        $this->browser->jsonRequest($method, $path, $payload, ['HTTP_X_CSRF_TOKEN' => $token ?? $this->csrf]);
+
+        return json_decode($this->browser->getResponse()->getContent(), true) ?? [];
+    }
+
+    private function save(int $version = 0, string $title = 'Our first story', string $slug = 'first-story', string $excerpt = 'A short introduction.'): array
+    {
+        return $this->send('PUT', '/admin/editor/api/posts/'.$this->id, [
+            'title' => $title, 'slug' => $slug, 'version' => $version,
+            'document' => $this->document('The story body.'), 'excerpt' => $excerpt,
+        ]);
+    }
+
+    private function post(string $title, string $slug, bool $publish = true): EditorPost
+    {
+        $posts = self::getContainer()->get(PostEditor::class);
+        $post = $posts->save(bin2hex(random_bytes(16)), 0, $title, $slug, $this->document('Story body for '.$title));
+
+        return $publish ? $posts->publish($post->id, $post->version) : $post;
+    }
+
+    public function testArchiveIsPublicAndVisitorsCannotEnterAnyPostAdministration(): void
+    {
+        $this->browser->request('GET', '/blog');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Blog');
+        self::assertSelectorTextContains('.blog-empty', 'published');
+        self::assertSelectorNotExists('script[src^="/editor/"], script[src^="/cms.js"]');
+        $this->browser->request('GET', '/admin/posts');
+        self::assertResponseRedirects('http://localhost/login');
+        $this->login('visitor@example.test');
+        foreach (['/admin/posts', '/admin/editor/posts/new', '/admin/editor/api/posts/'.str_repeat('a', 32), '/admin/media', '/admin/site/navigation'] as $path) {
+            $this->browser->request('GET', $path);
+            self::assertResponseStatusCodeSame(403);
+        }
+        $this->browser->request('GET', '/blog');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.site-workspace-link');
+        self::assertSelectorExists('form[action="/logout"] input[name="_csrf_token"]');
+    }
+
+    public function testPostEditorUsesTheSharedLibraryAndDistinctRecoveryNamespace(): void
+    {
+        $config = $this->editor();
+        self::assertSame('post', $config['contentType']);
+        self::assertSame('post', $config['mediaContentType']);
+        self::assertSame('/blog/', $config['publicBase']);
+        self::assertSame('/admin/posts', $config['listUrl']);
+        self::assertSame('/admin/editor/api/posts/'.$this->id, $config['saveUrl']);
+        self::assertSame('/admin/editor/posts/preview', $config['previewUrl']);
+        self::assertStringEndsWith(':post:new', $config['recoveryKey']);
+        self::assertSelectorExists('.sidebar a[href="/admin/posts"][aria-current="page"]');
+        self::assertSelectorNotExists('.sidebar a[href="/admin/pages"][aria-current="page"]');
+        self::assertSelectorTextContains('title', 'Create post');
+        $post = $this->save();
+        self::assertResponseIsSuccessful();
+        self::assertSame('A short introduction.', $post['excerpt']);
+        $this->browser->request('GET', '/admin/editor/posts/'.$this->id);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('title', 'Edit post');
+        $this->browser->request('GET', '/admin/posts');
+        self::assertSelectorTextContains('table', 'Our first story');
+        self::assertSelectorExists('a[href="/admin/editor/posts/'.$this->id.'"]');
+    }
+
+    public function testAutosavesAndExcerptChangesStayPrivateUntilPublished(): void
+    {
+        $this->editor();
+        $post = $this->save();
+        self::assertResponseIsSuccessful();
+        $this->browser->request('GET', '/blog/first-story');
+        self::assertResponseStatusCodeSame(404);
+        $this->browser->request('GET', '/blog');
+        self::assertSelectorNotExists('.blog-card');
+        $post = $this->send('POST', '/admin/editor/api/posts/'.$this->id.'/publish', ['version' => $post['version']]);
+        self::assertResponseIsSuccessful();
+        $this->browser->request('GET', '/blog/first-story');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Our first story');
+        self::assertSelectorTextContains('.rich-document', 'The story body.');
+        $this->browser->request('GET', '/blog');
+        self::assertSelectorTextContains('.blog-card', 'A short introduction.');
+        self::assertSelectorNotExists('script[src^="/editor/"], script[src^="/cms.js"]');
+
+        $post = $this->save($post['version'], 'Private replacement title', 'changed-story', 'Private replacement excerpt.');
+        self::assertResponseIsSuccessful();
+        self::assertTrue($post['hasUnpublishedChanges']);
+        $this->browser->request('GET', '/blog');
+        self::assertSelectorTextContains('.blog-card', 'Our first story');
+        self::assertSelectorTextContains('.blog-card', 'A short introduction.');
+        self::assertSelectorTextNotContains('body', 'Private replacement');
+        $this->browser->request('GET', '/blog/changed-story');
+        self::assertResponseStatusCodeSame(404);
+        $this->send('POST', '/admin/editor/api/posts/'.$this->id.'/publish', ['version' => $post['version']]);
+        self::assertResponseIsSuccessful();
+        $this->browser->request('GET', '/blog/changed-story');
+        self::assertSelectorTextContains('h1', 'Private replacement title');
+        $this->browser->request('GET', '/blog/first-story');
+        self::assertResponseRedirects('/blog/changed-story', 301);
+        $this->browser->request('GET', '/blog');
+        self::assertSelectorTextContains('.blog-card', 'Private replacement excerpt.');
+    }
+
+    public function testPreviewUsesUnsavedDisplayChoicesAndEscapesContentWithoutSaving(): void
+    {
+        $this->editor();
+        $payload = [
+            'title' => '<script>title</script>', 'document' => $this->document('<script>literal text</script>'),
+            'showTitle' => false, 'showDate' => false, 'excerpt' => 'Preview excerpt.',
+        ];
+        $this->browser->jsonRequest('POST', '/admin/editor/posts/preview', $payload, ['HTTP_X_CSRF_TOKEN' => $this->csrf]);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('main h1, main .article-header, .rich-document script');
+        self::assertSelectorTextContains('title', '<script>title</script>');
+        self::assertSelectorTextContains('.rich-document', '<script>literal text</script>');
+        $this->browser->request('GET', '/admin/editor/api/posts/'.$this->id);
+        self::assertResponseStatusCodeSame(404);
+
+        $post = $this->save(excerpt: '<script>Literal excerpt</script>');
+        $this->send('POST', '/admin/editor/api/posts/'.$this->id.'/publish', ['version' => $post['version']]);
+        $this->browser->request('GET', '/blog');
+        self::assertSelectorNotExists('.blog-card script');
+        self::assertSelectorTextContains('.blog-excerpt', '<script>Literal excerpt</script>');
+    }
+
+    public function testArchivePaginationIsBoundedAndNeverIncludesDrafts(): void
+    {
+        for ($index = 1; $index <= 12; ++$index) {
+            $this->post('Published story '.$index, 'published-story-'.$index);
+        }
+        $this->post('A secret draft', 'secret-draft', false);
+        $first = $this->browser->request('GET', '/blog');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(10, '.blog-card');
+        self::assertSelectorExists('a[rel="next"][href="/blog?page=2"]');
+        self::assertSelectorTextNotContains('body', 'A secret draft');
+        $firstTitles = $first->filter('.blog-card h2')->extract(['_text']);
+        $second = $this->browser->request('GET', '/blog?page=2');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(2, '.blog-card');
+        self::assertSelectorExists('a[rel="prev"][href="/blog"]');
+        self::assertEmpty(array_intersect($firstTitles, $second->filter('.blog-card h2')->extract(['_text'])));
+        foreach (['/blog?page=3', '/blog?page=0', '/blog?page=100001'] as $path) {
+            $this->browser->request('GET', $path);
+            self::assertResponseStatusCodeSame(404);
+        }
+    }
+
+    public function testStaleMutationsAndInvalidPayloadsCannotOverwritePosts(): void
+    {
+        $this->editor();
+        $first = $this->save();
+        $latest = $this->save($first['version'], 'A newer title');
+        self::assertResponseIsSuccessful();
+        $this->save($first['version'], 'Stale title');
+        self::assertResponseStatusCodeSame(409);
+        $this->send('POST', '/admin/editor/api/posts/'.$this->id.'/publish', ['version' => $first['version']]);
+        self::assertResponseStatusCodeSame(409);
+        $this->send('PUT', '/admin/editor/api/posts/'.$this->id, [
+            'title' => 'Invalid excerpt', 'slug' => 'first-story', 'document' => $this->document('Body'),
+            'version' => $latest['version'], 'excerpt' => str_repeat('x', 501),
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        $this->send('POST', '/admin/editor/api/posts/'.$this->id.'/publish', ['version' => $latest['version']], 'invalid');
+        self::assertResponseStatusCodeSame(403);
+        $this->browser->request('GET', '/admin/editor/api/posts/'.$this->id);
+        self::assertResponseIsSuccessful();
+        $saved = json_decode($this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('A newer title', $saved['title']);
+        self::assertSame('draft', $saved['status']);
+    }
+
+    public function testBlogAndPublishedPostsCanBeAddedToTheSiteMenu(): void
+    {
+        $published = $this->post('Public story', 'public-story');
+        $draft = $this->post('Private story', 'private-story', false);
+        $site = self::getContainer()->get(SiteConfiguration::class);
+        $item = static fn (string $target, string $label): array => [
+            'id' => bin2hex(random_bytes(16)), 'type' => 'blog', 'target' => $target,
+            'label' => $label, 'children' => [],
+        ];
+        $site->save($site->get()->version, null, [
+            $item('index', 'News'), $item($published->id, 'Our announcement'), $item($draft->id, 'Private announcement'),
+        ]);
+        $this->browser->request('GET', '/blog');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('nav[aria-label="Main navigation"] a[href="/blog"][aria-current="page"]');
+        self::assertSelectorTextContains('nav[aria-label="Main navigation"] a[href="/blog/public-story"]', 'Our announcement');
+        self::assertSelectorTextNotContains('nav[aria-label="Main navigation"]', 'Private announcement');
+    }
+
+    public function testSharedImagesFollowPublishedPostReferencesAndKeepTheirLibraryEntry(): void
+    {
+        $this->editor();
+        $image = tempnam(sys_get_temp_dir(), 'cms-blog-image-');
+        file_put_contents($image, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1cAAAAASUVORK5CYII='));
+        try {
+            $this->browser->request('POST', '/admin/editor/images', [], [
+                'image' => new UploadedFile($image, 'blog-picture.png', 'image/png', test: true),
+            ], ['HTTP_X_CSRF_TOKEN' => $this->csrf, 'HTTP_ACCEPT' => 'application/json']);
+            self::assertResponseStatusCodeSame(201);
+            $asset = json_decode($this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        } finally {
+            unlink($image);
+        }
+        $post = $this->send('PUT', '/admin/editor/api/posts/'.$this->id, [
+            'title' => 'Photo story', 'slug' => 'photo-story', 'version' => 0,
+            'document' => ['version' => 1, 'type' => 'doc', 'content' => [
+                ['type' => 'image', 'attrs' => ['src' => $asset['src'], 'alt' => 'A reusable photo', 'caption' => 'A shared source']],
+            ]],
+        ]);
+        self::assertResponseIsSuccessful();
+        $this->browser->request('GET', '/admin/editor/media?contentType=post&contentId='.$this->id);
+        self::assertResponseIsSuccessful();
+        $media = json_decode($this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertCount(1, $media['items']);
+        self::assertSame('post', $media['items'][0]['usages'][0]['type']);
+
+        $cookies = clone $this->browser->getCookieJar();
+        $this->browser->restart();
+        $this->browser->request('GET', $asset['src']);
+        self::assertResponseStatusCodeSame(404);
+        $this->browser->getCookieJar()->clear();
+        foreach ($cookies->all() as $cookie) {
+            $this->browser->getCookieJar()->set($cookie);
+        }
+        $post = $this->send('POST', '/admin/editor/api/posts/'.$this->id.'/publish', ['version' => $post['version']]);
+        self::assertResponseIsSuccessful();
+        $this->browser->restart();
+        $this->browser->request('GET', '/blog/photo-story');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('figure img[alt="A reusable photo"]');
+        $this->browser->request('GET', $asset['src']);
+        self::assertResponseIsSuccessful();
+        foreach ($cookies->all() as $cookie) {
+            $this->browser->getCookieJar()->set($cookie);
+        }
+        $this->send('POST', '/admin/editor/api/posts/'.$this->id.'/unpublish', ['version' => $post['version']]);
+        self::assertResponseIsSuccessful();
+        $this->browser->request('GET', '/admin/editor/media');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, json_decode($this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['items']);
+        $this->browser->restart();
+        $this->browser->request('GET', $asset['src']);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testAdminListCanPublishUnpublishAndDeleteWithCsrfAndExpectedVersion(): void
+    {
+        $this->editor();
+        $post = $this->save();
+        $this->browser->request('POST', '/admin/posts/'.$this->id.'/publish', ['_token' => 'invalid', 'version' => $post['version']]);
+        self::assertResponseStatusCodeSame(403);
+        $crawler = $this->browser->request('GET', '/admin/posts');
+        $form = $crawler->filter('form[action="/admin/posts/'.$this->id.'/publish"]')->form();
+        $this->browser->submit($form);
+        self::assertResponseRedirects('/admin/posts', 303);
+        $crawler = $this->browser->request('GET', '/admin/posts');
+        $this->browser->submit($crawler->filter('form[action="/admin/posts/'.$this->id.'/unpublish"]')->form());
+        self::assertResponseRedirects('/admin/posts', 303);
+        $crawler = $this->browser->request('GET', '/admin/posts/'.$this->id.'/delete');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Delete this post?');
+        $form = $crawler->selectButton('Delete permanently')->form();
+        $current = self::getContainer()->get(PostEditor::class)->get($this->id);
+        self::getContainer()->get(PostEditor::class)->save($this->id, $current->version, 'Newer saved post', $current->slug, $current->document);
+        $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(409);
+        $crawler = $this->browser->request('GET', '/admin/posts/'.$this->id.'/delete');
+        $this->browser->submit($crawler->selectButton('Delete permanently')->form());
+        self::assertResponseRedirects('/admin/posts', 303);
+        $this->browser->request('GET', '/admin/editor/api/posts/'.$this->id);
+        self::assertResponseStatusCodeSame(404);
+    }
+}

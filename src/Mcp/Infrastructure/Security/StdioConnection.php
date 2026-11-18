@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Mcp\Infrastructure\Security;
+
+use App\Identity\Contracts\IntegrationAccounts;
+use App\Mcp\Application\ConnectionContext;
+use App\Mcp\Application\Connections;
+use Symfony\Component\Console\ConsoleEvents;
+use Symfony\Component\Console\Event\ConsoleCommandEvent;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\Routing\RouterInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Component\Security\Core\User\UserProviderInterface;
+
+#[AsEventListener(event: ConsoleEvents::COMMAND, priority: 100)]
+final readonly class StdioConnection
+{
+    public function __construct(private Connections $connections, private ConnectionContext $context, private IntegrationAccounts $accounts, private UserProviderInterface $users, private TokenStorageInterface $tokens, private RouterInterface $router,
+        #[Autowire('%env(default::CMS_MCP_TOKEN)%'), \SensitiveParameter] private ?string $token)
+    {
+    }
+
+    public function __invoke(ConsoleCommandEvent $event): void
+    {
+        if ('mcp:server' !== $event->getCommand()?->getName()) {
+            return;
+        }
+        $name = $event->getInput()->getArgument('name');
+        if (null !== $name && 'cms' !== $name) {
+            return;
+        }
+        if (null === $this->token || '' === $this->token) {
+            throw new \RuntimeException('Set CMS_MCP_TOKEN to a connection token created in Workspace → AI connections. No MCP access is available without a valid connection.');
+        }
+        $connection = $this->connections->authenticate($this->token);
+        $account = $this->accounts->editor($connection->ownerId) ?? throw new \RuntimeException('This editor account is unavailable.');
+        $user = $this->users->loadUserByIdentifier($account['email']);
+        $this->tokens->setToken(new UsernamePasswordToken($user, 'cms_mcp', $user->getRoles()));
+        $this->context->bind($connection->id);
+        $context = \Symfony\Component\Routing\RequestContext::fromUri($connection->siteUrl);
+        $context->setParameters($this->router->getContext()->getParameters());
+        $this->router->setContext($context);
+    }
+}

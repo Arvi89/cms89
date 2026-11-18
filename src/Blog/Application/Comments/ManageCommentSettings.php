@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Blog\Application\Comments;
+
+use App\Blog\Domain\CommentSettings;
+use App\Blog\Domain\CommentSettingsRepository;
+
+final readonly class ManageCommentSettings
+{
+    public function __construct(private CommentSettingsRepository $settings)
+    {
+    }
+
+    public function get(): CommentSettingsView
+    {
+        $settings = $this->settings->get();
+
+        return new CommentSettingsView($settings?->requiresApproval() ?? true, $settings?->getVersion() ?? 0, ...($settings ?? new CommentSettings())->protection());
+    }
+
+    /** @param array<string, mixed> $protection */
+    public function configure(bool $requireApproval, int $version, array $protection = []): void
+    {
+        $settings = $this->settings->get();
+        if (($settings?->getVersion() ?? 0) !== $version) {
+            throw new CommentConflict();
+        }
+        $current = null !== $settings ? [$settings->requiresApproval(), $settings->protection()] : null;
+        $settings ??= new CommentSettings();
+        $settings->configure($requireApproval, $protection);
+        if ($current === [$settings->requiresApproval(), $settings->protection()]) {
+            return;
+        }
+        $this->settings->save($settings);
+    }
+}

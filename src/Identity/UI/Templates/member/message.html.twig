@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ heading }} · {{ site_identity().name }}{% endblock %}
+{% block body %}
+<section class="member-area">
+    <h1>{{ heading }}</h1>
+    <p class="muted" role="status">{{ message }}</p>
+    <p><a class="button" href="{{ path('app_login') }}">Sign in</a> <a class="text-link" href="{{ path('member_verification_resend') }}">Request a verification link</a></p>
+    {% if not is_auth %}<a class="back-link" href="{{ path('app_home') }}">← Back to website</a>{% endif %}
+</section>
+{% endblock %}

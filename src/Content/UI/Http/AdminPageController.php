@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Content\UI\Http;
+
+use App\Content\Application\CreatePage;
+use App\Content\Application\DeletePage;
+use App\Content\Application\PageInput;
+use App\Content\Application\PageNotFound;
+use App\Content\Application\PageQueries;
+use App\Content\Application\PublishPage;
+use App\Content\Application\UnpublishPage;
+use App\Content\Application\UpdatePage;
+use App\Content\Contracts\EditConflict;
+use App\Content\UI\Form\PageType;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+#[IsGranted('ROLE_EDITOR')]
+#[Route('/admin')]
+final class AdminPageController extends AbstractController
+{
+    #[Route('/pages', name: 'admin_pages', methods: ['GET'])]
+    public function index(PageQueries $pages): Response
+    {
+        return $this->render('@content/admin/index.html.twig', ['pages' => $pages->all()]);
+    }
+
+    #[Route('/pages/new', name: 'admin_page_new', methods: ['GET', 'POST'])]
+    public function create(Request $request, CreatePage $create): Response
+    {
+        $input = new PageInput();
+        $form = $this->createForm(PageType::class, $input);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $page = $create($input);
+                $this->addFlash('success', 'Draft created.');
+
+                return $this->redirectToRoute('admin_page_edit', ['id' => $page->getId()], Response::HTTP_SEE_OTHER);
+            } catch (\DomainException $e) {
+                $form->addError(new FormError($e->getMessage()));
+            }
+        }
+
+        return $this->render('@content/admin/edit.html.twig', [
+            'form' => $form, 'page' => null,
+        ], new Response(status: $form->isSubmitted() ? 422 : 200));
+    }
+
+    #[Route('/pages/{id}/edit', name: 'admin_page_edit', methods: ['GET', 'POST'], requirements: ['id' => '[a-f0-9]{32}'])]
+    public function edit(string $id, Request $request, PageQueries $pages, UpdatePage $update): Response
+    {
+        try {
+            $page = $pages->get($id);
+        } catch (PageNotFound) {
+            throw $this->createNotFoundException();
+        }
+        $input = new PageInput($page->getTitle(), $page->getSlug(), $page->getContent(), $page->isShowTitle(), $page->isShowDate());
+        $form = $this->createForm(PageType::class, $input, ['version' => $page->getVersion(), 'fixed_route' => null !== $page->getRouteKey()]);
+        $status = $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK;
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $update($id, $input, (int) $form->get('version')->getData());
+                $this->addFlash('success', 'Page saved.');
+
+                return $this->redirectToRoute('admin_page_edit', ['id' => $id], Response::HTTP_SEE_OTHER);
+            } catch (EditConflict $e) {
+                $form->addError(new FormError($e->getMessage()));
+                $status = Response::HTTP_CONFLICT;
+            } catch (\DomainException $e) {
+                $form->addError(new FormError($e->getMessage()));
+            }
+        }
+
+        return $this->render('@content/admin/edit.html.twig', [
+            'form' => $form, 'page' => $page,
+        ], new Response(status: $status));
+    }
+
+    #[Route('/pages/{id}/delete', name: 'admin_page_delete_confirmation', methods: ['GET'], requirements: ['id' => '[a-f0-9]{32}'])]
+    public function confirmDelete(string $id, PageQueries $pages): Response
+    {
+        try {
+            $page = $pages->get($id);
+        } catch (PageNotFound) {
+            throw $this->createNotFoundException();
+        }
+
+        if (null !== $page->getRouteKey()) {
+            $this->addFlash('error', 'This page belongs to a site feature. Unpublish it instead of deleting it.');
+
+            return $this->redirectToRoute('admin_pages');
+        }
+
+        return $this->render('@content/admin/delete.html.twig', ['page' => $page]);
+    }
+
+    #[Route('/pages/{id}/{action}', name: 'admin_page_action', methods: ['POST'], requirements: ['id' => '[a-f0-9]{32}', 'action' => 'publish|unpublish|delete'])]
+    public function action(string $id, string $action, Request $request, PublishPage $publish, UnpublishPage $unpublish, DeletePage $delete): Response
+    {
+        if (!$this->isCsrfTokenValid($action.'_'.$id, $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+        $version = $request->request->get('version');
+        if (!is_string($version) || !preg_match('/^[1-9][0-9]{0,9}$/D', $version)) {
+            throw $this->createAccessDeniedException('Reload the page before trying this action.');
+        }
+        try {
+            match ($action) {
+                'publish' => $publish($id, (int) $version),
+                'unpublish' => $unpublish($id, (int) $version),
+                'delete' => $delete($id, (int) $version),
+                default => throw $this->createNotFoundException(),
+            };
+        } catch (EditConflict $e) {
+            return $this->render('@content/admin/conflict.html.twig', [], new Response(status: Response::HTTP_CONFLICT));
+        } catch (PageNotFound) {
+            throw $this->createNotFoundException();
+        } catch (\DomainException $e) {
+            $this->addFlash('error', $e->getMessage());
+
+            return $this->redirectToRoute('admin_pages', status: Response::HTTP_SEE_OTHER);
+        }
+        $this->addFlash('success', match ($action) {
+            'publish' => 'Page published.',
+            'unpublish' => 'Page returned to draft.',
+            'delete' => 'Page deleted.',
+        });
+
+        return $this->redirectToRoute('admin_pages', status: Response::HTTP_SEE_OTHER);
+    }
+}

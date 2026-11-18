@@ -1,0 +1,18 @@
+<article class="after-post">
+    {{ slots.backLink }}
+    {% if post.showTitle or post.showDate %}<header class="after-post-heading">
+        {% set category = settings.showTopics ? post.categories|default([])|first : null %}
+        {% if post.showDate or category %}<div class="after-post-meta after-kicker">
+            {% if category %}<a class="after-post-category" href="{{ category.url }}">{{ category.name }}</a>{% endif %}
+            {% if post.showDate %}<time datetime="{{ post.publishedAt }}">{{ post.publishedDate }}</time>{% endif %}
+        </div>{% endif %}
+        {% if post.showTitle %}<h1>{{ post.title }}</h1>{% endif %}
+        {% if post.showTitle and post.excerpt|trim %}<p class="after-post-deck">{{ post.excerpt }}</p>{% endif %}
+    </header>{% endif %}
+    {{ slots.featuredImage }}
+    <div class="after-reading">
+        {{ slots.content }}
+        {% if settings.showTopics and slots.topics|trim %}<div class="after-post-topics">{{ slots.topics }}</div>{% endif %}
+        {{ slots.comments }}
+    </div>
+</article>

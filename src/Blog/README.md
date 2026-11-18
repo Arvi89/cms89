@@ -1,0 +1,35 @@
+# Comments and submission protection
+
+The public comment form requires an authenticated account and Symfony CSRF
+validation. Its controller then calls `CommentSubmissionProtection::submit()`
+before any plugin verification, persistence, or AI event.
+
+The guard applies persisted, versioned settings: a saved-comment cooldown,
+account minute/hour quotas, generous network minute/hour quotas, and a duplicate
+window. `ManageCommentSettings::configure(requireApproval, version, protection)`
+accepts a partial array of numeric protection settings. Omitted values remain
+unchanged. The default values are 10 seconds, 5/minute, 30/hour, 60/network-minute,
+300/network-hour, and a 600-second duplicate window. Cooldown and duplicate
+matching accept zero to disable those individual checks; rate quotas remain
+positive. Network ceilings cannot be lower than account ceilings.
+
+Symfony rate limiters count valid-form attempts, including failed CAPTCHA
+attempts. Their normal cache/lock backend owns the counters. A changed quota
+starts a new window for that quota; changing approval settings does not reset
+budgets. Network keys are HMACs of Symfony's resolved client address with the
+application secret. Raw IP addresses are not stored in the limiter state.
+
+Cooldown and duplicate checks use saved comment timestamps. Duplicate matching
+uses the same author, post and trimmed plain-text body, across all moderation
+statuses. The Symfony textarea transformer normalizes form line endings. A
+per-account Symfony lock protects the checks and save callback together;
+concurrent submissions reject promptly instead of waiting on CAPTCHA or AI.
+Failed plugin verification therefore consumes attempt budget but creates no
+saved cooldown or duplicate entry.
+
+The callback returns a `CommentView` on a saved submission or null when an
+extension adds a form error. `CommentSubmissionRejected` carries the retry delay
+and public explanation; the controller renders HTTP 429 with Retry-After and the
+unchanged form text. No blocked-attempt moderation item or notification is
+created. Trusted import/fixture code can continue to use `SubmitComment`
+directly; every public submission entry point must use the protection guard.

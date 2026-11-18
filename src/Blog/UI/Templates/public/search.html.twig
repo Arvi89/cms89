@@ -1,0 +1,23 @@
+{% extends 'public_base.html.twig' %}
+{% set sidebar_content_kind = 'archive' %}
+{% import '_seo.html.twig' as seo %}
+{% block title %}{{ archive.query ? 'Search: ' ~ archive.query : 'Search posts' }} · {{ site_identity().name }}{% endblock %}
+{% block page_meta %}{{ seo.meta({noIndex:true}, 'Search posts', 'Search published stories.', url('blog_search', archive.page > 1 ? {q:archive.query,page:archive.page} : {q:archive.query})) }}{% endblock %}
+{% block body %}
+{% set back_link %}<a class="back-link" href="{{ path('blog_index') }}">← All posts</a>{% endset %}
+{% set heading %}<header class="blog-heading"><p class="eyebrow">Blog</p><h1>Search posts</h1></header>{% endset %}
+{% set content %}
+    <form class="blog-search-form" method="get" action="{{ path('blog_search') }}" role="search">
+        <label for="blog-search-query">Search published posts</label>
+        <div class="blog-search-fields"><input id="blog-search-query" type="search" name="q" value="{{ archive.query }}" maxlength="100" placeholder="Search posts…" required><button class="button button-primary" type="submit">Search</button></div>
+    </form>
+    {% if not archive.query %}<p class="blog-search-summary">Find a story by its title or content.</p>
+    {% elseif archive.total == 0 %}<p class="blog-search-summary" role="status">No posts matched “{{ archive.query }}”. Try another word or phrase.</p>
+    {% else %}
+        <p class="blog-search-summary" role="status">{{ archive.total }} {{ archive.total == 1 ? 'result' : 'results' }} for “{{ archive.query }}”</p>
+        {% include '@blog/blocks/posts.html.twig' %}
+    {% endif %}
+{% endset %}
+{% set fallback %}<section class="blog-archive">{{ back_link }}{{ heading }}{{ content }}</section>{% endset %}
+{{ theme_render('archive', {archive:{title:'Search posts',kind:'search',page:archive.page,showTitle:true,showDate:false},urls:{home:path('app_home'),blog:path('blog_index')}}, {backLink:back_link,header:heading,content:content}, fallback) }}
+{% endblock %}

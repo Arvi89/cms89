@@ -1,0 +1,8 @@
+{% import '@blog/blocks/_image_sources.html.twig' as images %}
+{% if featured_image %}
+{% set sources = images.srcset(featured_image)|trim %}
+<figure class="blog-featured-image">
+    <img src="{{ path('media_image_variant', {id: featured_image.src|split('/')|last, width: 1280}) }}"{% if sources %} srcset="{{ sources }}"{% endif %} sizes="(max-width: 850px) calc(100vw - 48px), 770px" alt="{{ featured_image.alt }}"{% if featured_image.naturalWidth|default(null) %} width="{{ featured_image.naturalWidth }}" height="{{ featured_image.naturalHeight }}"{% endif %} decoding="async" fetchpriority="high">
+    {% if featured_image.caption %}<figcaption>{{ featured_image.caption }}</figcaption>{% endif %}
+</figure>
+{% endif %}

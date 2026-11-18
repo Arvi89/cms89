@@ -1,0 +1,27 @@
+{{ form_start(sidebar_assignment_form, {attr:{id:'sidebar-assignments-form',class:'sidebar-assignment-form' ~ (sidebar_multi ? ' is-multi-region' : '')}}) }}
+    {{ form_errors(sidebar_assignment_form) }}
+    <div class="sidebar-assignment-fields">
+        {% for context, definition in sidebar_contexts %}
+            <div class="sidebar-assignment-row" data-sidebar-context="{{ context }}">
+                {% if sidebar_multi %}
+                    <fieldset class="sidebar-multi-context" aria-describedby="sidebar-context-help-{{ context }}">
+                        <legend>{{ definition.label }}</legend><p class="help-text" id="sidebar-context-help-{{ context }}">{{ definition.help }}</p>
+                        {{ form_errors(attribute(sidebar_assignment_form, context)) }}
+                        <div class="sidebar-region-choices">
+                        {% for area, region in sidebar_regions %}
+                            {% if attribute(attribute(sidebar_assignment_form, context), area) is defined %}
+                                <div data-sidebar-choice-region="{{ area }}">{{ form_row(attribute(attribute(sidebar_assignment_form, context), area)) }}</div>
+                            {% endif %}
+                        {% endfor %}
+                        </div>
+                    </fieldset>
+                {% else %}
+                    <div class="sidebar-assignment-field">{{ form_row(attribute(sidebar_assignment_form, context)) }}</div>
+                {% endif %}
+                {% if sidebar_previews[context] is defined %}<a class="text-link sidebar-context-preview" href="{{ sidebar_previews[context].assignmentUrl }}" target="_blank" rel="noopener noreferrer" title="{{ sidebar_previews[context].title }}">Preview saved ↗</a>{% endif %}
+            </div>
+        {% endfor %}
+    </div>
+    {{ form_rest(sidebar_assignment_form) }}
+    <div class="theme-design-actions"><button class="button button-secondary" type="submit">Save assignments</button><p class="microcopy">{{ sidebar_active ? 'Publish sidebars uses your current selections. Save assignments keeps a draft.' : 'Saved rules take effect when this theme is activated from Design.' }}</p></div>
+{{ form_end(sidebar_assignment_form) }}

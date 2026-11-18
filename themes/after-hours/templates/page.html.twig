@@ -1,0 +1,5 @@
+<article class="after-page{{ page.isHomepage ? ' after-home' : '' }}" data-introduction="{{ page.isHomepage ? settings.coverStyle : 'photo' }}">
+    {{ slots.backLink }}
+    {% if page.showTitle or page.showDate %}<div class="after-page-heading">{{ slots.header }}</div>{% endif %}
+    <div class="after-page-content">{{ slots.content }}</div>
+</article>

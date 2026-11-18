@@ -1,0 +1,17 @@
+{% macro srcset(image) -%}
+    {%- set width = image.naturalWidth|default(null) -%}
+    {%- set height = image.naturalHeight|default(null) -%}
+    {%- if width and height -%}
+        {%- set id = image.src|split('/')|last -%}
+        {%- set candidates = [] -%}
+        {%- set previous = 0 -%}
+        {%- for requested in [320, 640, 1280] -%}
+            {%- set actual = max(1, (width * min(1, requested / width, 4096 / height))|round) -%}
+            {%- if actual > previous -%}
+                {%- set candidates = candidates|merge([path('media_image_variant', {id: id, width: requested}) ~ ' ' ~ actual ~ 'w']) -%}
+                {%- set previous = actual -%}
+            {%- endif -%}
+        {%- endfor -%}
+        {{- candidates|join(', ') -}}
+    {%- endif -%}
+{%- endmacro %}

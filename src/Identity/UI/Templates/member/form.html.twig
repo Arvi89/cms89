@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ heading }} · {{ site_identity().name }}{% endblock %}
+{% block body %}
+<section class="member-area">
+    {% if not is_auth %}<a class="back-link" href="{{ path('app_home') }}">← Back to website</a>{% endif %}
+    <div class="page-heading"><div><h1>{{ heading }}</h1><p class="muted">{{ description }}</p></div></div>
+    <div class="editor-card">
+    {{ form_start(form, {attr: {class: 'member-form'}}) }}
+        <div class="editor-fields">
+            {% if not form.vars.valid %}<div class="form-alert" role="alert">{{ form_errors(form) }}</div>{% endif %}
+            {{ form_rest(form) }}
+        </div>
+        <div class="editor-savebar"><a class="text-link" href="{{ path('app_login') }}">Sign in</a><button class="button" type="submit">{{ button }}</button></div>
+    {{ form_end(form) }}
+    </div>
+</section>
+{% endblock %}

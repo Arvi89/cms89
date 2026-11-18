@@ -1,0 +1,5 @@
+<article class="reading mosaic-story mosaic-page{{ page.isHomepage ? ' mosaic-home' : '' }}" data-mosaic-kind="page">
+    {{ slots.backLink }}
+    {% if slots.header|trim %}<div class="mosaic-story-heading">{{ slots.header }}</div>{% endif %}
+    <div class="mosaic-story-content">{{ slots.content }}</div>
+</article>

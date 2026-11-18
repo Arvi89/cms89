@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Content\Domain;
+
+use App\Content\Domain\Document;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class DocumentTest extends TestCase
+{
+    public function testSpanningTableCellsAreNormalizedAndPreserved(): void
+    {
+        $cell = static fn (string $text, array $attrs = []): array => [
+            'type' => 'tableCell', 'attrs' => $attrs,
+            'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]]],
+        ];
+        $document = Document::fromArray(['type' => 'doc', 'version' => 1, 'content' => [
+            ['type' => 'table', 'content' => [
+                ['type' => 'tableRow', 'content' => [$cell('Tall', ['rowspan' => 2]), $cell('Wide', ['colspan' => 2, 'colwidth' => [100, 100], 'onclick' => 'bad()'])]],
+                ['type' => 'tableRow', 'content' => [$cell('Left'), $cell('Right')]],
+            ]],
+        ]]);
+        self::assertSame(['colspan' => 2, 'rowspan' => 1, 'colwidth' => [100, 100]], $document->toArray()['content'][0]['content'][0]['content'][1]['attrs']);
+        self::assertSame("Tall\nWide\nLeft\nRight", $document->toPlainText());
+        self::assertSame($document->toArray(), Document::fromArray($document->toArray())->toArray());
+    }
+
+    #[DataProvider('invalidTables')]
+    public function testMalformedOrOversizedTableGridsAreRejected(array $rows): void
+    {
+        $this->expectException(\DomainException::class);
+        Document::fromArray(['type' => 'doc', 'version' => 1, 'content' => [['type' => 'table', 'content' => $rows]]]);
+    }
+
+    public static function invalidTables(): iterable
+    {
+        $cell = static fn (array $attrs = []): array => ['type' => 'tableCell', 'attrs' => $attrs, 'content' => [['type' => 'paragraph']]];
+        $row = static fn (array $cells): array => ['type' => 'tableRow', 'content' => $cells];
+        yield 'uneven rows' => [[$row([$cell(), $cell()]), $row([$cell()])]];
+        yield 'span outside rows' => [[$row([$cell(['rowspan' => 2])])]];
+        yield 'negative span' => [[$row([$cell(['colspan' => -1])])]];
+        yield 'string span' => [[$row([$cell(['rowspan' => '2'])])]];
+        yield 'width count differs from colspan' => [[$row([$cell(['colwidth' => [150, 200]])])]];
+        yield 'unsafe width' => [[$row([$cell(['colwidth' => ['100px; color:red']])])]];
+        yield 'negative width' => [[$row([$cell(['colwidth' => [-1]])])]];
+        yield 'excessive width' => [[$row([$cell(['colwidth' => [10001]])])]];
+        yield 'too many columns' => [[$row(array_fill(0, 21, $cell()))]];
+        yield 'too many rows' => [array_fill(0, 101, $row([$cell()]))];
+        yield 'too many grid cells' => [array_fill(0, 51, $row(array_fill(0, 20, $cell())))];
+        yield 'empty grid' => [[$row([])]];
+        yield 'overlapping span' => [[
+            $row([$cell(), $cell(['rowspan' => 2])]),
+            $row([$cell(['colspan' => 2])]),
+        ]];
+    }
+
+    public function testRichDocumentPreservesAllowedStructureAndText(): void
+    {
+        $document = Document::fromArray([
+            'version' => 1, 'type' => 'doc', 'content' => [
+                ['type' => 'heading', 'attrs' => ['level' => 2], 'content' => [['type' => 'text', 'text' => 'A heading']]],
+                ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'A bold link', 'marks' => [
+                    ['type' => 'bold'], ['type' => 'link', 'attrs' => ['href' => 'https://example.com', 'onclick' => 'bad()']],
+                ]]]],
+            ],
+        ]);
+        self::assertSame("A heading\nA bold link", $document->toPlainText());
+        self::assertSame(['href' => 'https://example.com'], $document->toArray()['content'][1]['content'][0]['marks'][1]['attrs']);
+        self::assertSame($document->toArray(), Document::fromArray($document->toArray())->toArray());
+    }
+
+    #[DataProvider('unsafeLinks')]
+    public function testUnsafeLinksAreRejected(string $href): void
+    {
+        $this->expectException(\DomainException::class);
+        Document::fromArray(['version' => 1, 'type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Click', 'marks' => [
+                ['type' => 'link', 'attrs' => ['href' => $href]],
+            ]]]],
+        ]]);
+    }
+
+    public static function unsafeLinks(): iterable
+    {
+        foreach (['javascript:alert(1)', 'data:text/html,test', '//evil.example', "https://x\ny", 'https://x\\y', ' https://example.com'] as $url) {
+            yield [$url];
+        }
+    }
+
+    #[DataProvider('unsupportedDocuments')]
+    public function testUnsupportedDocumentStructureIsRejected(array $document, string $message): void
+    {
+        $this->expectException(\DomainException::class);
+        $this->expectExceptionMessage($message);
+        Document::fromArray($document);
+    }
+
+    public static function unsupportedDocuments(): iterable
+    {
+        yield 'unsupported format version' => [['version' => 2, 'type' => 'doc'], 'Unsupported document format.'];
+        yield 'unsafe block' => [
+            ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'script']]],
+            'Unsupported block or text type.',
+        ];
+        yield 'heading below the supported levels' => [
+            ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'heading', 'attrs' => ['level' => 0]]]],
+            'Use heading levels 1, 2, 3, or 4.',
+        ];
+        yield 'heading above the supported levels' => [
+            ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'heading', 'attrs' => ['level' => 5]]]],
+            'Use heading levels 1, 2, 3, or 4.',
+        ];
+        yield 'unsupported heading level' => [
+            ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'heading', 'attrs' => ['level' => 99]]]],
+            'Use heading levels 1, 2, 3, or 4.',
+        ];
+    }
+
+    public function testImageTransformsRemainFlatAndSurviveNormalization(): void
+    {
+        $attrs = [
+            'src' => '/media/images/'.str_repeat('b', 64).'.png',
+            'alt' => 'Landscape', 'caption' => 'A caption', 'size' => 'full',
+            'width' => 55, 'rotation' => 90, 'flipX' => true, 'flipY' => true,
+            'imageAlign' => 'right', 'naturalWidth' => 800, 'naturalHeight' => 600,
+        ];
+        $document = Document::fromArray(['type' => 'doc', 'version' => 1, 'content' => [
+            ['type' => 'image', 'attrs' => $attrs],
+        ]]);
+
+        self::assertSame($attrs, $document->toArray()['content'][0]['attrs']);
+        self::assertSame($document->toArray(), Document::fromArray($document->toArray())->toArray());
+    }
+
+    public function testNormalizationKeepsBlockDefaultsAndDropsUnknownAttributes(): void
+    {
+        $document = Document::fromArray(['type' => 'doc', 'version' => 1, 'content' => [
+            ['type' => 'callout', 'attrs' => ['onclick' => 'bad()'], 'content' => [
+                ['type' => 'paragraph', 'attrs' => ['textAlign' => 'left', 'class' => 'unsafe']],
+            ]],
+            ['type' => 'orderedList', 'attrs' => ['onclick' => 'bad()'], 'content' => [
+                ['type' => 'listItem', 'content' => [['type' => 'paragraph']]],
+            ]],
+            ['type' => 'taskList', 'content' => [
+                ['type' => 'taskItem', 'attrs' => ['onclick' => 'bad()'], 'content' => [['type' => 'paragraph']]],
+            ]],
+            ['type' => 'codeBlock', 'attrs' => ['language' => 'javascript']],
+        ]]);
+        $expected = ['type' => 'doc', 'content' => [
+            ['type' => 'callout', 'attrs' => ['tone' => 'info'], 'content' => [['type' => 'paragraph']]],
+            ['type' => 'orderedList', 'attrs' => ['start' => 1], 'content' => [
+                ['type' => 'listItem', 'content' => [['type' => 'paragraph']]],
+            ]],
+            ['type' => 'taskList', 'content' => [
+                ['type' => 'taskItem', 'attrs' => ['checked' => false], 'content' => [['type' => 'paragraph']]],
+            ]],
+            ['type' => 'codeBlock', 'attrs' => ['language' => null]],
+        ], 'version' => 1];
+
+        self::assertSame($expected, $document->toArray());
+        self::assertSame($expected, Document::fromArray($expected)->toArray());
+    }
+
+    #[DataProvider('documentsExceedingLimits')]
+    public function testDocumentLimitsApplyAcrossTheEntireTree(array $document, string $message): void
+    {
+        $this->expectException(\DomainException::class);
+        $this->expectExceptionMessage($message);
+        Document::fromArray($document);
+    }
+
+    public static function documentsExceedingLimits(): iterable
+    {
+        yield 'total encoded size' => [
+            ['type' => 'doc', 'version' => 1, 'content' => [
+                ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => str_repeat('a', 250000)]]],
+            ]],
+            'This document is too large.',
+        ];
+        yield 'node count across siblings' => [
+            ['type' => 'doc', 'version' => 1, 'content' => array_fill(0, 1500, [
+                'type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'x']],
+            ])],
+            'This document is too complex.',
+        ];
+        $node = ['type' => 'paragraph'];
+        for ($depth = 0; $depth < 12; ++$depth) {
+            $node = ['type' => 'blockquote', 'content' => [$node]];
+        }
+        yield 'nested block depth' => [
+            ['type' => 'doc', 'version' => 1, 'content' => [$node]],
+            'This document is too complex.',
+        ];
+    }
+}

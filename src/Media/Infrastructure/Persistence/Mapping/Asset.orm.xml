@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Media\Domain\Asset" table="media_assets">
+        <id name="id" type="string" length="69"/>
+        <field name="version" type="integer" version="true"><options><option name="default">1</option></options></field>
+        <field name="title" type="string" length="200"><options><option name="default"></option></options></field>
+        <field name="alt" type="string" length="500"><options><option name="default"></option></options></field>
+        <field name="caption" type="text"><options><option name="default"></option></options></field>
+        <field name="searchText" type="text" column="search_text" nullable="true"/>
+        <field name="archived" type="boolean"><options><option name="default">0</option></options></field>
+        <field name="updatedAt" type="datetime_immutable" column="updated_at" nullable="true"/>
+        <field name="blobKey" type="string" length="69" column="blob_key" nullable="true"/>
+        <field name="sourceUrl" type="string" length="2048" column="source_url" nullable="true"/>
+        <field name="searchName" type="string" length="200" column="search_name"/>
+        <field name="name" type="string" length="200"/>
+        <field name="mimeType" type="string" length="50" column="mime_type"/>
+        <field name="width" type="integer"/>
+        <field name="height" type="integer"/>
+        <field name="bytes" type="integer"/>
+        <field name="folderId" type="string" length="32" column="folder_id" nullable="true"/>
+        <field name="scope" type="string" length="20"/>
+        <field name="createdAt" type="datetime_immutable" column="created_at"/>
+        <indexes>
+            <index name="media_asset_folder" columns="folder_id"/>
+            <index name="media_asset_created" columns="created_at"/>
+            <index name="media_asset_status_created" columns="archived,created_at,id"/>
+        </indexes>
+    </entity>
+</doctrine-mapping>

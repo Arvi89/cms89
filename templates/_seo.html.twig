@@ -1,0 +1,26 @@
+{% macro meta(seo, title, description, canonical, type = 'website', fallback_image = null) %}
+    {% set search_title = seo.title|default('') ?: title %}
+    {% set search_description = seo.description|default('') ?: description %}
+    {% set sharing_title = seo.socialTitle|default('') ?: search_title %}
+    {% set sharing_description = seo.socialDescription|default('') ?: search_description %}
+    {% set identity = site_identity() %}
+    {% set image = seo.socialImage|default(null) ?: (fallback_image ?: identity.sharingImage) %}
+    <link rel="canonical" href="{{ canonical }}">
+    {% if search_description %}<meta name="description" content="{{ search_description }}">{% endif %}
+    {% if seo.noIndex|default(false) %}<meta name="robots" content="noindex,follow">{% endif %}
+    <meta property="og:site_name" content="{{ identity.name }}">
+    <meta property="og:type" content="{{ type }}">
+    <meta property="og:title" content="{{ sharing_title }}">
+    <meta property="og:url" content="{{ canonical }}">
+    {% if sharing_description %}<meta property="og:description" content="{{ sharing_description }}">{% endif %}
+    <meta name="twitter:card" content="{{ image ? 'summary_large_image' : 'summary' }}">
+    <meta name="twitter:title" content="{{ sharing_title }}">
+    {% if sharing_description %}<meta name="twitter:description" content="{{ sharing_description }}">{% endif %}
+    {% if image %}
+    {% set image_url = url('media_image_variant', {id:image.src|split('/')|last,width:1280}) %}
+    <meta property="og:image" content="{{ image_url }}">
+    <meta property="og:image:alt" content="{{ image.alt }}">
+    <meta name="twitter:image" content="{{ image_url }}">
+    <meta name="twitter:image:alt" content="{{ image.alt }}">
+    {% endif %}
+{% endmacro %}

@@ -1,0 +1,25 @@
+# Publishing
+
+Open Publication in a page or post editor. Choose a future local date and time,
+then Schedule publication. The CMS saves pending edits before capturing the
+version. Later edits remain private until you update the schedule or publish
+manually. Publishing, unpublishing or deleting content cancels its schedule and
+revokes its shared preview.
+
+Set the publishing timezone in Site settings. Stored times are UTC. Run
+php bin/console cms:publish-due --env=prod every minute using your hosting cron
+panel. No permanent worker is required. A delayed cron run uses the chosen first
+publication date. Scheduled updates keep the original publication date. Failed
+jobs appear in Publishing and in the application log; correct the draft and
+schedule it again. Restored schedules are paused until explicitly rescheduled.
+
+Shared previews are signed, expiring links to a saved snapshot. Creating a new
+link revokes the old one. Anyone holding a valid link can read its snapshot and
+the media referenced by that snapshot. Media is not otherwise made public.
+Forms and scripts are disabled. Links expire after 1, 7 or 30 days, and can be
+revoked immediately. Linked galleries and dynamic feeds are reusable content;
+their source data can still change independently of the document.
+
+PublicationSource is the owner-module adapter. It captures a draft and uses that
+module's existing domain publication, history, redirect, event and media logic.
+PublicationWorkflow orchestrates locks, snapshots, schedules and previews.

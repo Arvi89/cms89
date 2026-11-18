@@ -1,0 +1,44 @@
+/* A small personal-journal shell, independent of the core site header. */
+.evergreen-site { max-width: 1380px; margin: auto; padding-inline: clamp(20px, 4vw, 52px); }
+.evergreen-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-block: 24px; border-bottom: 1px solid var(--line); }
+.evergreen-identity { min-width: 0; }
+.evergreen-wordmark { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font: 550 1.6rem/1.2 var(--theme-font-heading, Georgia, serif); letter-spacing: -.04em; text-decoration: none; overflow-wrap: anywhere; }
+.evergreen-mark { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50% 50% 0 50%; background: var(--green); transform: rotate(-30deg); }
+.evergreen-wordmark img { max-width: min(260px, 55vw); max-height: 56px; object-fit: contain; }
+.evergreen-identity > p { margin: 6px 0 0; font: .76rem/1.5 system-ui, sans-serif; color: var(--muted); }
+.evergreen-navigation { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; min-width: 0; }
+.evergreen-navigation > a, .evergreen-navigation .site-menu a, .evergreen-navigation .site-menu summary { font-size: .8rem; }
+.evergreen-site .evergreen-main { max-width: none; padding: 0; }
+.evergreen-site :is(.reading, .blog-archive) { padding-top: 38px; padding-bottom: 48px; }
+.evergreen-site .back-link { margin-bottom: 22px; font-size: .78rem; }
+.evergreen-site :is(.article-header, .blog-heading) { margin-bottom: 26px; padding: 0 0 22px; border-bottom: 1px solid var(--line); }
+.evergreen-site :is(.article-header h1, .blog-heading h1) { margin-top: 10px; font-size: clamp(2.1rem, 4.5vw, 3.5rem); line-height: 1.08; font-weight: 450; }
+.evergreen-site .article-header .eyebrow { font-size: .64rem; color: var(--muted); letter-spacing: .1em; }
+.evergreen-site .page-content { font-size: 1.05rem; }
+.theme-evergreen .evergreen-site .blog-feed .blog-posts { gap: 22px 28px; }
+.theme-evergreen .evergreen-site .blog-feed .blog-card { padding: 0 0 22px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; background: transparent; overflow: visible; }
+.theme-evergreen .evergreen-site .blog-card-image { border-radius: var(--theme-radius, 8px); aspect-ratio: 16/9; }
+.theme-evergreen .evergreen-site .blog-feed .blog-card-copy { padding: 14px 0 0; }
+.theme-evergreen .evergreen-site .blog-feed .blog-card h2 { font-size: 1.4rem; font-weight: 500; margin-bottom: 8px; }
+.theme-evergreen .evergreen-site .blog-feed .blog-date { font-size: .69rem; margin-bottom: 7px; letter-spacing: .03em; }
+.theme-evergreen .evergreen-site .blog-feed .blog-excerpt { font-size: .86rem; line-height: 1.65; margin-bottom: 10px; }
+.theme-evergreen .evergreen-site .blog-feed[data-layout=list] .blog-card:has(.blog-card-image) { grid-template-columns: minmax(0,1fr) minmax(130px,25%); gap: 22px; padding-bottom: 22px; }
+.theme-evergreen .evergreen-site .blog-feed[data-layout=list] .blog-card-image { order: 2; height: auto; min-height: 0; aspect-ratio: 4/3; align-self: start; }
+.theme-evergreen .evergreen-site .blog-feed[data-layout=list] .blog-card:has(.blog-card-image) .blog-card-copy { order: 1; padding: 0; }
+.evergreen-site .site-footer { max-width: none; margin: 0; padding: 24px 0; gap: 20px; font-size: .74rem; }
+.evergreen-site .site-footer .brand-word { font-weight: 550; font-family: var(--theme-font-heading,Georgia,serif); }
+.evergreen-site .theme-post-sidebar, .evergreen-site .theme-content-sidebar { padding: 18px; }
+.evergreen-site .theme-area { gap: 20px; }
+@container(max-width:440px) {
+    .theme-evergreen .evergreen-site .blog-feed[data-layout=list] .blog-card:has(.blog-card-image) { grid-template-columns: minmax(0,1fr); gap: 14px; }
+    .theme-evergreen .evergreen-site .blog-feed[data-layout=list] .blog-card-image { order: 0; aspect-ratio: 16/9; }
+    .theme-evergreen .evergreen-site .blog-feed[data-layout=list] .blog-card:has(.blog-card-image) .blog-card-copy { order: 0; padding: 0; }
+}
+@media(max-width:760px) {
+    .evergreen-header { align-items: flex-start; flex-direction: column; gap: 16px; padding-block: 20px; }
+    .evergreen-navigation { width: 100%; justify-content: flex-start; align-items: flex-start; }
+    .evergreen-navigation > a { display: inline-flex; align-items: center; min-height: 44px; }
+    .evergreen-navigation .site-menu { gap: 5px; }
+    .evergreen-site :is(.reading, .blog-archive) { padding-top: 28px; padding-bottom: 36px; }
+    .evergreen-site .site-footer { margin: 0; }
+}

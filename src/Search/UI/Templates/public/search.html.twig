@@ -1,0 +1,39 @@
+{% extends 'public_base.html.twig' %}
+{% set sidebar_content_kind = 'archive' %}
+{% import '_seo.html.twig' as seo %}
+{% block title %}{{ archive.query ? 'Search: ' ~ archive.query : 'Search the site' }} · {{ site_identity().name }}{% endblock %}
+{% block page_meta %}{{ seo.meta({noIndex:true}, 'Search the site', 'Search published pages and blog posts.', url('site_search', {q:archive.query,type:archive.type}|merge(archive.page > 1 ? {page:archive.page} : {}))) }}{% endblock %}
+{% block body %}
+{% set back_link %}<a class="back-link" href="{{ path('app_home') }}">← Home</a>{% endset %}
+{% set heading %}<header class="blog-heading site-search-heading"><p class="eyebrow">Explore</p><h1>Search the site</h1></header>{% endset %}
+{% set content %}
+<div class="site-search">
+    <form class="site-search-form" method="get" action="{{ path('site_search') }}" role="search">
+        <div class="site-search-query"><label for="site-search-query">What are you looking for?</label><input id="site-search-query" type="search" name="q" value="{{ archive.query }}" maxlength="100" placeholder="Search pages and posts…" required></div>
+        <div class="site-search-type"><label for="site-search-type">Content</label><select id="site-search-type" name="type"><option value="all"{% if archive.type == 'all' %} selected{% endif %}>All content</option>{% for type, label in search_types %}<option value="{{ type }}"{% if archive.type == type %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+        <button class="button button-primary" type="submit">Search</button>
+    </form>
+    {% if not archive.query %}
+        <div class="site-search-empty"><h2>Find something worth reading.</h2><p>Search published pages and blog posts by title or content. Use Content to narrow your results.</p></div>
+    {% elseif archive.total == 0 %}
+        <div class="site-search-empty" role="status"><h2>No results for “{{ archive.query }}”</h2><p>Try another word or a shorter phrase{% if archive.type != 'all' %}, or <a href="{{ path('site_search', {q:archive.query}) }}">search all content</a>{% endif %}.</p></div>
+    {% else %}
+        <p class="site-search-summary" role="status">{{ archive.total|number_format }} {{ archive.total == 1 ? 'result' : 'results' }} for “{{ archive.query }}”{% if archive.type != 'all' %} in {{ search_types[archive.type] }}{% endif %}</p>
+        <ol class="site-search-results" start="{{ (archive.page - 1) * archive.perPage + 1 }}">
+            {% for item in archive.items %}
+            <li class="site-search-result" data-search-type="{{ item.type }}">
+                <div class="site-search-result-meta"><span>{{ search_types[item.type] }}</span>{% if item.showDate %}<time datetime="{{ item.publishedAt|date('c') }}">{{ item.publishedAt|date('F j, Y') }}</time>{% endif %}</div>
+                <h2><a href="{{ item.url }}">{{ item.title }}</a></h2>
+                {% if item.excerpt %}<p>{{ item.excerpt }}</p>{% endif %}
+                <a class="site-search-result-url" href="{{ item.url }}" tabindex="-1" aria-hidden="true">{{ item.url }}</a>
+            </li>
+            {% endfor %}
+        </ol>
+        {% if limited %}<p class="site-search-limit">Showing the first {{ (total_pages * archive.perPage)|number_format }} results. Use a more specific phrase or content filter to find what you need.</p>{% endif %}
+        {% if previous_url or next_url %}<nav class="site-search-pagination" aria-label="Search result pages">{% if previous_url %}<a class="button button-secondary" href="{{ previous_url }}" rel="prev">← Previous</a>{% endif %}<span>Page {{ archive.page|number_format }} of {{ total_pages|number_format }}</span>{% if next_url %}<a class="button button-secondary" href="{{ next_url }}" rel="next">Next →</a>{% endif %}</nav>{% endif %}
+    {% endif %}
+</div>
+{% endset %}
+{% set fallback %}<section class="blog-archive site-search-archive">{{ back_link }}{{ heading }}{{ content }}</section>{% endset %}
+{{ theme_render('archive', {archive:{title:'Search the site',kind:'search',page:archive.page,showTitle:true,showDate:false},urls:{home:path('app_home'),blog:path('blog_index')}}, {backLink:back_link,header:heading,content:content}, fallback) }}
+{% endblock %}

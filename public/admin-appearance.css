@@ -1,0 +1,696 @@
+/* Browser-local workspace appearance. Public themes and preview frames stay independent. */
+.admin-appearance-toggle {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 36px; padding: 6px 10px; border: 1px solid var(--line);
+    border-radius: 7px; color: var(--ink); background: var(--white);
+    font: 550 .73rem/1.5 system-ui, sans-serif; white-space: nowrap;
+}
+.admin-appearance-toggle:hover, .admin-appearance-toggle[aria-pressed=true] { background: var(--sage); }
+.admin-layout .workspace-header-actions { flex-wrap: wrap; gap: 12px; min-width: 0; }
+@media (pointer: coarse) { .admin-appearance-toggle { min-height: 44px; } }
+@media (max-width: 720px) {
+    .admin-layout .workspace-header-actions { justify-content: space-between; gap: 8px; }
+}
+
+:root[data-admin-appearance=dark] {
+    color-scheme: dark;
+    --ink: #e5edf3;
+    --muted: #a5b5c0;
+    --green: #8bd5b5;
+    --green-dark: #b4e9d0;
+    --paper: #101820;
+    --white: #19252f;
+    --line: #34444f;
+    --sage: #243b34;
+    --danger: #ff9d90;
+    --admin-raised: #21313d;
+    --control-bg: #121e27;
+    --control-fg: var(--ink);
+    --control-border: var(--line);
+    --control-focus: var(--green);
+    color: var(--ink);
+    background: var(--paper);
+}
+
+:root[data-admin-appearance=dark] .admin-layout,
+:root[data-admin-appearance=dark] .focus-mode {
+    background: var(--paper); color: var(--ink);
+}
+
+:root[data-admin-appearance=dark] .sidebar {
+    background: #0c151c; color: var(--ink); scrollbar-color: #435b66 #0c151c;
+}
+
+:root[data-admin-appearance=dark] .sidebar-link {
+    color: #b9c8d1;
+}
+
+:root[data-admin-appearance=dark] .sidebar-link:hover {
+    background: var(--admin-raised); color: var(--ink);
+}
+
+:root[data-admin-appearance=dark] .sidebar-link.active,
+:root[data-admin-appearance=dark] .sidebar .brand-mark {
+    background: var(--sage); color: var(--green);
+}
+
+:root[data-admin-appearance=dark] .account {
+    border-color: var(--line);
+}
+
+:root[data-admin-appearance=dark] .avatar {
+    background: var(--admin-raised);
+}
+
+:root[data-admin-appearance=dark] .workspace-header {
+    background: #14202a;
+}
+
+:root[data-admin-appearance=dark] .workspace-header .breadcrumbs > span {
+    color: var(--muted);
+}
+
+:root[data-admin-appearance=dark] .button {
+    background: var(--green); border-color: var(--green); color: #11241c;
+}
+
+:root[data-admin-appearance=dark] .button:hover {
+    background: var(--green-dark); border-color: var(--green-dark); color: #11241c;
+}
+
+:root[data-admin-appearance=dark] .button-secondary {
+    background: var(--white); border-color: var(--line); color: var(--ink);
+}
+
+:root[data-admin-appearance=dark] .button-secondary:hover {
+    background: var(--admin-raised); border-color: #657d88; color: var(--ink);
+}
+
+:root[data-admin-appearance=dark] .button-danger {
+    background: var(--danger); border-color: var(--danger); color: #311410;
+}
+
+:root[data-admin-appearance=dark] .button-danger:hover {
+    background: #ffb7ae; border-color: #ffb7ae; color: #311410;
+}
+
+:root[data-admin-appearance=dark] .danger-text {
+    color: var(--danger);
+}
+
+:root[data-admin-appearance=dark] .notice,
+:root[data-admin-appearance=dark] .attention-clear {
+    background: #1c352c; color: #b7e8ce; border-color: #3d6655;
+}
+
+:root[data-admin-appearance=dark] .form-alert,
+:root[data-admin-appearance=dark] .editor-error {
+    background: #3a2625; color: #ffc1b5; border-color: #795046;
+}
+
+:root[data-admin-appearance=dark] .recovery-banner,
+:root[data-admin-appearance=dark] .media-library-error {
+    background: #352e21; color: #f4d7a4; border-color: #74613d;
+}
+
+:root[data-admin-appearance=dark] .library,
+:root[data-admin-appearance=dark] .editor-card,
+:root[data-admin-appearance=dark] .detail-card,
+:root[data-admin-appearance=dark] .settings-panel,
+:root[data-admin-appearance=dark] .plugin-card,
+:root[data-admin-appearance=dark] .delete-card,
+:root[data-admin-appearance=dark] .overview-shortcut,
+:root[data-admin-appearance=dark] .attention-menu-panel,
+:root[data-admin-appearance=dark] .settings-choice,
+:root[data-admin-appearance=dark] .theme-card,
+:root[data-admin-appearance=dark] .theme-upload-card,
+:root[data-admin-appearance=dark] .theme-design-card,
+:root[data-admin-appearance=dark] .theme-area-card,
+:root[data-admin-appearance=dark] .theme-area-block,
+:root[data-admin-appearance=dark] .theme-area-choices,
+:root[data-admin-appearance=dark] .theme-preview-toolbar,
+:root[data-admin-appearance=dark] .theme-preview-target,
+:root[data-admin-appearance=dark] .theme-preview-frame,
+:root[data-admin-appearance=dark] .site-settings-card,
+:root[data-admin-appearance=dark] .preview-dialog,
+:root[data-admin-appearance=dark] .preview-toolbar,
+:root[data-admin-appearance=dark] .pattern-dialog,
+:root[data-admin-appearance=dark] .pattern-choice,
+:root[data-admin-appearance=dark] .image-dialog,
+:root[data-admin-appearance=dark] .rich-preview-dialog,
+:root[data-admin-appearance=dark] .rich-preview-toolbar,
+:root[data-admin-appearance=dark] .media-library-dialog,
+:root[data-admin-appearance=dark] .media-manager,
+:root[data-admin-appearance=dark] .media-library-footer,
+:root[data-admin-appearance=dark] .media-image-grid button,
+:root[data-admin-appearance=dark] .media-document-preview,
+:root[data-admin-appearance=dark] .media-image-preview,
+:root[data-admin-appearance=dark] .media-manager .media-manager-preview,
+:root[data-admin-appearance=dark] .writing-sheet,
+:root[data-admin-appearance=dark] .editor-toolbars,
+:root[data-admin-appearance=dark] .writing-toolbar,
+:root[data-admin-appearance=dark] .link-popover,
+:root[data-admin-appearance=dark] .color-palette,
+:root[data-admin-appearance=dark] .action-picker,
+:root[data-admin-appearance=dark] .block-context-menu,
+:root[data-admin-appearance=dark] .table-context-menu,
+:root[data-admin-appearance=dark] .selection-tools,
+:root[data-admin-appearance=dark] .image-tools,
+:root[data-admin-appearance=dark] .block-drag-preview,
+:root[data-admin-appearance=dark] .tag-input-options {
+    background: var(--white); color: var(--ink); border-color: var(--line);
+}
+
+:root[data-admin-appearance=dark] .subtle-card,
+:root[data-admin-appearance=dark] .document-icon,
+:root[data-admin-appearance=dark] .empty-icon,
+:root[data-admin-appearance=dark] .user-avatar,
+:root[data-admin-appearance=dark] .comment-avatar,
+:root[data-admin-appearance=dark] .filter span,
+:root[data-admin-appearance=dark] .theme-area-count,
+:root[data-admin-appearance=dark] .theme-card-areas li,
+:root[data-admin-appearance=dark] .media-folder-sidebar>button small,
+:root[data-admin-appearance=dark] .tag-input-chip,
+:root[data-admin-appearance=dark] .block-editor-shell kbd {
+    background: var(--admin-raised); color: var(--ink); border-color: var(--line);
+}
+
+:root[data-admin-appearance=dark] .filter.active,
+:root[data-admin-appearance=dark] .filter[aria-current=page],
+:root[data-admin-appearance=dark] .settings-choice:has(input:checked),
+:root[data-admin-appearance=dark] .theme-area-add[open] summary,
+:root[data-admin-appearance=dark] .media-folder-sidebar>button.active,
+:root[data-admin-appearance=dark] .media-kind-filters button[aria-pressed=true],
+:root[data-admin-appearance=dark] .tag-input-options .chosen button,
+:root[data-admin-appearance=dark] .editor-icon-action[aria-pressed=true] {
+    background: var(--sage); color: var(--green); border-color: #557466;
+}
+
+:root[data-admin-appearance=dark] .table-wrap th,
+:root[data-admin-appearance=dark] .editor-savebar,
+:root[data-admin-appearance=dark] .writing-footer,
+:root[data-admin-appearance=dark] .attention-menu-footer,
+:root[data-admin-appearance=dark] .theme-area-empty,
+:root[data-admin-appearance=dark] .media-folder-sidebar,
+:root[data-admin-appearance=dark] .media-placement,
+:root[data-admin-appearance=dark] .media-image-thumb,
+:root[data-admin-appearance=dark] .media-upload-dropzone,
+:root[data-admin-appearance=dark] .image-caption-editor,
+:root[data-admin-appearance=dark] .search-panel,
+:root[data-admin-appearance=dark] .action-picker-heading,
+:root[data-admin-appearance=dark] .search-result-preview,
+:root[data-admin-appearance=dark] .pattern-choice:hover,
+:root[data-admin-appearance=dark] .theme-design-note {
+    background: #14212b; color: var(--muted); border-color: var(--line);
+}
+
+:root[data-admin-appearance=dark] .table-wrap td,
+:root[data-admin-appearance=dark] .media-library-tabs,
+:root[data-admin-appearance=dark] .media-placement,
+:root[data-admin-appearance=dark] .media-usage,
+:root[data-admin-appearance=dark] .media-selected-folder,
+:root[data-admin-appearance=dark] .settings-section,
+:root[data-admin-appearance=dark] .writing-toolbar,
+:root[data-admin-appearance=dark] .rich-writing-toolbar .toolbar-structure-row,
+:root[data-admin-appearance=dark] .action-picker-heading,
+:root[data-admin-appearance=dark] .action-picker-footer,
+:root[data-admin-appearance=dark] .theme-section-nav,
+:root[data-admin-appearance=dark] .theme-area-choices,
+:root[data-admin-appearance=dark] .tag-input-chip,
+:root[data-admin-appearance=dark] .image-dialog-heading {
+    border-color: var(--line);
+}
+
+:root[data-admin-appearance=dark] .table-wrap tbody tr:hover,
+:root[data-admin-appearance=dark] .attention-menu-item:hover,
+:root[data-admin-appearance=dark] .attention-menu-item:focus-visible,
+:root[data-admin-appearance=dark] .theme-area-choices a:hover,
+:root[data-admin-appearance=dark] .history-version:hover,
+:root[data-admin-appearance=dark] .history-version.active {
+    background: var(--admin-raised);
+}
+
+:root[data-admin-appearance=dark] .attention-menu > summary:hover,
+:root[data-admin-appearance=dark] .attention-menu[open] > summary {
+    background: var(--sage); border-color: #557466;
+}
+
+:root[data-admin-appearance=dark] .attention-card,
+:root[data-admin-appearance=dark] .plugin-review-link {
+    background: linear-gradient(130deg, #302b20, #19252f); border-color: #665a3d;
+}
+
+:root[data-admin-appearance=dark] .attention-card-count {
+    color: #efd29a;
+}
+
+:root[data-admin-appearance=dark] .sidebar-count,
+:root[data-admin-appearance=dark] .review-count,
+:root[data-admin-appearance=dark] .attention-queue-count,
+:root[data-admin-appearance=dark] .badge-draft,
+:root[data-admin-appearance=dark] .moderation-review-badge[data-review-state=flagged] {
+    background: #4c3d24; color: #ffe0a7; border-color: #77613c;
+}
+
+:root[data-admin-appearance=dark] .badge-published,
+:root[data-admin-appearance=dark] .badge-published-page,
+:root[data-admin-appearance=dark] .theme-active-label {
+    background: #233c30; color: #bce5c7;
+}
+
+:root[data-admin-appearance=dark] .moderation-review-badge[data-review-state=failed] {
+    background: #422b29; color: #ffb1a5; border-color: #80534a;
+}
+
+:root[data-admin-appearance=dark] .badge-status-spam,
+:root[data-admin-appearance=dark] .badge-status-trash {
+    background: var(--admin-raised); color: var(--muted);
+}
+
+:root[data-admin-appearance=dark] .history-values pre,
+:root[data-admin-appearance=dark] .settings-panel .code-example,
+:root[data-admin-appearance=dark] .history-field.changed .history-values pre {
+    background: #111b23; color: var(--ink); border-color: var(--line);
+}
+
+:root[data-admin-appearance=dark] .admin-layout input:not([type=checkbox]):not([type=radio]):not([type=range]),
+:root[data-admin-appearance=dark] .admin-layout textarea:not(.document-title),
+:root[data-admin-appearance=dark] .admin-layout select {
+    color: var(--control-fg); background-color: var(--control-bg); border-color: var(--control-border);
+}
+
+:root[data-admin-appearance=dark] .admin-layout input::placeholder,
+:root[data-admin-appearance=dark] .admin-layout textarea::placeholder {
+    color: #8b9eaa;
+}
+
+:root[data-admin-appearance=dark] .search-field,
+:root[data-admin-appearance=dark] .document-slug {
+    background: var(--control-bg); border-color: var(--line);
+}
+
+:root[data-admin-appearance=dark] .document-title {
+    color: var(--ink); background: transparent;
+}
+
+:root[data-admin-appearance=dark] .document-title::placeholder {
+    color: #8096a2;
+}
+
+:root[data-admin-appearance=dark] .search-field input,
+:root[data-admin-appearance=dark] .document-slug input {
+    background: transparent;
+}
+
+:root[data-admin-appearance=dark] .settings-section label,
+:root[data-admin-appearance=dark] .media-library-dialog label,
+:root[data-admin-appearance=dark] .dynamic-block-fields label {
+    color: var(--ink);
+}
+
+:root[data-admin-appearance=dark] .theme-section-nav a,
+:root[data-admin-appearance=dark] .theme-section-nav a[aria-current=page],
+:root[data-admin-appearance=dark] .settings-tabs a[aria-current=page],
+:root[data-admin-appearance=dark] .theme-area-drag:hover,
+:root[data-admin-appearance=dark] .media-library-tabs button[aria-selected=true],
+:root[data-admin-appearance=dark] .media-collection-tools>summary,
+:root[data-admin-appearance=dark] .media-selected-folder>summary,
+:root[data-admin-appearance=dark] .tag-input-options button,
+:root[data-admin-appearance=dark] .outline-item,
+:root[data-admin-appearance=dark] .writing-footer button {
+    color: var(--green);
+}
+
+:root[data-admin-appearance=dark] .theme-card.is-active {
+    border-color: #648d7a; box-shadow: 0 0 0 2px #8bd5b51c;
+}
+
+:root[data-admin-appearance=dark] .theme-section-nav a[aria-current=page] {
+    border-color: var(--green);
+}
+
+:root[data-admin-appearance=dark] .media-library-tabs button[aria-selected=true]::after {
+    background: var(--green);
+}
+
+:root[data-admin-appearance=dark] .theme-preview-stage,
+:root[data-admin-appearance=dark] .preview-frame-wrap {
+    background: #0d151d; border-color: var(--line);
+}
+
+:root[data-admin-appearance=dark] .page-heading .eyebrow,
+:root[data-admin-appearance=dark] .url-preview,
+:root[data-admin-appearance=dark] .editor-meta,
+:root[data-admin-appearance=dark] .editor-tips,
+:root[data-admin-appearance=dark] .page-dates,
+:root[data-admin-appearance=dark] .library-footer,
+:root[data-admin-appearance=dark] .empty-state .eyebrow,
+:root[data-admin-appearance=dark] .settings-section .eyebrow,
+:root[data-admin-appearance=dark] .document-kicker,
+:root[data-admin-appearance=dark] .editor-save-status,
+:root[data-admin-appearance=dark] .writing-shortcuts p,
+:root[data-admin-appearance=dark] .metadata-fields .microcopy,
+:root[data-admin-appearance=dark] .media-library-intro,
+:root[data-admin-appearance=dark] .media-section-label,
+:root[data-admin-appearance=dark] .media-folder-sidebar>button,
+:root[data-admin-appearance=dark] .media-outline-button,
+:root[data-admin-appearance=dark] .media-text-button,
+:root[data-admin-appearance=dark] .media-browser-note,
+:root[data-admin-appearance=dark] .media-pagination,
+:root[data-admin-appearance=dark] .media-loading,
+:root[data-admin-appearance=dark] .media-library-empty,
+:root[data-admin-appearance=dark] .media-library-empty h4,
+:root[data-admin-appearance=dark] .media-upload-heading h3,
+:root[data-admin-appearance=dark] .media-upload-heading p,
+:root[data-admin-appearance=dark] .media-selected-info,
+:root[data-admin-appearance=dark] .media-selected-info small,
+:root[data-admin-appearance=dark] .media-placement .microcopy,
+:root[data-admin-appearance=dark] .media-placement-note,
+:root[data-admin-appearance=dark] .media-usage li strong,
+:root[data-admin-appearance=dark] .media-usage li small,
+:root[data-admin-appearance=dark] .media-usage>p,
+:root[data-admin-appearance=dark] .media-placement-empty,
+:root[data-admin-appearance=dark] .media-placement-empty h3,
+:root[data-admin-appearance=dark] .media-file-details dt,
+:root[data-admin-appearance=dark] .media-file-details dd,
+:root[data-admin-appearance=dark] .media-usage li a,
+:root[data-admin-appearance=dark] .media-image-grid small,
+:root[data-admin-appearance=dark] .media-library-footer p,
+:root[data-admin-appearance=dark] .media-upload-explainer,
+:root[data-admin-appearance=dark] .media-upload-progress,
+:root[data-admin-appearance=dark] .media-document-preview strong,
+:root[data-admin-appearance=dark] .media-document-preview small,
+:root[data-admin-appearance=dark] .media-section-label small,
+:root[data-admin-appearance=dark] .search-options small,
+:root[data-admin-appearance=dark] .action-picker-group,
+:root[data-admin-appearance=dark] .action-picker-list button small,
+:root[data-admin-appearance=dark] .action-picker-footer,
+:root[data-admin-appearance=dark] .context-menu-label,
+:root[data-admin-appearance=dark] .block-context-menu button>span,
+:root[data-admin-appearance=dark] .image-width-label,
+:root[data-admin-appearance=dark] .dynamic-block-badge,
+:root[data-admin-appearance=dark] .dynamic-block-preview,
+:root[data-admin-appearance=dark] .blog-feed-example-note,
+:root[data-admin-appearance=dark] .blog-feed-example-date,
+:root[data-admin-appearance=dark] .blog-feed-example-excerpt,
+:root[data-admin-appearance=dark] .rich-text-editor .image-caption-display {
+    color: var(--muted);
+}
+
+:root[data-admin-appearance=dark] .media-image-grid button.selected {
+    background: var(--sage); border-color: var(--green); box-shadow: 0 0 0 1px var(--green);
+}
+
+:root[data-admin-appearance=dark] .media-outline-button,
+:root[data-admin-appearance=dark] .media-kind-filters button,
+:root[data-admin-appearance=dark] .media-upload-heading>span,
+:root[data-admin-appearance=dark] .media-document-preview>span,
+:root[data-admin-appearance=dark] .media-video-preview {
+    background: var(--admin-raised); color: var(--ink); border-color: var(--line);
+}
+
+:root[data-admin-appearance=dark] .media-kind-thumbnail,
+:root[data-admin-appearance=dark] .media-kind-thumbnail.is-video {
+    background: var(--admin-raised); color: var(--green);
+}
+
+:root[data-admin-appearance=dark] .media-video-preview>button {
+    color: var(--green);
+}
+
+:root[data-admin-appearance=dark] .media-upload-dropzone.is-dragging {
+    background: var(--sage); border-color: var(--green);
+}
+
+:root[data-admin-appearance=dark] .media-folder-sidebar>button:hover,
+:root[data-admin-appearance=dark] .media-outline-button:hover:not(:disabled),
+:root[data-admin-appearance=dark] .tag-input-options button:hover,
+:root[data-admin-appearance=dark] .theme-area-drag:hover {
+    background: var(--admin-raised); color: var(--ink);
+}
+
+:root[data-admin-appearance=dark] .media-library-dialog .media-inline-error,
+:root[data-admin-appearance=dark] .tag-input-error,
+:root[data-admin-appearance=dark] .link-popover .error {
+    color: var(--danger);
+}
+
+:root[data-admin-appearance=dark] .media-library-dialog :focus-visible,
+:root[data-admin-appearance=dark] .tag-input-control input:focus-visible {
+    outline-color: var(--green);
+}
+
+:root[data-admin-appearance=dark] .writing-toolbar button,
+:root[data-admin-appearance=dark] .writing-toolbar select,
+:root[data-admin-appearance=dark] .selection-tools button,
+:root[data-admin-appearance=dark] .selection-tools .text-options-menu button,
+:root[data-admin-appearance=dark] .selection-tools .color-palette,
+:root[data-admin-appearance=dark] .selection-tools .color-palette button,
+:root[data-admin-appearance=dark] .palette-reset,
+:root[data-admin-appearance=dark] .search-panel button,
+:root[data-admin-appearance=dark] .action-picker-list button,
+:root[data-admin-appearance=dark] .image-caption-actions button {
+    color: var(--ink);
+}
+
+:root[data-admin-appearance=dark] .writing-toolbar button:hover,
+:root[data-admin-appearance=dark] .writing-toolbar button[aria-pressed=true],
+:root[data-admin-appearance=dark] .writing-toolbar select:hover,
+:root[data-admin-appearance=dark] .selection-tools button:hover,
+:root[data-admin-appearance=dark] .selection-tools button[aria-pressed=true],
+:root[data-admin-appearance=dark] .block-context-menu button:hover,
+:root[data-admin-appearance=dark] .table-context-menu button:hover,
+:root[data-admin-appearance=dark] .block-gutter button:hover,
+:root[data-admin-appearance=dark] .action-picker-list button:hover,
+:root[data-admin-appearance=dark] .action-picker-list button.chosen:not(:disabled),
+:root[data-admin-appearance=dark] .palette-grid button:hover,
+:root[data-admin-appearance=dark] .palette-grid button[aria-pressed=true],
+:root[data-admin-appearance=dark] .image-tools button:hover {
+    background: var(--sage); color: var(--green);
+}
+
+:root[data-admin-appearance=dark] .writing-toolbar button:disabled {
+    color: #71818b;
+}
+
+:root[data-admin-appearance=dark] .toolbar-rule {
+    background: var(--line);
+}
+
+:root[data-admin-appearance=dark] .palette-reset,
+:root[data-admin-appearance=dark] .selection-tools .color-palette .palette-reset,
+:root[data-admin-appearance=dark] .search-panel button,
+:root[data-admin-appearance=dark] .image-caption-actions button,
+:root[data-admin-appearance=dark] .image-caption-editor,
+:root[data-admin-appearance=dark] .dynamic-block-node,
+:root[data-admin-appearance=dark] .blog-feed-example-card,
+:root[data-admin-appearance=dark] .action-picker-list button {
+    background: var(--white); border-color: var(--line);
+}
+
+:root[data-admin-appearance=dark] .action-glyph,
+:root[data-admin-appearance=dark] .dynamic-block-badge,
+:root[data-admin-appearance=dark] .table-block>.table-ui:not(.table-context-menu) {
+    background: var(--admin-raised); border-color: var(--line); color: var(--muted);
+}
+
+:root[data-admin-appearance=dark] .block-context-menu button.danger-action,
+:root[data-admin-appearance=dark] .table-context-menu button.danger-action,
+:root[data-admin-appearance=dark] .action-picker-list button.danger-action strong {
+    color: var(--danger);
+}
+
+:root[data-admin-appearance=dark] .writing-document,
+:root[data-admin-appearance=dark] .tiptap,
+:root[data-admin-appearance=dark] .dynamic-block-node,
+:root[data-admin-appearance=dark] .blog-feed-editor-preview,
+:root[data-admin-appearance=dark] .blog-feed-example-card strong,
+:root[data-admin-appearance=dark] .content-image figcaption {
+    color: var(--ink);
+}
+
+:root[data-admin-appearance=dark] .writing-document blockquote {
+    color: var(--muted); border-color: #71998a;
+}
+
+:root[data-admin-appearance=dark] .writing-document a {
+    color: var(--green);
+}
+
+:root[data-admin-appearance=dark] .writing-document code {
+    background: var(--admin-raised);
+}
+
+:root[data-admin-appearance=dark] .writing-document pre {
+    background: #0b141b; color: #dce8ef; border: 1px solid var(--line);
+}
+
+:root[data-admin-appearance=dark] .writing-document pre code {
+    background: transparent;
+}
+
+:root[data-admin-appearance=dark] .writing-document hr {
+    background: var(--line);
+}
+
+:root[data-admin-appearance=dark] .writing-document .tableWrapper,
+:root[data-admin-appearance=dark] .writing-document td,
+:root[data-admin-appearance=dark] .writing-document th {
+    border-color: var(--line);
+}
+
+:root[data-admin-appearance=dark] .writing-document th,
+:root[data-admin-appearance=dark] .blog-feed-example-image {
+    background: var(--admin-raised);
+}
+
+:root[data-admin-appearance=dark] .writing-document .content-callout {
+    --callout-bg: #1c2d3a; --callout-accent: #a0c9e8; border-color: #49677c;
+}
+
+:root[data-admin-appearance=dark] .writing-document .content-callout[data-tone=tip] {
+    --callout-bg: #332e20; --callout-accent: #ead28e; border-color: #716541;
+}
+
+:root[data-admin-appearance=dark] .writing-document .content-callout[data-tone=warning] {
+    --callout-bg: #3b2924; --callout-accent: #ffb195; border-color: #855d4b;
+}
+
+:root[data-admin-appearance=dark] .writing-document .content-callout[data-tone=success] {
+    --callout-bg: #20372c; --callout-accent: #a2dbb6; border-color: #4a745b;
+}
+
+:root[data-admin-appearance=dark] .writing-document [data-text-color=gray] {
+    color: #adbbc6;
+}
+
+:root[data-admin-appearance=dark] .writing-document [data-text-color=brown] {
+    color: #d5b18e;
+}
+
+:root[data-admin-appearance=dark] .writing-document [data-text-color=orange] {
+    color: #f7bd88;
+}
+
+:root[data-admin-appearance=dark] .writing-document [data-text-color=green] {
+    color: #95d9b0;
+}
+
+:root[data-admin-appearance=dark] .writing-document [data-text-color=blue] {
+    color: #9fc9f3;
+}
+
+:root[data-admin-appearance=dark] .writing-document [data-text-color=purple] {
+    color: #cfb3ec;
+}
+
+:root[data-admin-appearance=dark] .writing-document [data-text-color=red] {
+    color: #f4aaa4;
+}
+
+:root[data-admin-appearance=dark] .writing-document [data-text-color=pink] {
+    color: #f2add2;
+}
+
+:root[data-admin-appearance=dark] .writing-document mark[data-highlight] {
+    color: #17242d;
+}
+
+:root[data-admin-appearance=dark] .writing-document .search-match {
+    background: #67531e; color: #fff0b6;
+}
+
+:root[data-admin-appearance=dark] .writing-document .search-current {
+    background: #a67a17; color: #fff6cf;
+}
+
+:root[data-admin-appearance=dark] .composer-block-preview .composer-button-link {
+    color: #10241b;
+}
+
+:root[data-admin-appearance=dark] .composer-block-preview .composer-button-link[data-variant=secondary] {
+    color: var(--green);
+}
+
+:root[data-admin-appearance=dark] .writing-document p.is-editor-empty:first-child::before {
+    color: #8499a6;
+}
+
+/* Publishing links and inherited sidebar labels must stay readable on the canvas. */
+:root[data-admin-appearance=dark] .editor-icon-action,
+:root[data-admin-appearance=dark] .sidebar-inheritance-label,
+:root[data-admin-appearance=dark] .media-library-tabs button { color: var(--muted); }
+:root[data-admin-appearance=dark] .editor-icon-action:hover,
+:root[data-admin-appearance=dark] .media-library-tabs button[aria-selected=true] { color: var(--green); }
+:root[data-admin-appearance=dark] .sidebar-override { border-color: var(--line); }
+:root[data-admin-appearance=dark] .sidebar-override-badge { background: var(--sage); color: var(--green); }
+:root[data-admin-appearance=dark] .sidebar-choice-warning,
+:root[data-admin-appearance=dark] .settings-note { color: #f3d49d; }
+:root[data-admin-appearance=dark] .sidebar-choice-warning { background: #352e21; border-color: #74613d; }
+
+/* Appearance controls and secondary composer dialogs use the same surfaces. */
+:root[data-admin-appearance=dark] .theme-preview-devices,
+:root[data-admin-appearance=dark] .sidebar-publishbar,
+:root[data-admin-appearance=dark] .sidebar-preview-choices,
+:root[data-admin-appearance=dark] .navigation-home-panel,
+:root[data-admin-appearance=dark] .navigation-add-panel,
+:root[data-admin-appearance=dark] .navigation-tree-panel,
+:root[data-admin-appearance=dark] .navigation-item,
+:root[data-admin-appearance=dark] .gallery-editor-dialog,
+:root[data-admin-appearance=dark] dialog {
+    background: var(--white); color: var(--ink); border-color: var(--line);
+}
+:root[data-admin-appearance=dark] .theme-variation-status,
+:root[data-admin-appearance=dark] .sidebar-usage li,
+:root[data-admin-appearance=dark] .navigation-publish-note,
+:root[data-admin-appearance=dark] .site-image-preview {
+    background: var(--admin-raised); color: var(--ink); border-color: var(--line);
+}
+:root[data-admin-appearance=dark] .navigation-hidden-badge { background: #4c3d24; color: #ffe0a7; }
+:root[data-admin-appearance=dark] .navigation-grip,
+:root[data-admin-appearance=dark] .site-image-empty,
+:root[data-admin-appearance=dark] .gallery-editor-dialog header p:last-child,
+:root[data-admin-appearance=dark] .gallery-image-heading span,
+:root[data-admin-appearance=dark] .gallery-image-text label span,
+:root[data-admin-appearance=dark] .gallery-editor-empty { color: var(--muted); }
+:root[data-admin-appearance=dark] .navigation-item,
+:root[data-admin-appearance=dark] .navigation-publish-note,
+:root[data-admin-appearance=dark] .site-link-row,
+:root[data-admin-appearance=dark] .site-image-empty,
+:root[data-admin-appearance=dark] .gallery-editor-options,
+:root[data-admin-appearance=dark] .gallery-editor-images li,
+:root[data-admin-appearance=dark] .gallery-editor-dialog footer { border-color: var(--line); }
+:root[data-admin-appearance=dark] .navigation-item-actions button:hover:not(:disabled) { background: var(--sage); }
+
+/* Native options and inline insertion/placement tools share the dark palette. */
+:root[data-admin-appearance=dark] select option,
+:root[data-admin-appearance=dark] select optgroup { color: var(--ink); background: var(--control-bg); }
+:root[data-admin-appearance=dark] .rich-text-editor .text-link { color: var(--green); }
+:root[data-admin-appearance=dark] .rich-text-editor .microcopy { color: var(--muted); }
+:root[data-admin-appearance=dark] .emoji-picker,
+:root[data-admin-appearance=dark] .image-orientation-controls button,
+:root[data-admin-appearance=dark] .image-position-controls button {
+    background: var(--white); color: var(--ink); border-color: var(--line);
+}
+:root[data-admin-appearance=dark] .emoji-picker-heading,
+:root[data-admin-appearance=dark] .emoji-picker-footer,
+:root[data-admin-appearance=dark] .image-adjustments { border-color: var(--line); }
+:root[data-admin-appearance=dark] .emoji-picker-heading span,
+:root[data-admin-appearance=dark] .emoji-picker-heading button,
+:root[data-admin-appearance=dark] .emoji-picker-list small,
+:root[data-admin-appearance=dark] .emoji-picker-empty,
+:root[data-admin-appearance=dark] .emoji-picker-footer,
+:root[data-admin-appearance=dark] .image-adjustments legend,
+:root[data-admin-appearance=dark] .image-adjustments .image-width-heading,
+:root[data-admin-appearance=dark] .image-width-heading span,
+:root[data-admin-appearance=dark] .image-width-number span,
+:root[data-admin-appearance=dark] .image-adjustment-label,
+:root[data-admin-appearance=dark] .image-adjustment-label small,
+:root[data-admin-appearance=dark] .image-adjustment-hint { color: var(--muted); }
+:root[data-admin-appearance=dark] .image-reset-adjustments { color: var(--green); }
+:root[data-admin-appearance=dark] .emoji-picker-heading button:hover,
+:root[data-admin-appearance=dark] .emoji-picker-list button.chosen,
+:root[data-admin-appearance=dark] .image-orientation-controls button[aria-pressed=true],
+:root[data-admin-appearance=dark] .image-position-controls button[aria-pressed=true] {
+    background: var(--sage); color: var(--green); border-color: #557466;
+}

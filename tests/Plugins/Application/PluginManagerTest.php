@@ -1,0 +1,278 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugins\Application;
+
+use App\Plugins\Application\ManagePlugins;
+use App\Plugins\Contracts\PluginActivationCheck;
+use App\Plugins\Contracts\PluginConflict;
+use App\Plugins\Contracts\PluginDefinition;
+use App\Plugins\Contracts\PluginProvider;
+use App\Plugins\Domain\PluginState;
+use App\Plugins\Infrastructure\Persistence\DoctrinePluginStateRepository;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Lock\LockFactory;
+
+final class PluginManagerTest extends KernelTestCase
+{
+    private string $database;
+    private EntityManager $em;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $database = tempnam(sys_get_temp_dir(), 'cms89-plugins-');
+        if (false === $database) {
+            throw new \RuntimeException('Cannot create the isolated plugin test database.');
+        }
+        $this->database = $database;
+        $this->em = new EntityManager(
+            DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $database]),
+            self::getContainer()->get(EntityManagerInterface::class)->getConfiguration(),
+        );
+        (new SchemaTool($this->em))->createSchema([$this->em->getClassMetadata(PluginState::class)]);
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->em)) {
+            $this->em->close();
+            $this->em->getConnection()->close();
+        }
+        if (isset($this->database)) {
+            unlink($this->database);
+        }
+        parent::tearDown();
+    }
+
+    public function testEnableDisableAndReenablePreserveSettingsAcrossReloads(): void
+    {
+        $manager = $this->manager($this->provider('sample'));
+        self::assertFalse($manager->isEnabled('sample'));
+        self::assertSame(0, $manager->get('sample')->version);
+        self::assertSame(['message' => 'Default'], $manager->settings('sample'));
+
+        $configured = $manager->configure('sample', 0, ['message' => 'A saved message']);
+        $enabled = $manager->enable('sample', $configured->version);
+        self::assertTrue($manager->isEnabled('sample'));
+        $disabled = $manager->disable('sample', $enabled->version);
+        self::assertFalse($manager->isEnabled('sample'));
+        $this->em->clear();
+        $manager = $this->manager($this->provider('sample'));
+        self::assertSame(['message' => 'A saved message'], $manager->get('sample')->settings);
+        self::assertSame($disabled->version, $manager->get('sample')->version);
+        $manager->enable('sample', $disabled->version);
+        self::assertTrue($manager->isEnabled('sample'));
+        self::assertSame(['message' => 'A saved message'], $manager->settings('sample'));
+    }
+
+    public function testStaleStateChangesCannotReplaceCurrentSettingsOrActivation(): void
+    {
+        $manager = $this->manager($this->provider('sample'));
+        $saved = $manager->configure('sample', 0, ['message' => 'Current']);
+        $enabled = $manager->enable('sample', $saved->version);
+        try {
+            $manager->configure('sample', $saved->version, ['message' => 'Stale']);
+            self::fail('Stale settings must be rejected.');
+        } catch (PluginConflict) {
+            self::assertSame(['message' => 'Current'], $manager->settings('sample'));
+            self::assertSame($enabled->version, $manager->get('sample')->version);
+        }
+        $this->expectException(PluginConflict::class);
+        $manager->disable('sample', $saved->version);
+    }
+
+    public function testDependenciesMustBeEnabledAndCannotBeDisabledWhileInUse(): void
+    {
+        $manager = $this->manager($this->provider('base'), $this->provider('dependent', ['base']));
+        self::assertFalse($manager->get('dependent')->compatible);
+        try {
+            $manager->enable('dependent', 0);
+            self::fail('A required plugin must be enabled first.');
+        } catch (\DomainException $error) {
+            self::assertStringContainsString('base', $error->getMessage());
+        }
+        $base = $manager->enable('base', 0);
+        self::assertTrue($manager->get('dependent')->compatible);
+        $dependent = $manager->enable('dependent', 0);
+        try {
+            $manager->disable('base', $base->version);
+            self::fail('A plugin in use cannot be disabled.');
+        } catch (\DomainException $error) {
+            self::assertStringContainsString('dependent', $error->getMessage());
+            self::assertTrue($manager->isEnabled('base'));
+        }
+        $manager->disable('dependent', $dependent->version);
+        $manager->disable('base', $base->version);
+        self::assertFalse($manager->isEnabled('base'));
+    }
+
+    public function testMissingIncompatibleAndCircularDependenciesRemainUnavailable(): void
+    {
+        $manager = $this->manager(
+            $this->provider('missing', ['absent']),
+            $this->provider('future', [], 2),
+            $this->provider('cycle-a', ['cycle-b']),
+            $this->provider('cycle-b', ['cycle-a']),
+        );
+        self::assertFalse($manager->isEnabled('absent'));
+        foreach (['missing', 'future', 'cycle-a', 'cycle-b'] as $id) {
+            self::assertFalse($manager->get($id)->compatible);
+            self::assertNotNull($manager->get($id)->reason);
+            try {
+                $manager->enable($id, 0);
+                self::fail('An unavailable plugin cannot be enabled.');
+            } catch (\DomainException) {
+                self::assertFalse($manager->isEnabled($id));
+            }
+        }
+    }
+
+    public function testRuntimeStopsDependentFeaturesWhenRequiredPackageIsMissing(): void
+    {
+        $manager = $this->manager($this->provider('base'), $this->provider('dependent', ['base']));
+        $manager->enable('base', 0);
+        $manager->enable('dependent', 0);
+        self::assertTrue($manager->isEnabled('dependent'));
+
+        $withoutBase = $this->manager($this->provider('dependent', ['base']));
+        self::assertFalse($withoutBase->isEnabled('dependent'));
+        self::assertTrue($withoutBase->get('dependent')->enabled);
+        self::assertFalse($withoutBase->get('dependent')->compatible);
+        self::assertSame(['message' => 'Default'], $withoutBase->get('dependent')->settings);
+    }
+
+    public function testIncompatiblePluginsCanBeListedWithoutExecutingTheirSettingsValidator(): void
+    {
+        $provider = new class implements PluginProvider {
+            public function definition(): PluginDefinition
+            {
+                return new PluginDefinition('future', 'Future plugin', '2.0.0', 'Uses a future API.', apiVersion: 2);
+            }
+
+            public function normalizeSettings(array $settings): array
+            {
+                throw new \LogicException('Incompatible settings code must not execute.');
+            }
+        };
+        $manager = $this->manager($provider);
+        self::assertCount(1, $manager->all());
+        self::assertFalse($manager->get('future')->compatible);
+        self::assertSame([], $manager->get('future')->settings);
+        $this->expectException(\DomainException::class);
+        $manager->configure('future', 0, []);
+    }
+
+    public function testStylesheetMetadataIsOptionalAndPassedToTheHost(): void
+    {
+        $stylesheets = ['bundles/sample/contact-form.css', 'bundles/sample/parts/cards.css'];
+        $manager = $this->manager($this->provider('styled', stylesheets: $stylesheets), $this->provider('plain'));
+        self::assertSame($stylesheets, $manager->get('styled')->stylesheets);
+        self::assertSame([], $manager->get('plain')->stylesheets);
+    }
+
+    #[DataProvider('invalidStylesheets')]
+    public function testStylesheetsAcceptOnlyUniqueInstalledCssAssetPaths(array $stylesheets): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new PluginDefinition('sample', 'Sample', '1.0.0', 'A plugin.', stylesheets: $stylesheets);
+    }
+
+    public static function invalidStylesheets(): iterable
+    {
+        yield 'remote URL' => [['https://example.test/style.css']];
+        yield 'absolute path' => [['/bundles/sample/style.css']];
+        yield 'directory traversal' => [['bundles/sample/../style.css']];
+        yield 'JavaScript' => [['bundles/sample/script.js']];
+        yield 'query string' => [['bundles/sample/style.css?script=1']];
+        yield 'empty filename' => [['bundles/sample/.css']];
+        yield 'empty path segment' => [['bundles/sample//style.css']];
+        yield 'duplicate' => [['bundles/sample/style.css', 'bundles/sample/style.css']];
+        yield 'associative map' => [['style' => 'bundles/sample/style.css']];
+        yield 'invalid value' => [[false]];
+    }
+
+    public function testDuplicateInstalledPluginIdsAreRejected(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->manager($this->provider('same'), $this->provider('same'));
+    }
+
+    public function testActivationReadinessPreventsIncompleteEnableAndRemovingRequiredSettingsWhileActive(): void
+    {
+        $provider = new class implements PluginProvider, PluginActivationCheck {
+            public function definition(): PluginDefinition
+            {
+                return new PluginDefinition('needs-setup', 'Needs setup', '1.0.0', 'A configured integration.');
+            }
+
+            public function normalizeSettings(array $settings): array
+            {
+                return ['configured' => $settings['configured'] ?? false];
+            }
+
+            public function enableProblem(array $settings): ?string
+            {
+                return $settings['configured'] ? null : 'Configure this integration first.';
+            }
+        };
+        $manager = $this->manager($provider);
+        self::assertFalse($manager->get('needs-setup')->compatible);
+        self::assertStringContainsString('Configure', $manager->get('needs-setup')->reason);
+        try {
+            $manager->enable('needs-setup', 0);
+            self::fail('An incomplete integration cannot be enabled.');
+        } catch (\DomainException) {
+            self::assertFalse($manager->isEnabled('needs-setup'));
+        }
+        $configured = $manager->configure('needs-setup', 0, ['configured' => true]);
+        $enabled = $manager->enable('needs-setup', $configured->version);
+        self::assertTrue($manager->isEnabled('needs-setup'));
+        try {
+            $manager->configure('needs-setup', $enabled->version, ['configured' => false]);
+            self::fail('An active integration cannot lose its required settings.');
+        } catch (\DomainException) {
+            self::assertSame(['configured' => true], $manager->settings('needs-setup'));
+            self::assertTrue($manager->isEnabled('needs-setup'));
+        }
+        $disabled = $manager->disable('needs-setup', $enabled->version);
+        $saved = $manager->configure('needs-setup', $disabled->version, ['configured' => false]);
+        self::assertFalse($saved->compatible);
+        self::assertFalse($manager->isEnabled('needs-setup'));
+    }
+
+    private function manager(PluginProvider ...$providers): ManagePlugins
+    {
+        return new ManagePlugins($providers, new DoctrinePluginStateRepository($this->em), self::getContainer()->get(LockFactory::class));
+    }
+
+    private function provider(string $id, array $requires = [], int $api = 1, array $stylesheets = []): PluginProvider
+    {
+        return new class($id, $requires, $api, $stylesheets) implements PluginProvider {
+            public function __construct(private readonly string $id, private readonly array $requires, private readonly int $api, private readonly array $stylesheets)
+            {
+            }
+
+            public function definition(): PluginDefinition
+            {
+                return new PluginDefinition($this->id, $this->id, '1.0.0', 'A test plugin.', $this->api, $this->requires, stylesheets: $this->stylesheets);
+            }
+
+            public function normalizeSettings(array $settings): array
+            {
+                $message = $settings['message'] ?? 'Default';
+                if (!is_string($message) || strlen($message) > 200) {
+                    throw new \DomainException('Enter a shorter message.');
+                }
+
+                return ['message' => trim($message)];
+            }
+        };
+    }
+}

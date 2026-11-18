@@ -1,0 +1,12 @@
+{% set sidebar_mode = pageSidebar.mode|default('default') %}
+{% set archive_layout = sidebar_mode in ['area','variation'] ? 'sidebar' : (sidebar_mode == 'none' ? 'reading' : settings.archiveLayout) %}
+{% set sidebar_content %}{% if archive_layout == 'sidebar' %}{{ theme_area('mainSidebar') }}{% endif %}{% endset %}
+{% set sidebar = sidebar_content|trim is not empty %}
+<section class="blog-archive theme-archive{{ sidebar ? ' has-sidebar' : '' }}" data-archive-layout="{{ archive_layout }}" aria-label="{{ archive.title }}">
+    {{ slots.backLink }}
+    {{ slots.header }}
+    <div class="theme-content-grid">
+        <div class="theme-content-main">{{ slots.content }}</div>
+        {% if sidebar %}<aside class="theme-content-sidebar" aria-label="Main sidebar">{{ sidebar_content }}</aside>{% endif %}
+    </div>
+</section>

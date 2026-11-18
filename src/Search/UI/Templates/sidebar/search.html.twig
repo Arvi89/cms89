@@ -1,0 +1,6 @@
+<section class="sidebar-widget sidebar-search site-search-widget">
+    {% if settings.title %}<h3 class="sidebar-widget-title">{{ settings.title }}</h3>{% endif %}
+    <form method="get" action="{{ path('site_search') }}" role="search" aria-label="Search the site">
+        <div class="blog-search-fields"><input type="search" name="q" maxlength="100" placeholder="{{ settings.placeholder }}" aria-label="Search pages and blog posts" required><button class="button button-secondary" type="submit">Search</button></div>
+    </form>
+</section>

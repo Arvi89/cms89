@@ -1,0 +1,11 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugins\Contracts;
+
+/** Optional readiness checks keep incomplete integrations from being enabled. */
+interface PluginActivationCheck extends PluginProvider
+{
+    public function enableProblem(array $settings): ?string;
+}

@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Publishing\Infrastructure\Persistence;
+
+use App\Publishing\Domain\DraftPreview;
+use App\Publishing\Domain\PublicationRepository;
+use App\Publishing\Domain\ScheduledPublication;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
+
+#[AsAlias(PublicationRepository::class)]
+final readonly class DoctrinePublications implements PublicationRepository
+{
+    public function __construct(private EntityManagerInterface $em)
+    {
+    }
+
+    public function schedule(string $type, string $id): ?ScheduledPublication
+    {
+        return $this->em->getRepository(ScheduledPublication::class)->findOneBy(['contentType' => $type, 'contentId' => $id]);
+    }
+
+    public function preview(string $type, string $id): ?DraftPreview
+    {
+        return $this->em->getRepository(DraftPreview::class)->findOneBy(['contentType' => $type, 'contentId' => $id]);
+    }
+
+    public function previewById(string $id): ?DraftPreview
+    {
+        return $this->em->find(DraftPreview::class, $id);
+    }
+
+    public function saveSchedule(ScheduledPublication $schedule): void
+    {
+        $this->em->persist($schedule);
+        $this->em->flush();
+    }
+
+    public function savePreview(DraftPreview $preview): void
+    {
+        $this->em->persist($preview);
+        $this->em->flush();
+    }
+
+    public function removeSchedule(ScheduledPublication $schedule): void
+    {
+        $this->em->remove($schedule);
+        $this->em->flush();
+    }
+
+    public function removePreview(DraftPreview $preview): void
+    {
+        $this->em->remove($preview);
+        $this->em->flush();
+    }
+
+    public function all(): array
+    {
+        return $this->em->getRepository(ScheduledPublication::class)->findBy([], ['scheduledAt' => 'ASC']);
+    }
+
+    public function due(\DateTimeImmutable $now): array
+    {
+        return $this->em->createQueryBuilder()->select('s.contentType,s.contentId')->from(ScheduledPublication::class, 's')
+            ->where('s.status = :status AND s.scheduledAt <= :now')->setParameter('status', 'scheduled')->setParameter('now', $now)
+            ->orderBy('s.scheduledAt', 'ASC')->setMaxResults(100)->getQuery()->getArrayResult();
+    }
+
+    public function transaction(callable $action): mixed
+    {
+        return $this->em->getConnection()->transactional($action);
+    }
+
+    public function failed(string $type, string $id, string $message): void
+    {
+        $this->em->clear();
+        $this->em->getConnection()->update('publishing_schedules', ['status' => 'failed', 'error' => mb_substr($message, 0, 1000)], ['content_type' => $type, 'content_id' => $id]);
+    }
+}

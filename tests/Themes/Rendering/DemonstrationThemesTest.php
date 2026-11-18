@@ -1,0 +1,217 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Themes\Rendering;
+
+use App\Blog\Application\Comments\ModerateComment;
+use App\Blog\Application\Comments\SubmitComment;
+use App\Blog\Application\ManageTaxonomy;
+use App\Blog\Contracts\PostEditor;
+use App\Content\Contracts\PageEditor;
+use App\Content\Domain\Document;
+use App\Content\Domain\Page;
+use App\Content\Domain\PageRepository;
+use App\Site\Contracts\SiteConfiguration;
+use App\Tests\Support\TestDatabase;
+use App\Themes\Contracts\ThemeManager;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class DemonstrationThemesTest extends WebTestCase
+{
+    private KernelBrowser $browser;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        TestDatabase::reset($em);
+    }
+
+    public static function themes(): iterable
+    {
+        yield 'Atlas' => ['atlas', '.atlas-site', ['railTools', 'footerNote'], 'footerNote'];
+        yield 'Mosaic' => ['mosaic', '.mosaic-site', ['discoveryRail', 'navigationRail', 'footerAbout', 'footerExplore', 'footerNote'], 'footerNote'];
+        yield 'Folio' => ['folio', '.folio-site', ['afterContent', 'footerLinks'], 'afterContent'];
+    }
+
+    #[DataProvider('themes')]
+    public function testDifferentSiteShellsShowTheirAreasByDefaultAcrossPublishedContent(string $theme, string $shell, array $areas, string $customArea): void
+    {
+        $fixture = $this->content();
+        $this->apply($theme);
+        foreach (['/guide', '/blog/discovery', '/blog', '/blog/category/guides', '/blog/tag/notes', '/blog/search/results?q=public'] as $url) {
+            $this->browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorCount(1, $shell);
+            self::assertSelectorCount(1, 'main#main');
+            foreach ($areas as $area) {
+                self::assertSelectorCount(1, '[data-theme-area="'.$area.'"]');
+            }
+            self::assertSelectorTextNotContains($shell, 'PRIVATE');
+            self::assertSelectorNotExists('.theme-preview-error');
+        }
+
+        $this->browser->request('GET', '/guide');
+        self::assertSelectorTextContains('main', 'A published guide.');
+        self::assertSelectorNotExists('main h1, main .article-header time');
+        self::assertSelectorTextContains('title', 'Public page search title');
+        self::assertSelectorExists('link[rel="canonical"][href="http://localhost/guide"]');
+
+        $this->browser->request('GET', '/blog/discovery');
+        self::assertSelectorTextContains('main', 'A public article.');
+        self::assertSelectorTextContains('.post-comments', 'An approved response.');
+        self::assertSelectorNotExists('main h1, main .article-header time, main .folio-post-heading time');
+        self::assertSelectorExists('meta[name="description"][content="Public story description."]');
+        self::assertSelectorExists('meta[property="og:type"][content="article"]');
+
+        $this->browser->request('GET', '/blog');
+        self::assertSelectorExists('.blog-feed[data-layout="grid"][data-columns="2"]');
+        self::assertSelectorTextContains('.blog-card', 'Public discovery');
+        self::assertSelectorExists('.blog-card a[href="/blog/discovery"]');
+
+        $this->homepage($fixture['page']);
+        $this->browser->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', 'A published guide.');
+        self::assertSelectorExists('[data-theme-area="'.$customArea.'"]');
+
+        $this->homepage($fixture['blog']);
+        $this->browser->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.blog-card', 'Public discovery');
+        self::assertSelectorExists('[data-theme-area="'.$customArea.'"]');
+    }
+
+    public function testFolioKeepsHiddenHeadingsOutOfItsHeroAndArchiveLayout(): void
+    {
+        $fixture = $this->content();
+        $this->apply('folio');
+        $this->browser->request('GET', '/blog/discovery');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', 'A public article.');
+        self::assertSelectorNotExists('.folio-post-hero');
+
+        $pages = self::getContainer()->get(PageEditor::class);
+        $page = $pages->get($fixture['blog']);
+        $page = $pages->save($page->id, $page->version, $page->title, $page->slug, $page->document, showTitle: false, showDate: false);
+        $pages->publish($page->id, $page->version);
+        $this->browser->request('GET', '/blog');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.folio-archive-heading');
+        self::assertSelectorTextContains('.blog-card', 'Public discovery');
+    }
+
+    public static function configurations(): iterable
+    {
+        yield 'Atlas rail placement and tools' => ['atlas', ['railSide' => 'right', 'showRailTools' => false], '.atlas-site[data-atlas-rail="right"]', 'railTools', 'footerNote'];
+        yield 'Mosaic discovery and footer layout' => ['mosaic', ['showRail' => false, 'footerLayout' => 'stacked'], '.mosaic-site[data-mosaic-layout="navigation"][data-mosaic-footer="stacked"]', 'discoveryRail', 'footerNote'];
+        yield 'Folio feature band' => ['folio', ['bandVisible' => false], '.folio-site', 'afterContent', 'footerLinks'];
+    }
+
+    #[DataProvider('configurations')]
+    public function testThemeControlsHideTheirOwnRegionsAndKeepTheSavedBlocks(string $theme, array $settings, string $shell, string $hidden, string $visible): void
+    {
+        $this->content();
+        $this->apply($theme);
+        $before = self::getContainer()->get(ThemeManager::class)->state()->activeAreas[$hidden];
+        $this->apply($theme, $settings);
+        foreach (['/guide', '/blog/discovery', '/blog'] as $url) {
+            $this->browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists($shell);
+            self::assertSelectorNotExists('[data-theme-area="'.$hidden.'"]');
+            self::assertSelectorExists('[data-theme-area="'.$visible.'"]');
+        }
+        self::assertEquals($before, self::getContainer()->get(ThemeManager::class)->state()->activeAreas[$hidden]);
+        foreach ($settings as $name => $value) {
+            self::assertSame($value, self::getContainer()->get(ThemeManager::class)->state()->activeSettings[$name]);
+        }
+    }
+
+    #[DataProvider('themes')]
+    public function testAreaPolicyAndLiveSnapshotsApplyToSharedFooterContent(string $theme, string $shell, array $areas, string $customArea): void
+    {
+        $this->content();
+        $this->apply($theme);
+        $manager = self::getContainer()->get(ThemeManager::class);
+        $version = $manager->state()->version;
+        try {
+            $manager->saveAreas($theme, [$customArea => [[
+                'id' => str_repeat('a', 32), 'type' => 'blog.search', 'settings' => [],
+            ]]], $version);
+            self::fail('A custom-content-only area must reject a search block.');
+        } catch (\DomainException) {
+            self::assertSame($version, $manager->state()->version);
+        }
+
+        $manager->saveAreas($theme, [$customArea => $this->blocks('Applied site note.')], $manager->state()->version);
+        $manager->activate($theme, $manager->state()->version);
+        $manager->saveAreas($theme, [$customArea => $this->blocks('PRIVATE replacement note.')], $manager->state()->version);
+        foreach (['/guide', '/blog/discovery', '/blog'] as $url) {
+            $this->browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('[data-theme-area="'.$customArea.'"]', 'Applied site note.');
+            self::assertSelectorTextNotContains($shell, 'PRIVATE');
+            self::assertSelectorTextContains('[data-theme-area="'.$customArea.'"] .sidebar-widget-title', 'A useful <note>');
+            self::assertSelectorNotExists('[data-theme-area="'.$customArea.'"] note');
+        }
+        $manager = self::getContainer()->get(ThemeManager::class);
+        $manager->activate($theme, $manager->state()->version);
+        $this->browser->request('GET', '/guide');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-theme-area="'.$customArea.'"]', 'PRIVATE replacement note.');
+    }
+
+    private function content(): array
+    {
+        $pages = self::getContainer()->get(PageEditor::class);
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'A hidden guide title', 'guide', $this->document('A published guide.'), showTitle: false, showDate: false, seo: ['title' => 'Public page search title']);
+        $page = $pages->publish($page->id, $page->version);
+        $pages->save($page->id, $page->version, 'PRIVATE guide title', 'guide', $this->document('PRIVATE page revision.'), seo: ['title' => 'PRIVATE search title']);
+        $landing = new Page('The journal', 'blog', '', document: Document::fromArray([
+            'version' => 1, 'type' => 'doc', 'content' => [['type' => 'dynamicBlock', 'attrs' => ['name' => 'blog.posts', 'settings' => ['layout' => 'grid', 'columns' => 2]]]],
+        ]), routeKey: 'blog.index');
+        $landing->publish();
+        self::getContainer()->get(PageRepository::class)->save($landing);
+        $terms = self::getContainer()->get(ManageTaxonomy::class);
+        $category = $terms->save(null, 'category', 'Guides', 'guides');
+        $tag = $terms->save(null, 'tag', 'Notes', 'notes');
+        $posts = self::getContainer()->get(PostEditor::class);
+        $post = $posts->save(bin2hex(random_bytes(16)), 0, 'Public discovery', 'discovery', $this->document('A public article.'), showTitle: false, showDate: false, excerpt: 'A public summary.', taxonomyIds: [$category->id, $tag->id], seo: ['description' => 'Public story description.']);
+        $post = $posts->publish($post->id, $post->version);
+        $posts->save($post->id, $post->version, 'PRIVATE post title', 'discovery', $this->document('PRIVATE post revision.'), excerpt: 'PRIVATE summary.');
+        $comment = (self::getContainer()->get(SubmitComment::class))($post->id, str_repeat('1', 32), 'A reader', 'An approved response.');
+        (self::getContainer()->get(ModerateComment::class))($comment->id, $comment->version, 'approve');
+
+        return ['page' => $page->id, 'blog' => $landing->getId()];
+    }
+
+    private function blocks(string $text): array
+    {
+        return [['id' => str_repeat('b', 32), 'type' => 'content.custom', 'settings' => ['title' => 'A useful <note>', 'document' => $this->document($text)]]];
+    }
+
+    private function document(string $text): array
+    {
+        return ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]]]];
+    }
+
+    private function homepage(?string $id): void
+    {
+        $site = self::getContainer()->get(SiteConfiguration::class);
+        $site->save($site->get()->version, $id, []);
+    }
+
+    private function apply(string $theme, array $settings = []): void
+    {
+        $manager = self::getContainer()->get(ThemeManager::class);
+        if ([] !== $settings) {
+            $manager->saveSettings($theme, $settings, $manager->state()->version);
+        }
+        $manager->activate($theme, $manager->state()->version);
+    }
+}

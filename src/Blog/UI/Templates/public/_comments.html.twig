@@ -1,0 +1,47 @@
+<section id="comments" class="post-comments" aria-labelledby="comments-heading">
+    <div class="comments-heading"><div><p class="eyebrow">Join the conversation</p><h2 id="comments-heading">Comments<span class="comment-count">{{ comments.total }}</span></h2></div></div>
+    {% for message in app.flashes('comment_success') %}<div class="notice" role="status">{{ message }}</div>{% endfor %}
+    {% if own_pending_comments|default(null) and own_pending_comments.items %}
+        <div class="pending-comments" aria-labelledby="pending-comments-heading">
+            <h3 id="pending-comments-heading">Your comments awaiting approval <span class="comment-count">{{ own_pending_comments.total }}</span></h3>
+            <p class="microcopy">Only you can see these comments. They will appear publicly after approval.</p>
+            <ol class="comment-list">
+            {% for comment in own_pending_comments.items %}
+                <li id="comment-{{ comment.id }}" class="pending-comment">
+                    <div class="comment-byline"><span class="comment-avatar" aria-hidden="true">{{ comment.authorName|first|upper }}</span><div><strong>{{ comment.authorName }}</strong><time datetime="{{ comment.createdAt|date('c') }}">{{ comment.createdAt|date('F j, Y, H:i') }}</time></div><span class="pending-comment-status">Awaiting approval</span></div>
+                    <p class="comment-body">{{ comment.body }}</p>
+                </li>
+            {% endfor %}
+            </ol>
+            {% if own_pending_comments.total > own_pending_comments.perPage %}<p class="microcopy">Showing your {{ own_pending_comments.perPage }} most recent pending comments on this post. <a href="{{ path('member_comments') }}">View all your comments</a></p>{% endif %}
+        </div>
+    {% endif %}
+    {% if comments.items is not empty %}
+        <ol class="comment-list">
+        {% for comment in comments.items %}
+            <li id="comment-{{ comment.id }}" class="public-comment">
+                <div class="comment-byline"><span class="comment-avatar" aria-hidden="true">{{ comment.authorName|first|upper }}</span><div><strong>{{ comment.authorName }}</strong><time datetime="{{ comment.createdAt|date('c') }}">{{ comment.createdAt|date('F j, Y') }}</time></div></div>
+                <p class="comment-body">{{ comment.body }}</p>
+            </li>
+        {% endfor %}
+        </ol>
+    {% else %}<p class="comments-empty">No published comments yet.</p>{% endif %}
+    {% if comment_pages > 1 %}<nav class="comment-pagination" aria-label="Comment pages">
+        {% if comments.page > 1 %}<a class="text-link" rel="prev" href="{{ path('blog_post', {slug: post.slug, commentPage: comments.page - 1, _fragment: 'comments'}) }}">← Earlier comments</a>{% endif %}
+        <span>Page {{ comments.page }} of {{ comment_pages }}</span>
+        {% if comments.page < comment_pages %}<a class="text-link" rel="next" href="{{ path('blog_post', {slug: post.slug, commentPage: comments.page + 1, _fragment: 'comments'}) }}">More comments →</a>{% endif %}
+    </nav>{% endif %}
+    {% if comment_form %}
+        <div class="comment-compose"><h3>Leave a comment</h3>
+            {{ form_start(comment_form, {attr: {class: 'comment-form'}}) }}
+                {% if not comment_form.vars.valid %}<div class="form-alert" role="alert">Your comment could not be submitted.{{ form_errors(comment_form) }}</div>{% endif %}
+                {{ form_row(comment_form.authorName) }}
+                {{ form_row(comment_form.body) }}
+                {{ form_rest(comment_form) }}
+                <button class="button" type="submit">Submit comment</button>
+            {{ form_end(comment_form) }}
+        </div>
+    {% else %}
+        <div class="comment-signin"><p>Have something to add?</p><a class="button button-secondary" href="{{ path('app_login', {_target_path: path('blog_post', {slug: post.slug, _fragment: 'comments'})}) }}">Sign in to comment</a></div>
+    {% endif %}
+</section>

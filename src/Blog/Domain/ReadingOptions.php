@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Blog\Domain;
+
+final class ReadingOptions
+{
+    public static function normalize(array $options): array
+    {
+        if (array_diff(array_keys($options), ['seriesId', 'showToc']) || !is_bool($options['showToc'] ?? false)) {
+            throw new \DomainException('Choose valid reading options.');
+        }
+        $id = $options['seriesId'] ?? null;
+        if (null !== $id && (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D', $id))) {
+            throw new \DomainException('Choose a valid series.');
+        }
+
+        return ['seriesId' => $id, 'showToc' => $options['showToc'] ?? false];
+    }
+}

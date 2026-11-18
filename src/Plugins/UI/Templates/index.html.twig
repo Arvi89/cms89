@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+{% import '_icons.html.twig' as icons %}
+{% block title %}Plugins · CMS89{% endblock %}
+{% block body %}
+<div class="page-heading">
+    <div><p class="eyebrow">Extensions</p><h1>Plugins</h1><p class="muted">Add features to your site. Disabling a plugin keeps its content, settings and saved data.</p></div>
+</div>
+<div class="plugin-list">
+{% for card in cards %}
+    {% set plugin = card.plugin %}
+    <section class="card plugin-card" data-plugin-id="{{ plugin.id }}" aria-labelledby="plugin-title-{{ plugin.id }}">
+        <div class="section-heading">
+            <div><h2 id="plugin-title-{{ plugin.id }}">{{ plugin.name }}</h2><p class="muted">Version {{ plugin.pluginVersion }}</p></div>
+            <span class="badge plugin-status {{ plugin.enabled ? 'badge-published' : 'badge-draft' }}">{{ plugin.enabled ? 'Enabled' : 'Disabled' }}</span>
+        </div>
+        <p>{{ plugin.description }}</p>
+        {% if plugin.reason %}<p class="form-alert" role="status">{{ plugin.reason }}</p>{% endif %}
+        {% if plugin.requires %}<p class="microcopy">Requires: {{ plugin.requires|join(', ') }}</p>{% endif %}
+        {% set review_items = admin_review.plugins[plugin.id]|default([]) %}
+        {% if review_items %}<div class="plugin-review-links" aria-label="Needs review">{% for item in review_items %}<a class="plugin-review-link" href="{{ item.url }}"><span class="review-count">{{ item.count }}</span>{{ item.label }} {{ icons.icon('arrow', 16) }}</a>{% endfor %}</div>{% endif %}
+        {{ form_start(card.form) }}
+            {{ form_errors(card.form) }}
+            {{ form_widget(card.form.version) }}
+            <div class="form-actions">
+                <button class="button {{ plugin.enabled ? 'button-secondary' : 'button-primary' }}" type="submit"{% if not plugin.enabled and not plugin.compatible %} disabled{% endif %}>{{ plugin.enabled ? 'Disable' : 'Enable' }}</button>
+                {% if card.settings_url %}<a class="button button-secondary" href="{{ card.settings_url }}">Settings {{ icons.icon('arrow', 16) }}</a>{% endif %}
+            </div>
+        {{ form_end(card.form) }}
+    </section>
+{% else %}
+    <div class="card empty-state"><h2>No plugins installed yet</h2><p>Install a CMS89 plugin package with Composer, deploy its migrations, then return here to enable it.</p></div>
+{% endfor %}
+</div>
+<p class="microcopy">Plugin packages are installed and updated through Composer during deployment. Enabling and disabling their features happens here; disabling never uninstalls a package or deletes its data.</p>
+{% endblock %}

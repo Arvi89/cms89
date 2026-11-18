@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Content\Infrastructure\Mcp;
+
+use App\Mcp\Contracts\DraftCatalog;
+use Doctrine\DBAL\Connection;
+use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+
+#[AutoconfigureTag('app.mcp_draft_catalog')]
+final readonly class PageDraftCatalog implements DraftCatalog
+{
+    public function __construct(private Connection $db)
+    {
+    }
+
+    public function type(): string
+    {
+        return 'page';
+    }
+
+    public function search(string $query, int $offset, int $limit): array
+    {
+        $q = $this->db->createQueryBuilder()->from('content_pages');
+        if ('' !== $query) {
+            $q->where("LOWER(title) LIKE :query ESCAPE '!' OR LOWER(slug) LIKE :query ESCAPE '!'")->setParameter('query', '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($query)).'%');
+        }
+        $total = (int) (clone $q)->select('COUNT(*)')->executeQuery()->fetchOne();
+        $rows = $q->select('id', 'title', 'slug', 'status', 'draft_version AS version', 'updated_at AS updatedAt', 'route_key AS routeKey')->orderBy('updated_at', 'DESC')->addOrderBy('id', 'ASC')->setFirstResult($offset)->setMaxResults($limit)->executeQuery()->fetchAllAssociative();
+        foreach ($rows as &$row) {
+            $row['version'] = (int) $row['version'];
+        }
+
+        return ['items' => $rows, 'total' => $total, 'offset' => $offset, 'limit' => $limit];
+    }
+}

@@ -1,0 +1,256 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Publishing;
+
+use App\Blog\Application\PostQueries;
+use App\Blog\Contracts\PostEditor;
+use App\Content\Contracts\PageEditor;
+use App\Content\Contracts\PublishedPages;
+use App\Identity\Application\CreateAdministrator;
+use App\Media\Contracts\MediaLibrary;
+use App\Plugins\Contracts\PluginManager;
+use App\Publishing\Application\ManagePublications;
+use App\Publishing\Contracts\PublicationWorkflow;
+use App\Publishing\Domain\PublicationRepository;
+use App\Publishing\UI\PreviewLinks;
+use App\Site\Contracts\SiteConfiguration;
+use App\Tests\Support\TestDatabase;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\MockClock;
+
+final class PublicationWorkflowTest extends WebTestCase
+{
+    private KernelBrowser $browser;
+    private MockClock $clock;
+    private ClockInterface $previousClock;
+
+    protected function setUp(): void
+    {
+        $this->previousClock = Clock::get();
+        $this->clock = new MockClock('2030-01-01 12:00:00 UTC');
+        Clock::set($this->clock);
+        $this->browser = self::createClient();
+        TestDatabase::reset(self::getContainer()->get(EntityManagerInterface::class));
+    }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        Clock::set($this->previousClock);
+    }
+
+    private function doc(string $text): array
+    {
+        return ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]]]];
+    }
+
+    private function workflow(): PublicationWorkflow
+    {
+        return self::getContainer()->get(PublicationWorkflow::class);
+    }
+
+    public function testPageSchedulePublishesOnlyTheFrozenVersionAndKeepsLaterPrivateEdits(): void
+    {
+        $pages = self::getContainer()->get(PageEditor::class);
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Scheduled title', 'planned-page', $this->doc('Scheduled body.'));
+        $at = $this->clock->now()->modify('+1 hour');
+        $this->workflow()->schedule('page', $page->id, $page->version, $at);
+        $this->workflow()->share('page', $page->id, $page->version);
+        $new = $pages->save($page->id, $page->version, 'PRIVATE later title', 'private-later-url', $this->doc('PRIVATE later body.'));
+        $this->clock->sleep(3599);
+        self::assertSame(['published' => 0, 'failed' => 0], self::getContainer()->get(ManagePublications::class)->publishDue());
+        $this->clock->sleep(2);
+        self::assertSame(['published' => 1, 'failed' => 0], self::getContainer()->get(ManagePublications::class)->publishDue());
+        $published = self::getContainer()->get(PublishedPages::class)->bySlug('planned-page');
+        self::assertSame('Scheduled title', $published->title);
+        self::assertSame($at->getTimestamp(), $published->publishedAt->getTimestamp());
+        self::assertStringContainsString('Scheduled body.', json_encode($published->document));
+        $draft = $pages->get($page->id);
+        self::assertSame('PRIVATE later title', $draft->title);
+        self::assertSame($new->document, $draft->document);
+        self::assertTrue($draft->hasUnpublishedChanges);
+        self::assertNull($this->workflow()->state('page', $page->id)['schedule']);
+        self::assertNull($this->workflow()->state('page', $page->id)['preview']);
+        self::assertSame(['published' => 0, 'failed' => 0], self::getContainer()->get(ManagePublications::class)->publishDue());
+    }
+
+    public function testPostScheduleKeepsTheLiveVersionUntilDueAndManualPublicationCancelsAnotherSchedule(): void
+    {
+        $posts = self::getContainer()->get(PostEditor::class);
+        $post = $posts->save(bin2hex(random_bytes(16)), 0, 'Original', 'scheduled-story', $this->doc('Original body.'));
+        $post = $posts->publish($post->id, $post->version);
+        $draft = $posts->save($post->id, $post->version, 'Planned update', $post->slug, $this->doc('Planned body.'), excerpt: 'Planned excerpt.');
+        $this->workflow()->schedule('post', $post->id, $draft->version, $this->clock->now()->modify('+1 hour'));
+        self::assertSame('Original', self::getContainer()->get(PostQueries::class)->publishedBySlug($post->slug)->title);
+        $private = $posts->save($post->id, $draft->version, 'PRIVATE after scheduling', $post->slug, $this->doc('PRIVATE text.'));
+        $this->clock->sleep(3601);
+        self::assertSame(1, self::getContainer()->get(ManagePublications::class)->publishDue()['published']);
+        self::assertSame('Planned update', self::getContainer()->get(PostQueries::class)->publishedBySlug($post->slug)->title);
+        $current = $posts->get($post->id);
+        self::assertSame($private->document, $current->document);
+        $this->workflow()->schedule('post', $post->id, $current->version, $this->clock->now()->modify('+1 day'));
+        $posts->publish($post->id, $current->version);
+        self::assertNull($this->workflow()->state('post', $post->id)['schedule']);
+    }
+
+    public function testAnonymousPreviewHasScopedMediaDisabledFormsNoIndexAndRevocation(): void
+    {
+        $plugins = self::getContainer()->get(PluginManager::class);
+        $plugins->enable('contact-form', $plugins->get('contact-form')->version);
+        $path = tempnam(sys_get_temp_dir(), 'preview-image-');
+        $img = imagecreatetruecolor(30, 20);
+        imagepng($img, $path);
+        imagedestroy($img);
+        try {
+            $image = self::getContainer()->get(MediaLibrary::class)->upload($path, 'private.png');
+        } finally {
+            unlink($path);
+        }
+        $doc = $this->doc('Unpublished private words.');
+        $doc['content'][] = ['type' => 'image', 'attrs' => ['src' => '/media/images/'.$image->id, 'alt' => 'Only this draft']];
+        $doc['content'][] = ['type' => 'dynamicBlock', 'attrs' => ['name' => 'contact.form', 'settings' => []]];
+        $page = self::getContainer()->get(PageEditor::class)->save(bin2hex(random_bytes(16)), 0, 'Private draft', 'private-preview', $doc);
+        $state = self::getContainer()->get(PreviewLinks::class)->state($this->workflow()->share('page', $page->id, $page->version));
+        $url = $state['preview']['url'];
+        $this->browser->request('GET', '/private-preview');
+        self::assertResponseStatusCodeSame(404);
+        $this->browser->request('GET', '/media/images/'.$image->id);
+        self::assertResponseStatusCodeSame(404);
+        $crawler = $this->browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[aria-label="Draft preview"]', 'read-only');
+        self::assertSelectorTextContains('main', 'Unpublished private words.');
+        self::assertSelectorExists('form.contact-form input[disabled]');
+        self::assertSelectorNotExists('script');
+        self::assertResponseHeaderSame('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        self::assertResponseHeaderSame('Referrer-Policy', 'no-referrer');
+        $assetUrl = $crawler->filter('img[alt="Only this draft"]')->attr('src');
+        self::assertStringContainsString('/preview/', $assetUrl);
+        $this->browser->request('GET', $assetUrl);
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'image/png');
+        $bad = preg_replace('/_hash=[^&]+/', '_hash=bad', $assetUrl);
+        $this->browser->request('GET', $bad);
+        self::assertResponseStatusCodeSame(404);
+        $this->workflow()->revoke('page', $page->id);
+        $this->browser->request('GET', $url);
+        self::assertResponseStatusCodeSame(404);
+        $this->browser->request('GET', $assetUrl);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testPreviewSnapshotDoesNotChangeWithTheDraftAndExpires(): void
+    {
+        $pages = self::getContainer()->get(PageEditor::class);
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Shared version', 'shared-version', $this->doc('Shared text.'));
+        $state = self::getContainer()->get(PreviewLinks::class)->state($this->workflow()->share('page', $page->id, $page->version, 1));
+        $url = $state['preview']['url'];
+        $pages->save($page->id, $page->version, 'PRIVATE new version', $page->slug, $this->doc('PRIVATE unshared text.'));
+        $this->browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', 'Shared text.');
+        self::assertSelectorTextNotContains('main', 'PRIVATE');
+        $this->clock->sleep(86401);
+        $this->browser->request('GET', $url);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testFailedSchedulesStayVisibleAndCanBeRescheduledWithoutPublishingLaterEdits(): void
+    {
+        $pages = self::getContainer()->get(PageEditor::class);
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Planned original', 'reserved-later', $this->doc('Original saved version'));
+        $this->workflow()->schedule('page', $page->id, $page->version, $this->clock->now()->modify('+1 hour'));
+        $current = $pages->save($page->id, $page->version, 'Corrected version', 'corrected-version', $this->doc('Corrected body'));
+        $other = $pages->save(bin2hex(random_bytes(16)), 0, 'Another page', 'reserved-later', $this->doc('Another page body'));
+        $this->clock->sleep(3601);
+        self::assertSame(['published' => 0, 'failed' => 1], self::getContainer()->get(ManagePublications::class)->publishDue());
+        $state = $this->workflow()->state('page', $page->id);
+        self::assertSame('failed', $state['schedule']['status']);
+        self::assertStringContainsString('address', $state['schedule']['error']);
+        self::assertSame('draft', $pages->get($page->id)->status);
+        self::assertSame('Corrected version', $pages->get($page->id)->title);
+        self::assertSame('Another page', $pages->get($other->id)->title);
+        $this->workflow()->schedule('page', $page->id, $current->version, $this->clock->now()->modify('+1 hour'));
+        $this->clock->sleep(3601);
+        self::assertSame(['published' => 1, 'failed' => 0], self::getContainer()->get(ManagePublications::class)->publishDue());
+        self::assertSame('Corrected version', self::getContainer()->get(PublishedPages::class)->bySlug('corrected-version')->title);
+    }
+
+    public function testPreviewMediaIsScopedToItsSnapshotAndReplacingOrPublishingRevokesTheOldLink(): void
+    {
+        $media = self::getContainer()->get(MediaLibrary::class);
+        $tmp = tempnam(sys_get_temp_dir(), 'preview-document-');
+        file_put_contents($tmp, "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n");
+        try {
+            $pdf = $media->upload($tmp, 'Private.pdf');
+        } finally {
+            unlink($tmp);
+        }
+        $tmp = tempnam(sys_get_temp_dir(), 'unrelated-preview-');
+        $img = imagecreatetruecolor(11, 9);
+        imagepng($img, $tmp);
+        imagedestroy($img);
+        try {
+            $unrelated = $media->upload($tmp, 'Unrelated.png');
+        } finally {
+            unlink($tmp);
+        }
+        $doc = $this->doc('A file to review');
+        $doc['content'][] = ['type' => 'file', 'attrs' => ['src' => '/media/files/'.$pdf->id, 'name' => 'Private.pdf']];
+        $pages = self::getContainer()->get(PageEditor::class);
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Document preview', 'document-preview', $doc);
+        $links = self::getContainer()->get(PreviewLinks::class);
+        $state = $links->state($this->workflow()->share('page', $page->id, $page->version));
+        $first = $state['preview']['url'];
+        $record = self::getContainer()->get(PublicationRepository::class)->preview('page', $page->id);
+        $this->browser->request('GET', $links->media($record, $pdf->id));
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'application/pdf');
+        $this->browser->request('GET', $links->media($record, $unrelated->id));
+        self::assertResponseStatusCodeSame(404);
+        $second = $links->state($this->workflow()->share('page', $page->id, $page->version))['preview']['url'];
+        self::assertNotSame($first, $second);
+        $this->browser->request('GET', $first);
+        self::assertResponseStatusCodeSame(404);
+        $this->browser->request('GET', $second);
+        self::assertResponseIsSuccessful();
+        $pages->publish($page->id, $page->version);
+        $this->browser->request('GET', $second);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testPublishingApiUsesSavedVersionsCsrfAndTheSiteTimezone(): void
+    {
+        (self::getContainer()->get(CreateAdministrator::class))('publisher@example.test', 'test-password-123');
+        $site = self::getContainer()->get(SiteConfiguration::class);
+        $site->saveIdentity($site->get()->version, ['name' => 'Publisher', 'timezone' => 'Europe/Paris']);
+        $page = self::getContainer()->get(PageEditor::class)->save(bin2hex(random_bytes(16)), 0, 'A planned page', 'api-planned', $this->doc('A saved draft.'));
+        $this->browser->request('GET', '/login');
+        $this->browser->submitForm('Sign in', ['_username' => 'publisher@example.test', '_password' => 'test-password-123']);
+        $crawler = $this->browser->request('GET', '/admin/editor/pages/'.$page->id);
+        $config = json_decode($crawler->filter('[data-editor-config]')->attr('data-editor-config'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('Europe/Paris', $config['publishingTimezone']);
+        $endpoint = $config['publicationUrl'];
+        $this->browser->jsonRequest('POST', $endpoint, ['action' => 'schedule', 'version' => $page->version, 'at' => '2030-06-01T10:00'], ['HTTP_X_CSRF_TOKEN' => 'bad']);
+        self::assertResponseStatusCodeSame(403);
+        $this->browser->jsonRequest('POST', $endpoint, ['action' => 'schedule', 'version' => $page->version, 'at' => '2030-06-01T10:00'], ['HTTP_X_CSRF_TOKEN' => $config['csrf']]);
+        self::assertResponseIsSuccessful();
+        $state = json_decode($this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('2030-06-01T08:00:00+00:00', $state['schedule']['at']);
+        $this->browser->jsonRequest('POST', $endpoint, ['action' => 'schedule', 'version' => $page->version + 1, 'at' => '2030-06-01T11:00'], ['HTTP_X_CSRF_TOKEN' => $config['csrf']]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('saved draft changed', $this->browser->getResponse()->getContent());
+        $this->browser->jsonRequest('POST', $endpoint, ['action' => 'cancel', 'version' => $page->version], ['HTTP_X_CSRF_TOKEN' => $config['csrf']]);
+        self::assertResponseIsSuccessful();
+        self::assertNull(json_decode($this->browser->getResponse()->getContent(), true)['schedule']);
+        $this->browser->restart();
+        $this->browser->request('GET', $endpoint);
+        self::assertResponseRedirects('http://localhost/login');
+    }
+}

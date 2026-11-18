@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ theme.name }} sidebars · CMS89{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ app.request.basePath }}/theme-admin.css?v=20261108d"><script src="{{ app.request.basePath }}/theme-areas.js?v=2" defer></script>{% endblock %}
+{% block body %}
+<a class="back-link" href="{{ path('admin_themes') }}">← All themes</a>
+<div class="page-heading"><div><p class="eyebrow">{{ theme.name }} · Site structure</p><h1>Sidebars<span class="heading-dot">.</span></h1><p class="muted">Choose the sidebar arrangement for each kind of content. Every page following those rules updates together.</p></div></div>
+<nav class="theme-section-nav" aria-label="Theme customization"><a href="{{ path('admin_theme_design', {id:theme.id}) }}">Design</a><a href="{{ path('admin_theme_areas', {id:theme.id}) }}">Theme areas</a><a href="{{ path('admin_theme_variations', {id:theme.id}) }}" aria-current="page">Sidebars</a></nav>
+{% include '@themes/_sidebar_toolbar.html.twig' %}
+<section class="theme-design-card sidebar-assignment-card" id="sidebar-assignments" aria-labelledby="sidebar-assignments-heading">
+    <div class="sidebar-section-heading"><div><h2 id="sidebar-assignments-heading">Where sidebars appear</h2><p class="muted">Theme layout follows the design's normal layout. Choose default blocks, a reusable sidebar, or no sidebar for each available region.</p></div></div>
+    {% include '@themes/_sidebar_assignments.html.twig' %}
+    <p class="sidebar-exceptions-note">Individual page exceptions are optional and keep their existing choice. Leave pages on <strong>Use site defaults</strong> to follow these rules automatically.</p>
+</section>
+<div class="theme-variation-layout">
+    <section class="theme-variation-list" aria-label="Reusable sidebars">
+        {% for area, region in sidebar_regions %}
+        <section class="sidebar-region-group" data-sidebar-region="{{ area }}">
+            {% if sidebar_multi %}<header class="sidebar-region-heading"><h2>{{ region.label }}</h2>{% if region.description %}<p class="muted">{{ region.description }}</p>{% endif %}</header>{% endif %}
+            <article class="theme-design-card theme-variation-default">
+                <header class="sidebar-default-heading"><div><p class="eyebrow">Provided by {{ theme.name }}</p><h3>Default sidebar blocks</h3><p class="microcopy">{{ region.count }} {{ region.count == 1 ? 'block' : 'blocks' }}</p></div></header>
+                <p class="muted">The shared blocks used by the theme layout, or wherever Default sidebar blocks is selected{{ sidebar_multi ? ' for this region' : '' }}.</p>
+                {% if region.usage.area|default([]) %}<ul class="sidebar-usage" aria-label="Assigned content types">{% for label in region.usage.area %}<li>{{ label }}</li>{% endfor %}</ul>{% endif %}
+                <a class="button button-secondary button-small" href="{{ path('admin_theme_areas', {id:theme.id,sidebar:1,region:sidebar_multi ? area : null}) }}">Edit default blocks</a>
+            </article>
+            {% for variation in variations|filter(item => item.area == area) %}
+                {% include '@themes/_sidebar_variation_card.html.twig' with {usage:region.usage} %}
+            {% endfor %}
+        </section>
+        {% endfor %}
+    </section>
+    {% if form %}
+    <section class="theme-design-card theme-variation-create" aria-labelledby="create-variation-heading"><p class="eyebrow">One edit, many pages</p><h2 id="create-variation-heading">Create a reusable sidebar</h2>{{ form_start(form) }}{{ form_widget(form) }}<button class="button" type="submit">Create sidebar</button>{{ form_end(form) }}<p class="microcopy">Give it a name{{ form.area is defined ? ', choose its region,' : ',' }} then arrange its blocks and assignments. {{ theme.name }} decides which blocks are allowed.</p></section>
+    {% endif %}
+</div>
+{% endblock %}

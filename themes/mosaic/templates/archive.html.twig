@@ -1,0 +1,5 @@
+<section class="blog-archive mosaic-story mosaic-archive" data-mosaic-kind="archive" aria-label="{{ archive.title }}">
+    {{ slots.backLink }}
+    {% if slots.header|trim %}<div class="mosaic-story-heading">{{ slots.header }}</div>{% endif %}
+    <div class="mosaic-story-content">{{ slots.content }}</div>
+</section>

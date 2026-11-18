@@ -1,0 +1,291 @@
+{
+    "apiVersion": 1,
+    "id": "mosaic",
+    "name": "Mosaic",
+    "version": "1.5.1",
+    "description": "A warm editorial design with a sculpted masthead, independent sidebars on both sides, comfortable article typography and three editable footer columns.",
+    "author": "CMS89",
+    "templates": {
+        "layout": "templates/layout.html.twig",
+        "page": "templates/page.html.twig",
+        "post": "templates/post.html.twig",
+        "archive": "templates/archive.html.twig",
+        "post-card": "templates/post-card.html.twig"
+    },
+    "styles": [
+        "assets/theme.css"
+    ],
+    "defaults": {
+        "accent": "#b94025",
+        "background": "#fff9ef",
+        "text": "#26211e",
+        "muted": "#72665c",
+        "font": "serif",
+        "width": "wide",
+        "radius": "square",
+        "showRail": true,
+        "showFooter": true,
+        "footerLayout": "columns",
+        "showTopics": true
+    },
+    "settings": {
+        "accent": {
+            "type": "color",
+            "label": "Accent",
+            "group": "Colors"
+        },
+        "background": {
+            "type": "color",
+            "label": "Paper",
+            "group": "Colors"
+        },
+        "text": {
+            "type": "color",
+            "label": "Text",
+            "group": "Colors"
+        },
+        "muted": {
+            "type": "color",
+            "label": "Secondary text",
+            "group": "Colors"
+        },
+        "font": {
+            "type": "select",
+            "label": "Reading typeface",
+            "group": "Typography",
+            "help": "Choose the typeface for page and article text. Display headings keep the magazine character.",
+            "options": {
+                "serif": "Literary serif",
+                "sans": "Modern sans serif"
+            }
+        },
+        "width": {
+            "type": "select",
+            "label": "Page and article width",
+            "group": "Layout",
+            "help": "Archives keep their spacious feed layout.",
+            "options": {
+                "comfortable": "Focused reading",
+                "wide": "Spacious content"
+            }
+        },
+        "radius": {
+            "type": "select",
+            "label": "Card and form corners",
+            "group": "Details",
+            "options": {
+                "square": "Crisp",
+                "soft": "Gently rounded"
+            }
+        },
+        "showRail": {
+            "type": "boolean",
+            "label": "Show the discovery rail",
+            "group": "Layout",
+            "help": "Fallback used when Site sidebars follows Theme layout. Site-wide sidebar assignments take priority."
+        },
+        "showFooter": {
+            "type": "boolean",
+            "label": "Show footer areas",
+            "group": "Layout",
+            "help": "Three independently editable areas form the footer on every page."
+        },
+        "footerLayout": {
+            "type": "select",
+            "label": "Footer arrangement",
+            "group": "Layout",
+            "options": {
+                "columns": "Three columns",
+                "stacked": "Stacked rows"
+            }
+        },
+        "showTopics": {
+            "type": "boolean",
+            "label": "Show categories and tags below posts",
+            "group": "Posts"
+        }
+    },
+    "areas": {
+        "discoveryRail": {
+            "label": "Discovery rail",
+            "description": "The right sidebar on pages, posts, the homepage and blog archives. Its blocks and assignments are independent of the navigation rail.",
+            "allowedBlocks": [
+                "blog.recentPosts",
+                "blog.search",
+                "site.search",
+                "blog.categories",
+                "content.custom"
+            ],
+            "maxBlocks": 4,
+            "defaults": [
+                {
+                    "id": "11111111111111111111111111111111",
+                    "type": "site.search",
+                    "settings": {
+                        "title": "Search the site",
+                        "placeholder": "Search pages and posts"
+                    }
+                },
+                {
+                    "id": "22222222222222222222222222222222",
+                    "type": "blog.recentPosts",
+                    "settings": {
+                        "title": "The latest",
+                        "count": 4
+                    }
+                }
+            ]
+        },
+        "navigationRail": {
+            "label": "Navigation rail",
+            "description": "The left sidebar on pages, posts and archives. Use it for topics, links or a short introduction. It moves below the article when space is limited.",
+            "allowedBlocks": [
+                "blog.categories",
+                "content.custom",
+                "blog.search",
+                "site.search",
+                "blog.recentPosts"
+            ],
+            "maxBlocks": 4,
+            "defaults": [
+                {
+                    "id": "66666666666666666666666666666666",
+                    "type": "content.custom",
+                    "settings": {
+                        "title": "Around here",
+                        "document": {
+                            "version": 1,
+                            "type": "doc",
+                            "content": [
+                                {
+                                    "type": "paragraph",
+                                    "content": [
+                                        {
+                                            "type": "text",
+                                            "text": "Good stories start with a little curiosity. Explore the topics that interest you."
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "id": "77777777777777777777777777777777",
+                    "type": "blog.categories",
+                    "settings": {
+                        "title": "Topics",
+                        "showCounts": true
+                    }
+                }
+            ]
+        },
+        "footerAbout": {
+            "label": "Footer: About",
+            "description": "The first footer column on every page. Custom content only.",
+            "allowedBlocks": [
+                "content.custom"
+            ],
+            "maxBlocks": 2,
+            "defaults": [
+                {
+                    "id": "33333333333333333333333333333333",
+                    "type": "content.custom",
+                    "settings": {
+                        "title": "A place for good ideas",
+                        "document": {
+                            "version": 1,
+                            "type": "doc",
+                            "content": [
+                                {
+                                    "type": "paragraph",
+                                    "content": [
+                                        {
+                                            "type": "text",
+                                            "text": "Stories, useful discoveries and ideas worth returning to. Settle in and make yourself at home."
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        "footerExplore": {
+            "label": "Footer: Explore",
+            "description": "The middle footer column on every page. Choose categories, recent posts or search.",
+            "allowedBlocks": [
+                "blog.categories",
+                "blog.recentPosts",
+                "blog.search",
+                "site.search"
+            ],
+            "maxBlocks": 3,
+            "defaults": [
+                {
+                    "id": "44444444444444444444444444444444",
+                    "type": "blog.categories",
+                    "settings": {
+                        "title": "Explore topics",
+                        "showCounts": true
+                    }
+                }
+            ]
+        },
+        "footerNote": {
+            "label": "Footer: Note",
+            "description": "The last footer column on every page. Add a short note, links or another custom block.",
+            "allowedBlocks": [
+                "content.custom"
+            ],
+            "maxBlocks": 2,
+            "defaults": [
+                {
+                    "id": "55555555555555555555555555555555",
+                    "type": "content.custom",
+                    "settings": {
+                        "title": "Stay curious",
+                        "document": {
+                            "version": 1,
+                            "type": "doc",
+                            "content": [
+                                {
+                                    "type": "paragraph",
+                                    "content": [
+                                        {
+                                            "type": "text",
+                                            "text": "Take a moment. Explore a new topic, follow a thought, and join the conversation."
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    },
+    "sidebars": {
+        "discoveryRail": {
+            "allowNone": true,
+            "allowVariations": true,
+            "contexts": [
+                "page",
+                "post",
+                "archive",
+                "home"
+            ]
+        },
+        "navigationRail": {
+            "allowNone": true,
+            "allowVariations": true,
+            "contexts": [
+                "page",
+                "post",
+                "archive",
+                "home"
+            ]
+        }
+    }
+}

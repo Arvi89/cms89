@@ -1,0 +1,258 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Media\Application;
+
+use App\Media\Application\SiteMediaLibrary;
+use App\Media\Contracts\Event\MediaMoved;
+use App\Media\Contracts\MediaConflict;
+use App\Media\Contracts\MediaUsageLookup;
+use App\Media\Contracts\MediaUse;
+use App\Media\Domain\Asset;
+use App\Media\Domain\Folder;
+use App\Media\Infrastructure\Persistence\DoctrineMediaRepository;
+use App\Media\Infrastructure\Storage\LocalDocumentStorage;
+use App\Media\Infrastructure\Storage\LocalImageStorage;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
+use Doctrine\ORM\ORMSetup;
+use Doctrine\ORM\Tools\SchemaTool;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\Filesystem\Filesystem;
+
+final class MediaManagementTest extends KernelTestCase
+{
+    private EntityManager $em;
+    private SiteMediaLibrary $library;
+    private string $directory;
+    private string $image;
+    private EventDispatcher $events;
+    /** @var list<MediaUse> */
+    private array $uses = [];
+
+    protected function setUp(): void
+    {
+        $this->directory = sys_get_temp_dir().'/cms89-media-management-'.bin2hex(random_bytes(8));
+        $filesystem = new Filesystem();
+        $filesystem->mkdir($this->directory);
+        $this->image = $this->directory.'/fixture.png';
+        file_put_contents($this->image, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1cAAAAASUVORK5CYII='));
+        $config = ORMSetup::createConfig(isDevMode: true);
+        $config->setMetadataDriverImpl(new SimplifiedXmlDriver([
+            dirname(__DIR__, 3).'/src/Media/Infrastructure/Persistence/Mapping' => 'App\Media\Domain',
+        ]));
+        $config->enableNativeLazyObjects(true);
+        $this->em = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $this->directory.'/media.db']), $config);
+        (new SchemaTool($this->em))->createSchema([$this->em->getClassMetadata(Asset::class), $this->em->getClassMetadata(Folder::class)]);
+        $usage = $this->createStub(MediaUsageLookup::class);
+        $usage->method('all')->willReturnCallback(fn (): array => $this->uses);
+        $usage->method('forAssets')->willReturnCallback(fn (array $ids): array => array_values(array_filter($this->uses, static fn (MediaUse $use): bool => in_array($use->assetId, $ids, true))));
+        $usage->method('forContent')->willReturnCallback(fn (string $type, string $id): array => array_values(array_filter($this->uses, static fn (MediaUse $use): bool => $use->type === $type && $use->id === $id)));
+        $this->events = new EventDispatcher();
+        $this->library = new SiteMediaLibrary(new DoctrineMediaRepository($this->em, $this->events), new LocalImageStorage($filesystem, $this->directory.'/images'), $usage, new LocalDocumentStorage($filesystem, $this->directory.'/files'));
+    }
+
+    protected function tearDown(): void
+    {
+        $this->em->close();
+        $this->em->getConnection()->close();
+        (new Filesystem())->remove($this->directory);
+        parent::tearDown();
+    }
+
+    public function testLibraryDetailsAreVersionedSearchableAndPreserveOriginalDownloadNames(): void
+    {
+        $image = $this->library->upload($this->image, 'original_100%.png');
+        self::assertSame(1, $image->version);
+        $edited = $this->library->update($image->id, $image->version, 'Sunny coast', 'Waves on the shore', 'Summer holiday');
+        self::assertSame(2, $edited->version);
+        $this->em->clear();
+        $loaded = $this->library->find($image->id);
+        self::assertSame('Sunny coast', $loaded?->name);
+        self::assertSame('original_100%.png', $loaded?->filename);
+        self::assertSame('Waves on the shore', $loaded?->alt);
+        self::assertSame('Summer holiday', $loaded?->caption);
+        self::assertSame('original_100%.png', $this->library->binary($image->id)?->filename);
+        foreach (['SUNNY', 'shore', 'holiday', 'original_100%', '_', '%'] as $query) {
+            self::assertSame([$image->id], array_column($this->library->list(search: $query)->items, 'id'));
+        }
+        try {
+            $this->library->update($image->id, 1, 'Lost edit');
+            self::fail('Stale metadata must not overwrite saved details.');
+        } catch (MediaConflict) {
+            self::assertSame('Sunny coast', $this->library->find($image->id)?->name);
+        }
+    }
+
+    public function testArchivingHidesPickersAndKeepsExistingSourcesAvailableUntilRestored(): void
+    {
+        $image = $this->library->upload($this->image, 'Picture.png');
+        $path = $this->library->binary($image->id)?->path;
+        $archived = $this->library->archive($image->id, $image->version);
+        self::assertTrue($archived->archived);
+        self::assertSame(2, $archived->version);
+        self::assertSame(0, $this->library->list()->total);
+        self::assertSame([$image->id], array_column($this->library->list(status: 'archived')->items, 'id'));
+        self::assertSame(1, $this->library->list(status: 'all')->total);
+        self::assertSame($path, $this->library->binary($image->id)?->path);
+        self::assertNotNull($this->library->find($image->id));
+        try {
+            $this->library->update($image->id, $archived->version, 'Hidden edit');
+            self::fail('Restore before changing archived metadata.');
+        } catch (\DomainException) {
+            self::assertSame('Picture.png', $this->library->find($image->id)?->name);
+        }
+        try {
+            $this->library->restore($image->id, $image->version);
+            self::fail('Restore must reject stale versions.');
+        } catch (MediaConflict) {
+            self::assertSame(0, $this->library->list()->total);
+        }
+        $restored = $this->library->restore($image->id, $archived->version);
+        self::assertSame(3, $restored->version);
+        self::assertFalse($restored->archived);
+        self::assertSame(1, $this->library->list()->total);
+    }
+
+    public function testGlobalSortingAppliesBeforePaginationAcrossAllMediaTypes(): void
+    {
+        $this->fixture('a', 'Zulu.png', 'image/png', 300, '2025-01-01');
+        $this->fixture('b', 'alpha.pdf', 'application/pdf', 500, '2025-02-01');
+        $video = $this->library->addVideo('https://vimeo.com/76979871', 'Middle video');
+        $this->em->clear();
+        self::assertSame(['Zulu.png', 'alpha.pdf', 'Middle video'], array_column($this->library->list(sort: 'oldest')->items, 'name'));
+        self::assertSame(['Middle video', 'alpha.pdf', 'Zulu.png'], array_column($this->library->list(sort: 'newest')->items, 'name'));
+        self::assertSame(['alpha.pdf', 'Middle video', 'Zulu.png'], array_column($this->library->list(sort: 'name')->items, 'name'));
+        $second = $this->library->list(offset: 1, limit: 1, sort: 'name');
+        self::assertSame(3, $second->total);
+        self::assertSame([$video->id], array_column($second->items, 'id'));
+        self::assertSame(['alpha.pdf', 'Zulu.png', 'Middle video'], array_column($this->library->list(sort: 'size')->items, 'name'));
+    }
+
+    public function testUsageFilteringIncludesUnplacedGalleryMembershipAndLivePublishedOwners(): void
+    {
+        $gallery = $this->library->upload($this->image, 'Gallery only.png');
+        $unused = $this->library->upload($this->image, 'Unused.png');
+        file_put_contents($this->image, "%PDF-1.7\ntrailer\n<<>>\n%%EOF\n");
+        $draft = $this->library->upload($this->image, 'Draft PDF.pdf');
+        $live = $this->library->addVideo('https://vimeo.com/76979871', 'Live');
+        $owner = str_repeat('d', 32);
+        $this->uses = [
+            new MediaUse($gallery->id, 'gallery', str_repeat('a', 32), 'Unplaced gallery', false, false),
+            new MediaUse($draft->id, 'page', $owner, 'Draft page', true, false),
+            new MediaUse($live->id, 'page', $owner, 'Published page', true, true),
+        ];
+        self::assertSame([$unused->id], array_column($this->library->list(usage: 'unused')->items, 'id'));
+        self::assertSame([$live->id], array_column($this->library->list(usage: 'live')->items, 'id'));
+        self::assertSame(0, $this->library->list(contentType: 'gallery', contentId: str_repeat('a', 32), usage: 'unused')->total);
+        self::assertSame([$live->id], array_column($this->library->list(contentType: 'page', contentId: $owner, usage: 'live')->items, 'id'));
+    }
+
+    public function testBatchChecksEveryVersionAndRollsBackAllWritesOnListenerFailure(): void
+    {
+        $first = $this->library->upload($this->image, 'One.png');
+        $second = $this->library->upload($this->image, 'Two.png');
+        $collection = $this->library->createFolder('Shared');
+        $items = [['id' => $first->id, 'version' => 1], ['id' => $second->id, 'version' => 1]];
+        $this->library->update($second->id, 1, 'Updated');
+        try {
+            $this->library->batch($items, 'move', $collection->id);
+            self::fail('A stale batch must not partially move files.');
+        } catch (MediaConflict) {
+            self::assertNull($this->library->find($first->id)?->folderId);
+        }
+        $items[1]['version'] = 2;
+        $writes = 0;
+        $this->events->addListener(MediaMoved::class, static function () use (&$writes): void {
+            if (2 === ++$writes) {
+                throw new \RuntimeException('Listener failed');
+            }
+        });
+        try {
+            $this->library->batch($items, 'move', $collection->id);
+            self::fail('A failed write must roll back the complete batch.');
+        } catch (\RuntimeException $error) {
+            self::assertSame('Listener failed', $error->getMessage());
+            self::assertNull($this->library->find($first->id)?->folderId);
+            self::assertNull($this->library->find($second->id)?->folderId);
+            self::assertSame(1, $this->library->find($first->id)?->version);
+            self::assertSame(2, $this->library->find($second->id)?->version);
+        }
+        $this->events->removeListener(MediaMoved::class, $this->events->getListeners(MediaMoved::class)[0]);
+        $moved = $this->library->batch($items, 'move', $collection->id);
+        self::assertSame([$collection->id, $collection->id], array_column($moved, 'folderId'));
+        self::assertSame([2, 3], array_column($moved, 'version'));
+        $archived = $this->library->batch(array_map(static fn ($item): array => ['id' => $item->id, 'version' => $item->version], $moved), 'archive');
+        self::assertSame(0, $this->library->list()->total);
+        self::assertSame(0, $this->library->folders()[0]->itemCount);
+        self::assertSame(2, $this->library->folders()[0]->archivedItemCount);
+        $renamed = $this->library->renameFolder($collection->id, 'Updated collection');
+        self::assertSame(0, $renamed->itemCount);
+        self::assertSame(2, $renamed->archivedItemCount);
+        $this->library->batch(array_map(static fn ($item): array => ['id' => $item->id, 'version' => $item->version], $archived), 'restore');
+        self::assertSame(2, $this->library->list()->total);
+    }
+
+    public function testRepeatedUploadKeyRecoversTheSameItemWithoutResettingSavedMetadata(): void
+    {
+        $key = str_repeat('a', 32);
+        $first = $this->library->upload($this->image, 'Original.png', uploadKey: $key);
+        $folder = $this->library->createFolder('Saved');
+        $moved = $this->library->move($first->id, $folder->id, $first->version);
+        $updated = $this->library->update($first->id, $moved->version, 'Edited title', 'Alt', 'Caption');
+        $this->em->clear();
+        $retry = $this->library->upload($this->image, 'Retry.png', uploadKey: $key);
+        self::assertSame($first->id, $retry->id);
+        self::assertSame('Edited title', $retry->name);
+        self::assertSame('Original.png', $retry->filename);
+        self::assertSame($folder->id, $retry->folderId);
+        self::assertSame($updated->version, $retry->version);
+        self::assertSame(1, $this->library->list()->total);
+        file_put_contents($this->image, file_get_contents($this->image).'different');
+        try {
+            $this->library->upload($this->image, 'Different.png', uploadKey: $key);
+            self::fail('A retry key cannot be reused for different bytes.');
+        } catch (\DomainException) {
+            self::assertSame(1, $this->library->list()->total);
+        }
+    }
+
+    public function testConcurrentWritesRejectEvenAnExplicitNoOpWithoutOverwritingSavedDetails(): void
+    {
+        $image = $this->library->upload($this->image, 'Original.png');
+        // This manager keeps the original version in its identity map.
+        self::assertSame(1, $this->library->find($image->id)?->version);
+        $other = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $this->directory.'/media.db']), $this->em->getConfiguration());
+        try {
+            $asset = $other->find(Asset::class, $image->id);
+            self::assertNotNull($asset);
+            $asset->update('Concurrent edit', 'Saved alt', '');
+            (new DoctrineMediaRepository($other))->save($asset);
+            try {
+                $this->library->restore($image->id, 1);
+                self::fail('An explicit no-op must still check the database version.');
+            } catch (MediaConflict) {
+                $this->em->clear();
+                $saved = $this->library->find($image->id);
+                self::assertSame('Concurrent edit', $saved?->name);
+                self::assertSame(2, $saved?->version);
+                self::assertFalse($saved?->archived);
+            }
+        } finally {
+            $other->close();
+            $other->getConnection()->close();
+        }
+    }
+
+    private function fixture(string $letter, string $name, string $mime, int $bytes, string $created): void
+    {
+        $extension = 'application/pdf' === $mime ? '.pdf' : '.png';
+        $id = str_repeat($letter, 64).$extension;
+        $asset = new Asset($id, $id, $name, $mime, '.pdf' === $extension ? 0 : 1, '.pdf' === $extension ? 0 : 1, $bytes, createdAt: new \DateTimeImmutable($created));
+        $this->em->persist($asset);
+        $this->em->flush();
+    }
+}

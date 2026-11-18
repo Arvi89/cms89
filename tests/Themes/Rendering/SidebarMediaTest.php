@@ -1,0 +1,130 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Themes\Rendering;
+
+use App\Blog\Contracts\PostEditor;
+use App\Identity\Application\CreateAdministrator;
+use App\Media\Contracts\MediaLibrary;
+use App\Media\Contracts\MediaUsageLookup;
+use App\Tests\Support\TestDatabase;
+use App\Themes\Contracts\ThemeManager;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+final class SidebarMediaTest extends WebTestCase
+{
+    private KernelBrowser $browser;
+    private string $assetId;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+        $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8::'.bin2hex(random_bytes(2)));
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        TestDatabase::reset($em);
+        (self::getContainer()->get(CreateAdministrator::class))('admin@example.test', 'test-password-123');
+        $posts = self::getContainer()->get(PostEditor::class);
+        $post = $posts->save(bin2hex(random_bytes(16)), 0, 'A public story', 'sidebar-media-story', [
+            'version' => 1, 'type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'A public article.']]]],
+        ]);
+        $posts->publish($post->id, $post->version);
+        $path = tempnam(sys_get_temp_dir(), 'cms89-sidebar-image-');
+        if (false === $path) {
+            throw new \RuntimeException('Cannot create a sidebar image fixture.');
+        }
+        try {
+            $image = imagecreatetruecolor(600, 400);
+            imagefill($image, 0, 0, imagecolorallocate($image, 60, 110, random_int(80, 240)));
+            imagepng($image, $path);
+            imagedestroy($image);
+            $this->assetId = self::getContainer()->get(MediaLibrary::class)->upload($path, 'Sidebar portrait.png')->id;
+        } finally {
+            unlink($path);
+        }
+    }
+
+    public function testSidebarImagesBecomePublicOnlyWhenAppliedAndRevokeAccessAfterAppliedRemoval(): void
+    {
+        $this->login();
+        $this->browser->request('GET', '/admin/appearance/editorial/areas/mainSidebar/new/content.custom');
+        self::assertResponseIsSuccessful();
+        $document = [
+            'version' => 1, 'type' => 'doc', 'content' => [
+                ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Meet our team.']]],
+                ['type' => 'image', 'attrs' => ['src' => '/media/images/'.$this->assetId, 'alt' => 'Our team portrait', 'caption' => 'The people behind the stories']],
+            ],
+        ];
+        $this->browser->submitForm('Add block', [
+            'sidebar_block_settings[title]' => 'About us',
+            'sidebar_block_settings[document]' => json_encode($document, JSON_THROW_ON_ERROR),
+        ]);
+        self::assertResponseRedirects('/admin/appearance/editorial/areas', 303);
+        $state = self::getContainer()->get(ThemeManager::class)->state();
+        $blocks = $state->areasById['editorial']['mainSidebar'];
+        $block = $blocks[array_key_last($blocks)]['id'];
+        self::assertSame('evergreen', $state->activeId);
+        self::assertFalse(self::getContainer()->get(MediaUsageLookup::class)->isPublished($this->assetId));
+        $this->browser->restart();
+        $this->assertImageStatus(404);
+
+        $this->login();
+        $this->apply();
+        $this->browser->restart();
+        $this->browser->request('GET', '/blog/sidebar-media-story');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.sidebar-custom img[alt="Our team portrait"]');
+        self::assertSelectorTextContains('.sidebar-custom', 'Meet our team.');
+        self::assertSelectorTextContains('.sidebar-custom figcaption', 'The people behind the stories');
+        $this->assertImageStatus(200);
+        $response = $this->browser->getResponse();
+        self::assertInstanceOf(BinaryFileResponse::class, $response);
+        $cachedPath = $response->getFile()->getPathname();
+        self::assertFileExists($cachedPath);
+
+        $this->login();
+        $crawler = $this->browser->request('GET', '/admin/appearance/editorial/areas');
+        $this->browser->submit($crawler->filter('[data-area-block="'.$block.'"] form[action$="/remove"]')->form());
+        self::assertResponseRedirects('/admin/appearance/editorial/areas', 303);
+        $this->browser->restart();
+        $this->assertImageStatus(200);
+        $this->browser->request('GET', '/blog/sidebar-media-story');
+        self::assertSelectorExists('.sidebar-custom img[alt="Our team portrait"]');
+
+        $this->login();
+        $this->apply();
+        $this->browser->restart();
+        $this->assertImageStatus(404);
+        self::assertFileExists($cachedPath);
+        self::assertFalse(self::getContainer()->get(MediaUsageLookup::class)->isPublished($this->assetId));
+        $this->browser->request('GET', '/blog/sidebar-media-story');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.sidebar-custom img');
+    }
+
+    private function assertImageStatus(int $status): void
+    {
+        foreach (['/media/images/'.$this->assetId, '/media/images/'.$this->assetId.'/sizes/320'] as $url) {
+            $this->browser->request('GET', $url);
+            self::assertResponseStatusCodeSame($status);
+        }
+    }
+
+    private function login(): void
+    {
+        $this->browser->request('GET', '/login');
+        $this->browser->submitForm('Sign in', ['_username' => 'admin@example.test', '_password' => 'test-password-123']);
+        self::assertResponseRedirects();
+    }
+
+    private function apply(): void
+    {
+        $this->browser->request('GET', '/admin/appearance/editorial/design');
+        self::assertResponseIsSuccessful();
+        $this->browser->submitForm('Apply saved design');
+        self::assertResponseRedirects('/admin/appearance', 303);
+    }
+}

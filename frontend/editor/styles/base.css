@@ -1,0 +1,33 @@
+/* Local foundations: embedding the editor never resets the host page. */
+:where(.rich-text-editor) { min-width: 0; color: #354b38; font-family: "Segoe UI",system-ui,-apple-system,sans-serif; line-height: 1.6; }
+:where(.rich-text-editor), :where(.rich-text-editor) *, :where(.rich-text-editor) *::before, :where(.rich-text-editor) *::after { box-sizing: border-box; }
+:where(.rich-text-editor) [hidden] { display: none !important; }
+:where(.rich-text-editor) :is(button,input,select,textarea) { font: inherit; }
+:where(.rich-text-editor) :is(button,a,input,textarea) { -webkit-tap-highlight-color: transparent; }
+:where(.rich-text-editor) :is(button,a) { touch-action: manipulation; }
+:where(.rich-text-editor) button { cursor: pointer; }
+:where(.rich-text-editor) button:disabled { cursor: default; }
+:where(.rich-text-editor) :focus-visible { outline: 2px solid #568a73; outline-offset: 3px; }
+:where(.rich-text-editor) :is(h1,h2,h3,h4,p) { margin-top: 0; }
+:where(.rich-text-editor) form { margin: 0; }
+:where(.rich-text-editor) label { display: block; font-size: .8rem; font-weight: 600; margin-bottom: 8px; }
+:where(.rich-text-editor) :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),textarea,select) { width: 100%; min-height: 44px; border: 1px solid #d5ddd2; border-radius: 6px; padding: 11px 13px; color: #203c35; background: #fff; }
+:where(.rich-text-editor) :is(input,textarea)::placeholder { color: #8e998c; font-weight: 400; }
+:where(.rich-text-editor) textarea { resize: vertical; line-height: 1.85; font-size: .94rem; }
+:where(.rich-text-editor) a { color: inherit; text-underline-offset: 4px; }
+:where(.rich-text-editor) .button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; border: 1px solid #235448; border-radius: 7px; padding: 11px 19px; color: #fff; background: #235448; font-size: .86rem; font-weight: 600; line-height: 1.5; text-decoration: none; }
+:where(.rich-text-editor) .button:hover { background: #173c36; border-color: #173c36; }
+:where(.rich-text-editor) .button-secondary { color: #203c35; background: #fff; border-color: #d7dfd5; }
+:where(.rich-text-editor) .button-secondary:hover { color: #203c35; background: #f0f4ee; border-color: #aabcae; }
+:where(.rich-text-editor) .button-small { min-height: 36px; padding: 7px 13px; font-size: .76rem; }
+:where(.rich-text-editor) .button:disabled { cursor: not-allowed; opacity: .55; }
+:where(.rich-text-editor) .text-link { display: inline-flex; align-items: center; gap: 8px; color: #3b6445; font-size: .82rem; font-weight: 550; text-decoration: none; }
+:where(.rich-text-editor) .text-link:hover { text-decoration: underline; }
+:where(.rich-text-editor) .microcopy { color: #69756e; }
+:where(.rich-text-editor) .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* Keep embedded form controls usable without the CMS host stylesheet. */
+:where(.rich-text-editor) select:not([multiple]):not([size]) { appearance: none; padding-right: 2rem; background-image: linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%); background-position: calc(100% - 16px) 50%,calc(100% - 12px) 50%; background-size: 4px 4px; background-repeat: no-repeat; }
+:where(.rich-text-editor) select option, :where(.rich-text-editor) select optgroup { background: #fff; color: #203c35; }
+:where(.rich-text-editor) :is(input[type=checkbox],input[type=radio]) { accent-color: #235448; width: 16px; height: 16px; min-height: 0; flex-shrink: 0; }
+:where(.rich-text-editor) :is(input,textarea,select):disabled { cursor: not-allowed; opacity: .6; }

@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Mcp\UI\Form;
+
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\SubmitType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Validator\Constraints as Assert;
+
+final class ConnectionType extends AbstractType
+{
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        $builder->add('name', TextType::class, ['label' => 'Connection name', 'help' => 'For example, My desktop assistant. This name appears in the activity log.', 'attr' => ['maxlength' => 100, 'autocomplete' => 'off'], 'constraints' => [new Assert\NotBlank(), new Assert\Length(max: 100)]])
+            ->add('permissions', ChoiceType::class, ['label' => 'Access', 'choices' => ['Read only' => 'read', 'Read and edit drafts' => 'draft', 'Read, edit drafts and share previews' => 'preview'], 'data' => 'read', 'help' => 'Shared previews can be read by anyone with the link. Publishing is unavailable through this integration.'])
+            ->add('days', ChoiceType::class, ['label' => 'Expires after', 'choices' => ['1 day' => 1, '7 days' => 7, '30 days' => 30, '90 days' => 90], 'data' => 30])
+            ->add('create', SubmitType::class, ['label' => 'Create connection', 'attr' => ['class' => 'button']]);
+    }
+}

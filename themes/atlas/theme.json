@@ -1,0 +1,184 @@
+{
+    "apiVersion": 1,
+    "id": "atlas",
+    "name": "Atlas",
+    "version": "1.4.1",
+    "description": "A refined knowledge-site design with a persistent navigation rail, flexible reading canvas and useful shared tools.",
+    "author": "CMS89",
+    "templates": {
+        "layout": "templates/layout.html.twig",
+        "page": "templates/page.html.twig",
+        "post": "templates/post.html.twig",
+        "archive": "templates/archive.html.twig",
+        "post-card": "templates/post-card.html.twig"
+    },
+    "styles": [
+        "assets/theme.css",
+        "assets/content.css"
+    ],
+    "defaults": {
+        "accent": "#4b52b8",
+        "background": "#f5f4ef",
+        "text": "#20293e",
+        "muted": "#626a79",
+        "font": "sans",
+        "width": "comfortable",
+        "radius": "soft",
+        "railSide": "left",
+        "showRailTools": true,
+        "showFooterNote": true,
+        "showTopics": true
+    },
+    "settings": {
+        "accent": {
+            "type": "color",
+            "label": "Accent",
+            "group": "Colors"
+        },
+        "background": {
+            "type": "color",
+            "label": "Background",
+            "group": "Colors"
+        },
+        "text": {
+            "type": "color",
+            "label": "Text",
+            "group": "Colors"
+        },
+        "muted": {
+            "type": "color",
+            "label": "Secondary text",
+            "group": "Colors"
+        },
+        "railSide": {
+            "type": "select",
+            "label": "Navigation rail",
+            "group": "Layout",
+            "help": "The navigation rail appears on every public page. On smaller screens it becomes a compact header with collapsible tools.",
+            "options": {
+                "left": "Left side",
+                "right": "Right side"
+            }
+        },
+        "width": {
+            "type": "select",
+            "label": "Reading width",
+            "group": "Layout",
+            "options": {
+                "comfortable": "Focused reading",
+                "wide": "Spacious content"
+            }
+        },
+        "showRailTools": {
+            "type": "boolean",
+            "label": "Show rail tools",
+            "group": "Theme areas",
+            "help": "Fallback used when Site sidebars follows Theme layout. Site-wide sidebar assignments take priority."
+        },
+        "showFooterNote": {
+            "type": "boolean",
+            "label": "Show closing note",
+            "group": "Theme areas",
+            "help": "A separate editable content area below every page."
+        },
+        "font": {
+            "type": "select",
+            "label": "Reading typography",
+            "group": "Typography",
+            "options": {
+                "sans": "Clear sans serif",
+                "serif": "Literary serif"
+            }
+        },
+        "radius": {
+            "type": "select",
+            "label": "Corners",
+            "group": "Shape",
+            "options": {
+                "square": "Square",
+                "soft": "Soft",
+                "round": "Rounded"
+            }
+        },
+        "showTopics": {
+            "type": "boolean",
+            "label": "Show categories and tags",
+            "group": "Posts"
+        }
+    },
+    "areas": {
+        "railTools": {
+            "label": "Rail tools",
+            "description": "Shared beside the site navigation on every page, post and archive. Shown by default.",
+            "allowedBlocks": [
+                "blog.search",
+                "site.search",
+                "blog.recentPosts",
+                "blog.categories",
+                "content.custom"
+            ],
+            "maxBlocks": 4,
+            "defaults": [
+                {
+                    "id": "a1000000000000000000000000000001",
+                    "type": "site.search",
+                    "settings": {
+                        "title": "Search the site",
+                        "placeholder": "Search pages and posts"
+                    }
+                },
+                {
+                    "id": "a1000000000000000000000000000002",
+                    "type": "blog.recentPosts",
+                    "settings": {
+                        "title": "Latest entries",
+                        "count": 4
+                    }
+                }
+            ]
+        },
+        "footerNote": {
+            "label": "Closing note",
+            "description": "A separate text area at the foot of every public page. Accepts custom content only.",
+            "allowedBlocks": [
+                "content.custom"
+            ],
+            "maxBlocks": 2,
+            "defaults": [
+                {
+                    "id": "a1000000000000000000000000000003",
+                    "type": "content.custom",
+                    "settings": {
+                        "title": "Keep exploring",
+                        "document": {
+                            "version": 1,
+                            "type": "doc",
+                            "content": [
+                                {
+                                    "type": "paragraph",
+                                    "content": [
+                                        {
+                                            "type": "text",
+                                            "text": "Small discoveries. Useful ideas. A place to return to."
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    },
+    "pageSidebar": {
+        "area": "railTools",
+        "allowNone": true,
+        "allowVariations": true,
+        "contexts": [
+            "page",
+            "post",
+            "archive",
+            "home"
+        ]
+    }
+}

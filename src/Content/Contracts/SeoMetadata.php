@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Content\Contracts;
+
+final class SeoMetadata
+{
+    public static function defaults(): array
+    {
+        return ['title' => '', 'description' => '', 'socialTitle' => '', 'socialDescription' => '', 'socialImage' => null, 'noIndex' => false];
+    }
+
+    public static function normalize(array $data, DocumentFormat $documents): array
+    {
+        $defaults = self::defaults();
+        if ([] !== array_diff(array_keys($data), array_keys($defaults))) {
+            throw new \DomainException('Unsupported search or sharing setting.');
+        }
+        $data = [...$defaults, ...$data];
+        foreach (['title' => 200, 'description' => 500, 'socialTitle' => 200, 'socialDescription' => 500] as $field => $limit) {
+            if (!is_string($data[$field]) || mb_strlen($data[$field]) > $limit) {
+                throw new \DomainException('Search and sharing text is too long or invalid.');
+            }
+            $data[$field] = trim($data[$field]);
+        }
+        if (!is_bool($data['noIndex'])) {
+            throw new \DomainException('Choose a valid search indexing preference.');
+        }
+        if (null !== $data['socialImage']) {
+            if (!is_array($data['socialImage'])) {
+                throw new \DomainException('Choose a social image from the media library.');
+            }
+            $document = $documents->normalize(['version' => 1, 'type' => 'doc', 'content' => [['type' => 'image', 'attrs' => $data['socialImage']]]]);
+            $data['socialImage'] = $document['content'][0]['attrs'];
+        }
+
+        return $data;
+    }
+}

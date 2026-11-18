@@ -1,0 +1,5 @@
+{% macro links(links) %}
+    {% for link in links %}
+        <a class="site-social-link" href="{{ link.url }}" rel="me noopener">{{ link.label }} <span aria-hidden="true">↗</span></a>
+    {% endfor %}
+{% endmacro %}

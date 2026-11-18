@@ -1,0 +1,151 @@
+{
+    "name": "cms89/cms89",
+    "description": "A modular Symfony CMS with Identity and Content modules.",
+    "type": "project",
+    "license": "proprietary",
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "require": {
+        "php": ">=8.4",
+        "ext-ctype": "*",
+        "ext-dom": "*",
+        "ext-exif": "*",
+        "ext-fileinfo": "*",
+        "ext-gd": "*",
+        "ext-iconv": "*",
+        "ext-mbstring": "*",
+        "ext-pdo_sqlite": "*",
+        "ext-zip": "*",
+        "cms89/ai-moderation": "^1.0",
+        "cms89/captcha": "^1.0",
+        "cms89/contact-form": "^1.0.1",
+        "doctrine/doctrine-bundle": "^3.3",
+        "doctrine/doctrine-migrations-bundle": "^4.0",
+        "doctrine/orm": "^3.7",
+        "symfony/ai-anthropic-platform": "^0.15.0",
+        "symfony/ai-mistral-platform": "^0.15.0",
+        "symfony/ai-open-ai-platform": "^0.15.0",
+        "symfony/ai-platform": "^0.15.0",
+        "symfony/console": "8.1.*",
+        "symfony/doctrine-messenger": "8.1.*",
+        "symfony/dotenv": "8.1.*",
+        "symfony/flex": "^2",
+        "symfony/form": "8.1.*",
+        "symfony/framework-bundle": "8.1.*",
+        "symfony/http-client": "8.1.*",
+        "symfony/lock": "8.1.*",
+        "symfony/mailer": "8.1.*",
+        "symfony/mcp-bundle": "^0.15.0",
+        "symfony/messenger": "8.1.*",
+        "symfony/mime": "8.1.*",
+        "symfony/rate-limiter": "8.1.*",
+        "symfony/runtime": "8.1.*",
+        "symfony/security-bundle": "8.1.*",
+        "symfony/security-csrf": "8.1.*",
+        "symfony/serializer": "8.1.*",
+        "symfony/translation": "8.1.*",
+        "symfony/twig-bundle": "8.1.*",
+        "symfony/validator": "8.1.*",
+        "symfony/yaml": "8.1.*"
+    },
+    "config": {
+        "allow-plugins": {
+            "php-http/discovery": true,
+            "symfony/flex": true,
+            "symfony/runtime": true
+        },
+        "bump-after-update": true,
+        "sort-packages": true
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "App\\Tests\\": "tests/"
+        }
+    },
+    "replace": {
+        "symfony/polyfill-ctype": "*",
+        "symfony/polyfill-iconv": "*",
+        "symfony/polyfill-php72": "*",
+        "symfony/polyfill-php73": "*",
+        "symfony/polyfill-php74": "*",
+        "symfony/polyfill-php80": "*",
+        "symfony/polyfill-php81": "*",
+        "symfony/polyfill-php82": "*",
+        "symfony/polyfill-php83": "*",
+        "symfony/polyfill-php84": "*"
+    },
+    "scripts": {
+        "test": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php vendor/bin/phpunit"
+        ],
+        "architecture": "@php vendor/bin/deptrac analyse --no-progress --fail-on-uncovered",
+        "style": "@php vendor/bin/php-cs-fixer fix --dry-run --diff",
+        "check": [
+            "@test",
+            "@test:credentials-cache",
+            "@architecture",
+            "@analyse",
+            "@style",
+            "@php bin/console lint:container",
+            "@php bin/console lint:yaml config deptrac.yaml",
+            "@php bin/console lint:twig templates src/Mcp/UI/Templates src/Backups/UI/Templates src/Publishing/UI/Templates src/Content/UI/Templates src/Identity/UI/Templates src/Editor/UI/Templates src/Site/UI/Templates src/Blog/UI/Templates src/History/UI/Templates src/Patterns/UI/Templates src/Themes/UI/Templates src/Search/UI/Templates src/Plugins/UI/Templates packages/contact-form/templates packages/ai-moderation/templates packages/captcha/templates",
+            "@php bin/console doctrine:schema:validate"
+        ],
+        "auto-scripts": {
+            "cache:clear": "symfony-cmd",
+            "assets:install %PUBLIC_DIR%": "symfony-cmd"
+        },
+        "post-install-cmd": [
+            "@auto-scripts"
+        ],
+        "post-update-cmd": [
+            "@auto-scripts"
+        ],
+        "analyse": [
+            "@putenv APP_ENV=dev",
+            "@putenv APP_DEBUG=1",
+            "@php bin/console cache:warmup",
+            "@php vendor/bin/phpstan analyse --no-progress"
+        ],
+        "test:credentials-cache": "@php -d opcache.enable_cli=1 -d opcache.validate_timestamps=0 -d opcache.file_update_protection=0 -d opcache.jit_buffer_size=0 vendor/bin/phpunit tests/Plugins/ProviderCredentialsTest.php tests/Plugins/CaptchaCredentialsTest.php"
+    },
+    "conflict": {
+        "symfony/symfony": "*"
+    },
+    "extra": {
+        "symfony": {
+            "allow-contrib": false,
+            "require": "8.1.*"
+        }
+    },
+    "require-dev": {
+        "deptrac/deptrac": "^4.7",
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "phpstan/phpstan": "^2.3",
+        "phpstan/phpstan-doctrine": "^2.1",
+        "phpstan/phpstan-symfony": "^2.1",
+        "phpunit/phpunit": "^13.4",
+        "symfony/browser-kit": "8.1.*",
+        "symfony/css-selector": "8.1.*",
+        "symfony/stopwatch": "8.1.*",
+        "symfony/web-profiler-bundle": "8.1.*"
+    },
+    "repositories": {
+        "cms89-plugins": {
+            "type": "path",
+            "url": "packages/*",
+            "options": {
+                "symlink": true
+            }
+        }
+    },
+    "provide": {
+        "cms89/plugin-api": "1.1.0"
+    }
+}

@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Blog\Domain;
+
+interface PostRepository
+{
+    public function find(string $id): ?Post;
+
+    public function findBySlug(string $slug): ?Post;
+
+    public function findPublishedBySlug(string $slug): ?Post;
+
+    /** @return list<Post> */
+    public function all(): array;
+
+    /** @return list<Post> */
+    public function published(int $offset, int $limit, ?string $categoryId = null, ?string $tagId = null): array;
+
+    public function publishedCount(?string $categoryId = null, ?string $tagId = null): int;
+
+    public function save(Post $post): void;
+
+    public function remove(Post $post): void;
+}

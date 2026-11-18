@@ -1,0 +1,185 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Editor\UI\Http;
+
+use App\Blog\Contracts\TaxonomyCatalog;
+use App\Content\Contracts\EditConflict;
+use App\Content\Contracts\EditorBlockCatalog;
+use App\Content\Contracts\PageEditor;
+use App\Content\Contracts\PageMissing;
+use App\Content\Contracts\PagePresentations;
+use App\Content\Contracts\PublishedPage;
+use App\Content\Contracts\SidebarPreference;
+use App\Site\Contracts\SiteConfiguration;
+use App\Site\Contracts\SiteNavigation;
+use App\Themes\Contracts\PageSidebarChoices;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryString;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+#[IsGranted('ROLE_EDITOR')]
+#[Route('/admin/editor')]
+final class EditorController extends AbstractController
+{
+    public function __construct(private readonly MediaConfiguration $media, private readonly EditorBlockCatalog $blocks, private readonly TaxonomyCatalog $taxonomies, private readonly PageSidebarChoices $sidebars, private readonly SiteNavigation $site, private readonly SiteConfiguration $configuration)
+    {
+    }
+
+    #[Route('/sidebar-options', name: 'admin_editor_sidebar_options', methods: ['GET'], format: 'json')]
+    public function sidebarOptions(PageEditor $pages, #[MapQueryString(validationFailedStatusCode: 400)] SidebarOptionsQuery $query = new SidebarOptionsQuery()): JsonResponse
+    {
+        try {
+            $page = null === $query->pageId ? null : (array) $pages->get($query->pageId);
+        } catch (PageMissing) {
+            throw $this->createNotFoundException('This page is no longer available.');
+        }
+
+        return $this->json($this->sidebarOptionsValues($page['sidebar'] ?? [], $page), headers: ['Cache-Control' => 'private, no-store']);
+    }
+
+    #[Route('/new', name: 'admin_editor_new', methods: ['GET'])]
+    public function create(): Response
+    {
+        return $this->screen([
+            'id' => bin2hex(random_bytes(16)), 'title' => '', 'slug' => '',
+            'document' => ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'paragraph']]],
+            'version' => 0, 'status' => 'draft', 'hasUnpublishedChanges' => false,
+            'publishedSlug' => null, 'updatedAt' => null, 'showTitle' => true, 'showDate' => true, 'sidebar' => [],
+        ]);
+    }
+
+    #[Route('/pages/{id}', name: 'admin_editor_edit', methods: ['GET'], requirements: ['id' => '[a-f0-9]{32}'])]
+    public function edit(string $id, PageEditor $pages): Response
+    {
+        try {
+            return $this->screen((array) $pages->get($id));
+        } catch (PageMissing) {
+            throw $this->createNotFoundException();
+        }
+    }
+
+    #[Route('/api/pages/{id}', name: 'admin_editor_save', methods: ['PUT'], format: 'json', requirements: ['id' => '[a-f0-9]{32}'])]
+    public function save(string $id, Request $request, #[MapRequestPayload] DraftPayload $payload, PageEditor $pages): JsonResponse
+    {
+        $this->csrf($request);
+
+        return $this->result(fn () => $pages->save($id, $payload->version, $payload->title, $payload->slug, $payload->document, $payload->showTitle, $payload->showDate, $payload->seo, $payload->sidebar));
+    }
+
+    #[Route('/api/pages/{id}', name: 'admin_editor_load', methods: ['GET'], format: 'json', requirements: ['id' => '[a-f0-9]{32}'])]
+    public function load(string $id, PageEditor $pages): JsonResponse
+    {
+        return $this->result(fn () => $pages->get($id));
+    }
+
+    #[Route('/api/pages/{id}/{action}', name: 'admin_editor_publish', methods: ['POST'], format: 'json', requirements: ['id' => '[a-f0-9]{32}', 'action' => 'publish|unpublish'])]
+    public function publish(string $id, string $action, Request $request, #[MapRequestPayload] PublicationPayload $payload, PageEditor $pages): JsonResponse
+    {
+        $this->csrf($request);
+
+        return $this->result(fn () => 'publish' === $action ? $pages->publish($id, $payload->version) : $pages->unpublish($id, $payload->version));
+    }
+
+    #[Route('/preview', name: 'admin_editor_preview', methods: ['POST'])]
+    public function preview(Request $request, #[MapRequestPayload] PreviewPayload $payload, PageEditor $pages, PagePresentations $views): Response
+    {
+        $this->csrf($request);
+        try {
+            $document = $pages->validateDocument($payload->document);
+            $page = null === $payload->pageId ? null : $pages->get($payload->pageId);
+            $sidebar = SidebarPreference::normalize($payload->sidebar ?? $page->sidebar ?? []);
+            if ($sidebar !== ($page->sidebar ?? [])) {
+                $sidebar = $this->sidebars->validate($sidebar, $page?->id, $page?->routeKey, $page->sidebar ?? []);
+            }
+            if (null !== $page && null !== $page->routeKey) {
+                $snapshot = new PublishedPage(
+                    $page->id, '' === trim($payload->title) ? 'Untitled page' : $payload->title,
+                    $page->slug, '', $document, new \DateTimeImmutable(),
+                    $payload->showTitle, $payload->showDate, $page->routeKey, $pages->validateSeo($payload->seo ?? []), $sidebar,
+                );
+                $view = $views->present($snapshot, $this->site->homepageId() === $page->id);
+
+                return $this->render($view->template, [...$view->parameters, 'force_public_layout' => true], new Response(headers: ['Cache-Control' => 'no-store']));
+            }
+
+            return $this->render('@editor/preview.html.twig', [
+                'preview_title' => '' === trim($payload->title) ? 'Untitled page' : $payload->title,
+                'document' => $document,
+                'page_sidebar_choice' => $sidebar,
+                'is_homepage' => null !== $page && $this->site->homepageId() === $page->id,
+                'show_title' => $payload->showTitle,
+                'show_date' => $payload->showDate,
+                'seo' => $pages->validateSeo($payload->seo ?? []),
+            ], new Response(headers: ['Cache-Control' => 'no-store']));
+        } catch (PageMissing) {
+            throw $this->createNotFoundException();
+        } catch (\DomainException $e) {
+            return $this->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    private function csrf(Request $request): void
+    {
+        if (!$this->isCsrfTokenValid('page_editor', $request->headers->get('X-CSRF-Token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token. Reload the editor and try again.');
+        }
+    }
+
+    private function result(callable $action): JsonResponse
+    {
+        try {
+            return $this->json($action(), headers: ['Cache-Control' => 'no-store']);
+        } catch (PageMissing) {
+            return $this->json(['message' => 'Page no longer exists. Your local draft is kept.'], 404);
+        } catch (EditConflict $e) {
+            return $this->json(['message' => $e->getMessage()], 409);
+        } catch (\DomainException $e) {
+            return $this->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    private function sidebarOptionsValues(array $stored = [], ?array $page = null): array
+    {
+        $options = $this->sidebars->options($stored, $page['id'] ?? null, $page['routeKey'] ?? null);
+        $options['manageUrl'] = $options['supported'] && $this->isGranted('ROLE_ADMIN')
+            ? $this->generateUrl('admin_theme_variations', ['id' => $options['theme']])
+            : null;
+        $options['refreshUrl'] = $this->generateUrl('admin_editor_sidebar_options', null === $page || 0 === $page['version'] ? [] : ['pageId' => $page['id']]);
+
+        return $options;
+    }
+
+    private function screen(array $page): Response
+    {
+        $sidebarOptions = $this->sidebarOptionsValues($page['sidebar'] ?? [], $page);
+
+        return $this->render('@editor/editor.html.twig', [
+            'editor_config' => [
+                'page' => $page,
+                'sidebarOptions' => $sidebarOptions,
+                'publishingTimezone' => $this->configuration->get()->identity['timezone'],
+                'publicationUrl' => $this->generateUrl('admin_publication', ['type' => 'page', 'id' => $page['id']]),
+                'historyUrl' => $this->generateUrl('admin_history', ['type' => 'page', 'id' => $page['id']]),
+                'taxonomyTerms' => $this->taxonomies->list(),
+                'customBlocks' => $this->blocks->all(),
+                ...$this->media->values(),
+                'saveUrl' => $this->generateUrl('admin_editor_save', ['id' => $page['id']]),
+                'publishUrl' => $this->generateUrl('admin_editor_publish', ['id' => $page['id'], 'action' => 'publish']),
+                'unpublishUrl' => $this->generateUrl('admin_editor_publish', ['id' => $page['id'], 'action' => 'unpublish']),
+                'editUrl' => $this->generateUrl('admin_editor_edit', ['id' => $page['id']]),
+                'previewUrl' => $this->generateUrl('admin_editor_preview'),
+                'mediaContentType' => 'page',
+                'listUrl' => $this->generateUrl('admin_pages'),
+                'publicBase' => $this->generateUrl('app_home'),
+                'recoveryKey' => 'cms89:'.hash('sha256', $this->getUser()->getUserIdentifier()).':'.(0 === $page['version'] ? 'new' : $page['id']),
+            ],
+        ], new Response(headers: ['Cache-Control' => 'no-store']));
+    }
+}

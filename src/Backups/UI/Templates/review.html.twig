@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+{% block title %}Review content restore · CMS89{% endblock %}
+{% block body %}
+<div class="page-heading"><div><p class="eyebrow">Review before restoring</p><h1>Replace site content</h1><p class="muted">Archive created {{ review.createdAt|date('M j, Y, H:i') }} · {{ review.files }} files.</p></div><a class="button button-secondary" href="{{ path('admin_backups') }}">Cancel</a></div>
+<section class="settings-panel"><h2>What will be restored</h2><div class="table-wrap"><table><thead><tr><th>Content</th><th>Records</th></tr></thead><tbody>
+{% set groups = {'Pages':'content_pages','Posts':'blog_posts','Comments':'blog_comments','Series':'blog_series','Categories & tags':'blog_taxonomy_terms','Media':'media_assets','Galleries':'media_galleries','Patterns':'content_patterns','Revisions':'history_revisions','Schedules (paused)':'publishing_schedules'} %}
+{% for label,table in groups %}<tr><td>{{ label }}</td><td>{{ review.counts[table] }}</td></tr>{% endfor %}
+</tbody></table></div><p class="microcopy">Menus, site identity and theme design are included. Existing accounts, secrets, plugin settings and inboxes are preserved. This does not merge content.</p></section>
+<section class="settings-panel"><h2>Confirm restore</h2><p>A recovery archive is created automatically first. Preview links will be revoked and schedules paused. Open editors must reload afterward.</p>
+{{ form_start(form) }}{{ form_errors(form) }}{{ form_row(form.confirm) }}{{ form_row(form.password) }}{{ form_row(form.restore) }}{{ form_end(form) }}</section>
+{% endblock %}
