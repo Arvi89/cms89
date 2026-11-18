@@ -70,9 +70,10 @@ final readonly class ThemeBackupFiles implements BackupFiles
                 $targets['themes/'.$id.'/'.$version.'/'.$file] = $root.'/'.$file;
             }
         }
-        $active = $tables['theme_settings'][0]['active_id'] ?? '';
-        if ('' !== $active && !isset($groups[$active])) {
-            throw new \DomainException('The active theme is missing from the archive.');
+        foreach ($tables['theme_settings'] as $settings) {
+            if ('' !== $settings['active_id'] && !isset($groups[$settings['active_id']])) {
+                throw new \DomainException('The active theme is missing from the archive.');
+            }
         }
 
         return $targets;

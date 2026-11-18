@@ -1,6 +1,6 @@
 <script>
-    import { untrack } from 'svelte';
-    let { load, submit, prepare, timezone='UTC', version=0, disabled=false, refresh=0, onbusy=()=>{}, onstate=()=>{} }=$props();
+    import { onMount, untrack } from 'svelte';
+    let { load, submit, prepare, timezone='UTC', version=0, disabled=false, draftBlocked=false, refresh=0, onbusy=()=>{}, onstate=()=>{} }=$props();
     const id=$props.id();
     let state=$state.raw({schedule:null,preview:null});
     let at=$state('');
@@ -8,6 +8,7 @@
     let busy=$state(false);
     let message=$state('');
     let error=$state('');
+    let latestRead = 0;
     function local(value) {
         if(!value)return '';
         const parts=new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(value));
@@ -16,13 +17,28 @@
     }
     function display(value) { return new Intl.DateTimeFormat(undefined,{timeZone:timezone,dateStyle:'medium',timeStyle:'short'}).format(new Date(value)); }
     function accept(value) {state=value;at=local(value.schedule?.at);onstate(value);}
-    $effect(()=>{refresh;untrack(()=>{load().then(accept).catch(e=>{error=e.message;});});});
+    onMount(() => { onstate(state); });
+    $effect(() => {
+        refresh;
+        const read = ++latestRead;
+        untrack(load).then(value => {
+            if (read === latestRead) accept(value);
+        }).catch(reason => {
+            if (read === latestRead) error = reason.message;
+        });
+        return () => { ++latestRead; };
+    });
     async function act(action) {
-        if(busy||disabled)return;
+        const capturesDraft = action === 'schedule' || action === 'share';
+        if (busy || disabled || (capturesDraft && draftBlocked)) return;
         busy=true;error='';message='';onbusy(true);
         try {
-            const saved=await prepare();
-            accept(await submit({action,version:saved,at,days:Number(days)}));
+            const payload = capturesDraft
+                ? {action, version: await prepare(), at, days: Number(days)}
+                : {action, version};
+            const updated = await submit(payload);
+            ++latestRead;
+            accept(updated);
             message={schedule:'This saved version is scheduled.',cancel:'Schedule cancelled. Your draft is kept.',share:'Preview link is ready. Anyone with this link can read this saved version.',revoke:'The preview link has been revoked.'}[action];
         } catch(e){error=e.message;}
         finally{busy=false;onbusy(false);}
@@ -39,18 +55,18 @@
         {#if version !== state.schedule.version}<p class="settings-note">The scheduled version is kept separately. Update the schedule to include your latest saved edits.</p>{/if}
     {/if}
     <label for={id+'-at'}>Publish date and time</label>
-    <input id={id+'-at'} type="datetime-local" bind:value={at} disabled={disabled||busy}>
+    <input id={id+'-at'} type="datetime-local" bind:value={at} disabled={disabled||busy||draftBlocked}>
     <p class="microcopy">Times use {timezone}. Change it in Site settings.</p>
     <div class="publication-actions">
-        <button type="button" class="button button-secondary button-small" disabled={disabled||busy||!at} onclick={()=>act('schedule')}>{state.schedule ? 'Update schedule' : 'Schedule publication'}</button>
+        <button type="button" class="button button-secondary button-small" disabled={disabled||busy||draftBlocked||!at} onclick={()=>act('schedule')}>{state.schedule ? 'Update schedule' : 'Schedule publication'}</button>
         {#if state.schedule}<button type="button" class="text-link" disabled={disabled||busy} onclick={()=>act('cancel')}>Cancel schedule</button>{/if}
     </div>
     <div class="publication-sharing">
         <h3>Share a draft preview</h3>
         <p class="microcopy">A read-only snapshot. Updating the link replaces it and revokes the previous link. Forms are disabled.</p>
         <label for={id+'-days'}>Link expires after</label>
-        <select id={id+'-days'} bind:value={days} disabled={disabled||busy}><option value={1}>1 day</option><option value={7}>7 days</option><option value={30}>30 days</option></select>
-        <div class="publication-actions"><button type="button" class="button button-secondary button-small" disabled={disabled||busy} onclick={()=>act('share')}>{state.preview ? 'Update preview link' : 'Create preview link'}</button>{#if state.preview}<button type="button" class="text-link" disabled={disabled||busy} onclick={()=>act('revoke')}>Revoke link</button>{/if}</div>
+        <select id={id+'-days'} bind:value={days} disabled={disabled||busy||draftBlocked}><option value={1}>1 day</option><option value={7}>7 days</option><option value={30}>30 days</option></select>
+        <div class="publication-actions"><button type="button" class="button button-secondary button-small" disabled={disabled||busy||draftBlocked} onclick={()=>act('share')}>{state.preview ? 'Update preview link' : 'Create preview link'}</button>{#if state.preview}<button type="button" class="text-link" disabled={disabled||busy} onclick={()=>act('revoke')}>Revoke link</button>{/if}</div>
         {#if state.preview}
             <label for={id+'-link'}>Preview link</label><input id={id+'-link'} type="url" readonly value={state.preview.url} onclick={event=>event.currentTarget.select()}>
             <p class="microcopy">Select and copy the link. Expires {display(state.preview.expiresAt)}.</p>

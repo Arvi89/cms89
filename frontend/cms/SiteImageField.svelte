@@ -1,6 +1,5 @@
 <script>
     import { untrack } from 'svelte';
-    import MediaLibrary from './MediaLibrary.svelte';
     import { createMediaClient } from './media-client.js';
     import { isCmsImageSource } from './image-policy.js';
     let { field, config, label = 'Site image' } = $props();
@@ -21,7 +20,15 @@
     {#if value}<div class="site-image-preview"><img src={value.src} alt={value.alt} loading="lazy"></div>{:else}<div class="site-image-empty">No image selected</div>{/if}
     <div class="site-image-actions"><button type="button" class="button button-secondary button-small" onclick={()=>{open=true;}}>{value ? 'Change image' : 'Choose image'}</button>{#if value}<button type="button" class="text-link" onclick={()=>update(null)}>Remove</button>{/if}</div>
     {#if value}<label for={id+'-alt'}>Alternative text<input id={id+'-alt'} type="text" maxlength="255" value={value.alt} oninput={event=>update({...value,alt:event.currentTarget.value})}></label>{/if}
-    {#if open}<MediaLibrary {config} {media} initialImage={value} selectionLabel="Use image" onSelectImage={update} onclose={()=>{open=false;}} />{/if}
+    {#if open}
+        {#await import('./MediaLibrary.svelte')}
+            <p role="status">Opening media library…</p>
+        {:then library}
+            <library.default {config} {media} initialImage={value} selectionLabel="Use image" onSelectImage={update} onclose={()=>{open=false;}} />
+        {:catch}
+            <p role="alert">The media library could not load. Reload the page to try again.</p>
+        {/await}
+    {/if}
 </div>
 <style>
     .site-image-preview{display:flex;align-items:center;justify-content:center;min-height:120px;padding:16px;border:1px solid #e1e6df;border-radius:9px;background:#f5f7f2;margin-bottom:12px}

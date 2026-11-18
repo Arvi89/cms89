@@ -7,13 +7,15 @@ namespace App\Publishing\Infrastructure\Persistence;
 use App\Publishing\Domain\DraftPreview;
 use App\Publishing\Domain\PublicationRepository;
 use App\Publishing\Domain\ScheduledPublication;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 #[AsAlias(PublicationRepository::class)]
 final readonly class DoctrinePublications implements PublicationRepository
 {
-    public function __construct(private EntityManagerInterface $em)
+    public function __construct(private EntityManagerInterface $em, private ManagerRegistry $doctrine)
     {
     }
 
@@ -64,7 +66,7 @@ final readonly class DoctrinePublications implements PublicationRepository
     public function due(\DateTimeImmutable $now): array
     {
         return $this->em->createQueryBuilder()->select('s.contentType,s.contentId')->from(ScheduledPublication::class, 's')
-            ->where('s.status = :status AND s.scheduledAt <= :now')->setParameter('status', 'scheduled')->setParameter('now', $now)
+            ->where('s.status = :status AND s.scheduledAt <= :now')->setParameter('status', 'scheduled')->setParameter('now', $now, Types::DATETIME_UTC_IMMUTABLE)
             ->orderBy('s.scheduledAt', 'ASC')->setMaxResults(100)->getQuery()->getArrayResult();
     }
 
@@ -75,7 +77,11 @@ final readonly class DoctrinePublications implements PublicationRepository
 
     public function failed(string $type, string $id, string $message): void
     {
-        $this->em->clear();
+        if ($this->em->isOpen()) {
+            $this->em->clear();
+        } else {
+            $this->doctrine->resetManager();
+        }
         $this->em->getConnection()->update('publishing_schedules', ['status' => 'failed', 'error' => mb_substr($message, 0, 1000)], ['content_type' => $type, 'content_id' => $id]);
     }
 }

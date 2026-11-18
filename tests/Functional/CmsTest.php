@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Blog\Contracts\PostEditor;
 use App\Content\Application\CreatePage;
 use App\Content\Application\PageInput;
 use App\Content\Application\PageQueries;
@@ -152,9 +153,83 @@ final class CmsTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertSelectorExists('[data-library][data-library-singular="'.$singular.'"]');
             self::assertSelectorExists('[data-library] input[type="search"][data-library-search]');
-            self::assertSelectorExists('[data-library-filter="all"][aria-pressed="true"]');
+            self::assertSelectorExists('user' === $singular ? '[data-library-filter="all"][aria-pressed="true"]' : 'a[data-library-filter="all"][aria-current="page"]');
             self::assertSelectorExists('[data-result-count][role="status"]');
         }
+    }
+
+    #[DataProvider('editorialLibraries')]
+    public function testEditorialLibrarySearchPaginationAndRowActions(string $path, string $editorType): void
+    {
+        $editor = static::getContainer()->get($editorType);
+        $doc = ['type' => 'doc', 'version' => 1, 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Body']]]]];
+        for ($i = 0; $i < 27; ++$i) {
+            $item = $editor->save(bin2hex(random_bytes(16)), 0, 'Édition 50%_ '.$i, 'edition-'.$i, $doc);
+        }
+        $published = $editor->publish($item->id, $item->version);
+        $editor->save($published->id, $published->version, 'Édition 50%_ revised', 'new-draft-url', $doc);
+        $editor->save(bin2hex(random_bytes(16)), 0, 'Édition 5000', 'different', $doc);
+
+        $this->signIn();
+        $crawler = $this->browser->request('GET', '/admin/'.$path);
+        $this->browser->submit($crawler->filter('[data-library-query]')->form(['q' => 'édition 50%_']));
+        self::assertSelectorTextContains('[data-result-count]', '27 '.$path);
+        self::assertSelectorTextContains('[data-library-filter="draft"]', '26');
+        $crawler = $this->browser->click($this->browser->getCrawler()->filter('[data-library-filter="draft"]')->link());
+        self::assertCount(25, $crawler->filter('[data-library-row]'));
+        $first = $crawler->filter('.page-title')->each(static fn ($node): string => $node->text());
+        $second = $this->browser->click($crawler->filter('a[rel="next"]')->link());
+        self::assertCount(1, $second->filter('[data-library-row]'));
+        self::assertNotContains($second->filter('.page-title')->text(), $first);
+        self::assertSelectorTextContains('[data-result-count]', '26 '.$path);
+        self::assertSelectorExists('a[rel="prev"]');
+
+        $crawler = $this->browser->click($second->filter('[data-library-filter="published"]')->link());
+        self::assertCount(1, $crawler->filter('[data-library-row]'));
+        self::assertSelectorTextContains('[data-library-row]', 'Unpublished changes');
+        $this->browser->submit($crawler->selectButton('Update live')->form());
+        self::assertResponseStatusCodeSame(303);
+        $this->browser->followRedirect();
+        self::assertSelectorExists('[data-library-filter="published"][aria-current="page"]');
+        self::assertSelectorTextContains('[data-result-count]', '1 '.rtrim($path, 's'));
+        self::assertSelectorTextNotContains('[data-library-row]', 'Unpublished changes');
+
+        $this->browser->request('GET', '/admin/'.$path.'?q=absent');
+        self::assertSelectorTextContains('.no-results', 'No matching '.$path);
+        $this->browser->xmlHttpRequest('GET', '/admin/'.$path, ['q' => 'new-draft-url']);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-library-results]', 'Édition 50%_ revised');
+        self::assertSelectorNotExists('main, .page-heading, script[src*="cms.js"]');
+        self::assertContains('X-Requested-With', $this->browser->getResponse()->getVary());
+        $this->browser->request('GET', '/admin/'.$path.'?status=unknown');
+        self::assertResponseStatusCodeSame(400);
+    }
+
+    public static function editorialLibraries(): iterable
+    {
+        yield 'pages' => ['pages', PageEditor::class];
+        yield 'posts' => ['posts', PostEditor::class];
+    }
+
+    public function testLibraryComparesPlainTextAndStructuredPageSnapshots(): void
+    {
+        $id = $this->draft();
+        $editor = self::getContainer()->get(PageEditor::class);
+        $page = $editor->publish($id, $editor->get($id)->version);
+        $db = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $db->update('content_pages', ['published_document' => null], ['id' => $id]);
+
+        $this->signIn();
+        $this->browser->request('GET', '/admin/pages');
+        self::assertSelectorExists('a[href="/about"]');
+        self::assertSelectorTextNotContains('[data-library-row]', 'Unpublished changes');
+
+        $formatted = $page->document;
+        $formatted['content'][0]['content'][0]['marks'] = [['type' => 'bold']];
+        self::getContainer()->get(PageEditor::class)->save($id, $page->version, $page->title, $page->slug, $formatted);
+        $this->browser->request('GET', '/admin/pages');
+        self::assertSelectorTextContains('[data-library-row]', 'Unpublished changes');
+        self::assertSelectorTextContains('form[action="/admin/pages/'.$id.'/publish"]', 'Update live');
     }
 
     public function testDuplicateAndReservedSlugsShowValidationErrors(): void

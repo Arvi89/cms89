@@ -4,7 +4,7 @@
 document.querySelectorAll('.js-only').forEach(element => { element.hidden = false; });
 
 // One small enhancement serves every non-paginated workspace library.
-document.querySelectorAll('[data-library]').forEach(library => {
+document.querySelectorAll('[data-library]:not([data-server-library])').forEach(library => {
     const rows = Array.from(library.querySelectorAll('[data-library-row]'));
     const search = library.querySelector('[data-library-search]');
     const filters = Array.from(library.querySelectorAll('[data-library-filter]'));
@@ -47,6 +47,51 @@ document.querySelectorAll('[data-library]').forEach(library => {
     });
     // Restored search input values should immediately agree with the visible rows.
     applyFilters();
+});
+
+// Search across the complete library while keeping the input and keyboard focus in place.
+document.querySelectorAll('[data-server-library]').forEach(library => {
+    const form = library.querySelector('[data-library-query]');
+    const search = form.querySelector('[data-library-search]');
+    let timer;
+    let active;
+    async function refresh() {
+        const controller = new AbortController();
+        active = controller;
+        const url = new URL(form.action, window.location.href);
+        url.search = new URLSearchParams(new FormData(form)).toString();
+        try {
+            const response = await fetch(url, {
+                signal: controller.signal,
+                credentials: 'same-origin',
+                headers: {'X-Requested-With': 'XMLHttpRequest'},
+            });
+            if (!response.ok || response.redirected) throw new Error('Search needs a page refresh.');
+            const updated = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-server-library]');
+            if (!updated || controller.signal.aborted) return;
+            for (const selector of ['[data-library-status-links]', '[data-library-results]']) {
+                library.querySelector(selector).replaceWith(updated.querySelector(selector));
+            }
+            history.replaceState(history.state, '', url);
+        } catch {
+            if (!controller.signal.aborted) library.querySelector('[data-result-count]').textContent = 'Search could not refresh. Select Search to retry.';
+        }
+    }
+    search.addEventListener('input', () => {
+        clearTimeout(timer);
+        active?.abort();
+        timer = setTimeout(refresh, 250);
+    });
+    library.addEventListener('click', event => {
+        const filter = event.target.closest('a[data-library-filter]');
+        if (!filter) return;
+        const destination = new URL(filter.href);
+        if (search.value.trim()) destination.searchParams.set('q', search.value.trim());
+        else destination.searchParams.delete('q');
+        filter.href = destination.href;
+    });
+    form.addEventListener('submit', () => { clearTimeout(timer); active?.abort(); });
+    window.addEventListener('pagehide', () => { clearTimeout(timer); active?.abort(); });
 });
 
 const editor = document.querySelector('[data-page-editor]');

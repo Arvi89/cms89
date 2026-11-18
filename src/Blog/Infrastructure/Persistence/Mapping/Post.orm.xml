@@ -3,7 +3,12 @@
                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                   xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
     <entity name="App\Blog\Domain\Post" table="blog_posts">
-        <indexes><index name="blog_published_date" columns="status,published_at,id"/><index name="blog_published_series" columns="published_series_id,status,published_at"/></indexes>
+        <indexes>
+            <index name="blog_published_date" columns="status,published_at,id"/>
+            <index name="blog_published_series" columns="published_series_id,status,published_at"/>
+            <index name="blog_library_updated" columns="updated_at,id"/>
+            <index name="blog_library_status_updated" columns="status,updated_at,id"/>
+        </indexes>
         <id name="id" type="string" length="32"/>
         <field name="title" type="string" length="200"/>
         <field name="slug" type="string" length="160" unique="true"/>

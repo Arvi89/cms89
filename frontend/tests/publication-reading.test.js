@@ -17,7 +17,7 @@ before(async()=>{
 });
 afterEach(async()=>{for(const item of mounted.splice(0)){await item.dispose();item.target.remove();}await settle();});
 after(async()=>{try{await dom?.cleanup();}finally{await publishing?.cleanup();await reading?.cleanup();}});
-test('publication actions flush pending saves and send the latest saved version',async()=>{
+test('scheduling flushes pending saves and sends the latest saved version',async()=>{
     const calls=[],busy=[];let prepared=false;
     const target=mount(mountPublication,{
         timezone:'Europe/Paris',version:2,
@@ -38,11 +38,34 @@ test('a failed save prevents scheduling and leaves a useful error',async()=>{
     assert.equal(sent,false);assert.match(target.querySelector('[role=alert]').textContent,/edit conflict/);
     assert.equal(button(target,'Create preview link').disabled,false);
 });
-test('preview links can be replaced and revoked without changing document content',async()=>{
-    const calls=[];let preview={url:'https://cms.test/preview/one',expiresAt:'2030-06-01T08:00:00Z',version:2};
-    const target=mount(mountPublication,{load:async()=>({schedule:null,preview}),prepare:async()=>2,submit:async data=>{calls.push(data.action);return{schedule:null,preview:null};}});
-    await settle();assert.equal(target.querySelector('input[type=url]').readOnly,true);
-    button(target,'Revoke link').click();await settle();assert.deepEqual(calls,['revoke']);assert.equal(target.querySelector('input[type=url]'),null);
+test('a conflicted draft can cancel its schedule and revoke its preview without saving', async () => {
+    const calls = [];
+    const state = {
+        preview: {url:'https://cms.test/preview/one', expiresAt:'2030-06-01T08:00:00Z', version:2},
+        schedule: {at:'2030-05-01T08:00:00Z', status:'scheduled', version:2},
+    };
+    const target = mount(mountPublication, {
+        version:3, draftBlocked:true,
+        load:async () => ({...state}),
+        prepare:async () => { throw new Error('This draft cannot be saved.'); },
+        submit:async payload => {
+            calls.push(payload);
+            if (payload.action === 'cancel') state.schedule = null;
+            if (payload.action === 'revoke') state.preview = null;
+            return {...state};
+        },
+    });
+    await settle();
+    assert.equal(button(target,'Update schedule').disabled, true);
+    assert.equal(button(target,'Update preview link').disabled, true);
+    assert.equal(target.querySelector('input[type=url]').readOnly, true);
+    button(target,'Cancel schedule').click();
+    await settle();
+    button(target,'Revoke link').click();
+    await settle();
+    assert.deepEqual(calls, [{action:'cancel', version:3}, {action:'revoke', version:3}]);
+    assert.equal(target.querySelector('input[type=url]'), null);
+    assert.equal(target.querySelector('.publication-summary'), null);
 });
 test('reading settings support inline series creation and an independent table of contents',async()=>{
     const changes=[],requests=[],busy=[];

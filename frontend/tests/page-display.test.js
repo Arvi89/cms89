@@ -136,7 +136,7 @@ test('recovery restores hidden title/date choices and includes them in the next 
     assert.equal(target.querySelector('.tiptap').getAttribute('contenteditable'),'false');
     button(target,'Restore local draft').click();
     await settle();
-    assert.ok(target.querySelector('.recovery-banner') === null);
+    assert.ok(target.querySelector('[aria-label="Review recovered draft"]'));
     assert.equal(checkbox(target,'Show page title').checked,false);
     assert.equal(checkbox(target,'Show publication date').checked,false);
     assert.equal(target.querySelector('.document-title').value,'Recovered homepage');
@@ -151,6 +151,84 @@ test('recovery restores hidden title/date choices and includes them in the next 
     assert.equal(requests[0].payload.version,3);
     assert.equal(window.localStorage.getItem(config.recoveryKey),null);
 });
+
+test('a recovered draft can be compared with newer server work and only an explicit save replaces it',async()=>{
+    const config=configuration({version:4,title:'Server revision',document:documentWith('Server body')});
+    window.localStorage.setItem(config.recoveryKey,JSON.stringify({
+        id:pageId,version:3,draft:{title:'Browser revision',slug:'homepage',document:documentWith('Local body')},
+    }));
+    const {target,requests}=create(config);
+    await settle();
+    button(target,'Restore local draft').click();
+    await settle();
+    window.dispatchEvent(new window.Event('online'));
+    await new Promise(resolve=>setTimeout(resolve,1250));
+    assert.equal(requests.length,0);
+    assert.equal(JSON.parse(window.localStorage.getItem(config.recoveryKey)).version,3);
+    assert.equal(button(target,'Publish').disabled,true);
+    button(target,'Review saved version').click();
+    await settle();
+    assert.equal(target.querySelector('.document-title').value,'Server revision');
+    assert.equal(target.querySelector('.tiptap').textContent,'Server body');
+    button(target,'Restore local draft').click();
+    await settle();
+    assert.equal(target.querySelector('.document-title').value,'Browser revision');
+    assert.equal(target.querySelector('.tiptap').textContent,'Local body');
+    button(target,'Save recovered draft').click();
+    await settle();
+    assert.equal(requests.length,1);
+    assert.equal(requests[0].payload.version,4);
+    assert.equal(requests[0].payload.title,'Browser revision');
+    assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+    assert.equal(target.querySelector('[aria-label="Review recovered draft"]'),null);
+});
+
+test('choosing the server draft after reviewing the recovered copy sends no write',async()=>{
+    const config=configuration();
+    window.localStorage.setItem(config.recoveryKey,JSON.stringify({
+        id:pageId,version:2,draft:{...config.page,title:'Local changes'},
+    }));
+    const {target,requests}=create(config);
+    await settle();
+    button(target,'Restore local draft').click();
+    await settle();
+    button(target,'Review saved version').click();
+    await settle();
+    button(target,'Use saved version').click();
+    await settle();
+    assert.equal(target.querySelector('.document-title').value,config.page.title);
+    assert.equal(target.querySelector('.document-title').disabled,false);
+    assert.equal(requests.length,0);
+    assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+});
+
+for (const inspectLocal of [true,false]) {
+    test('a successful first save is recovered from the new-page screen '+(inspectLocal ? 'after reviewing the browser copy' : 'when choosing the server copy directly'),async()=>{
+        const config=configuration({version:0,title:'',slug:''});
+        config.recoveryKey='test:display:new';
+        const recoveredId='b'.repeat(32);
+        window.localStorage.setItem(config.recoveryKey,JSON.stringify({
+            id:recoveredId,version:0,draft:{...config.page,title:'Browser copy',slug:'page'},
+        }));
+        const {target,requests}=create(config,async({options})=>{
+            assert.equal(options.method,'GET');
+            return {ok:true,status:200,redirected:false,json:async()=>({...config.page,id:recoveredId,version:2,title:'Saved copy',slug:'page'})};
+        });
+        await settle();
+        if (inspectLocal) {
+            button(target,'Restore local draft').click();
+            await settle();
+            button(target,'Review saved version').click();
+            await settle();
+        }
+        button(target,'Use saved version').click();
+        await settle();
+        assert.equal(target.querySelector('.document-title').value,'Saved copy');
+        assert.equal(window.location.pathname,'/admin/editor/pages/'+recoveredId);
+        assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+        assert.equal(requests.length,1);
+    });
+}
 
 test('display edits made during a save remain pending and are saved with the next version',async()=>{
     const config=configuration();
@@ -1426,4 +1504,55 @@ test('local post recovery preserves reading settings until they can be saved',as
     window.localStorage.setItem(config.recoveryKey,JSON.stringify({id:pageId,version:3,draft:{...config.page,reading}}));
     const {target,requests}=create(config);await settle();button(target,'Restore local draft').click();await settle();
     await save(target);assert.deepEqual(requests.at(-1).payload.reading,reading);
+});
+
+test('recovery loads publication controls for the recovered ID and ignores a late response for the new page', async () => {
+    const config = configuration({version:0,title:'',slug:''});
+    config.publicationUrl = '/admin/publishing/page/' + pageId;
+    config.recoveryKey = 'test:publication:new';
+    const recoveredId = 'b'.repeat(32);
+    const recoveredUrl = config.publicationUrl.replace(pageId, recoveredId);
+    const draft = {...config.page, title:'Local draft', slug:'saved-page'};
+    window.localStorage.setItem(config.recoveryKey, JSON.stringify({id:recoveredId, version:0, draft}));
+    const schedule = {at:'2030-06-01T08:00:00Z', status:'scheduled', version:2};
+    const preview = {url:'https://cms.test/preview/recovered', expiresAt:'2030-06-01T08:00:00Z', version:2};
+    const response = state => ({ok:true, status:200, json:async () => state});
+    let finishOriginal;
+    const {target, requests} = create(config, ({url, options}) => {
+        if (url === config.publicationUrl) return new Promise(resolve => { finishOriginal = resolve; });
+        if (url === recoveredUrl) return response({schedule:options.method === 'GET' ? schedule : null, preview});
+        assert.equal(url, config.saveUrl.replace(pageId, recoveredId));
+        assert.equal(options.method, 'GET');
+        return response({...config.page, id:recoveredId, title:'Saved draft', slug:'saved-page', version:2});
+    });
+    await settle();
+    button(target,'Restore local draft').click();
+    await settle();
+    finishOriginal(response({schedule:null, preview:null}));
+    await settle();
+    assert.equal(target.querySelector('.badge-draft').textContent.trim(), 'Scheduled');
+    assert.equal(button(target,'Revoke link').disabled, false);
+    button(target,'Cancel schedule').click();
+    await settle();
+    assert.equal(requests.at(-1).url, recoveredUrl);
+    assert.deepEqual(requests.at(-1).payload, {action:'cancel', version:2});
+    assert.ok(requests.every(({options}) => options.method !== 'PUT'));
+});
+
+test('publishing refresh ignores the schedule returned by an earlier in-flight load', async () => {
+    const config = {...configuration(), publicationUrl:'/admin/publishing/page/' + pageId};
+    const response = state => ({ok:true, status:200, json:async () => state});
+    let finishOriginal;
+    const {target} = create(config, ({url}) => {
+        if (url !== config.publicationUrl) return response({...config.page, status:'published', publishedSlug:config.page.slug, version:4});
+        if (!finishOriginal) return new Promise(resolve => { finishOriginal = resolve; });
+        return response({schedule:null, preview:null});
+    });
+    await settle();
+    button(target,'Publish').click();
+    await settle();
+    finishOriginal(response({schedule:{at:'2030-06-01T08:00:00Z', status:'scheduled', version:3}, preview:null}));
+    await settle();
+    assert.equal(target.querySelector('.badge-published').textContent.trim(), 'Published');
+    assert.equal(target.querySelector('.publication-summary'), null);
 });

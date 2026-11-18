@@ -20,7 +20,8 @@ export async function compileModule({entry,source,plugins = []}) {
     }
     const bundle = await build({
         configFile:false,logLevel:'silent',plugins:[...plugins,svelte()],
-        build:{write:false,minify:false,lib:{entry:source ? virtual : resolve(entry),formats:['es'],fileName:'component'}},
+        build:{write:false,minify:false,lib:{entry:source ? virtual : resolve(entry),formats:['es'],fileName:'component'},
+            rollupOptions:{output:{inlineDynamicImports:true}}},
     });
     const output = Array.isArray(bundle) ? bundle[0].output : bundle.output;
     const directory = await mkdtemp(join(tmpdir(),'cms89-component-test-'));

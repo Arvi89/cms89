@@ -19,7 +19,7 @@ final readonly class InspectBackupCommand
     public function __invoke(SymfonyStyle $io, #[Argument('Archive ZIP path.')] string $path): int
     {
         try {
-            $review = $this->backups->review($path);
+            $review = $this->backups->review($path, uploaded: false);
         } catch (\DomainException|\JsonException $e) {
             $io->error($e->getMessage());
 

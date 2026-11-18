@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Publishing\Domain;
 
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
@@ -27,7 +28,7 @@ final class ScheduledPublication
         #[ORM\Column(length: 200)] public string $title,
         #[ORM\Column] public int $sourceVersion,
         #[ORM\Column(type: 'json')] public array $snapshot,
-        #[ORM\Column(type: 'datetime_immutable')] public \DateTimeImmutable $scheduledAt,
+        #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE)] public \DateTimeImmutable $scheduledAt,
     ) {
         $this->id = bin2hex(random_bytes(16));
     }

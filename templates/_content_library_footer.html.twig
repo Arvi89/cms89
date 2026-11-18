@@ -1,0 +1,10 @@
+<div class="library-footer">
+    <span data-result-count role="status">{{ library.total }} {{ library.total == 1 ? singular : plural }}</span>
+    {% if library.pages > 1 %}
+        <nav class="row-actions" aria-label="{{ plural|capitalize }} pagination">
+            {% if library.page > 1 %}<a rel="prev" href="{{ path(route, query.parameters(library.page - 1)) }}">Previous</a>{% endif %}
+            <span>Page {{ library.page }} of {{ library.pages }}</span>
+            {% if library.page < library.pages %}<a rel="next" href="{{ path(route, query.parameters(library.page + 1)) }}">Next</a>{% endif %}
+        </nav>
+    {% endif %}
+</div>

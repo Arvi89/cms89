@@ -26,17 +26,30 @@ or immutable media files must have identical contents. Missing theme/media files
 are copied; existing originals are never deleted. A missing original on the
 current site prevents creation of its recovery copy: repair it before restoring.
 
-Command line (same application PHP, environment and migrations as the site):
+Run the commands with the site's PHP version, environment and migrations.
+
+```sh
 php bin/console cms:backup:export /private/path/site.zip --env=prod
 php bin/console cms:backup:inspect /private/path/site.zip --env=prod
 php bin/console cms:backup:restore /private/path/site.zip --force --env=prod
+```
 
 CLI export refuses to overwrite files. Archives are private files in
 var/backups_ENV; web exports are removed after download. Recovery archives remain
 there for administrators to retain or delete through their hosting/file tools.
 Keep them outside the web root. The web page links the latest recovery archive
-for the current session. ZIP uploads are capped at 256 MB compressed / 1 GB
-expanded / 20,000 files; hosting PHP upload limits may be smaller.
+for the current session.
+
+Web uploads accept up to 256 MiB compressed, 1 GiB expanded, 50 MiB of database
+content, 100,000 rows per table and 20,000 files. Compression-ratio checks also
+apply. Hosting PHP upload limits may be smaller. Use the command-line inspect
+and restore commands for larger archives from a trusted site. Local exports and
+automatic recovery copies can grow beyond the upload limits. Allow temporary
+disk space for their expanded files and the recovery archive.
+
+New exports use format 2 and stream database rows as newline-delimited JSON
+in a separate ZIP entry per table. Review and restore also accept existing
+format 1 archives containing `content.json`.
 
 Architecture: Backups owns archive validation/orchestration. BackupData uses an
 explicit core-content table allowlist; adding a new persistent feature requires

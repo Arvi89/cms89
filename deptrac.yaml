@@ -8,6 +8,12 @@ deptrac:
         - '#src/Kernel.php$#'
         - '#src/Migrations/.*#'
     layers:
+        - name: SharedHttp
+          collectors:
+              - { type: classLike, value: '^App\\Shared\\Http\\.*' }
+        - name: SharedPersistence
+          collectors:
+              - { type: classLike, value: '^App\\Shared\\Persistence\\.*' }
         - name: McpContracts
           collectors:
               - { type: classLike, value: '^App\\Mcp\\Contracts\\.*' }
@@ -231,6 +237,8 @@ deptrac:
           collectors:
               - { type: classLike, value: '^Doctrine\\.*' }
     ruleset:
+        SharedHttp: [Symfony]
+        SharedPersistence: [Doctrine]
         McpContracts: []
         McpDomain: [Doctrine]
         McpApplication: [McpContracts, McpDomain, IdentityContracts, ContentContracts, BlogContracts, Symfony]
@@ -260,8 +268,8 @@ deptrac:
         EditorUI: [ContentContracts, BlogContracts, MediaContracts, ThemesContracts, SiteContracts, IdentityContracts, Symfony, Twig]
         ContentDomain: [MediaContracts]
         ContentApplication: [ContentDomain, ContentContracts, MediaContracts]
-        ContentInfrastructure: [McpContracts, PublishingContracts, PluginsContracts, ContentDomain, ContentApplication, ContentContracts, MediaContracts, SiteContracts, HistoryContracts, IdentityContracts, ThemesContracts, SearchContracts, Doctrine, Symfony]
-        ContentUI: [ContentApplication, ContentContracts, MediaContracts, SiteContracts, Symfony, Twig]
+        ContentInfrastructure: [SharedPersistence, McpContracts, PublishingContracts, PluginsContracts, ContentDomain, ContentApplication, ContentContracts, MediaContracts, SiteContracts, HistoryContracts, IdentityContracts, ThemesContracts, SearchContracts, Doctrine, Symfony]
+        ContentUI: [SharedHttp, ContentApplication, ContentContracts, MediaContracts, SiteContracts, Symfony, Twig]
         IdentityContracts: []
         IdentityDomain: []
         IdentityApplication: [IdentityDomain, Symfony]
@@ -281,8 +289,8 @@ deptrac:
         BlogContracts: [Symfony]
         BlogDomain: []
         BlogApplication: [BlogDomain, BlogContracts, ContentContracts, IdentityContracts, Symfony]
-        BlogInfrastructure: [McpContracts, PublishingContracts, AdminContracts, BlogDomain, BlogApplication, BlogContracts, ContentContracts, MediaContracts, SiteContracts, HistoryContracts, IdentityContracts, ThemesContracts, SearchContracts, Doctrine, Symfony, PsrLog]
-        BlogUI: [Twig, BlogApplication, BlogContracts, ContentContracts, SiteContracts, IdentityContracts, Symfony]
+        BlogInfrastructure: [SharedPersistence, McpContracts, PublishingContracts, AdminContracts, BlogDomain, BlogApplication, BlogContracts, ContentContracts, MediaContracts, SiteContracts, HistoryContracts, IdentityContracts, ThemesContracts, SearchContracts, Doctrine, Symfony, PsrLog]
+        BlogUI: [SharedHttp, Twig, BlogApplication, BlogContracts, ContentContracts, SiteContracts, IdentityContracts, Symfony]
 
         HistoryContracts: []
         HistoryDomain: []

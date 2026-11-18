@@ -25,8 +25,8 @@ final readonly class RestoreBackupCommand
             return 1;
         }
         try {
-            $review = $this->backups->review($path);
-            $recovery = $this->backups->restore($path, $review['fingerprint']);
+            $review = $this->backups->review($path, uploaded: false);
+            $recovery = $this->backups->restore($path, $review['fingerprint'], uploaded: false);
         } catch (\DomainException|\JsonException $e) {
             $io->error($e->getMessage());
 

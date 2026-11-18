@@ -2,16 +2,16 @@
 {% import '_icons.html.twig' as ui %}
 {% block title %}Delete page · CMS89{% endblock %}
 {% block body %}
-<a class="back-link" href="{{ path('admin_pages') }}">{{ ui.icon('back', 16) }} All pages</a>
+<a class="back-link" href="{{ path('admin_pages', query.parameters) }}">{{ ui.icon('back', 16) }} All pages</a>
 <section class="delete-card">
     <span class="empty-icon danger-text">{{ ui.icon('trash', 28) }}</span>
     <p class="eyebrow">One last check</p><h1>Delete this page?</h1>
     <p>You are about to permanently delete <strong>{{ page.title }}</strong> (/<span>{{ page.slug }}</span>).</p>
     <p class="muted">This cannot be undone. You can return a published page to draft if you just want to hide it from your website.</p>
-    <form action="{{ path('admin_page_action', {id: page.id, action: 'delete'}) }}" method="post">
+    <form action="{{ path('admin_page_action', query.parameters|merge({id: page.id, action: 'delete'})) }}" method="post">
         <input type="hidden" name="_token" value="{{ csrf_token('delete_' ~ page.id) }}">
         <input type="hidden" name="version" value="{{ page.version }}">
-        <div class="delete-actions"><a class="button button-secondary" href="{{ path('admin_pages') }}">Keep page</a><button class="button button-danger" type="submit">Delete permanently</button></div>
+        <div class="delete-actions"><a class="button button-secondary" href="{{ path('admin_pages', query.parameters) }}">Keep page</a><button class="button button-danger" type="submit">Delete permanently</button></div>
     </form>
 </section>
 {% endblock %}

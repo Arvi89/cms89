@@ -72,3 +72,43 @@ test('multiple libraries enhance independently without installing a page editor'
     assert.equal(second.querySelector('[data-no-results]').hidden, false);
     assert.equal(first.querySelector('[data-no-results]').hidden, true);
 });
+
+test('live server searches keep focus and ignore an older response', async t => {
+    const window = new Window({url: 'https://cms.test/admin/posts?status=draft&page=2'});
+    t.after(() => window.close());
+    const {document} = window;
+    function markup(label) {
+        return '<section data-library data-server-library><nav data-library-status-links></nav>'
+            + '<form method="get" action="https://cms.test/admin/posts" data-library-query><input type="hidden" name="status" value="draft"><input name="q" type="search" data-library-search></form>'
+            + '<div data-library-results><span data-result-count>' + label + '</span></div></section>';
+    }
+    document.body.innerHTML = markup('original');
+    let scheduled;
+    const requests = [];
+    const fetch = (url, options) => new Promise(resolve => requests.push({url, options, resolve}));
+    const history = { state: null, replaceState(_state, _title, url) { this.url = String(url); } };
+    new Function('window', 'document', 'fetch', 'FormData', 'DOMParser', 'history', 'setTimeout', 'clearTimeout', source)(
+        window, document, fetch, window.FormData, window.DOMParser, history,
+        callback => { scheduled = callback; }, () => {},
+    );
+    const search = document.querySelector('[data-library-search]');
+    search.focus();
+    const type = value => {
+        search.value = value;
+        search.dispatchEvent(new window.Event('input'));
+        return scheduled();
+    };
+    const first = type('old');
+    const second = type('new');
+    assert.equal(requests[0].options.signal.aborted, true);
+    assert.equal(requests[1].options.headers['X-Requested-With'], 'XMLHttpRequest');
+    assert.equal(requests[1].url.searchParams.get('status'), 'draft');
+    assert.equal(requests[1].url.searchParams.has('page'), false);
+    requests[1].resolve({ok: true, text: async () => markup('new matches')});
+    await second;
+    requests[0].resolve({ok: true, text: async () => markup('old matches')});
+    await first;
+    assert.equal(document.activeElement, search);
+    assert.equal(document.querySelector('[data-result-count]').textContent, 'new matches');
+    assert.equal(new URL(history.url).searchParams.get('q'), 'new');
+});

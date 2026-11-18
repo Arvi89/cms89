@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Backups\Infrastructure;
 
 use App\Backups\Contracts\BackupData;
+use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
+use Doctrine\DBAL\Schema\Name\UnqualifiedName;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
@@ -46,20 +48,22 @@ final readonly class DoctrineBackupData implements BackupData
         return hash('sha256', json_encode($this->columns(), JSON_THROW_ON_ERROR));
     }
 
-    public function export(): array
+    public function export(?callable $consumeTable = null): array
     {
         $db = $this->em->getConnection();
 
-        return $db->transactional(function () use ($db): array {
+        return $db->transactional(function () use ($db, $consumeTable): array {
+            $manager = $db->createSchemaManager();
+            $platform = $db->getDatabasePlatform();
             $tables = [];
             foreach (self::TABLES as $table) {
-                $rows = $db->fetchAllAssociative('SELECT * FROM '.$table);
-                // Stable fingerprints across query plans and database imports.
-                foreach ($rows as &$row) {
-                    ksort($row);
-                }unset($row);
-                usort($rows, static fn (array $a, array $b): int => strcmp(json_encode($a, JSON_THROW_ON_ERROR), json_encode($b, JSON_THROW_ON_ERROR)));
-                $tables[$table] = $rows;
+                $key = $manager->introspectTablePrimaryKeyConstraint(OptionallyQualifiedName::unquoted($table));
+                if (null === $key) {
+                    throw new \LogicException('Backup tables need a stable primary key: '.$table);
+                }
+                $order = array_map(static fn (UnqualifiedName $column): string => $column->toSQL($platform), $key->getColumnNames());
+                $rows = $db->iterateAssociative('SELECT * FROM '.$table.' ORDER BY '.implode(', ', $order));
+                $tables[$table] = null === $consumeTable ? iterator_to_array($rows, false) : $consumeTable($table, $rows);
             }
 
             return $tables;
@@ -68,10 +72,19 @@ final readonly class DoctrineBackupData implements BackupData
 
     public function fingerprint(): string
     {
-        return hash('sha256', json_encode($this->export(), JSON_THROW_ON_ERROR));
+        $hash = hash_init('sha256');
+        $this->export(static function (string $table, iterable $rows) use ($hash): void {
+            hash_update($hash, $table."\n");
+            foreach ($rows as $row) {
+                ksort($row);
+                hash_update($hash, json_encode($row, JSON_THROW_ON_ERROR)."\n");
+            }
+        });
+
+        return hash_final($hash);
     }
 
-    public function validate(array $tables): void
+    public function validate(array $tables, ?int $maxRowsPerTable = null): array
     {
         $names = array_keys($tables);
         sort($names);
@@ -80,11 +93,18 @@ final readonly class DoctrineBackupData implements BackupData
         if ($names !== $expected) {
             throw new \DomainException('This archive has missing or unsupported content tables.');
         }
+        $counts = [];
         foreach ($this->columns() as $table => $columns) {
-            if (!is_array($tables[$table]) || !array_is_list($tables[$table]) || count($tables[$table]) > 100000) {
-                throw new \DomainException('Invalid or oversized content table.');
+            $rows = $tables[$table];
+            if (!is_iterable($rows) || is_array($rows) && !array_is_list($rows)) {
+                throw new \DomainException('Invalid content table.');
             }
-            foreach ($tables[$table] as $row) {
+            $counts[$table] = 0;
+            foreach ($rows as $row) {
+                ++$counts[$table];
+                if (null !== $maxRowsPerTable && $counts[$table] > $maxRowsPerTable) {
+                    throw new \DomainException('Oversized content table.');
+                }
                 if (!is_array($row)) {
                     throw new \DomainException('Invalid content record.');
                 }
@@ -114,6 +134,8 @@ final readonly class DoctrineBackupData implements BackupData
                 }
             }
         }
+
+        return $counts;
     }
 
     public function restore(array $tables, string $expectedFingerprint): void

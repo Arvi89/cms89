@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace App\Blog\UI\Http;
 
 use App\Blog\Application\DeletePost;
-use App\Blog\Application\PostQueries;
 use App\Blog\Contracts\EditConflict;
 use App\Blog\Contracts\PostEditor;
+use App\Blog\Contracts\PostLibrary;
 use App\Blog\Contracts\PostMissing;
-use App\Content\Contracts\PageEditor;
-use App\Content\Contracts\PageMissing;
+use App\Content\Contracts\PageLibrary;
+use App\Shared\Http\LibraryQuery;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -22,19 +23,21 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class AdminPostController extends AbstractController
 {
     #[Route('', name: 'admin_posts', methods: ['GET'])]
-    public function index(PostQueries $posts, PageEditor $pages): Response
+    public function index(Request $request, PostLibrary $posts, PageLibrary $pages, #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery()): Response
     {
-        try {
-            $blogPage = $pages->getByRouteKey('blog.index');
-        } catch (PageMissing) {
-            $blogPage = null;
-        }
+        $parameters = [
+            'library' => $posts->list($query->q, $query->status, $query->page), 'query' => $query,
+            'blog_page' => $pages->feature('blog.index'),
+        ];
+        $response = new Response(headers: ['Cache-Control' => 'private, no-store', 'Vary' => 'X-Requested-With']);
 
-        return $this->render('@blog/admin/index.html.twig', ['posts' => $posts->all(), 'blog_page' => $blogPage], new Response(headers: ['Cache-Control' => 'no-store']));
+        return $request->isXmlHttpRequest()
+            ? $this->renderBlock('@blog/admin/index.html.twig', 'library', $parameters, $response)
+            : $this->render('@blog/admin/index.html.twig', $parameters, $response);
     }
 
     #[Route('/{id}/delete', name: 'admin_post_delete_confirmation', methods: ['GET'], requirements: ['id' => '[a-f0-9]{32}'])]
-    public function confirmDelete(string $id, PostEditor $posts): Response
+    public function confirmDelete(string $id, PostEditor $posts, #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery()): Response
     {
         try {
             $post = $posts->get($id);
@@ -42,11 +45,11 @@ final class AdminPostController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        return $this->render('@blog/admin/delete.html.twig', ['post' => $post], new Response(headers: ['Cache-Control' => 'no-store']));
+        return $this->render('@blog/admin/delete.html.twig', ['post' => $post, 'query' => $query], new Response(headers: ['Cache-Control' => 'no-store']));
     }
 
     #[Route('/{id}/{action}', name: 'admin_post_action', methods: ['POST'], requirements: ['id' => '[a-f0-9]{32}', 'action' => 'publish|unpublish|delete'])]
-    public function action(string $id, string $action, Request $request, PostEditor $posts, DeletePost $delete): Response
+    public function action(string $id, string $action, Request $request, PostEditor $posts, DeletePost $delete, #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery()): Response
     {
         if (!$this->isCsrfTokenValid('post_'.$action.'_'.$id, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
@@ -69,7 +72,7 @@ final class AdminPostController extends AbstractController
         } catch (\DomainException $e) {
             $this->addFlash('error', $e->getMessage());
 
-            return $this->redirectToRoute('admin_posts', status: Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_posts', $query->parameters(), status: Response::HTTP_SEE_OTHER);
         }
         $this->addFlash('success', match ($action) {
             'publish' => 'Post published.',
@@ -77,6 +80,6 @@ final class AdminPostController extends AbstractController
             default => 'Post deleted.',
         });
 
-        return $this->redirectToRoute('admin_posts', status: Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_posts', $query->parameters(), status: Response::HTTP_SEE_OTHER);
     }
 }

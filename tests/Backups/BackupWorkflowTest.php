@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Backups;
 
 use App\Backups\Application\SiteBackups;
+use App\Backups\Contracts\BackupData;
 use App\Blog\Application\ManageSeries;
 use App\Blog\Contracts\PostEditor;
 use App\Content\Contracts\PageEditor;
@@ -75,10 +76,11 @@ final class BackupWorkflowTest extends WebTestCase
         $archive = $this->archive();
         $zip = new \ZipArchive();
         $zip->open($archive);
-        $tables = json_decode($zip->getFromName('content.json'), true, flags: JSON_THROW_ON_ERROR);
-        self::assertArrayNotHasKey('identity_users', $tables);
-        self::assertArrayNotHasKey('plugin_states', $tables);
-        self::assertArrayNotHasKey('publishing_previews', $tables);
+        $manifest = json_decode($zip->getFromName('manifest.json'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(2, $manifest['version']);
+        self::assertArrayNotHasKey('tables/identity_users.ndjson', $manifest['files']);
+        self::assertArrayNotHasKey('tables/plugin_states.ndjson', $manifest['files']);
+        self::assertArrayNotHasKey('tables/publishing_previews.ndjson', $manifest['files']);
         self::assertNotFalse($zip->locateName('media/'.basename($original)));
         $zip->close();
         $page = $pages->save($page->id, $page->version, 'Later title', $page->slug, $this->doc('Later text'));
@@ -177,7 +179,7 @@ final class BackupWorkflowTest extends WebTestCase
         }
         $safe = $this->archive();
         $zip->open($safe);
-        $zip->addFromString('content.json', '{}');
+        $zip->addFromString('tables/content_pages.ndjson', '{}');
         $zip->close();
         try {
             $backups->review($safe);
@@ -186,6 +188,37 @@ final class BackupWorkflowTest extends WebTestCase
             self::assertStringContainsString('checksum', $e->getMessage());
         }
         self::assertSame('Newer title', $pages->get($p->id)->title);
+    }
+
+    public function testExistingVersionOneArchiveCanStillBeReviewedAndRestored(): void
+    {
+        self::bootKernel();
+        TestDatabase::reset(self::getContainer()->get(EntityManagerInterface::class));
+        $pages = self::getContainer()->get(PageEditor::class);
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Earlier edition', 'earlier', $this->doc('Earlier text'));
+        $archive = $this->archive();
+        $zip = new \ZipArchive();
+        $zip->open($archive);
+        $manifest = json_decode($zip->getFromName('manifest.json'), true, flags: JSON_THROW_ON_ERROR);
+        foreach (array_keys($manifest['files']) as $name) {
+            if (str_starts_with($name, 'tables/')) {
+                unset($manifest['files'][$name]);
+                $zip->deleteName($name);
+            }
+        }
+        $content = json_encode(self::getContainer()->get(BackupData::class)->export(), JSON_THROW_ON_ERROR);
+        $zip->addFromString('content.json', $content);
+        $manifest['files']['content.json'] = hash('sha256', $content);
+        $manifest['version'] = 1;
+        $zip->addFromString('manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR));
+        $zip->close();
+
+        $pages->save($page->id, $page->version, 'Later edition', 'earlier', $this->doc('Later text'));
+        $backups = self::getContainer()->get(SiteBackups::class);
+        $review = $backups->review($archive);
+        self::assertSame(1, $review['counts']['content_pages']);
+        $this->cleanup[] = $backups->restore($archive, $review['fingerprint']);
+        self::assertSame('Earlier edition', $pages->get($page->id)->title);
     }
 
     public function testAdminCanDownloadReviewAndRestoreWithPasswordAndCsrfProtection(): void
@@ -215,11 +248,11 @@ final class BackupWorkflowTest extends WebTestCase
         $browser->submitForm('Restore content', ['restore_confirm[confirm]' => '1', 'restore_confirm[password]' => 'test-password-123']);
         self::assertResponseStatusCodeSame(303);
         $browser->followRedirect();
-        self::assertSelectorTextContains('main','Content restored');
-        self::assertSame('Restore me',self::getContainer()->get(PageEditor::class)->get($page->id)->title);
+        self::assertSelectorTextContains('main', 'Content restored');
+        self::assertSame('Restore me', self::getContainer()->get(PageEditor::class)->get($page->id)->title);
         $link = $browser->getCrawler()->selectLink('Download recovery archive →')->link();
         $browser->click($link);
         self::assertResponseIsSuccessful();
-        self::assertResponseHeaderSame('Content-Type','application/zip');
+        self::assertResponseHeaderSame('Content-Type', 'application/zip');
     }
 }

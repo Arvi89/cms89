@@ -10,28 +10,33 @@ final readonly class ArchiveReader
 {
     public const MAX_ZIP_BYTES = 268435456;
     public const MAX_EXPANDED_BYTES = 1073741824;
+    private const MAX_JSON_BYTES = 52428800;
 
     public function __construct(private Filesystem $files)
     {
     }
 
     /** Calls the reader only after every file and checksum has been validated. */
-    public function read(string $path, callable $reader): mixed
+    public function read(string $path, callable $reader, bool $uploaded = true): mixed
     {
-        if (!is_file($path) || is_link($path) || filesize($path) > self::MAX_ZIP_BYTES) {
+        if (!is_file($path) || is_link($path)) {
+            throw new \DomainException('Choose a regular CMS89 ZIP file.');
+        }
+        if ($uploaded && filesize($path) > self::MAX_ZIP_BYTES) {
             throw new \DomainException('Choose a CMS89 ZIP archive below 256 MB.');
         }
         $zip = new \ZipArchive();
-        if (true !== $zip->open($path, \ZipArchive::CHECKCONS)) {
+        if (true !== $zip->open($path, \ZipArchive::CHECKCONS | \ZipArchive::RDONLY)) {
             throw new \DomainException('This is not a readable ZIP archive.');
         }
         $staging = sys_get_temp_dir().'/cms89-restore-'.bin2hex(random_bytes(16));
         $this->files->mkdir($staging, 0o700);
         $paths = [];
         $total = 0;
+        $tableBytes = 0;
         $names = [];
         try {
-            if ($zip->numFiles < 2 || $zip->numFiles > 20000) {
+            if ($zip->numFiles < 2 || $uploaded && $zip->numFiles > 20000) {
                 throw new \DomainException('The archive has an unsupported number of files.');
             }
             for ($i = 0; $i < $zip->numFiles; ++$i) {
@@ -49,36 +54,50 @@ final readonly class ArchiveReader
                 if (!in_array($type, [0, 0o100000], true) || \ZipArchive::EM_NONE !== $stat['encryption_method']) {
                     throw new \DomainException('Archive entries must be regular, unencrypted files.');
                 }
-                $limit = in_array($name, ['content.json', 'manifest.json'], true) ? 52428800 : 10000000;
-                if ($stat['size'] > $limit || ($total += $stat['size']) > self::MAX_EXPANDED_BYTES || $stat['size'] > 65536 && $stat['size'] > max(1, $stat['comp_size']) * 250) {
+                $size = $stat['size'];
+                $isTable = str_starts_with($name, 'tables/');
+                $total += $size;
+                if ($isTable || 'content.json' === $name) {
+                    $tableBytes += $size;
+                }
+                if ($uploaded && ($total > self::MAX_EXPANDED_BYTES || $tableBytes > self::MAX_JSON_BYTES || $size > 65536 && $size > max(1, $stat['comp_size']) * 250)) {
                     throw new \DomainException('The archive exceeds its expanded size or compression limits.');
+                }
+                $limit = in_array($name, ['content.json', 'manifest.json'], true) ? self::MAX_JSON_BYTES : 10000000;
+                if (!$isTable && $size > $limit) {
+                    throw new \DomainException('An archive file exceeds its size limit.');
                 }
                 $stream = $zip->getStreamIndex($i);
                 if (false === $stream) {
                     throw new \DomainException('An archive file could not be read.');
                 }
+                $paths[$name] = $staging.'/'.$name;
                 try {
-                    $bytes = stream_get_contents($stream, $limit + 1);
+                    $this->files->mkdir(dirname($paths[$name]), 0o700);
+                    $destination = fopen($paths[$name], 'xb');
+                    if (false === $destination) {
+                        throw new \RuntimeException('An archive entry could not be staged.');
+                    }
+                    try {
+                        if (stream_copy_to_stream($stream, $destination, $size) !== $size || false !== fgetc($stream)) {
+                            throw new \DomainException('An archive file is incomplete.');
+                        }
+                    } finally {
+                        fclose($destination);
+                    }
                 } finally {
                     fclose($stream);
                 }
-                if (false === $bytes || strlen($bytes) !== $stat['size']) {
-                    throw new \DomainException('An archive file is incomplete.');
-                }
-                $this->files->dumpFile($staging.'/'.$name, $bytes);
-                chmod($staging.'/'.$name, 0o600);
-                $paths[$name] = $staging.'/'.$name;
             }
-            if (!isset($paths['manifest.json'],$paths['content.json'])) {
+            if (!isset($paths['manifest.json'])) {
                 throw new \DomainException('This ZIP is not a CMS89 content archive.');
             }
             try {
                 $manifest = json_decode(file_get_contents($paths['manifest.json']), true, 64, JSON_THROW_ON_ERROR);
-                $data = json_decode(file_get_contents($paths['content.json']), true, 128, JSON_THROW_ON_ERROR);
             } catch (\JsonException $error) {
                 throw new \DomainException('The archive contains invalid JSON.', previous: $error);
             }
-            if (!is_array($manifest) || ($manifest['format'] ?? null) !== 'cms89-content' || ($manifest['version'] ?? null) !== 1 || !is_array($manifest['files'] ?? null) || !is_array($data)) {
+            if (!is_array($manifest) || ($manifest['format'] ?? null) !== 'cms89-content' || !in_array($manifest['version'] ?? null, [1, 2], true) || !is_array($manifest['files'] ?? null)) {
                 throw new \DomainException('This archive format is not supported.');
             }
             if (!is_string($manifest['createdAt'] ?? null) || !preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/D', $manifest['createdAt'])) {
@@ -97,7 +116,28 @@ final readonly class ArchiveReader
                     throw new \DomainException('An archive checksum does not match. The file may be damaged.');
                 }
             }
-            unset($paths['content.json']);
+            if (1 === $manifest['version']) {
+                if (!isset($paths['content.json'])) {
+                    throw new \DomainException('The archive content is missing.');
+                }
+                try {
+                    $data = json_decode(file_get_contents($paths['content.json']), true, 128, JSON_THROW_ON_ERROR);
+                } catch (\JsonException $error) {
+                    throw new \DomainException('The archive contains invalid JSON.', previous: $error);
+                }
+                if (!is_array($data)) {
+                    throw new \DomainException('Invalid archive content.');
+                }
+                unset($paths['content.json']);
+            } else {
+                $data = [];
+                foreach ($paths as $name => $file) {
+                    if (preg_match('~^tables/([a-z][a-z0-9_]*)\.ndjson$~D', $name, $matches)) {
+                        $data[$matches[1]] = new ArchiveTable($file);
+                        unset($paths[$name]);
+                    }
+                }
+            }
 
             return $reader($manifest, $data, $paths);
         } finally {

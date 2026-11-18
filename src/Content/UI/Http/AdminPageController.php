@@ -13,11 +13,14 @@ use App\Content\Application\PublishPage;
 use App\Content\Application\UnpublishPage;
 use App\Content\Application\UpdatePage;
 use App\Content\Contracts\EditConflict;
+use App\Content\Contracts\PageLibrary;
 use App\Content\UI\Form\PageType;
+use App\Shared\Http\LibraryQuery;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -26,9 +29,14 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class AdminPageController extends AbstractController
 {
     #[Route('/pages', name: 'admin_pages', methods: ['GET'])]
-    public function index(PageQueries $pages): Response
+    public function index(Request $request, PageLibrary $pages, #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery()): Response
     {
-        return $this->render('@content/admin/index.html.twig', ['pages' => $pages->all()]);
+        $parameters = ['library' => $pages->list($query->q, $query->status, $query->page), 'query' => $query];
+        $response = new Response(headers: ['Cache-Control' => 'private, no-store', 'Vary' => 'X-Requested-With']);
+
+        return $request->isXmlHttpRequest()
+            ? $this->renderBlock('@content/admin/index.html.twig', 'library', $parameters, $response)
+            : $this->render('@content/admin/index.html.twig', $parameters, $response);
     }
 
     #[Route('/pages/new', name: 'admin_page_new', methods: ['GET', 'POST'])]
@@ -85,7 +93,7 @@ final class AdminPageController extends AbstractController
     }
 
     #[Route('/pages/{id}/delete', name: 'admin_page_delete_confirmation', methods: ['GET'], requirements: ['id' => '[a-f0-9]{32}'])]
-    public function confirmDelete(string $id, PageQueries $pages): Response
+    public function confirmDelete(string $id, PageQueries $pages, #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery()): Response
     {
         try {
             $page = $pages->get($id);
@@ -96,14 +104,14 @@ final class AdminPageController extends AbstractController
         if (null !== $page->getRouteKey()) {
             $this->addFlash('error', 'This page belongs to a site feature. Unpublish it instead of deleting it.');
 
-            return $this->redirectToRoute('admin_pages');
+            return $this->redirectToRoute('admin_pages', $query->parameters());
         }
 
-        return $this->render('@content/admin/delete.html.twig', ['page' => $page]);
+        return $this->render('@content/admin/delete.html.twig', ['page' => $page, 'query' => $query]);
     }
 
     #[Route('/pages/{id}/{action}', name: 'admin_page_action', methods: ['POST'], requirements: ['id' => '[a-f0-9]{32}', 'action' => 'publish|unpublish|delete'])]
-    public function action(string $id, string $action, Request $request, PublishPage $publish, UnpublishPage $unpublish, DeletePage $delete): Response
+    public function action(string $id, string $action, Request $request, PublishPage $publish, UnpublishPage $unpublish, DeletePage $delete, #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery()): Response
     {
         if (!$this->isCsrfTokenValid($action.'_'.$id, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
@@ -126,7 +134,7 @@ final class AdminPageController extends AbstractController
         } catch (\DomainException $e) {
             $this->addFlash('error', $e->getMessage());
 
-            return $this->redirectToRoute('admin_pages', status: Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_pages', $query->parameters(), status: Response::HTTP_SEE_OTHER);
         }
         $this->addFlash('success', match ($action) {
             'publish' => 'Page published.',
@@ -134,6 +142,6 @@ final class AdminPageController extends AbstractController
             'delete' => 'Page deleted.',
         });
 
-        return $this->redirectToRoute('admin_pages', status: Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_pages', $query->parameters(), status: Response::HTTP_SEE_OTHER);
     }
 }

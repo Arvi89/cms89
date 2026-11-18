@@ -17,8 +17,8 @@ function mount({document={type:'doc',version:1,content:[{type:'paragraph'}]},ind
 before(async()=>{
     compiled=await compileModule({source:[
         "import {mount,unmount,flushSync} from 'svelte';",
-        "import GalleryDialog from '/home/arvi89/cms89/frontend/cms/GalleryDialog.svelte';",
-        "import {createEditor} from '/home/arvi89/cms89/frontend/editor/core/create-editor.js';",
+        "import GalleryDialog from '/frontend/cms/GalleryDialog.svelte';",
+        "import {createEditor} from '/frontend/editor/core/create-editor.js';",
         "export function mountGallery(target,props){const element=document.createElement('div');target.append(element);const editor=createEditor({element,document:props.document});const component=mount(GalleryDialog,{target,props:{...props,editor}});flushSync();return {editor,destroy:async()=>{await unmount(component);editor.destroy();}};}",
     ].join('\n')});
     dom=createTestDom('https://cms.test/admin/pages/new');window=dom.window;api=await compiled.load();

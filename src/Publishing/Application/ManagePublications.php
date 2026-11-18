@@ -118,10 +118,10 @@ final class ManagePublications implements PublicationWorkflow
                 continue;
             }
             try {
-                $this->records->transaction(function () use ($type, $id, &$result): void {
+                $published = $this->records->transaction(function () use ($type, $id): bool {
                     $schedule = $this->records->schedule($type, $id);
                     if (null === $schedule || 'scheduled' !== $schedule->status || $schedule->scheduledAt > $this->clock->now()) {
-                        return;
+                        return false;
                     }
                     $schedule->status = 'processing';
                     $this->records->saveSchedule($schedule);
@@ -135,13 +135,16 @@ final class ManagePublications implements PublicationWorkflow
                         $this->records->removePreview($preview);
                     }
                     $this->records->removeSchedule($schedule);
-                    ++$result['published'];
+
+                    return true;
                 });
+                if ($published) {
+                    ++$result['published'];
+                }
             } catch (\Throwable $error) {
                 $this->logger->error('Scheduled publication failed.', ['type' => $type, 'id' => $id, 'exception' => $error]);
                 $this->records->failed($type, $id, $error instanceof \DomainException ? $error->getMessage() : 'Publication could not finish. Check the saved content and schedule it again.');
                 ++$result['failed'];
-                break;
             } finally {
                 $lock->release();
             }

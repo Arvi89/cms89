@@ -1,0 +1,42 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ctype, dom, exif, fileinfo, gd, iconv, mbstring, pdo_sqlite, zip
+          tools: composer:v2
+          coverage: none
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: php bin/console doctrine:migrations:migrate --no-interaction
+      - run: composer check
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - name: Verify shipped frontend assets
+        run: |
+          changes=$(git status --porcelain --untracked-files=all -- public/editor public/document.css)
+          if [ -n "$changes" ]; then
+            printf '%s\n' "$changes"
+            echo 'Run npm run build and commit the generated assets.'
+            exit 1
+          fi

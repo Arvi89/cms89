@@ -14,10 +14,13 @@ use App\Plugins\Contracts\PluginManager;
 use App\Publishing\Application\ManagePublications;
 use App\Publishing\Contracts\PublicationWorkflow;
 use App\Publishing\Domain\PublicationRepository;
+use App\Publishing\Domain\ScheduledPublication;
 use App\Publishing\UI\PreviewLinks;
 use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\PostUpdateEventArgs;
+use Doctrine\ORM\Events;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Clock;
@@ -168,18 +171,72 @@ final class PublicationWorkflowTest extends WebTestCase
         $this->workflow()->schedule('page', $page->id, $page->version, $this->clock->now()->modify('+1 hour'));
         $current = $pages->save($page->id, $page->version, 'Corrected version', 'corrected-version', $this->doc('Corrected body'));
         $other = $pages->save(bin2hex(random_bytes(16)), 0, 'Another page', 'reserved-later', $this->doc('Another page body'));
-        $this->clock->sleep(3601);
-        self::assertSame(['published' => 0, 'failed' => 1], self::getContainer()->get(ManagePublications::class)->publishDue());
+        $this->workflow()->schedule('page', $other->id, $other->version, $this->clock->now()->modify('+61 minutes'));
+        $this->clock->sleep(3661);
+        self::assertSame(['published' => 1, 'failed' => 1], self::getContainer()->get(ManagePublications::class)->publishDue());
         $state = $this->workflow()->state('page', $page->id);
         self::assertSame('failed', $state['schedule']['status']);
         self::assertStringContainsString('address', $state['schedule']['error']);
         self::assertSame('draft', $pages->get($page->id)->status);
         self::assertSame('Corrected version', $pages->get($page->id)->title);
-        self::assertSame('Another page', $pages->get($other->id)->title);
+        self::assertSame('Another page', self::getContainer()->get(PublishedPages::class)->bySlug('reserved-later')->title);
         $this->workflow()->schedule('page', $page->id, $current->version, $this->clock->now()->modify('+1 hour'));
         $this->clock->sleep(3601);
         self::assertSame(['published' => 1, 'failed' => 0], self::getContainer()->get(ManagePublications::class)->publishDue());
         self::assertSame('Corrected version', self::getContainer()->get(PublishedPages::class)->bySlug('corrected-version')->title);
+    }
+
+    public function testScheduleReloadsAndRunsAtTheChosenInstantAcrossWorkerTimezones(): void
+    {
+        $timezone = date_default_timezone_get();
+        try {
+            date_default_timezone_set('Europe/Paris');
+            $page = self::getContainer()->get(PageEditor::class)->save(bin2hex(random_bytes(16)), 0, 'Timed page', 'timed-page', $this->doc('Publish on time.'));
+            $at = new \DateTimeImmutable('2030-06-01 10:00:00', new \DateTimeZone('Europe/Paris'));
+            $this->workflow()->schedule('page', $page->id, $page->version, $at);
+
+            self::ensureKernelShutdown();
+            date_default_timezone_set('America/Los_Angeles');
+            $clock = new MockClock($at->modify('-1 second'), 'America/Los_Angeles');
+            Clock::set($clock);
+            self::bootKernel();
+            self::assertSame('2030-06-01T08:00:00+00:00', $this->workflow()->state('page', $page->id)['schedule']['at']);
+
+            $worker = self::getContainer()->get(ManagePublications::class);
+            self::assertSame(['published' => 0, 'failed' => 0], $worker->publishDue());
+            $clock->sleep(1);
+            self::assertSame(['published' => 1, 'failed' => 0], $worker->publishDue());
+            self::assertSame('Timed page', self::getContainer()->get(PublishedPages::class)->bySlug('timed-page')->title);
+        } finally {
+            date_default_timezone_set($timezone);
+        }
+    }
+
+    public function testWorkerContinuesAfterAFailedFlushClosesTheEntityManager(): void
+    {
+        $pages = self::getContainer()->get(PageEditor::class);
+        $first = $pages->save(bin2hex(random_bytes(16)), 0, 'First due', 'first-due', $this->doc('First draft'));
+        $second = $pages->save(bin2hex(random_bytes(16)), 0, 'Second due', 'second-due', $this->doc('Second draft'));
+        $this->workflow()->schedule('page', $first->id, $first->version, $this->clock->now()->modify('+1 minute'));
+        $this->workflow()->schedule('page', $second->id, $second->version, $this->clock->now()->modify('+2 minutes'));
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        $manager->getEventManager()->addEventListener([Events::postUpdate], new class($first->id) {
+            public function __construct(private readonly string $contentId)
+            {
+            }
+
+            public function postUpdate(PostUpdateEventArgs $event): void
+            {
+                $item = $event->getObject();
+                if ($item instanceof ScheduledPublication && $item->contentId === $this->contentId) {
+                    throw new \DomainException('This scheduled update failed.');
+                }
+            }
+        });
+        $this->clock->sleep(120);
+        self::assertSame(['published' => 1, 'failed' => 1], self::getContainer()->get(ManagePublications::class)->publishDue());
+        self::assertSame('failed', $this->workflow()->state('page', $first->id)['schedule']['status']);
+        self::assertSame('published', $pages->get($second->id)->status);
     }
 
     public function testPreviewMediaIsScopedToItsSnapshotAndReplacingOrPublishingRevokesTheOldLink(): void

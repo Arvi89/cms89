@@ -41,10 +41,10 @@ function mount(name,props={}){
 before(async()=>{
  compiled=await compileModule({source:[
   "import {mount,unmount,flushSync} from 'svelte';",
-  "import GalleryEditor from '/home/arvi89/cms89/frontend/cms/GalleryEditor.svelte';",
-  "import GalleriesWorkspace from '/home/arvi89/cms89/frontend/cms/GalleriesWorkspace.svelte';",
-  "import GalleryPicker from '/home/arvi89/cms89/frontend/cms/GalleryPicker.svelte';",
-  "import MediaWorkspace from '/home/arvi89/cms89/frontend/cms/MediaWorkspace.svelte';",
+  "import GalleryEditor from '/frontend/cms/GalleryEditor.svelte';",
+  "import GalleriesWorkspace from '/frontend/cms/GalleriesWorkspace.svelte';",
+  "import GalleryPicker from '/frontend/cms/GalleryPicker.svelte';",
+  "import MediaWorkspace from '/frontend/cms/MediaWorkspace.svelte';",
   "const views={GalleryEditor,GalleriesWorkspace,GalleryPicker,MediaWorkspace};",
   "export function mountView(name,target,props){const view=mount(views[name],{target,props});flushSync();return ()=>unmount(view);}",
  ].join('\n')});
