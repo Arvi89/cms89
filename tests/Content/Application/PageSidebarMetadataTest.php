@@ -37,7 +37,7 @@ final class PageSidebarMetadataTest extends KernelTestCase
         self::assertSame($none, $page->sidebar);
         $page = $editor->publish($page->id, $page->version);
         self::assertSame($none, (new PageQueries($repository))->publishedBySlug('guide')->sidebar);
-        self::assertSame($none, $repository->find($page->id)->draftSnapshot()['sidebar']);
+        self::assertSame($none, $repository->find($page->id)->draftSnapshot()->sidebar);
         $page = $editor->save($page->id, $page->version, $page->title, $page->slug, $page->document, sidebar: []);
         self::assertSame([], $page->sidebar);
         $editor->unpublish($page->id, $page->version);

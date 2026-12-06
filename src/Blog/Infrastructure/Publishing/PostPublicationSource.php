@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Blog\Infrastructure\Publishing;
 
-use App\Blog\Contracts\SeriesCatalog;
+use App\Blog\Application\EditPosts;
 use App\Blog\Contracts\TaxonomyCatalog;
 use App\Blog\Domain\Post;
 use App\Blog\Domain\PostRepository;
-use App\Content\Contracts\DocumentFormat;
 use App\Publishing\Contracts\PublicationDraft;
 use App\Publishing\Contracts\PublicationSource;
 use App\Publishing\Contracts\ReviewDraft;
@@ -22,9 +21,8 @@ final readonly class PostPublicationSource implements PublicationSource, ReviewD
 {
     public function __construct(
         private PostRepository $posts,
-        private DocumentFormat $documents,
+        private EditPosts $editor,
         private TaxonomyCatalog $terms,
-        private SeriesCatalog $series,
         private Connection $db,
     ) {
     }
@@ -50,7 +48,7 @@ final readonly class PostPublicationSource implements PublicationSource, ReviewD
         $check = clone $post;
         $check->publish();
 
-        return new PublicationDraft($id, $post->getTitle(), $post->getVersion(), $post->getStatus()->value, $post->draftSnapshot());
+        return new PublicationDraft($id, $post->getTitle(), $post->getVersion(), $post->getStatus()->value, $post->draftSnapshot()->toArray());
     }
 
     public function reviewDraft(string $id): ?ReviewDraft
@@ -60,38 +58,9 @@ final readonly class PostPublicationSource implements PublicationSource, ReviewD
         return false === $row ? null : new ReviewDraft((int) $row['draft_version'], $row['title'], $row['text'], $row['excerpt']);
     }
 
-    private function apply(Post $post, array $s): void
-    {
-        $document = $this->documents->normalize($s['document']);
-        $post->revise($s['title'], $s['slug'], $document, $this->documents->plainText($document), $s['showTitle'], $s['showDate'], $s['excerpt'], $s['featuredImage']);
-        $post->setSeo($s['seo']);
-        $post->setTaxonomyIds($s['taxonomyIds']);
-        $post->setReading($s['reading'] ?? []);
-    }
-
     public function publish(string $id, array $snapshot, ?\DateTimeImmutable $at = null): void
     {
-        $post = $this->get($id);
-        $draft = $post->draftSnapshot();
-        $other = $this->posts->findBySlug($snapshot['slug']);
-        if (null !== $other && $other->getId() !== $id) {
-            throw new UserFacingError('The scheduled address is now used by another post.');
-        }
-        if (null !== ($seriesId = $snapshot['reading']['seriesId'] ?? null) && null === $this->series->find($seriesId)) {
-            throw new UserFacingError('The scheduled series was removed. Update the schedule.');
-        }
-        foreach ($snapshot['taxonomyIds'] as $term) {
-            if (null === $this->terms->find($term)) {
-                throw new UserFacingError('A scheduled category or tag was removed. Update the schedule.');
-            }
-        }
-        try {
-            $this->apply($post, $snapshot);
-            $post->publish($at);
-        } finally {
-            $this->apply($post, $draft);
-        }
-        $this->posts->save($post);
+        $this->editor->publishSnapshot($id, $snapshot, $at);
     }
 
     public function preview(string $id, array $s): array

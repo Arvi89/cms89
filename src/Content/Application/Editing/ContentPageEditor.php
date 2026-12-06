@@ -16,6 +16,8 @@ use App\Content\Domain\Document;
 use App\Content\Domain\DuplicateSlug;
 use App\Content\Domain\Page;
 use App\Content\Domain\PageRepository;
+use App\Content\Domain\PageSnapshot;
+use App\Shared\Error\UserFacingError;
 
 final readonly class ContentPageEditor implements PageEditor
 {
@@ -112,6 +114,26 @@ final readonly class ContentPageEditor implements PageEditor
         $this->pages->save($page);
 
         return $this->view($page);
+    }
+
+    /**
+     * Publishes a scheduled snapshot without losing the draft saved since.
+     *
+     * @param array<string, mixed> $snapshot A PageSnapshot's stored form
+     */
+    public function publishSnapshot(string $id, array $snapshot, ?\DateTimeImmutable $at = null): void
+    {
+        $page = $this->pages->find($id) ?? throw new UserFacingError('This page is no longer available.');
+        $scheduled = new PageSnapshot(
+            $snapshot['title'], $snapshot['slug'], Document::fromArray($this->documents->normalize($snapshot['document'])),
+            $snapshot['showTitle'], $snapshot['showDate'], $snapshot['seo'], $snapshot['sidebar'],
+        );
+        $other = $this->pages->findBySlug($scheduled->slug);
+        if (null !== $other && $other->getId() !== $id) {
+            throw new UserFacingError('The scheduled address is now used by another page.');
+        }
+        $page->publishSnapshot($scheduled, $at);
+        $this->pages->save($page);
     }
 
     private function view(Page $page): EditorPage

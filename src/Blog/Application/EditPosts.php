@@ -13,6 +13,7 @@ use App\Blog\Contracts\TaxonomyCatalog;
 use App\Blog\Domain\DuplicateSlug;
 use App\Blog\Domain\Post;
 use App\Blog\Domain\PostRepository;
+use App\Blog\Domain\PostSnapshot;
 use App\Blog\Domain\ReadingOptions;
 use App\Content\Contracts\DocumentFormat;
 use App\Content\Contracts\SeoMetadata;
@@ -139,6 +140,36 @@ final readonly class EditPosts implements PostEditor
         $this->posts->save($post);
 
         return PostViews::editor($post);
+    }
+
+    /**
+     * Publishes a scheduled snapshot without losing the draft saved since.
+     *
+     * @param array<string, mixed> $snapshot A PostSnapshot's stored form
+     */
+    public function publishSnapshot(string $id, array $snapshot, ?\DateTimeImmutable $at = null): void
+    {
+        $post = $this->posts->find($id) ?? throw new UserFacingError('This post is no longer available.');
+        $document = $this->documents->normalize($snapshot['document']);
+        $scheduled = new PostSnapshot(
+            $snapshot['title'], $snapshot['slug'], $document, $this->documents->plainText($document),
+            $snapshot['showTitle'], $snapshot['showDate'], $snapshot['excerpt'], $snapshot['featuredImage'],
+            $snapshot['taxonomyIds'], $snapshot['seo'], $snapshot['reading'] ?? [],
+        );
+        $other = $this->posts->findBySlug($scheduled->slug);
+        if (null !== $other && $other->getId() !== $id) {
+            throw new UserFacingError('The scheduled address is now used by another post.');
+        }
+        if (null !== ($seriesId = $scheduled->reading['seriesId'] ?? null) && null === $this->series?->find($seriesId)) {
+            throw new UserFacingError('The scheduled series was removed. Update the schedule.');
+        }
+        foreach ($scheduled->taxonomyIds as $term) {
+            if (null === $this->taxonomies?->find($term)) {
+                throw new UserFacingError('A scheduled category or tag was removed. Update the schedule.');
+            }
+        }
+        $post->publishSnapshot($scheduled, $at);
+        $this->posts->save($post);
     }
 
     public static function expect(Post $post, int $version): void

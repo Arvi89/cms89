@@ -157,14 +157,35 @@ final class Post
         return ['seriesId' => $this->publishedSeriesId, 'showToc' => $this->publishedShowToc];
     }
 
-    public function draftSnapshot(): array
+    public function draftSnapshot(): PostSnapshot
     {
-        return [
-            'title' => $this->title, 'slug' => $this->slug, 'document' => $this->document,
-            'showTitle' => $this->showTitle, 'showDate' => $this->showDate,
-            'excerpt' => $this->excerpt, 'featuredImage' => $this->featuredImage,
-            'taxonomyIds' => $this->taxonomyIds, 'seo' => $this->seo, 'reading' => $this->getReading(),
-        ];
+        return new PostSnapshot(
+            $this->title, $this->slug, $this->document, $this->text, $this->showTitle, $this->showDate,
+            $this->excerpt, $this->featuredImage, $this->taxonomyIds, $this->seo, $this->getReading(),
+        );
+    }
+
+    /** Publishes an earlier snapshot, such as a scheduled one, and keeps the current draft. */
+    public function publishSnapshot(PostSnapshot $snapshot, ?\DateTimeImmutable $at = null): void
+    {
+        $draft = $this->draftSnapshot();
+        try {
+            $this->restore($snapshot);
+            $this->publish($at);
+        } finally {
+            $this->restore($draft);
+        }
+    }
+
+    private function restore(PostSnapshot $snapshot): void
+    {
+        $this->revise(
+            $snapshot->title, $snapshot->slug, $snapshot->document, $snapshot->text, $snapshot->showTitle,
+            $snapshot->showDate, $snapshot->excerpt, $snapshot->featuredImage,
+        );
+        $this->setSeo($snapshot->seo);
+        $this->setTaxonomyIds($snapshot->taxonomyIds);
+        $this->setReading($snapshot->reading);
     }
 
     public function publish(?\DateTimeImmutable $at = null): void

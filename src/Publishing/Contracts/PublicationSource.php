@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace App\Publishing\Contracts;
 
+/**
+ * Content that can be scheduled and previewed. Publishing stores each draft snapshot as is and
+ * hands it back to the source. To sign the media a shared preview shows, it reads only these
+ * keys: "document" (Content's document format), and optionally "featuredImage" and
+ * "seo.socialImage", each an image with a "src".
+ */
 interface PublicationSource
 {
     public function type(): string;

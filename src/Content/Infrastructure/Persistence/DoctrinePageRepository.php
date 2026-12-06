@@ -85,7 +85,7 @@ final readonly class DoctrinePageRepository implements PageRepository
                     }
                 }
                 $this->references->replace($page);
-                $this->history?->capture('page', $page->getId(), $page->getVersion(), $page->draftSnapshot(), $this->identity?->id(), $page->getStatus()->value);
+                $this->history?->capture('page', $page->getId(), $page->getVersion(), $page->draftSnapshot()->toArray(), $this->identity?->id(), $page->getStatus()->value);
                 if (PageStatus::Published === $page->getStatus() && (!$wasPublished || $publishedChanged)) {
                     $this->events?->dispatch(new PagePublished($page->getId(), $page->getVersion(), $page->getPublishedSlug() ?? $page->getSlug()));
                 } elseif ($wasPublished && PageStatus::Draft === $page->getStatus()) {

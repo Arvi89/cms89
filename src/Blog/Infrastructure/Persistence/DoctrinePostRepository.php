@@ -116,7 +116,7 @@ final readonly class DoctrinePostRepository implements PostRepository
                 }
                 $this->references->replace($post);
                 $this->taxonomies?->replace($post);
-                $this->history?->capture('post', $post->getId(), $post->getVersion(), $post->draftSnapshot(), $this->identity?->id(), $post->getStatus()->value);
+                $this->history?->capture('post', $post->getId(), $post->getVersion(), $post->draftSnapshot()->toArray(), $this->identity?->id(), $post->getStatus()->value);
                 if (PostStatus::Published === $post->getStatus() && (!$wasPublished || $publishedChanged)) {
                     $this->events?->dispatch(new PostPublished($post->getId(), $post->getVersion(), $post->getPublishedSlug() ?? $post->getSlug()));
                 } elseif ($wasPublished && PostStatus::Draft === $post->getStatus()) {

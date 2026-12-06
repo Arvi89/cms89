@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Content\Infrastructure\Publishing;
 
-use App\Content\Contracts\DocumentFormat;
+use App\Content\Application\Editing\ContentPageEditor;
 use App\Content\Contracts\PagePresentations;
 use App\Content\Contracts\PublishedPage;
-use App\Content\Domain\Document;
 use App\Content\Domain\Page;
 use App\Content\Domain\PageRepository;
 use App\Publishing\Contracts\PublicationDraft;
@@ -24,7 +23,7 @@ final readonly class PagePublicationSource implements PublicationSource, ReviewD
 {
     public function __construct(
         private PageRepository $pages,
-        private DocumentFormat $documents,
+        private ContentPageEditor $editor,
         private PagePresentations $presentations,
         private SiteNavigation $site,
         private Connection $db,
@@ -52,7 +51,7 @@ final readonly class PagePublicationSource implements PublicationSource, ReviewD
         $check = clone $page;
         $check->publish();
 
-        return new PublicationDraft($id, $page->getTitle(), $page->getVersion(), $page->getStatus()->value, $page->draftSnapshot());
+        return new PublicationDraft($id, $page->getTitle(), $page->getVersion(), $page->getStatus()->value, $page->draftSnapshot()->toArray());
     }
 
     public function reviewDraft(string $id): ?ReviewDraft
@@ -62,30 +61,9 @@ final readonly class PagePublicationSource implements PublicationSource, ReviewD
         return false === $row ? null : new ReviewDraft((int) $row['draft_version'], $row['title'], $row['content']);
     }
 
-    private function apply(Page $page, array $s): void
-    {
-        $document = Document::fromArray($this->documents->normalize($s['document']));
-        $page->reviseDocument($s['title'], $s['slug'], $document);
-        $page->setDisplay($s['showTitle'], $s['showDate']);
-        $page->setSeo($s['seo']);
-        $page->setSidebar($s['sidebar']);
-    }
-
     public function publish(string $id, array $snapshot, ?\DateTimeImmutable $at = null): void
     {
-        $page = $this->get($id);
-        $draft = $page->draftSnapshot();
-        $other = $this->pages->findBySlug($snapshot['slug']);
-        if (null !== $other && $other->getId() !== $id) {
-            throw new UserFacingError('The scheduled address is now used by another page.');
-        }
-        try {
-            $this->apply($page, $snapshot);
-            $page->publish($at);
-        } finally {
-            $this->apply($page, $draft);
-        }
-        $this->pages->save($page);
+        $this->editor->publishSnapshot($id, $snapshot, $at);
     }
 
     public function preview(string $id, array $s): array

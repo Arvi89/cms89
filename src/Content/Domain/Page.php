@@ -155,12 +155,29 @@ final class Page
         return $this->publishedSidebar;
     }
 
-    public function draftSnapshot(): array
+    public function draftSnapshot(): PageSnapshot
     {
-        return [
-            'title' => $this->title, 'slug' => $this->slug, 'document' => $this->getDocument()->toArray(),
-            'showTitle' => $this->showTitle, 'showDate' => $this->showDate, 'seo' => $this->seo, 'sidebar' => $this->sidebar,
-        ];
+        return new PageSnapshot($this->title, $this->slug, $this->getDocument(), $this->showTitle, $this->showDate, $this->seo, $this->sidebar);
+    }
+
+    /** Publishes an earlier snapshot, such as a scheduled one, and keeps the current draft. */
+    public function publishSnapshot(PageSnapshot $snapshot, ?\DateTimeImmutable $at = null): void
+    {
+        $draft = $this->draftSnapshot();
+        try {
+            $this->restore($snapshot);
+            $this->publish($at);
+        } finally {
+            $this->restore($draft);
+        }
+    }
+
+    private function restore(PageSnapshot $snapshot): void
+    {
+        $this->reviseDocument($snapshot->title, $snapshot->slug, $snapshot->document);
+        $this->setDisplay($snapshot->showTitle, $snapshot->showDate);
+        $this->setSeo($snapshot->seo);
+        $this->setSidebar($snapshot->sidebar);
     }
 
     public function publish(?\DateTimeImmutable $at = null): void

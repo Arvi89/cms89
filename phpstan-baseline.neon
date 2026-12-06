@@ -1051,12 +1051,6 @@ parameters:
 			path: src/Blog/Domain/Post.php
 
 		-
-			message: '#^Method App\\Blog\\Domain\\Post\:\:draftSnapshot\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Blog/Domain/Post.php
-
-		-
 			message: '#^Method App\\Blog\\Domain\\Post\:\:getDocument\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -1277,12 +1271,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: src/Blog/Infrastructure/Persistence/DoctrineSeries.php
-
-		-
-			message: '#^Method App\\Blog\\Infrastructure\\Publishing\\PostPublicationSource\:\:apply\(\) has parameter \$s with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Blog/Infrastructure/Publishing/PostPublicationSource.php
 
 		-
 			message: '#^Method App\\Blog\\Infrastructure\\Publishing\\PostPublicationSource\:\:preview\(\) has parameter \$s with no value type specified in iterable type array\.$#'
@@ -2119,12 +2107,6 @@ parameters:
 			path: src/Content/Domain/Document.php
 
 		-
-			message: '#^Method App\\Content\\Domain\\Page\:\:draftSnapshot\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Content/Domain/Page.php
-
-		-
 			message: '#^Method App\\Content\\Domain\\Page\:\:getPublishedSeo\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -2315,12 +2297,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: src/Content/Infrastructure/Persistence/DoctrinePageLibrary.php
-
-		-
-			message: '#^Method App\\Content\\Infrastructure\\Publishing\\PagePublicationSource\:\:apply\(\) has parameter \$s with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Content/Infrastructure/Publishing/PagePublicationSource.php
 
 		-
 			message: '#^Method App\\Content\\Infrastructure\\Publishing\\PagePublicationSource\:\:preview\(\) has parameter \$s with no value type specified in iterable type array\.$#'
