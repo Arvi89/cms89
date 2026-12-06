@@ -9,6 +9,7 @@ use App\Search\Contracts\SearchItem;
 use App\Search\Contracts\SearchPage;
 use App\Search\Contracts\SearchProvider;
 use App\Search\Contracts\SearchText;
+use App\Shared\Persistence\LikePattern;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -40,7 +41,7 @@ final readonly class PostSearchProvider implements SearchProvider
             return new SearchBatch([], 0);
         }
         $fold = $this->foldFunction();
-        $phrase = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], SearchText::fold($query)).'%';
+        $phrase = LikePattern::contains(SearchText::fold($query));
         $title = "$fold(COALESCE(published_title, ''))";
         $body = "COALESCE(published_text, '')";
         $where = "status = 'published' AND published_title IS NOT NULL AND published_slug IS NOT NULL AND published_at IS NOT NULL

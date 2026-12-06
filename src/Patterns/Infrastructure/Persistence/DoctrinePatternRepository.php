@@ -8,6 +8,7 @@ use App\Content\Contracts\DocumentFormat;
 use App\Patterns\Contracts\PatternConflict;
 use App\Patterns\Domain\Pattern;
 use App\Patterns\Domain\PatternRepository;
+use App\Shared\Persistence\LikePattern;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\OptimisticLockException;
 use Doctrine\ORM\QueryBuilder;
@@ -68,7 +69,7 @@ final readonly class DoctrinePatternRepository implements PatternRepository
         $q = $this->em->createQueryBuilder()->from(Pattern::class, 'p');
         if ('' !== $search) {
             $q->where("LOWER(p.name) LIKE :search ESCAPE '!'")
-                ->setParameter('search', '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($search)).'%');
+                ->setParameter('search', LikePattern::contains(mb_strtolower($search)));
         }
 
         return $q;

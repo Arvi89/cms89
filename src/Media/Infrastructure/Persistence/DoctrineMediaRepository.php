@@ -10,6 +10,7 @@ use App\Media\Contracts\MediaConflict;
 use App\Media\Domain\Asset;
 use App\Media\Domain\Folder;
 use App\Media\Domain\MediaRepository;
+use App\Shared\Persistence\LikePattern;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
@@ -192,7 +193,7 @@ final readonly class DoctrineMediaRepository implements MediaRepository
         }
         if ('' !== $search) {
             $query->andWhere("COALESCE(a.searchText, a.searchName) LIKE :search ESCAPE '!'")
-                ->setParameter('search', '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($search)).'%');
+                ->setParameter('search', LikePattern::contains(mb_strtolower($search)));
         }
         if (null !== $assetIds) {
             if ([] === $assetIds) {

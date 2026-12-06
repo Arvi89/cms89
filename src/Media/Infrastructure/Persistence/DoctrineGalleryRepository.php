@@ -8,6 +8,7 @@ use App\Media\Contracts\GalleryConflict;
 use App\Media\Domain\Gallery;
 use App\Media\Domain\GalleryRepository;
 use App\Shared\Persistence\JsonText;
+use App\Shared\Persistence\LikePattern;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\OptimisticLockException;
 use Doctrine\ORM\QueryBuilder;
@@ -81,7 +82,7 @@ final readonly class DoctrineGalleryRepository implements GalleryRepository
         }
         if ('' !== $search) {
             $query->andWhere("g.searchName LIKE :search ESCAPE '!'")
-                ->setParameter('search', '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($search)).'%');
+                ->setParameter('search', LikePattern::contains(mb_strtolower($search)));
         }
 
         return $query;

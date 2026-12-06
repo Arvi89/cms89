@@ -9,6 +9,7 @@ use App\Blog\Contracts\DiscoveredPost;
 use App\Blog\Contracts\PostSearchResults;
 use App\Blog\Contracts\PublishedCategory;
 use App\Blog\Domain\TagName;
+use App\Shared\Persistence\LikePattern;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
@@ -71,7 +72,7 @@ final readonly class DoctrineBlogDiscovery implements BlogDiscovery
             return new PostSearchResults([], 0, $page, $perPage, $query);
         }
         $fold = $this->foldFunction();
-        $phrase = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], TagName::key($query));
+        $phrase = LikePattern::escape(TagName::key($query));
         $parameters = ['phrase' => '%'.$phrase.'%'];
         $where = self::LIVE." AND (
             $fold(COALESCE(published_title, '')) LIKE :phrase ESCAPE '!' OR

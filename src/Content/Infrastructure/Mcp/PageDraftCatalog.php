@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Content\Infrastructure\Mcp;
 
 use App\Mcp\Contracts\DraftCatalog;
+use App\Shared\Persistence\LikePattern;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
@@ -26,7 +27,7 @@ final readonly class PageDraftCatalog implements DraftCatalog
         $as = $this->db->getDatabasePlatform()->quoteSingleIdentifier(...);
         $q = $this->db->createQueryBuilder()->from('content_pages');
         if ('' !== $query) {
-            $q->where("LOWER(title) LIKE :query ESCAPE '!' OR LOWER(slug) LIKE :query ESCAPE '!'")->setParameter('query', '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($query)).'%');
+            $q->where("LOWER(title) LIKE :query ESCAPE '!' OR LOWER(slug) LIKE :query ESCAPE '!'")->setParameter('query', LikePattern::contains(mb_strtolower($query)));
         }
         $total = (int) (clone $q)->select('COUNT(*)')->executeQuery()->fetchOne();
         $rows = $q->select('id', 'title', 'slug', 'status', 'draft_version AS version', 'updated_at AS '.$as('updatedAt'), 'route_key AS '.$as('routeKey'))->orderBy('updated_at', 'DESC')->addOrderBy('id', 'ASC')->setFirstResult($offset)->setMaxResults($limit)->executeQuery()->fetchAllAssociative();

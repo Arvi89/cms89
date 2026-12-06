@@ -29,7 +29,7 @@ final readonly class LibraryPagination
             }
             $text = $this->db->getDatabasePlatform()->getConcatExpression('title', "' '", 'slug');
             $rows->andWhere($fold.'('.$text.") LIKE :query ESCAPE '!'")
-                ->setParameter('query', '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($search)).'%');
+                ->setParameter('query', LikePattern::contains(mb_strtolower($search)));
         }
         $counts = ['draft' => 0, 'published' => 0];
         foreach ((clone $rows)->select('status', 'COUNT(*)')->groupBy('status')->executeQuery()->fetchAllKeyValue() as $key => $count) {

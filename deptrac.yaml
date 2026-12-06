@@ -326,7 +326,7 @@ deptrac:
         PatternsContracts: [SharedErrors]
         PatternsDomain: [SharedErrors]
         PatternsApplication: [PatternsContracts, PatternsDomain, ContentContracts, Symfony, SharedErrors]
-        PatternsInfrastructure: [PatternsContracts, PatternsDomain, ContentContracts, MediaContracts, Doctrine, Symfony, SharedErrors]
+        PatternsInfrastructure: [SharedPersistence, PatternsContracts, PatternsDomain, ContentContracts, MediaContracts, Doctrine, Symfony, SharedErrors]
         PatternsUI: [PatternsContracts, Symfony, SharedErrors]
 
         ThemesContracts: [SharedErrors]
