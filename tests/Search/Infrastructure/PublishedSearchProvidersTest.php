@@ -90,6 +90,20 @@ final class PublishedSearchProvidersTest extends KernelTestCase
         }
     }
 
+    public function testExcerptsFindTheMatchAfterWhitespaceRunsAndLettersThatFoldLonger(): void
+    {
+        // Folding turns each "Straße\n\n\t   " into "strasse ", 5 characters shorter, so a
+        // position measured on folded text points about 400 characters too early here.
+        $text = str_repeat("Straße\n\n\t   ", 80).'the special needle is here '.str_repeat('Closing sentence. ', 100);
+        $this->row('content_pages', 'page', 'Reference', $text);
+        $this->row('blog_posts', 'post', 'Reference', $text);
+        $results = $this->search->search('Special NEEDLE');
+        self::assertSame(2, $results->total);
+        foreach ($results->items as $item) {
+            self::assertStringContainsString('special needle', $item->excerpt, $item->type);
+        }
+    }
+
     private function row(string $table, string $id, string $title, string $text, array $overrides = []): void
     {
         $this->connection->insert($table, [

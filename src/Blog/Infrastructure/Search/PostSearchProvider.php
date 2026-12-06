@@ -47,7 +47,10 @@ final readonly class PostSearchProvider implements SearchProvider
             AND ($title LIKE :phrase ESCAPE '!' OR $fold(COALESCE(published_excerpt, '')) LIKE :phrase ESCAPE '!' OR $fold($body) LIKE :phrase ESCAPE '!')";
         $total = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM blog_posts WHERE '.$where, ['phrase' => $phrase]);
         $platform = $this->connection->getDatabasePlatform();
-        $position = $platform->getLocateExpression($fold.'('.$body.')', ':needle');
+        // SQLite folds in PHP, which can change lengths, so it locates the match in the raw text.
+        $position = 'LOWER' === $fold
+            ? $platform->getLocateExpression('LOWER('.$body.')', ':needle')
+            : 'cms89_search_locate('.$body.', :needle)';
         $snippet = $platform->getSubstringExpression($body, '(CASE WHEN '.$position.' > 70 THEN '.$position.' - 70 ELSE 1 END)', '360');
         $summary = $platform->getSubstringExpression("CASE WHEN TRIM(COALESCE(published_excerpt, '')) <> '' THEN published_excerpt ELSE $snippet END", '1', '360');
         $sql = $platform->modifyLimitQuery(
@@ -71,6 +74,7 @@ final readonly class PostSearchProvider implements SearchProvider
         $native = $this->connection->getNativeConnection();
         if ($native instanceof \PDO && 'sqlite' === $native->getAttribute(\PDO::ATTR_DRIVER_NAME)) {
             $native->sqliteCreateFunction('cms89_search_fold', SearchText::fold(...), 1, \PDO::SQLITE_DETERMINISTIC);
+            $native->sqliteCreateFunction('cms89_search_locate', SearchText::locate(...), 2, \PDO::SQLITE_DETERMINISTIC);
 
             return 'cms89_search_fold';
         }

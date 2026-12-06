@@ -51,7 +51,10 @@ final readonly class PageSearchProvider implements SearchProvider
             AND ($title LIKE :phrase ESCAPE '!' OR $fold($body) LIKE :phrase ESCAPE '!')";
         $total = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM content_pages WHERE '.$where, ['phrase' => $phrase]);
         $platform = $this->connection->getDatabasePlatform();
-        $position = $platform->getLocateExpression($fold.'('.$body.')', ':needle');
+        // SQLite folds in PHP, which can change lengths, so it locates the match in the raw text.
+        $position = 'LOWER' === $fold
+            ? $platform->getLocateExpression('LOWER('.$body.')', ':needle')
+            : 'cms89_search_locate('.$body.', :needle)';
         $snippet = $platform->getSubstringExpression($body, '(CASE WHEN '.$position.' > 70 THEN '.$position.' - 70 ELSE 1 END)', '360');
         $sql = $platform->modifyLimitQuery(
             "SELECT id, published_title, published_slug, published_at, published_show_date, $snippet AS summary,
@@ -75,6 +78,7 @@ final readonly class PageSearchProvider implements SearchProvider
         $native = $this->connection->getNativeConnection();
         if ($native instanceof \PDO && 'sqlite' === $native->getAttribute(\PDO::ATTR_DRIVER_NAME)) {
             $native->sqliteCreateFunction('cms89_search_fold', SearchText::fold(...), 1, \PDO::SQLITE_DETERMINISTIC);
+            $native->sqliteCreateFunction('cms89_search_locate', SearchText::locate(...), 2, \PDO::SQLITE_DETERMINISTIC);
 
             return 'cms89_search_fold';
         }
