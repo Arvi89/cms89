@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Backups\UI\Console;
 
 use App\Backups\Application\SiteBackups;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
@@ -27,7 +28,7 @@ final readonly class RestoreBackupCommand
         try {
             $review = $this->backups->review($path, uploaded: false);
             $recovery = $this->backups->restore($path, $review['fingerprint'], uploaded: false);
-        } catch (\DomainException|\JsonException $e) {
+        } catch (UserFacingError|\JsonException $e) {
             $io->error($e->getMessage());
 
             return 1;

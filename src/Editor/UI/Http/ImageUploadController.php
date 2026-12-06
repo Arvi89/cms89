@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Editor\UI\Http;
 
 use App\Media\Contracts\MediaLibrary;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -33,7 +34,7 @@ final class ImageUploadController extends AbstractController
         }
         try {
             $asset = $images->upload($image->getPathname(), $image->getClientOriginalName(), $payload?->folderId, $payload?->uploadKey);
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             return $this->json(['message' => $e->getMessage()], 422);
         }
 

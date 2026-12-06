@@ -12,6 +12,7 @@ use App\Blog\Contracts\Event\CommentSubmitted;
 use App\Plugins\Contracts\PluginManager;
 use App\Plugins\Contracts\PluginSecrets;
 use App\Plugins\Contracts\PluginView;
+use App\Shared\Error\UserFacingError;
 use Cms89\AiModeration\AiModerationPlugin;
 use Cms89\AiModeration\Application\AssessmentResult;
 use Cms89\AiModeration\Application\CheckComment;
@@ -183,7 +184,7 @@ final class AiModerationBackendTest extends KernelTestCase
     {
         self::assertSame('background', $this->definition->normalizeSettings(['action' => 'hold'])['processing']);
         self::assertSame('request', $this->definition->normalizeSettings(['processing' => 'request'])['processing']);
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->definition->normalizeSettings(['processing' => 'unknown']);
     }
 
@@ -193,7 +194,7 @@ final class AiModerationBackendTest extends KernelTestCase
         try {
             $this->reviews->queue($this->comment->id);
             self::fail('Command-line callers need background processing.');
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             self::assertStringContainsString('HTTP request', $error->getMessage());
         }
         self::assertSame(0, $this->assessments->count());

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Site\UI\Http;
 
+use App\Shared\Error\UserFacingError;
 use App\Shared\Http\EditorOriginQuery;
 use App\Site\Contracts\NavigationTarget;
 use App\Site\Contracts\NavigationTargets;
@@ -89,7 +90,7 @@ final class SiteNavigationController extends AbstractController
             return $this->json($this->configuration->save($payload->version, $payload->homepageId, $payload->items), headers: ['Cache-Control' => 'no-store']);
         } catch (SettingsConflict $error) {
             return $this->json(['message' => $error->getMessage()], 409, ['Cache-Control' => 'no-store']);
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             return $this->json(['message' => $error->getMessage()], 422, ['Cache-Control' => 'no-store']);
         }
     }

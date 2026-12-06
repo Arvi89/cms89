@@ -106,6 +106,7 @@ final class AiModerationController extends AbstractController
                         $status = Response::HTTP_OK;
                     }
                 } catch (\RuntimeException|\DomainException) {
+                    // Any provider failure falls back to manual moderation; its message is not shown.
                     $status = Response::HTTP_SERVICE_UNAVAILABLE;
                     $issue = 'The provider could not complete its review. Check the AI settings or continue with manual moderation.';
                 }

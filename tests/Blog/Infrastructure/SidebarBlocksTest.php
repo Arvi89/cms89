@@ -13,6 +13,7 @@ use App\Blog\Infrastructure\Sidebar\RecentPostsBlockRenderer;
 use App\Blog\Infrastructure\Sidebar\RecentPostsBlockType;
 use App\Blog\Infrastructure\Sidebar\SearchBlockRenderer;
 use App\Blog\Infrastructure\Sidebar\SearchBlockType;
+use App\Shared\Error\UserFacingError;
 use App\Themes\Contracts\SidebarBlockTypes;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
@@ -49,7 +50,7 @@ final class SidebarBlocksTest extends KernelTestCase
             try {
                 $type->normalize($settings);
                 self::fail('Invalid sidebar settings must be rejected.');
-            } catch (\DomainException $error) {
+            } catch (UserFacingError $error) {
                 self::assertNotSame('', $error->getMessage());
             }
         }

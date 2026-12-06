@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Site\Application;
 
+use App\Shared\Error\UserFacingError;
 use App\Site\Contracts\NavigationTargets;
 use App\Site\Contracts\NavigationUrl;
 use App\Site\Contracts\SettingsConflict;
@@ -38,14 +39,14 @@ final readonly class ConfigureSite implements SiteConfiguration
         if (null !== $homepageId && $homepageId !== $current?->getHomepageId()) {
             $homepage = $this->targets->find('page', $homepageId);
             if (null === $homepage || null === $homepage->url || 'published' !== $homepage->status || !NavigationUrl::isSafe($homepage->url)) {
-                throw new \DomainException('Publish the page before choosing it as your homepage.');
+                throw new UserFacingError('Publish the page before choosing it as your homepage.');
             }
         }
         $items = MenuTree::validate($items);
         $existing = $this->references($current?->getItems() ?? []);
         foreach ($this->references($items) as $key => [$type, $target]) {
             if (!isset($existing[$key]) && null === $this->targets->find($type, $target)) {
-                throw new \DomainException('A menu destination no longer exists. Choose another destination or remove the item.');
+                throw new UserFacingError('A menu destination no longer exists. Choose another destination or remove the item.');
             }
         }
         if (null !== $current && $homepageId === $current->getHomepageId() && $items === $current->getItems()) {

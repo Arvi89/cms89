@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Patterns\Domain;
 
+use App\Shared\Error\UserFacingError;
+
 final class Pattern
 {
     private string $id;
@@ -23,7 +25,7 @@ final class Pattern
     {
         $this->rename($name);
         if ([] === ($document['content'] ?? [])) {
-            throw new \DomainException('Select at least one block to save a pattern.');
+            throw new UserFacingError('Select at least one block to save a pattern.');
         }
         $this->document = $document;
         $this->blocks = count($document['content']);
@@ -33,7 +35,7 @@ final class Pattern
     {
         $name = trim($name);
         if ('' === $name || mb_strlen($name) > 120) {
-            throw new \DomainException('Use a pattern name between 1 and 120 characters.');
+            throw new UserFacingError('Use a pattern name between 1 and 120 characters.');
         }
         $this->name = $name;
         $this->updatedAt = new \DateTimeImmutable();

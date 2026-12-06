@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Content\Domain;
 
 use App\Media\Contracts\ExternalEmbed;
+use App\Shared\Error\UserFacingError;
 
 /** Portable composition choices; themes supply their visual treatment. */
 final class ComposerAttributes
@@ -41,7 +42,7 @@ final class ComposerAttributes
     {
         $value = array_key_exists($key, $attrs) ? $attrs[$key] : $default;
         if (!is_string($value) || !in_array($value, $choices, true)) {
-            throw new \DomainException('Choose a valid '.$key.' for this content block.');
+            throw new UserFacingError('Choose a valid '.$key.' for this content block.');
         }
 
         return $value;
@@ -52,7 +53,7 @@ final class ComposerAttributes
         $value = array_key_exists($key, $attrs) ? $attrs[$key] : $default;
         if (!is_string($value) || mb_strlen($value) > $limit || preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u', $value)
             || ($required && '' === trim($value))) {
-            throw new \DomainException('Enter a valid '.$key.' for this content block.');
+            throw new UserFacingError('Enter a valid '.$key.' for this content block.');
         }
 
         return trim($value);
@@ -62,7 +63,7 @@ final class ComposerAttributes
     {
         $href = array_key_exists('href', $attrs) ? $attrs['href'] : '/';
         if (!is_string($href) || !Document::safeLink($href)) {
-            throw new \DomainException('Use an http, https, mailto, relative, or anchor link.');
+            throw new UserFacingError('Use an http, https, mailto, relative, or anchor link.');
         }
 
         return $href;
@@ -72,7 +73,7 @@ final class ComposerAttributes
     {
         $url = array_key_exists('url', $attrs) ? $attrs['url'] : '';
         if (!is_string($url) || strlen($url) > 2000) {
-            throw new \DomainException('Paste a supported embed link.');
+            throw new UserFacingError('Paste a supported embed link.');
         }
 
         return '' === trim($url) ? '' : ExternalEmbed::fromUrl($url)->sourceUrl;

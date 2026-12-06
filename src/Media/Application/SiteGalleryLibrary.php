@@ -14,6 +14,7 @@ use App\Media\Contracts\MediaUsageLookup;
 use App\Media\Domain\Gallery;
 use App\Media\Domain\GalleryRepository;
 use App\Media\Domain\MediaRepository;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 #[AsAlias(GalleryLibrary::class)]
@@ -47,7 +48,7 @@ final readonly class SiteGalleryLibrary implements GalleryLibrary
     {
         if (mb_strlen($search) > 200 || $offset < 0 || $offset > 1000000 || $limit < 1 || $limit > 100
             || !in_array($status, ['active', 'archived', 'all'], true)) {
-            throw new \DomainException('Choose a valid gallery search, status and page size between 1 and 100.');
+            throw new UserFacingError('Choose a valid gallery search, status and page size between 1 and 100.');
         }
         $archived = 'all' === $status ? null : 'archived' === $status;
         $items = $this->galleries->search(trim($search), $offset, $limit, $archived);
@@ -72,7 +73,7 @@ final readonly class SiteGalleryLibrary implements GalleryLibrary
     {
         $gallery = $this->existing($id, $version);
         if ($gallery->isArchived()) {
-            throw new \DomainException('Restore this gallery before changing it.');
+            throw new UserFacingError('Restore this gallery before changing it.');
         }
         $images = $this->images($images);
         $gallery->replace($name, $images, $layout, $columns, $lightbox);
@@ -119,7 +120,7 @@ final readonly class SiteGalleryLibrary implements GalleryLibrary
         foreach ($images as $image) {
             $asset = $this->media->find(basename($image['src']));
             if (null === $asset || 'site' !== $asset->getScope() || 'image' !== $asset->getKind()) {
-                throw new \DomainException('Choose images already saved in this site’s media library.');
+                throw new UserFacingError('Choose images already saved in this site’s media library.');
             }
         }
 

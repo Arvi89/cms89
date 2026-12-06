@@ -6,6 +6,7 @@ namespace App\Media\Infrastructure\Storage;
 
 use App\Media\Contracts\ImageVariants;
 use App\Media\Contracts\MediaFile;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
@@ -25,7 +26,7 @@ final readonly class GdImageVariants implements ImageVariants
     public function get(MediaFile $source, int $width): MediaFile
     {
         if (!in_array($width, self::WIDTHS, true) || !preg_match('/^[a-f0-9]{64}\.(jpg|png|webp)$/D', $source->id)) {
-            throw new \DomainException('Choose an available image size.');
+            throw new UserFacingError('Choose an available image size.');
         }
         $key = 'v1-'.hash('sha256', $source->id).'-'.$width;
         $path = $this->directory.'/'.$key.'.webp';
@@ -63,7 +64,7 @@ final readonly class GdImageVariants implements ImageVariants
     {
         $size = @getimagesize($source->path);
         if (false === $size || $size[0] * $size[1] > 20000000 || filesize($source->path) > 2000000) {
-            throw new \DomainException('The source image is unavailable.');
+            throw new UserFacingError('The source image is unavailable.');
         }
         $image = match ($size['mime']) {
             'image/jpeg' => @imagecreatefromjpeg($source->path),
@@ -72,7 +73,7 @@ final readonly class GdImageVariants implements ImageVariants
             default => false,
         };
         if (false === $image) {
-            throw new \DomainException('The source image is unavailable.');
+            throw new UserFacingError('The source image is unavailable.');
         }
         $output = null;
         try {

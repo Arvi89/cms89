@@ -9,6 +9,7 @@ use App\Plugins\Contracts\PluginManager;
 use App\Plugins\Contracts\PluginMissing;
 use App\Plugins\Contracts\PluginView;
 use App\Plugins\UI\Form\PluginSwitchType;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -62,7 +63,7 @@ final class PluginAdminController extends AbstractController
             } else {
                 $this->plugins->disable($id, (int) $data['version']);
             }
-        } catch (PluginConflict|\DomainException $error) {
+        } catch (PluginConflict|UserFacingError $error) {
             $form->addError(new FormError($error->getMessage()));
 
             return $this->screen($query, $id, $form, $error instanceof PluginConflict ? 409 : 422);

@@ -7,6 +7,7 @@ namespace App\Tests\Content\Domain;
 use App\Content\Domain\Document;
 use App\Content\Domain\Page;
 use App\Content\Domain\PageStatus;
+use App\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -31,7 +32,7 @@ final class PageTest extends TestCase
     #[DataProvider('invalidPages')]
     public function testInvalidContentIsRejected(string $title, string $slug, string $content): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         new Page($title, $slug, $content);
     }
 
@@ -55,7 +56,7 @@ final class PageTest extends TestCase
         try {
             $page->revise('Changed', 'login', 'Changed');
             self::fail('Reserved slug should have failed.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             self::assertSame('About', $page->getTitle());
             self::assertSame('about', $page->getSlug());
             self::assertSame('Original', $page->getContent());
@@ -95,7 +96,7 @@ final class PageTest extends TestCase
     {
         $page = new Page('Draft', 'draft', '', document: Document::fromPlainText(''));
         self::assertSame('', $page->getContent());
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $page->publish();
     }
 }

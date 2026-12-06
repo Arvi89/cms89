@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Content\Application;
 
 use App\Content\Domain\Document;
+use App\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -42,7 +43,7 @@ final class GalleryDocumentTest extends KernelTestCase
     #[DataProvider('invalidGalleries')]
     public function testGalleryRejectsInvalidImagesAndOptions(array $changes): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         Document::fromArray($this->document([...$this->attrs(), ...$changes]));
     }
 

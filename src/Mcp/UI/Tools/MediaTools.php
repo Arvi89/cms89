@@ -7,6 +7,7 @@ namespace App\Mcp\UI\Tools;
 use App\Mcp\UI\ToolCalls;
 use App\Media\Contracts\GalleryLibrary;
 use App\Media\Contracts\MediaLibrary;
+use App\Shared\Error\UserFacingError;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
 use Mcp\Schema\ToolAnnotations;
@@ -22,7 +23,7 @@ final readonly class MediaTools
     {
         return $this->runner->read(function () use ($query, $kind, $offset, $limit): array {
             if (!in_array($kind, ['all', 'image', 'document', 'video'], true)) {
-                throw new \DomainException('Choose a supported media kind.');
+                throw new UserFacingError('Choose a supported media kind.');
             }
             $page = $this->media->list(search: $query, offset: $offset, limit: $limit, kind: 'all' === $kind ? null : $kind);
 
@@ -36,13 +37,13 @@ final readonly class MediaTools
         return $this->runner->read(function () use ($id): array {
             $item = $this->media->find($id);
             if (null === $item || 'site' !== $item->scope || $item->archived) {
-                throw new \DomainException('This shared media item is unavailable.');
+                throw new UserFacingError('This shared media item is unavailable.');
             }
             $block = match ($item->kind) {
                 'image' => ['type' => 'image', 'attrs' => ['src' => '/media/images/'.$id, 'alt' => $item->alt, 'caption' => $item->caption, 'size' => 'full']],
                 'document' => ['type' => 'file', 'attrs' => ['src' => '/media/files/'.$id, 'name' => $item->name, 'title' => $item->title, 'size' => $item->bytes]],
                 'video' => ['type' => 'video', 'attrs' => ['mediaId' => $id, 'src' => $item->sourceUrl, 'title' => $item->title, 'caption' => $item->caption]],
-                default => throw new \DomainException('This media type is not supported.'),
+                default => throw new UserFacingError('This media type is not supported.'),
             };
 
             return ['id' => $id, 'name' => $item->name, 'kind' => $item->kind, 'mimeType' => $item->mimeType, 'width' => $item->width, 'height' => $item->height, 'block' => $block];
@@ -65,7 +66,7 @@ final readonly class MediaTools
         return $this->runner->read(function () use ($id): array {
             $gallery = $this->galleries->find($id);
             if (null === $gallery || $gallery->archived) {
-                throw new \DomainException('This gallery is unavailable.');
+                throw new UserFacingError('This gallery is unavailable.');
             }
 
             return ['id' => $id, 'name' => $gallery->name, 'block' => ['type' => 'gallery', 'attrs' => ['galleryId' => $id, 'images' => $gallery->images, 'layout' => $gallery->layout, 'columns' => $gallery->columns, 'lightbox' => $gallery->lightbox]]];

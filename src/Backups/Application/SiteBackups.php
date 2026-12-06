@@ -6,6 +6,7 @@ namespace App\Backups\Application;
 
 use App\Backups\Contracts\BackupData;
 use App\Backups\Contracts\BackupReviewChanged;
+use App\Shared\Error\UserFacingError;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -69,7 +70,7 @@ final readonly class SiteBackups
             foreach ($this->providers as $provider) {
                 foreach ($provider->export($tables) as $name => $file) {
                     if (!is_file($file) || is_link($file)) {
-                        throw new \DomainException('An archive source is missing or unsafe.');
+                        throw new UserFacingError('An archive source is missing or unsafe.');
                     }
                     $zip->addFile($file, $name);
                     $hashes[$name] = hash_file('sha256', $file);
@@ -104,7 +105,7 @@ final readonly class SiteBackups
     private function validate(array $manifest, array $tables, array $files, bool $uploaded): array
     {
         if (($manifest['schema'] ?? null) !== $this->data->schema()) {
-            throw new \DomainException('This archive requires a different CMS schema. Use the same CMS version and run its migrations before restoring.');
+            throw new UserFacingError('This archive requires a different CMS schema. Use the same CMS version and run its migrations before restoring.');
         }
         $counts = $this->data->validate($tables, $uploaded ? 100000 : null);
         $targets = [];
@@ -119,11 +120,11 @@ final readonly class SiteBackups
         $b = array_keys($files);
         sort($b);
         if ($a !== $b || count($claimed) !== count($files)) {
-            throw new \DomainException('The archive contains unsupported files.');
+            throw new UserFacingError('The archive contains unsupported files.');
         }
         foreach ($targets as $name => $target) {
             if (is_link($target) || file_exists($target) && (!is_file($target) || !hash_equals($manifest['files'][$name], hash_file('sha256', $target)))) {
-                throw new \DomainException('An existing media or theme file differs from this archive. Restore to a compatible installation.');
+                throw new UserFacingError('An existing media or theme file differs from this archive. Restore to a compatible installation.');
             }
         }
 
@@ -185,7 +186,7 @@ final readonly class SiteBackups
     {
         $lock = $this->locks->createLock('cms89.content-backup', 1800);
         if (!$lock->acquire()) {
-            throw new \DomainException('Another backup or restore is running. Try again shortly.');
+            throw new UserFacingError('Another backup or restore is running. Try again shortly.');
         }
         try {
             return $action();

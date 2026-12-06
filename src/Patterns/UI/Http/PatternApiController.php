@@ -7,6 +7,7 @@ namespace App\Patterns\UI\Http;
 use App\Patterns\Contracts\PatternConflict;
 use App\Patterns\Contracts\PatternLibrary;
 use App\Patterns\Contracts\PatternMissing;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -62,7 +63,7 @@ final class PatternApiController extends AbstractController
             return $this->json(['message' => $e->getMessage()], 404);
         } catch (PatternConflict $e) {
             return $this->json(['message' => $e->getMessage()], 409);
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             return $this->json(['message' => $e->getMessage()], 422);
         }
     }

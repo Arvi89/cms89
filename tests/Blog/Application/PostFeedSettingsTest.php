@@ -6,6 +6,7 @@ namespace App\Tests\Blog\Application;
 
 use App\Blog\Application\PostFeedSettings;
 use App\Blog\Infrastructure\Blocks\BlogPostsBlockType;
+use App\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -38,7 +39,7 @@ final class PostFeedSettingsTest extends KernelTestCase
     #[DataProvider('invalidSettings')]
     public function testSettingsCannotSupplyArbitraryQueriesMarkupOrUnboundedCounts(array $settings): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         PostFeedSettings::normalize($settings);
     }
 

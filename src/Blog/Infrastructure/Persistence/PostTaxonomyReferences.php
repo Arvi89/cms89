@@ -6,6 +6,7 @@ namespace App\Blog\Infrastructure\Persistence;
 
 use App\Blog\Domain\Post;
 use App\Blog\Domain\PostStatus;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\Connection;
 
 final readonly class PostTaxonomyReferences
@@ -20,7 +21,7 @@ final readonly class PostTaxonomyReferences
         $published = PostStatus::Published === $post->getStatus() ? $post->getPublishedTaxonomyIds() : [];
         foreach (array_unique([...$draft, ...$published]) as $id) {
             if (false === $this->connection->executeQuery('SELECT 1 FROM blog_taxonomy_terms WHERE id = ?', [$id])->fetchOne()) {
-                throw new \DomainException('A category or tag no longer exists. Choose another term.');
+                throw new UserFacingError('A category or tag no longer exists. Choose another term.');
             }
         }
         $this->remove($post->getId());

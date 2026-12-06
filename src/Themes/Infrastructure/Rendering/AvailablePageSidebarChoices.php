@@ -6,6 +6,7 @@ namespace App\Themes\Infrastructure\Rendering;
 
 use App\Content\Contracts\PageSidebarPolicy;
 use App\Content\Contracts\SidebarPreference;
+use App\Shared\Error\UserFacingError;
 use App\Site\Contracts\SiteNavigation;
 use App\Themes\Application\ThemeSidebarAssignments;
 use App\Themes\Application\ThemeSidebarConfiguration;
@@ -37,7 +38,7 @@ final readonly class AvailablePageSidebarChoices implements PageSidebarChoices, 
         try {
             $normalized = SidebarPreference::normalize($stored);
             $entries = SidebarPreference::areas($normalized);
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             $normalized = $entries = [];
             $available = false;
         }
@@ -101,7 +102,7 @@ final readonly class AvailablePageSidebarChoices implements PageSidebarChoices, 
         }
         try {
             $old = SidebarPreference::areas($previous);
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             $old = [];
         }
         [$kind, $isHome] = $this->context($pageId, $routeKey);
@@ -114,11 +115,11 @@ final readonly class AvailablePageSidebarChoices implements PageSidebarChoices, 
             } elseif (null !== $resolved) {
                 $entry['area'] = $target = $resolved['area'];
             } else {
-                throw new \DomainException('This sidebar choice is not available in the published theme. Follow the site default or choose another available sidebar.');
+                throw new UserFacingError('This sidebar choice is not available in the published theme. Follow the site default or choose another available sidebar.');
             }
             $canonical = $this->area($target, $view) ?? $target;
             if (isset($seen[$canonical])) {
-                throw new \DomainException('Choose only one sidebar preference for each region.');
+                throw new UserFacingError('Choose only one sidebar preference for each region.');
             }
             $seen[$canonical] = true;
             $validated[$target] = $entry;
@@ -140,7 +141,7 @@ final readonly class AvailablePageSidebarChoices implements PageSidebarChoices, 
         $selections = $this->assignments->selections($view->theme, $view->sidebarAssignments, $view->variations, $kind, $isHome);
         try {
             $entries = SidebarPreference::areas($choice);
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             return $selections;
         }
         foreach (array_keys($selections) as $area) {
@@ -212,14 +213,14 @@ final readonly class AvailablePageSidebarChoices implements PageSidebarChoices, 
         $state = $this->manager->state();
         try {
             $theme = $this->catalog->get($state->activeId);
-        } catch (ThemeMissing|\DomainException) {
+        } catch (ThemeMissing|UserFacingError) {
             $theme = $this->catalog->get('evergreen');
         }
         $same = $theme->id === $state->activeId;
         $variations = $this->sidebars->resolve($theme, $same ? $state->activeVariations : []);
         try {
             $settings = ThemeDesign::resolve($theme, $same ? $state->activeSettings : []);
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             $settings = ThemeDesign::resolve($theme);
         }
 

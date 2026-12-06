@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Themes\Infrastructure\Backups;
 
 use App\Backups\Contracts\BackupFiles;
+use App\Shared\Error\UserFacingError;
 use App\Themes\Contracts\ThemeCatalog;
 use App\Themes\Contracts\ThemeTemplateValidator;
 use App\Themes\Infrastructure\Packages\ThemeDirectories;
@@ -41,7 +42,7 @@ final readonly class ThemeBackupFiles implements BackupFiles
         $groups = [];
         foreach ($files as $name => $path) {
             if (!preg_match('~^themes/([a-z][a-z0-9-]{0,39})/([0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.-]+)?)/(.+)$~D', $name, $matches)) {
-                throw new \DomainException('An archive theme path is invalid.');
+                throw new UserFacingError('An archive theme path is invalid.');
             }
             [, $id,$version,$file] = $matches;
             ThemeFiles::assertAllowed($file, file_get_contents($path));
@@ -49,12 +50,12 @@ final readonly class ThemeBackupFiles implements BackupFiles
         }
         foreach ($groups as $id => $versions) {
             if (1 !== count($versions)) {
-                throw new \DomainException('An archive must contain one version per theme.');
+                throw new UserFacingError('An archive must contain one version per theme.');
             }
             $version = array_key_first($versions);
             $theme = $this->manifests->read($versions[$version], false);
             if ($theme->id !== $id || $theme->version !== $version) {
-                throw new \DomainException('The theme manifest does not match the archive.');
+                throw new UserFacingError('The theme manifest does not match the archive.');
             }
             $this->validator->validate($theme);
             try {
@@ -63,7 +64,7 @@ final readonly class ThemeBackupFiles implements BackupFiles
                 $installed = null;
             }
             if (null !== $installed && $installed->version !== $version) {
-                throw new \DomainException('Theme '.$id.' has a different installed version. Install the matching version before restoring.');
+                throw new UserFacingError('Theme '.$id.' has a different installed version. Install the matching version before restoring.');
             }
             $root = $installed->directory ?? $this->directories->installed.'/'.$id.'/'.$version;
             foreach (ThemeFiles::list($theme->directory) as $file) {
@@ -72,7 +73,7 @@ final readonly class ThemeBackupFiles implements BackupFiles
         }
         foreach ($tables['theme_settings'] as $settings) {
             if ('' !== $settings['active_id'] && !isset($groups[$settings['active_id']])) {
-                throw new \DomainException('The active theme is missing from the archive.');
+                throw new UserFacingError('The active theme is missing from the archive.');
             }
         }
 

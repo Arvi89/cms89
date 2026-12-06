@@ -13,6 +13,7 @@ use App\Publishing\Contracts\PublicationDraft;
 use App\Publishing\Contracts\PublicationSource;
 use App\Publishing\Contracts\ReviewDraft;
 use App\Publishing\Contracts\ReviewDraftSource;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
@@ -35,7 +36,7 @@ final readonly class PostPublicationSource implements PublicationSource, ReviewD
 
     private function get(string $id): Post
     {
-        return $this->posts->find($id) ?? throw new \DomainException('This post is no longer available.');
+        return $this->posts->find($id) ?? throw new UserFacingError('This post is no longer available.');
     }
 
     public function draft(string $id): PublicationDraft
@@ -69,14 +70,14 @@ final readonly class PostPublicationSource implements PublicationSource, ReviewD
         $draft = $post->draftSnapshot();
         $other = $this->posts->findBySlug($snapshot['slug']);
         if (null !== $other && $other->getId() !== $id) {
-            throw new \DomainException('The scheduled address is now used by another post.');
+            throw new UserFacingError('The scheduled address is now used by another post.');
         }
         if (null !== ($seriesId = $snapshot['reading']['seriesId'] ?? null) && null === $this->series->find($seriesId)) {
-            throw new \DomainException('The scheduled series was removed. Update the schedule.');
+            throw new UserFacingError('The scheduled series was removed. Update the schedule.');
         }
         foreach ($snapshot['taxonomyIds'] as $term) {
             if (null === $this->terms->find($term)) {
-                throw new \DomainException('A scheduled category or tag was removed. Update the schedule.');
+                throw new UserFacingError('A scheduled category or tag was removed. Update the schedule.');
             }
         }
         try {

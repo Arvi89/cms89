@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Identity\Application;
 
-final class UserNotFound extends \DomainException
+use App\Shared\Error\UserFacingError;
+
+final class UserNotFound extends UserFacingError
 {
     public function __construct()
     {

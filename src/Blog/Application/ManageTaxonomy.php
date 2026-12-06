@@ -8,6 +8,7 @@ use App\Blog\Contracts\TaxonomyTerm as TermView;
 use App\Blog\Domain\TagName;
 use App\Blog\Domain\TaxonomyRepository;
 use App\Blog\Domain\TaxonomyTerm;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\Lock\LockFactory;
 
 final readonly class ManageTaxonomy
@@ -27,17 +28,17 @@ final readonly class ManageTaxonomy
             $name = TagName::normalize($name);
             $named = $this->terms->tagByName($name);
             if (null !== $named && $named->getId() !== $id) {
-                throw new \DomainException('This tag name is already in use.');
+                throw new UserFacingError('This tag name is already in use.');
             }
         }
         $existing = $this->terms->bySlug($type, trim($slug));
         if (null !== $existing && $existing->getId() !== $id) {
-            throw new \DomainException('This category or tag slug is already in use.');
+            throw new UserFacingError('This category or tag slug is already in use.');
         }
         if (null === $id) {
             $term = new TaxonomyTerm($type, $name, $slug);
         } else {
-            $term = $this->terms->find($id) ?? throw new \DomainException('This category or tag no longer exists.');
+            $term = $this->terms->find($id) ?? throw new UserFacingError('This category or tag no longer exists.');
             if ($version !== $term->getVersion() || $type !== $term->getType()) {
                 throw new TaxonomyConflict();
             }
@@ -57,7 +58,7 @@ final readonly class ManageTaxonomy
 
     private function remove(string $id, int $version): void
     {
-        $term = $this->terms->find($id) ?? throw new \DomainException('This category or tag no longer exists.');
+        $term = $this->terms->find($id) ?? throw new UserFacingError('This category or tag no longer exists.');
         if ($version !== $term->getVersion()) {
             throw new TaxonomyConflict();
         }

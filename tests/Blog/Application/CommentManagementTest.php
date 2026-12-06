@@ -27,6 +27,7 @@ use App\Blog\Infrastructure\Persistence\DoctrineCommentRepository;
 use App\Blog\Infrastructure\Persistence\DoctrinePostRepository;
 use App\Content\Contracts\DocumentFormat;
 use App\Identity\Infrastructure\Persistence\DoctrinePublicUsernames;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -201,7 +202,7 @@ final class CommentManagementTest extends KernelTestCase
         try {
             ($this->submit)($this->post->id, $authorId ?? $this->authorId, $name, $body);
             self::fail('Invalid comments must not be persisted.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
         }
         self::assertSame(0, $this->queries->moderation('all')->total);
     }
@@ -267,7 +268,7 @@ final class CommentManagementTest extends KernelTestCase
     #[DataProvider('invalidPagination')]
     public function testCommentQueriesRejectUnboundedArguments(int $page, int $perPage): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->queries->approved($this->post->id, $page, $perPage);
     }
 
@@ -289,7 +290,7 @@ final class CommentManagementTest extends KernelTestCase
             try {
                 $action();
                 self::fail('Unknown status or action must be rejected.');
-            } catch (\DomainException) {
+            } catch (UserFacingError) {
             }
         }
         self::assertSame('pending', $this->queries->moderation()->items[0]->status);

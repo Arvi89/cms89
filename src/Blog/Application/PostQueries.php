@@ -6,6 +6,7 @@ namespace App\Blog\Application;
 
 use App\Blog\Contracts\PostMissing;
 use App\Blog\Domain\PostRepository;
+use App\Shared\Error\UserFacingError;
 
 final readonly class PostQueries
 {
@@ -16,7 +17,7 @@ final readonly class PostQueries
     public function published(int $page = 1, int $perPage = 10, ?string $categoryId = null, ?string $tagId = null): PublishedPosts
     {
         if ($page < 1 || $perPage < 1 || $perPage > 100 || $page > 1000000) {
-            throw new \DomainException('Invalid blog page.');
+            throw new UserFacingError('Invalid blog page.');
         }
 
         return new PublishedPosts(

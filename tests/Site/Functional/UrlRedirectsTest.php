@@ -13,6 +13,7 @@ use App\Content\Contracts\PageEditor;
 use App\Content\Domain\PageRepository;
 use App\Content\Infrastructure\Media\PageMediaReferences;
 use App\Content\Infrastructure\Persistence\DoctrinePageRepository;
+use App\Shared\Error\UserFacingError;
 use App\Site\Contracts\PublishedUrlHistory;
 use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
@@ -145,7 +146,7 @@ final class UrlRedirectsTest extends WebTestCase
         try {
             (new DoctrinePageRepository($em, $container->get(PageMediaReferences::class), urls: $failing))->save($entity);
             self::fail('Failed URL history must roll back the publication.');
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             self::assertSame('A publication failure.', $error->getMessage());
         }
         self::assertTrue($em->isOpen());
@@ -176,7 +177,7 @@ final class UrlRedirectsTest extends WebTestCase
         try {
             (new DoctrinePostRepository($em, $container->get(PostMediaReferences::class), urls: $this->failingHistory($container->get(PublishedUrlHistory::class))))->save($entity);
             self::fail('Failed URL history must roll back the post publication.');
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             self::assertSame('A publication failure.', $error->getMessage());
         }
         self::assertTrue($em->isOpen());
@@ -215,7 +216,7 @@ final class UrlRedirectsTest extends WebTestCase
             public function remember(string $path, string $targetType, string $targetId): void
             {
                 $this->history->remember($path, $targetType, $targetId);
-                throw new \DomainException('A publication failure.');
+                throw new UserFacingError('A publication failure.');
             }
         };
     }

@@ -14,6 +14,7 @@ use App\Publishing\Contracts\PublicationDraft;
 use App\Publishing\Contracts\PublicationSource;
 use App\Publishing\Contracts\ReviewDraft;
 use App\Publishing\Contracts\ReviewDraftSource;
+use App\Shared\Error\UserFacingError;
 use App\Site\Contracts\SiteNavigation;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
@@ -37,7 +38,7 @@ final readonly class PagePublicationSource implements PublicationSource, ReviewD
 
     private function get(string $id): Page
     {
-        return $this->pages->find($id) ?? throw new \DomainException('This page is no longer available.');
+        return $this->pages->find($id) ?? throw new UserFacingError('This page is no longer available.');
     }
 
     public function draft(string $id): PublicationDraft
@@ -71,7 +72,7 @@ final readonly class PagePublicationSource implements PublicationSource, ReviewD
         $draft = $page->draftSnapshot();
         $other = $this->pages->findBySlug($snapshot['slug']);
         if (null !== $other && $other->getId() !== $id) {
-            throw new \DomainException('The scheduled address is now used by another page.');
+            throw new UserFacingError('The scheduled address is now used by another page.');
         }
         try {
             $this->apply($page, $snapshot);

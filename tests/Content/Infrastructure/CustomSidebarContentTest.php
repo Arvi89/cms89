@@ -7,6 +7,7 @@ namespace App\Tests\Content\Infrastructure;
 use App\Content\Contracts\DocumentFormat;
 use App\Content\Infrastructure\Sidebar\CustomContentBlockRenderer;
 use App\Content\Infrastructure\Sidebar\CustomContentBlockType;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
 
@@ -89,7 +90,7 @@ final class CustomSidebarContentTest extends KernelTestCase
             try {
                 $type->normalize($settings);
                 self::fail('Invalid custom sidebar content must be rejected.');
-            } catch (\DomainException $error) {
+            } catch (UserFacingError $error) {
                 self::assertNotSame('', $error->getMessage());
             }
         }

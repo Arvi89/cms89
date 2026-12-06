@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Identity\UI\Console;
 
 use App\Identity\Application\CreateAdministrator;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -43,7 +44,7 @@ final class CreateAdministratorCommand extends Command
         }
         try {
             ($this->create)((string) $input->getArgument('email'), $password);
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             $io->error($e->getMessage());
 
             return Command::INVALID;

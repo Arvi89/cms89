@@ -12,6 +12,7 @@ use App\Patterns\Contracts\PatternPage;
 use App\Patterns\Contracts\PatternView;
 use App\Patterns\Domain\Pattern;
 use App\Patterns\Domain\PatternRepository;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 #[AsAlias(PatternLibrary::class)]
@@ -24,7 +25,7 @@ final readonly class SavedPatterns implements PatternLibrary
     public function search(string $search = '', int $offset = 0, int $limit = 24): PatternPage
     {
         if (mb_strlen($search) > 100 || $offset < 0 || $offset > 100000 || $limit < 1 || $limit > 50) {
-            throw new \DomainException('Choose a valid search and page size.');
+            throw new UserFacingError('Choose a valid search and page size.');
         }
 
         return new PatternPage(array_map(fn (Pattern $p): PatternView => $this->view($p, false), $this->patterns->search(trim($search), $offset, $limit)), $this->patterns->count(trim($search)), $offset, $limit);

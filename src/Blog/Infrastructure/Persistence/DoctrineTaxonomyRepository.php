@@ -8,6 +8,7 @@ use App\Blog\Application\TaxonomyConflict;
 use App\Blog\Domain\TagName;
 use App\Blog\Domain\TaxonomyRepository;
 use App\Blog\Domain\TaxonomyTerm;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\OptimisticLockException;
@@ -90,7 +91,7 @@ final readonly class DoctrineTaxonomyRepository implements TaxonomyRepository
             $this->em->persist($term);
             $this->em->flush();
         } catch (UniqueConstraintViolationException) {
-            throw new \DomainException('This category or tag slug is already in use.');
+            throw new UserFacingError('This category or tag slug is already in use.');
         } catch (OptimisticLockException) {
             throw new TaxonomyConflict();
         }
@@ -105,7 +106,7 @@ final readonly class DoctrineTaxonomyRepository implements TaxonomyRepository
     {
         $this->em->getConnection()->transactional(function () use ($term): void {
             if ($this->isUsed($term->getId())) {
-                throw new \DomainException('This term is used by a draft or published post. Remove those assignments first.');
+                throw new UserFacingError('This term is used by a draft or published post. Remove those assignments first.');
             }
             $deleted = $this->em->createQueryBuilder()->delete(TaxonomyTerm::class, 't')
                 ->where('t.id = :id AND t.version = :version')->setParameter('id', $term->getId())->setParameter('version', $term->getVersion())->getQuery()->execute();

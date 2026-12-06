@@ -12,6 +12,7 @@ use App\History\Contracts\RevisionContentMissing;
 use App\History\Contracts\RevisionDocument;
 use App\History\Contracts\RevisionMissing;
 use App\History\UI\Form\RestoreRevisionType;
+use App\Shared\Error\UserFacingError;
 use App\Shared\Http\EditorOriginQuery;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
@@ -67,7 +68,7 @@ final class HistoryController extends AbstractController
                 return $this->redirect($this->editorUrl($type, $document, $back), Response::HTTP_SEE_OTHER);
             } catch (RevisionConflict $e) {
                 return $this->screen($type, $id, new HistoryQuery($revisionId), $back, $form, $e->getMessage(), Response::HTTP_CONFLICT);
-            } catch (\DomainException $e) {
+            } catch (UserFacingError $e) {
                 return $this->screen($type, $id, new HistoryQuery($revisionId), $back, $form, $e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
             }
         } catch (RevisionContentMissing|RevisionMissing) {

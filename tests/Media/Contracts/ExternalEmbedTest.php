@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Media\Contracts;
 
 use App\Media\Contracts\ExternalEmbed;
+use App\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -25,7 +26,7 @@ final class ExternalEmbedTest extends KernelTestCase
     #[DataProvider('rejectedUrls')]
     public function testUntrustedOrMalformedSourcesAreRejected(string $url): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         ExternalEmbed::fromUrl($url);
     }
 

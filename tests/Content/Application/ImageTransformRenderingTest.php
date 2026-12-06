@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Content\Application;
 
 use App\Content\Domain\Document;
+use App\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
@@ -62,7 +63,7 @@ final class ImageTransformRenderingTest extends KernelTestCase
     #[DataProvider('invalidTransforms')]
     public function testInvalidTransformsAreRejectedAtTheDocumentBoundary(array $attrs): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         self::document($attrs);
     }
 

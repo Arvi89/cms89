@@ -16,6 +16,7 @@ use App\Publishing\Contracts\PublicationWorkflow;
 use App\Publishing\Domain\PublicationRepository;
 use App\Publishing\Domain\ScheduledPublication;
 use App\Publishing\UI\PreviewLinks;
+use App\Shared\Error\UserFacingError;
 use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManagerInterface;
@@ -230,7 +231,7 @@ final class PublicationWorkflowTest extends WebTestCase
             {
                 $item = $event->getObject();
                 if ($item instanceof ScheduledPublication && $item->contentId === $this->contentId) {
-                    throw new \DomainException('This scheduled update failed.');
+                    throw new UserFacingError('This scheduled update failed.');
                 }
             }
         });

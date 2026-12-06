@@ -15,6 +15,7 @@ use App\Media\Infrastructure\Persistence\DoctrineGalleryRepository;
 use App\Media\Infrastructure\Persistence\DoctrineMediaRepository;
 use App\Media\Infrastructure\Usage\GalleryMediaUsageProvider;
 use App\Media\Infrastructure\Usage\TaggedMediaUsageLookup;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
@@ -120,7 +121,7 @@ final class GalleryLibraryTest extends KernelTestCase
             try {
                 $operation();
                 self::fail('Invalid gallery data must be rejected.');
-            } catch (\DomainException) {
+            } catch (UserFacingError) {
                 self::assertSame(0, $this->library->list()->total);
             }
         }
@@ -139,7 +140,7 @@ final class GalleryLibraryTest extends KernelTestCase
         try {
             $this->library->update($gallery->id, $archived->version, 'Hidden edit', $this->images);
             self::fail('Archived galleries must be restored before editing.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             self::assertSame('Reusable album', $this->library->find($gallery->id)?->name);
         }
         try {
@@ -168,7 +169,7 @@ final class GalleryLibraryTest extends KernelTestCase
         self::assertCount(2, $first->items);
         self::assertCount(1, $second->items);
         self::assertSame([], array_intersect(array_column($first->items, 'id'), array_column($second->items, 'id')));
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->library->list(limit: 101);
     }
 

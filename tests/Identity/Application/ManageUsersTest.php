@@ -11,6 +11,7 @@ use App\Identity\Application\UserNotFound;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserRepository;
 use App\Identity\Infrastructure\Persistence\DoctrineUserRepository;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -92,7 +93,7 @@ final class ManageUsersTest extends KernelTestCase
         try {
             $this->users->create('invalid@example.test', 'test-password-123', 'user', username: $username);
             self::fail('Invalid usernames must be rejected.');
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             self::assertStringContainsString('username', $error->getMessage());
         }
         self::assertNull($this->repository->findByEmail('invalid@example.test'));
@@ -119,7 +120,7 @@ final class ManageUsersTest extends KernelTestCase
             try {
                 $attempt();
                 self::fail('An existing username must not be reused.');
-            } catch (\DomainException $error) {
+            } catch (UserFacingError $error) {
                 self::assertStringContainsString('username', $error->getMessage());
             }
         }
@@ -136,7 +137,7 @@ final class ManageUsersTest extends KernelTestCase
     public function testDatabaseUniquenessRejectsAUsernameCollisionThatBypassesTheServiceCheck(): void
     {
         $this->users->create('first@example.test', 'test-password-123', 'user', username: 'reserved');
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->expectExceptionMessage('username');
         $this->repository->save(new User('second@example.test', 'test-hash', 'user', username: 'RESERVED'));
     }
@@ -144,7 +145,7 @@ final class ManageUsersTest extends KernelTestCase
     #[DataProvider('invalidAccounts')]
     public function testRejectsInvalidAccountCreation(string $email, string $password, string $role): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->users->create($email, $password, $role);
     }
 
@@ -182,7 +183,7 @@ final class ManageUsersTest extends KernelTestCase
         try {
             $this->users->update($editor->id, $email, $role, false, 'replacement-password-123', 'admin@example.test', $editor->version, $displayName, 'changed-username');
             self::fail('Invalid edits must be rejected without mutating the account.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
         }
         // Saving another account flushes every managed entity in this unit of work.
         $this->users->create('unrelated@example.test', 'test-password-123', 'user');
@@ -204,7 +205,7 @@ final class ManageUsersTest extends KernelTestCase
         try {
             $this->users->update($this->adminId, 'admin@example.test', $role, $active, null, 'admin@example.test', 1);
             self::fail('Self-lockout must be rejected.');
-        } catch (\DomainException $exception) {
+        } catch (UserFacingError $exception) {
             self::assertStringContainsString('your own account', $exception->getMessage());
         }
         self::assertTrue($this->users->get($this->adminId)->active);
@@ -236,7 +237,7 @@ final class ManageUsersTest extends KernelTestCase
         try {
             $this->users->update($this->adminId, 'new@example.test', 'admin', true, null, 'admin@example.test', 1);
             self::fail('An overlapping account update must wait for the lock.');
-        } catch (\DomainException $exception) {
+        } catch (UserFacingError $exception) {
             self::assertStringContainsString('in progress', $exception->getMessage());
         } finally {
             $lock->release();
@@ -260,7 +261,7 @@ final class ManageUsersTest extends KernelTestCase
             try {
                 $this->users->update($this->adminId, 'admin@example.test', 'editor', true, null, 'other@example.test', 1);
                 self::fail('A concurrently demoted actor must not remove the remaining administrator.');
-            } catch (\DomainException $exception) {
+            } catch (UserFacingError $exception) {
                 self::assertStringContainsString('active administrator', $exception->getMessage());
             }
             self::assertSame('admin', $this->users->get($this->adminId)->role);

@@ -10,6 +10,7 @@ use App\Publishing\Contracts\ScheduleConflict;
 use App\Publishing\Domain\DraftPreview;
 use App\Publishing\Domain\PublicationRepository;
 use App\Publishing\Domain\ScheduledPublication;
+use App\Shared\Error\UserFacingError;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
@@ -62,7 +63,7 @@ final class ManagePublications implements PublicationWorkflow
     {
         $draft = $this->sources->get($type)->draft($id);
         if ($draft->version !== $version) {
-            throw new \DomainException('The saved draft changed. Reload it before scheduling or sharing.');
+            throw new UserFacingError('The saved draft changed. Reload it before scheduling or sharing.');
         }
 
         return $draft;
@@ -73,7 +74,7 @@ final class ManagePublications implements PublicationWorkflow
         $this->locked($type, $id, function () use ($type, $id, $at, $version, $scheduleRevision): void {
             $item = $this->expectSchedule($type, $id, $scheduleRevision);
             if ($at <= $this->clock->now()) {
-                throw new \DomainException('Choose a publication time in the future.');
+                throw new UserFacingError('Choose a publication time in the future.');
             }
             $draft = $this->draft($type, $id, $version);
             $item ??= new ScheduledPublication($type, $id, $draft->title, $draft->version, $draft->snapshot, $at);
@@ -110,7 +111,7 @@ final class ManagePublications implements PublicationWorkflow
     public function share(string $type, string $id, int $version, int $days = 7): array
     {
         if ($days < 1 || $days > 30) {
-            throw new \DomainException('Preview links can last from one to thirty days.');
+            throw new UserFacingError('Preview links can last from one to thirty days.');
         }
         $this->locked($type, $id, function () use ($type, $id, $version, $days): void {
             $draft = $this->draft($type, $id, $version);
@@ -181,7 +182,7 @@ final class ManagePublications implements PublicationWorkflow
                 }
             } catch (\Throwable $error) {
                 $this->logger->error('Scheduled publication failed.', ['type' => $type, 'id' => $id, 'exception' => $error]);
-                $this->records->failed($type, $id, $error instanceof \DomainException ? $error->getMessage() : 'Publication could not finish. Check the saved content and schedule it again.');
+                $this->records->failed($type, $id, $error instanceof UserFacingError ? $error->getMessage() : 'Publication could not finish. Check the saved content and schedule it again.');
                 ++$result['failed'];
             } finally {
                 $lock->release();
@@ -202,7 +203,7 @@ final class ManagePublications implements PublicationWorkflow
     {
         $lock = $this->locks->createLock('publishing.'.$type.'.'.$id, 300);
         if (!$lock->acquire()) {
-            throw new \DomainException('This publication is being updated. Try again in a moment.');
+            throw new UserFacingError('This publication is being updated. Try again in a moment.');
         }
         try {
             return $this->records->transaction($action);

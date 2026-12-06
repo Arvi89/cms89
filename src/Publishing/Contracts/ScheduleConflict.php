@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Publishing\Contracts;
 
-final class ScheduleConflict extends \DomainException
+use App\Shared\Error\UserFacingError;
+
+final class ScheduleConflict extends UserFacingError
 {
     /** @param array{at: string, status: string, version: int, revision: string, title: string, error: ?string}|null $schedule */
     public function __construct(public readonly ?array $schedule)

@@ -13,6 +13,7 @@ use App\Content\Contracts\PageLibrary;
 use App\Publishing\Contracts\PublicationQueue;
 use App\Publishing\Contracts\PublicationWorkflow;
 use App\Publishing\Contracts\ScheduleConflict;
+use App\Shared\Error\UserFacingError;
 use App\Shared\Http\LibraryQuery;
 use App\Site\Contracts\SiteConfiguration;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -89,7 +90,7 @@ final class AdminPostController extends AbstractController
             $parameters = $query->parameters();
 
             return $this->redirectToRoute('admin_post_editor_edit', ['id' => $id, '_fragment' => 'publication', ...([] === $parameters ? [] : ['back' => $parameters])], Response::HTTP_SEE_OTHER);
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             $this->addFlash('error', $e->getMessage());
 
             return $this->redirectToRoute('admin_posts', $query->parameters(), status: Response::HTTP_SEE_OTHER);

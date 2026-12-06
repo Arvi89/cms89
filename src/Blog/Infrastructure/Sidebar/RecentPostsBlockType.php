@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Blog\Infrastructure\Sidebar;
 
+use App\Shared\Error\UserFacingError;
 use App\Themes\Contracts\SidebarBlockType;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
@@ -37,7 +38,7 @@ final readonly class RecentPostsBlockType implements SidebarBlockType
     {
         $settings = SidebarSettings::normalize($settings, $this->defaults());
         if (!is_int($settings['count']) || $settings['count'] < 1 || $settings['count'] > 10) {
-            throw new \DomainException('Show between 1 and 10 recent posts.');
+            throw new UserFacingError('Show between 1 and 10 recent posts.');
         }
 
         return $settings;

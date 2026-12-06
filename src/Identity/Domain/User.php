@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Identity\Domain;
 
+use App\Shared\Error\UserFacingError;
+
 final class User
 {
     private string $id;
@@ -30,13 +32,13 @@ final class User
     {
         $email = strtolower(trim($email));
         if (strlen($email) > 180 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new \DomainException('Enter a valid email address of up to 180 characters.');
+            throw new UserFacingError('Enter a valid email address of up to 180 characters.');
         }
         if (!in_array($role, ['admin', 'editor', 'user'], true)) {
-            throw new \DomainException('Choose User, Editor, or Administrator.');
+            throw new UserFacingError('Choose User, Editor, or Administrator.');
         }
         if (null !== $passwordHash && '' === $passwordHash) {
-            throw new \DomainException('A password hash is required.');
+            throw new UserFacingError('A password hash is required.');
         }
         $this->email = $email;
         $this->roles = [match ($role) {
@@ -54,7 +56,7 @@ final class User
     {
         $name = trim($name);
         if ('' === $name || mb_strlen($name) > 80 || preg_match('/[\x00-\x1f\x7f]/u', $name)) {
-            throw new \DomainException('Use a public display name between 1 and 80 characters.');
+            throw new UserFacingError('Use a public display name between 1 and 80 characters.');
         }
         $this->displayName = $name;
     }
@@ -63,7 +65,7 @@ final class User
     {
         $username = strtolower(trim($username));
         if (!preg_match('/^[a-z0-9][a-z0-9_-]{2,39}$/D', $username)) {
-            throw new \DomainException('Use a username of 3 to 40 letters, numbers, underscores or hyphens, starting with a letter or number.');
+            throw new UserFacingError('Use a username of 3 to 40 letters, numbers, underscores or hyphens, starting with a letter or number.');
         }
         $this->username = $username;
     }
@@ -91,7 +93,7 @@ final class User
     public function changePassword(string $hash): void
     {
         if ('' === $hash) {
-            throw new \DomainException('A password hash is required.');
+            throw new UserFacingError('A password hash is required.');
         }
         $this->passwordHash = $hash;
     }

@@ -13,6 +13,7 @@ use App\Content\Infrastructure\Media\PageMediaReferences;
 use App\Content\Infrastructure\Sidebar\CustomContentBlockRenderer;
 use App\Content\UI\Twig\DocumentBlocks;
 use App\Media\Contracts\ExternalVideo;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
@@ -44,7 +45,7 @@ final class MediaDocumentTest extends KernelTestCase
         $document = $this->document();
         $index = 'file' === $kind ? 0 : 1;
         $document['content'][$index]['attrs'] = [...$document['content'][$index]['attrs'], ...$patch];
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         Document::fromArray($document);
     }
 

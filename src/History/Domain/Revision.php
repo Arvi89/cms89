@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\History\Domain;
 
+use App\Shared\Error\UserFacingError;
+
 final readonly class Revision
 {
     public string $id;
@@ -24,7 +26,7 @@ final readonly class Revision
             || !in_array($status, ['draft', 'published'], true)
             || (null !== $actorId && !preg_match('/^[a-f0-9]{32}$/D', $actorId))
             || strlen(json_encode($snapshot, JSON_THROW_ON_ERROR)) > 350000) {
-            throw new \DomainException('Invalid revision snapshot.');
+            throw new UserFacingError('Invalid revision snapshot.');
         }
         $this->id = $id ?? bin2hex(random_bytes(16));
         $this->createdAt = $createdAt ?? new \DateTimeImmutable();

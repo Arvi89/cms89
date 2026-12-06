@@ -15,6 +15,7 @@ use App\Identity\Infrastructure\Persistence\DoctrineAccountTokenRepository;
 use App\Identity\Infrastructure\Persistence\DoctrineUserRepository;
 use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Identity\Infrastructure\Security\UserProvider;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -67,7 +68,7 @@ final class MemberAccountsTest extends KernelTestCase
         try {
             $this->accounts->register('reader@example.test', 'Reader', 'reader-password-123');
             self::fail('Closed registration must reject account creation.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             self::assertNull($this->users->findByEmail('reader@example.test'));
         }
         $this->settings->configure(true, 0);
@@ -98,7 +99,7 @@ final class MemberAccountsTest extends KernelTestCase
         $this->accounts->verify($token);
         self::assertTrue($reader->isEmailVerified());
         self::assertSame($reader->getId(), (new UserProvider($this->users))->loadUserByIdentifier($reader->getEmail())->getId());
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->accounts->verify($token);
     }
 
@@ -117,7 +118,7 @@ final class MemberAccountsTest extends KernelTestCase
         try {
             $this->accounts->verify($first);
             self::fail('A replaced verification token must fail.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
         }
         $this->accounts->verify($second);
         self::assertTrue($reader->isEmailVerified());
@@ -132,7 +133,7 @@ final class MemberAccountsTest extends KernelTestCase
         try {
             $this->accounts->register('other@example.test', 'Other reader', 'reader-password-123', username: ' READER ');
             self::fail('A username must belong to only one account.');
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             self::assertStringContainsString('username', $error->getMessage());
         }
         self::assertNull($this->users->findByEmail('other@example.test'));
@@ -162,7 +163,7 @@ final class MemberAccountsTest extends KernelTestCase
         try {
             $this->accounts->updateProfile($reader->getId(), 'Changed', $reader->getVersion(), null, '', ' TAKEN-NAME ');
             self::fail('Another account owns this username.');
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             self::assertStringContainsString('username', $error->getMessage());
         }
         $this->em->clear();
@@ -181,7 +182,7 @@ final class MemberAccountsTest extends KernelTestCase
         try {
             $this->accounts->updateProfile($reader->getId(), "Invalid\x01name", $reader->getVersion(), 'replacement-password-123', 'reader-password-123', 'changed-username');
             self::fail('An invalid name must not leave the username changed.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
         }
         $this->accounts->register('unrelated@example.test', 'Another reader', 'reader-password-123', username: 'unrelated-reader');
         $this->em->clear();
@@ -196,7 +197,7 @@ final class MemberAccountsTest extends KernelTestCase
         try {
             $this->accounts->verify($this->messages->verificationToken);
             self::fail('Expired links must fail.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             self::assertFalse($this->users->findByEmail('reader@example.test')->isEmailVerified());
         }
     }
@@ -217,7 +218,7 @@ final class MemberAccountsTest extends KernelTestCase
         $this->accounts->resetPassword($token, 'changed-password-123');
         self::assertTrue(self::getContainer()->get(PasswordVerifier::class)->verify($reader->getPasswordHash(), 'changed-password-123'));
         self::assertFalse($oldSession->isEqualTo(new SecurityUser($reader)));
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->accounts->resetPassword($token, 'changed-again-password-123');
     }
 
@@ -229,7 +230,7 @@ final class MemberAccountsTest extends KernelTestCase
         $this->accounts->requestPasswordReset($reader->getEmail());
         $this->accounts->updateProfile($reader->getId(), 'New reader name', $reader->getVersion(), null, '');
         self::assertSame('New reader name', $this->accounts->profile($reader->getId())->displayName);
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->accounts->resetPassword($this->messages->resetToken, 'changed-password-123');
     }
 
@@ -242,7 +243,7 @@ final class MemberAccountsTest extends KernelTestCase
         try {
             $this->accounts->updateProfile($reader->getId(), 'Changed', $version, 'changed-password-123', 'wrong');
             self::fail('Password changes must prove the current password.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             self::assertSame('Reader', $reader->getDisplayName());
         }
         $this->accounts->updateProfile($reader->getId(), 'Changed', $version, 'changed-password-123', 'reader-password-123');

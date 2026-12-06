@@ -6,6 +6,7 @@ namespace App\Tests\Content\Application;
 
 use App\Content\Domain\Document;
 use App\Media\Contracts\ExternalEmbed;
+use App\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
@@ -69,7 +70,7 @@ final class ComposerDocumentTest extends KernelTestCase
         self::assertTrue($document->hasDynamicBlocks());
         self::assertSame(['name' => 'blog.posts', 'settings' => []], $document->toArray()['content'][0]['content'][0]['content'][0]['content'][0]['attrs']);
 
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->expectExceptionMessage('Use at most 10 dynamic content blocks in one document.');
         Document::fromArray($this->document([
             ['type' => 'section', 'content' => array_fill(0, 6, $feed)],
@@ -152,7 +153,7 @@ final class ComposerDocumentTest extends KernelTestCase
     #[DataProvider('invalidComposition')]
     public function testMalformedCompositionAndUnsafeAttributesAreRejected(array $node): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         Document::fromArray($this->document([$node]));
     }
 

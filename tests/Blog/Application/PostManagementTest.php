@@ -24,6 +24,7 @@ use App\Content\Domain\Page;
 use App\Content\Infrastructure\Documents\PublishedPageSource;
 use App\Content\Infrastructure\Media\PageMediaReferences;
 use App\Content\Infrastructure\Persistence\DoctrinePageRepository;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -111,7 +112,7 @@ final class PostManagementTest extends KernelTestCase
         $empty = $this->editor->save(bin2hex(random_bytes(16)), 0, '', '', ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'paragraph']]]);
         self::assertSame('Untitled post', $empty->title);
         self::assertStringStartsWith('post-', $empty->slug);
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->editor->publish($empty->id, $empty->version);
     }
 
@@ -195,7 +196,7 @@ final class PostManagementTest extends KernelTestCase
     #[DataProvider('invalidPages')]
     public function testPaginationRejectsUnboundedAndInvalidArguments(int $page, int $perPage): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->queries->published($page, $perPage);
     }
 
@@ -298,7 +299,7 @@ final class PostManagementTest extends KernelTestCase
         self::assertSame('<script>Literal description</script>', $attrs['alt']);
         self::assertSame(1200, $attrs['naturalWidth']);
         self::assertNull($this->editor->validateFeaturedImage(null));
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->editor->validateFeaturedImage(['src' => 'https://external.example/image.png']);
     }
 
@@ -384,7 +385,7 @@ final class PostManagementTest extends KernelTestCase
             try {
                 $action();
                 self::fail('Invalid post must not be saved.');
-            } catch (\DomainException) {
+            } catch (UserFacingError) {
             }
         }
         self::assertNull($this->repository->find($id));

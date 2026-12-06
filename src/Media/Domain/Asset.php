@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Media\Domain;
 
 use App\Media\Contracts\ExternalVideo;
+use App\Shared\Error\UserFacingError;
 
 final class Asset
 {
@@ -34,20 +35,20 @@ final class Asset
         $extension = match ($mimeType) {
             'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp',
             'application/pdf' => 'pdf', 'video/youtube', 'video/vimeo' => 'vid',
-            default => throw new \DomainException('Invalid media type.'),
+            default => throw new UserFacingError('Invalid media type.'),
         };
         if (!preg_match('/^[a-f0-9]{64}\.'.$extension.'$/D', $id)) {
-            throw new \DomainException('Invalid media identifier.');
+            throw new UserFacingError('Invalid media identifier.');
         }
         if ('vid' === $extension) {
             $video = ExternalVideo::fromUrl($sourceUrl ?? '');
             if ($id !== $video->id() || 'video/'.$video->provider !== $mimeType || null !== $blobKey || 0 !== $width || 0 !== $height || 0 !== $bytes) {
-                throw new \DomainException('Invalid video metadata.');
+                throw new UserFacingError('Invalid video metadata.');
             }
             $this->sourceUrl = $video->sourceUrl;
         } elseif (null !== $sourceUrl || null === $blobKey || !preg_match('/^[a-f0-9]{64}\.'.$extension.'$/D', $blobKey)
             || $bytes < 1 || ('pdf' === $extension ? 0 !== $width || 0 !== $height : $width < 1 || $height < 1)) {
-            throw new \DomainException('Invalid media metadata.');
+            throw new UserFacingError('Invalid media metadata.');
         }
         $this->name = self::normalizeName($name);
         $this->searchName = mb_strtolower($this->name);
@@ -60,7 +61,7 @@ final class Asset
         $name = basename(str_replace('\\', '/', $name));
         $name = mb_substr(trim(preg_replace('/[\x00-\x1f\x7f]/u', '', $name) ?? ''), 0, 200);
         if ('' === $name || mb_strlen($name) > 200) {
-            throw new \DomainException('Media names must contain 1 to 200 characters.');
+            throw new UserFacingError('Media names must contain 1 to 200 characters.');
         }
 
         return $name;
@@ -69,7 +70,7 @@ final class Asset
     public function move(?string $folderId): void
     {
         if (null !== $folderId && !preg_match('/^[a-f0-9]{32}$/D', $folderId)) {
-            throw new \DomainException('Choose a valid media collection.');
+            throw new UserFacingError('Choose a valid media collection.');
         }
         $this->folderId = $folderId;
         $this->updatedAt = new \DateTimeImmutable();
@@ -82,10 +83,10 @@ final class Asset
         $caption = trim($caption);
         if ('' === $name || mb_strlen($name) > 200 || preg_match('/[\x00-\x1f\x7f]/u', $name)
             || mb_strlen($alt) > 500 || mb_strlen($caption) > 1000 || str_contains($alt.$caption, "\0")) {
-            throw new \DomainException('Use a name of 1 to 200 characters, alternative text up to 500 characters, and a caption up to 1,000 characters.');
+            throw new UserFacingError('Use a name of 1 to 200 characters, alternative text up to 500 characters, and a caption up to 1,000 characters.');
         }
         if ('image' !== $this->getKind() && '' !== $alt) {
-            throw new \DomainException('Alternative text is available for images only.');
+            throw new UserFacingError('Alternative text is available for images only.');
         }
         $this->title = $name;
         $this->alt = $alt;

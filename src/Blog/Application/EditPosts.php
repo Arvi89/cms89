@@ -16,6 +16,7 @@ use App\Blog\Domain\PostRepository;
 use App\Blog\Domain\ReadingOptions;
 use App\Content\Contracts\DocumentFormat;
 use App\Content\Contracts\SeoMetadata;
+use App\Shared\Error\UserFacingError;
 
 final readonly class EditPosts implements PostEditor
 {
@@ -32,7 +33,7 @@ final readonly class EditPosts implements PostEditor
     {
         $reading = ReadingOptions::normalize($reading);
         if (null !== $reading['seriesId'] && null === $this->series?->find($reading['seriesId'])) {
-            throw new \DomainException('The selected series is no longer available.');
+            throw new UserFacingError('The selected series is no longer available.');
         }
 
         return $reading;
@@ -66,11 +67,11 @@ final readonly class EditPosts implements PostEditor
         $featuredImage = $this->validateFeaturedImage($featuredImage);
         $seo = null === $seo ? null : $this->validateSeo($seo);
         if (!array_is_list($taxonomyIds) || count($taxonomyIds) > 50) {
-            throw new \DomainException('Choose up to 50 categories and tags.');
+            throw new UserFacingError('Choose up to 50 categories and tags.');
         }
         foreach ($taxonomyIds as $termId) {
             if (!is_string($termId) || null === $this->taxonomies?->find($termId)) {
-                throw new \DomainException('A category or tag no longer exists. Choose another term.');
+                throw new UserFacingError('A category or tag no longer exists. Choose another term.');
             }
         }
         $reading = null === $reading ? null : $this->validateReading($reading);

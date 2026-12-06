@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Editor\UI\Http;
 
 use App\Media\Contracts\MediaLibrary;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -35,7 +36,7 @@ final class MediaUploadController extends AbstractController
             $item = $media->upload($file->getPathname(), $file->getClientOriginalName(), $payload?->folderId, $payload?->uploadKey);
 
             return $this->json($presenter->item($item), 201, ['Cache-Control' => 'no-store']);
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             return $this->json(['message' => $error->getMessage()], 422, ['Cache-Control' => 'no-store']);
         }
     }

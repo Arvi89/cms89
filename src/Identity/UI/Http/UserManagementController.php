@@ -8,6 +8,7 @@ use App\Identity\Application\ManageUsers;
 use App\Identity\Application\UserConflict;
 use App\Identity\Application\UserNotFound;
 use App\Identity\UI\Form\UserType;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\FormError;
@@ -45,7 +46,7 @@ final class UserManagementController extends AbstractController
                 $this->addFlash('success', 'User created.');
 
                 return $this->redirectToRoute('admin_user_edit', ['id' => $user->id], Response::HTTP_SEE_OTHER);
-            } catch (\DomainException $e) {
+            } catch (UserFacingError $e) {
                 $form->addError(new FormError($e->getMessage()));
             }
         }
@@ -97,7 +98,7 @@ final class UserManagementController extends AbstractController
             } catch (UserConflict $e) {
                 $status = Response::HTTP_CONFLICT;
                 $form->addError(new FormError($e->getMessage()));
-            } catch (\DomainException $e) {
+            } catch (UserFacingError $e) {
                 $form->addError(new FormError($e->getMessage()));
             }
         }

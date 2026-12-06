@@ -7,6 +7,7 @@ namespace App\Editor\UI\Http;
 use App\Media\Contracts\GalleryConflict;
 use App\Media\Contracts\GalleryLibrary;
 use App\Media\Contracts\GalleryMissing;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -113,7 +114,7 @@ final class GalleryController extends AbstractController
             return $this->json(['message' => $error->getMessage()], 409, ['Cache-Control' => 'private, no-store']);
         } catch (GalleryMissing $error) {
             return $this->json(['message' => $error->getMessage()], 404, ['Cache-Control' => 'private, no-store']);
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             return $this->json(['message' => $error->getMessage()], 422, ['Cache-Control' => 'private, no-store']);
         }
     }

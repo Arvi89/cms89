@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Content\Domain;
 
 use App\Media\Contracts\ExternalVideo;
+use App\Shared\Error\UserFacingError;
 
 /**
  * Versioned, allowlisted rich-text document. No HTML enters the storage boundary.
@@ -30,16 +31,16 @@ final readonly class Document
     public static function fromArray(array $data): self
     {
         if (1 !== ($data['version'] ?? null) || 'doc' !== ($data['type'] ?? null)) {
-            throw new \DomainException('Unsupported document format.');
+            throw new UserFacingError('Unsupported document format.');
         }
         if (strlen(json_encode($data, JSON_THROW_ON_ERROR)) > 250000) {
-            throw new \DomainException('This document is too large. Keep documents below 250 KB.');
+            throw new UserFacingError('This document is too large. Keep documents below 250 KB.');
         }
         $count = 0;
         $clean = self::normalizeNode($data, 0, ['doc'], $count);
         $clean['version'] = 1;
         if (self::dynamicBlockCount($clean) > 10) {
-            throw new \DomainException('Use at most 10 dynamic content blocks in one document.');
+            throw new UserFacingError('Use at most 10 dynamic content blocks in one document.');
         }
 
         return new self($clean);
@@ -49,14 +50,14 @@ final readonly class Document
     private static function normalizeNode(array $node, int $depth, array $allowed, int &$count): array
     {
         if ($depth > 12 || ++$count > 3000) {
-            throw new \DomainException('This document is too complex.');
+            throw new UserFacingError('This document is too complex.');
         }
         $type = $node['type'] ?? null;
         if (!is_string($type) || !in_array($type, $allowed, true)) {
-            throw new \DomainException('Unsupported block or text type.');
+            throw new UserFacingError('Unsupported block or text type.');
         }
         if (isset($node['attrs']) && !is_array($node['attrs'])) {
-            throw new \DomainException('Invalid block attributes.');
+            throw new UserFacingError('Invalid block attributes.');
         }
         if ('text' === $type) {
             return self::normalizeText($node);
@@ -75,7 +76,7 @@ final readonly class Document
             self::validateTable($children);
         }
         if ('columns' === $type && count($children) !== ('three' === $attrs['layout'] ? 3 : 2)) {
-            throw new \DomainException('Use the number of columns selected by the layout.');
+            throw new UserFacingError('Use the number of columns selected by the layout.');
         }
 
         return $result;
@@ -84,12 +85,12 @@ final readonly class Document
     private static function normalizeText(array $node): array
     {
         if (!is_string($node['text'] ?? null) || '' === $node['text']) {
-            throw new \DomainException('Invalid text node.');
+            throw new UserFacingError('Invalid text node.');
         }
         $result = ['type' => 'text', 'text' => $node['text']];
         $marks = $node['marks'] ?? [];
         if (!is_array($marks) || !array_is_list($marks) || count($marks) > 10) {
-            throw new \DomainException('Invalid text formatting.');
+            throw new UserFacingError('Invalid text formatting.');
         }
         foreach ($marks as $mark) {
             $result['marks'][] = self::normalizeMark($mark);
@@ -101,13 +102,13 @@ final readonly class Document
     private static function normalizeMark(mixed $mark): array
     {
         if (!is_array($mark) || !in_array($mark['type'] ?? '', ['bold', 'italic', 'strike', 'underline', 'code', 'link', 'superscript', 'subscript', 'textColor', 'highlight'], true)) {
-            throw new \DomainException('Unsupported text formatting.');
+            throw new UserFacingError('Unsupported text formatting.');
         }
         $result = ['type' => $mark['type']];
         if ('link' === $mark['type']) {
             $href = $mark['attrs']['href'] ?? '';
             if (!is_string($href) || !self::safeLink($href)) {
-                throw new \DomainException('Use an http, https, mailto, relative, or anchor link.');
+                throw new UserFacingError('Use an http, https, mailto, relative, or anchor link.');
             }
             $result['attrs'] = ['href' => $href];
         }
@@ -117,7 +118,7 @@ final readonly class Document
                 ? ['gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink']
                 : ['gray', 'brown', 'orange', 'green', 'blue', 'purple', 'red', 'pink'];
             if (!in_array($tone, $palette, true)) {
-                throw new \DomainException('Choose a color from the editor palette.');
+                throw new UserFacingError('Choose a color from the editor palette.');
             }
             $result['attrs'] = ['tone' => $tone];
         }
@@ -151,13 +152,13 @@ final readonly class Document
         $settings = $attrs['settings'] ?? [];
         if (!is_string($name) || !preg_match('/^[a-z][a-z0-9_.-]{0,79}$/D', $name)
             || !is_array($settings) || ([] !== $settings && array_is_list($settings)) || count($settings) > 20) {
-            throw new \DomainException('Use a registered content block with valid settings.');
+            throw new UserFacingError('Use a registered content block with valid settings.');
         }
         foreach ($settings as $key => $value) {
             if (!is_string($key) || !preg_match('/^[a-z][a-zA-Z0-9_]{0,39}$/D', $key)
                 || (!is_null($value) && !is_bool($value) && !is_int($value) && !is_string($value))
                 || (is_string($value) && mb_strlen($value) > 500)) {
-                throw new \DomainException('Content block settings must be short, simple values.');
+                throw new UserFacingError('Content block settings must be short, simple values.');
             }
         }
 
@@ -172,12 +173,12 @@ final readonly class Document
         $lightbox = $attrs['lightbox'] ?? true;
         if (!is_array($images) || !array_is_list($images) || count($images) < 1 || count($images) > 20
             || !in_array($layout, ['grid', 'slideshow'], true) || !in_array($columns, [2, 3, 4], true) || !is_bool($lightbox)) {
-            throw new \DomainException('Choose 1 to 20 gallery images, a grid or slideshow, and 2 to 4 columns.');
+            throw new UserFacingError('Choose 1 to 20 gallery images, a grid or slideshow, and 2 to 4 columns.');
         }
         $normalized = [];
         foreach ($images as $image) {
             if (!is_array($image)) {
-                throw new \DomainException('Choose valid gallery images.');
+                throw new UserFacingError('Choose valid gallery images.');
             }
             $image = self::normalizeImageAttributes($image);
             $normalized[] = ['src' => $image['src'], 'alt' => $image['alt'], 'caption' => $image['caption']];
@@ -185,7 +186,7 @@ final readonly class Document
 
         $galleryId = $attrs['galleryId'] ?? null;
         if (null !== $galleryId && (!is_string($galleryId) || !preg_match('/^[a-f0-9]{32}$/D', $galleryId))) {
-            throw new \DomainException('Choose a valid saved gallery.');
+            throw new UserFacingError('Choose a valid saved gallery.');
         }
 
         return ['images' => $normalized, 'layout' => $layout, 'columns' => $columns, 'lightbox' => $lightbox,
@@ -202,7 +203,7 @@ final readonly class Document
         if (!is_string($src) || !preg_match('~^/media/files/[a-f0-9]{64}\.pdf$~D', $src)
             || !is_string($name) || mb_strlen($name) > 255 || !is_string($title) || mb_strlen($title) > 255
             || !is_int($size) || $size < 0 || $size > 100000000) {
-            throw new \DomainException('Use an uploaded PDF with a valid file name, title, and size.');
+            throw new UserFacingError('Use an uploaded PDF with a valid file name, title, and size.');
         }
 
         return ['src' => $src, 'name' => $name, 'title' => $title, 'size' => $size];
@@ -217,11 +218,11 @@ final readonly class Document
         if (!is_string($id) || !preg_match('/^[a-f0-9]{64}\.vid$/D', $id)
             || !is_string($src) || !is_string($title) || mb_strlen($title) > 255
             || !is_string($caption) || mb_strlen($caption) > 1000) {
-            throw new \DomainException('Use a saved YouTube or Vimeo video with a valid title and caption.');
+            throw new UserFacingError('Use a saved YouTube or Vimeo video with a valid title and caption.');
         }
         $video = ExternalVideo::fromUrl($src);
         if ($video->id() !== $id) {
-            throw new \DomainException('The video identity must match its saved source.');
+            throw new UserFacingError('The video identity must match its saved source.');
         }
 
         return ['mediaId' => $id, 'src' => $video->sourceUrl, 'title' => $title, 'caption' => $caption];
@@ -236,7 +237,7 @@ final readonly class Document
         if (!is_string($src) || !preg_match('~^/media/images/[a-f0-9]{64}\.(jpg|png|webp)$~D', $src)
             || !is_string($alt) || mb_strlen($alt) > 500 || !is_string($caption) || mb_strlen($caption) > 1000
             || !in_array($size, ['small', 'medium', 'full'], true)) {
-            throw new \DomainException('Use an uploaded image with valid alternative text, caption, and size.');
+            throw new UserFacingError('Use an uploaded image with valid alternative text, caption, and size.');
         }
         $result = ['src' => $src, 'alt' => $alt, 'caption' => $caption, 'size' => $size];
         $width = $attrs['width'] ?? null;
@@ -247,20 +248,20 @@ final readonly class Document
         $naturalWidth = $attrs['naturalWidth'] ?? null;
         $naturalHeight = $attrs['naturalHeight'] ?? null;
         if (null !== $width && (!is_int($width) || $width < 10 || $width > 100)) {
-            throw new \DomainException('Image width must be between 10 and 100 percent.');
+            throw new UserFacingError('Image width must be between 10 and 100 percent.');
         }
         if (!in_array($rotation, [0, 90, 180, 270], true) || !is_bool($flipX) || !is_bool($flipY)
             || !in_array($imageAlign, ['left', 'center', 'right'], true)) {
-            throw new \DomainException('Choose a valid image rotation, flip, and alignment.');
+            throw new UserFacingError('Choose a valid image rotation, flip, and alignment.');
         }
         if ((null === $naturalWidth) !== (null === $naturalHeight)
             || (null !== $naturalWidth && (!is_int($naturalWidth) || !is_int($naturalHeight)
                 || $naturalWidth < 1 || $naturalHeight < 1 || $naturalWidth > 20000000 || $naturalHeight > 20000000
                 || $naturalWidth * $naturalHeight > 20000000))) {
-            throw new \DomainException('Image dimensions must be a valid pair below 20 megapixels.');
+            throw new UserFacingError('Image dimensions must be a valid pair below 20 megapixels.');
         }
         if (in_array($rotation, [90, 270], true) && null === $naturalWidth) {
-            throw new \DomainException('Load the image dimensions before rotating it by a quarter turn.');
+            throw new UserFacingError('Load the image dimensions before rotating it by a quarter turn.');
         }
         foreach (['width' => $width, 'rotation' => $rotation, 'flipX' => $flipX, 'flipY' => $flipY, 'imageAlign' => $imageAlign] as $key => $value) {
             if ($value !== ['width' => null, 'rotation' => 0, 'flipX' => false, 'flipY' => false, 'imageAlign' => 'center'][$key]) {
@@ -279,7 +280,7 @@ final readonly class Document
     {
         $level = $attrs['level'] ?? 2;
         if (!in_array($level, [1, 2, 3, 4], true)) {
-            throw new \DomainException('Use heading levels 1, 2, 3, or 4.');
+            throw new UserFacingError('Use heading levels 1, 2, 3, or 4.');
         }
 
         return ['level' => $level, ...self::normalizeAlignment($attrs)];
@@ -289,7 +290,7 @@ final readonly class Document
     {
         $alignment = $attrs['textAlign'] ?? null;
         if (null !== $alignment && !in_array($alignment, ['left', 'center', 'right', 'justify'], true)) {
-            throw new \DomainException('Choose left, center, right, or justified text.');
+            throw new UserFacingError('Choose left, center, right, or justified text.');
         }
 
         return null === $alignment || 'left' === $alignment ? [] : ['textAlign' => $alignment];
@@ -299,7 +300,7 @@ final readonly class Document
     {
         $start = $attrs['start'] ?? 1;
         if (!is_int($start) || $start < 1 || $start > 10000) {
-            throw new \DomainException('Invalid list start.');
+            throw new UserFacingError('Invalid list start.');
         }
 
         return ['start' => $start];
@@ -309,7 +310,7 @@ final readonly class Document
     {
         $tone = $attrs['tone'] ?? 'info';
         if (!in_array($tone, ['info', 'tip', 'warning', 'success'], true)) {
-            throw new \DomainException('Choose an info, tip, warning, or success callout.');
+            throw new UserFacingError('Choose an info, tip, warning, or success callout.');
         }
 
         return ['tone' => $tone];
@@ -319,7 +320,7 @@ final readonly class Document
     {
         $checked = $attrs['checked'] ?? false;
         if (!is_bool($checked)) {
-            throw new \DomainException('Invalid checklist state.');
+            throw new UserFacingError('Invalid checklist state.');
         }
 
         return ['checked' => $checked];
@@ -330,16 +331,16 @@ final readonly class Document
         $colspan = $attrs['colspan'] ?? 1;
         $rowspan = $attrs['rowspan'] ?? 1;
         if (!is_int($colspan) || $colspan < 1 || $colspan > 20 || !is_int($rowspan) || $rowspan < 1 || $rowspan > 100) {
-            throw new \DomainException('Invalid table cell span.');
+            throw new UserFacingError('Invalid table cell span.');
         }
         $widths = $attrs['colwidth'] ?? null;
         if (null !== $widths) {
             if (!is_array($widths) || !array_is_list($widths) || count($widths) !== $colspan) {
-                throw new \DomainException('Each table column needs a valid width.');
+                throw new UserFacingError('Each table column needs a valid width.');
             }
             foreach ($widths as $width) {
                 if (!is_int($width) || $width < 0 || $width > 10000) {
-                    throw new \DomainException('Column widths must be between 0 and 10,000 pixels.');
+                    throw new UserFacingError('Column widths must be between 0 and 10,000 pixels.');
                 }
             }
         }
@@ -350,19 +351,19 @@ final readonly class Document
     private static function normalizeChildren(string $type, mixed $children, int $depth, int &$count): array
     {
         if (!is_array($children) || !array_is_list($children)) {
-            throw new \DomainException('Invalid document content.');
+            throw new UserFacingError('Invalid document content.');
         }
         if (in_array($type, ['section', 'columns', 'column', 'bulletList', 'orderedList', 'taskList', 'listItem', 'taskItem', 'blockquote', 'callout', 'table', 'tableCell', 'tableHeader'], true) && [] === $children) {
-            throw new \DomainException('This block needs content.');
+            throw new UserFacingError('This block needs content.');
         }
         if (in_array($type, ['listItem', 'taskItem'], true) && 'paragraph' !== ($children[0]['type'] ?? null)) {
-            throw new \DomainException('List items must begin with a paragraph.');
+            throw new UserFacingError('List items must begin with a paragraph.');
         }
         $result = [];
         $allowed = self::childTypes($type);
         foreach ($children as $child) {
             if (!is_array($child)) {
-                throw new \DomainException('Invalid document node.');
+                throw new UserFacingError('Invalid document node.');
             }
             $result[] = self::normalizeNode($child, $depth + 1, $allowed, $count);
         }
@@ -399,7 +400,7 @@ final readonly class Document
     private static function validateTable(array $rows): void
     {
         if (count($rows) > 100) {
-            throw new \DomainException('Tables can have at most 100 rows.');
+            throw new UserFacingError('Tables can have at most 100 rows.');
         }
         $grid = array_fill(0, count($rows), []);
         foreach ($rows as $rowIndex => $row) {
@@ -411,12 +412,12 @@ final readonly class Document
                 $right = $column + $cell['attrs']['colspan'];
                 $bottom = $rowIndex + $cell['attrs']['rowspan'];
                 if ($right > 20 || $bottom > count($rows)) {
-                    throw new \DomainException('Table spans must stay inside a grid of at most 20 columns.');
+                    throw new UserFacingError('Table spans must stay inside a grid of at most 20 columns.');
                 }
                 for ($r = $rowIndex; $r < $bottom; ++$r) {
                     for ($c = $column; $c < $right; ++$c) {
                         if (isset($grid[$r][$c])) {
-                            throw new \DomainException('Table cells cannot overlap.');
+                            throw new UserFacingError('Table cells cannot overlap.');
                         }
                         $grid[$r][$c] = true;
                     }
@@ -426,14 +427,14 @@ final readonly class Document
         }
         $width = count($grid[0]);
         if (0 === $width) {
-            throw new \DomainException('Tables need at least one column.');
+            throw new UserFacingError('Tables need at least one column.');
         }
         if ($width * count($rows) > 1000) {
-            throw new \DomainException('Tables can have at most 1,000 grid cells.');
+            throw new UserFacingError('Tables can have at most 1,000 grid cells.');
         }
         foreach ($grid as $row) {
             if (count($row) !== $width || max(array_keys($row)) !== $width - 1) {
-                throw new \DomainException('Every table row must cover the same number of columns.');
+                throw new UserFacingError('Every table row must cover the same number of columns.');
             }
         }
     }

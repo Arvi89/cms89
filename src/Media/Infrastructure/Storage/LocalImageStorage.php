@@ -6,6 +6,7 @@ namespace App\Media\Infrastructure\Storage;
 
 use App\Media\Domain\ImageStorage;
 use App\Media\Domain\StoredImage;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
@@ -27,11 +28,11 @@ final readonly class LocalImageStorage implements ImageStorage
             'image/jpeg' => 'jpg',
             'image/png' => 'png',
             'image/webp' => 'webp',
-            default => throw new \DomainException('Choose a JPEG, PNG, or WebP image.'),
+            default => throw new UserFacingError('Choose a JPEG, PNG, or WebP image.'),
         };
         $bytes = filesize($temporaryPath);
         if ($bytes > 2000000 || $size[0] * $size[1] > 20000000) {
-            throw new \DomainException('Images must be below 2 MB and 20 megapixels.');
+            throw new UserFacingError('Images must be below 2 MB and 20 megapixels.');
         }
         $blobKey = hash_file('sha256', $temporaryPath).'.'.$extension;
         $path = $this->directory.'/'.$blobKey;

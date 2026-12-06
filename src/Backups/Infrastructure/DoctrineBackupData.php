@@ -7,6 +7,7 @@ namespace App\Backups\Infrastructure;
 use App\Backups\Contracts\BackupData;
 use App\Backups\Contracts\BackupReviewChanged;
 use App\Backups\Contracts\RetainedMediaAssets;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
@@ -105,45 +106,45 @@ final readonly class DoctrineBackupData implements BackupData
         $expected = self::TABLES;
         sort($expected);
         if ($names !== $expected) {
-            throw new \DomainException('This archive has missing or unsupported content tables.');
+            throw new UserFacingError('This archive has missing or unsupported content tables.');
         }
         $counts = [];
         foreach ($this->columns() as $table => $columns) {
             $rows = $tables[$table];
             if (!is_iterable($rows) || is_array($rows) && !array_is_list($rows)) {
-                throw new \DomainException('Invalid content table.');
+                throw new UserFacingError('Invalid content table.');
             }
             $counts[$table] = 0;
             foreach ($rows as $row) {
                 ++$counts[$table];
                 if (null !== $maxRowsPerTable && $counts[$table] > $maxRowsPerTable) {
-                    throw new \DomainException('Oversized content table.');
+                    throw new UserFacingError('Oversized content table.');
                 }
                 if (!is_array($row)) {
-                    throw new \DomainException('Invalid content record.');
+                    throw new UserFacingError('Invalid content record.');
                 }
                 ksort($row);
                 if (array_keys($row) !== array_keys($columns)) {
-                    throw new \DomainException('The archive does not match this CMS schema.');
+                    throw new UserFacingError('The archive does not match this CMS schema.');
                 }
                 foreach ($columns as $name => $column) {
                     $value = $row[$name];
                     if (null === $value) {
                         if (!$column['nullable']) {
-                            throw new \DomainException('A required content value is missing.');
+                            throw new UserFacingError('A required content value is missing.');
                         }continue;
                     }
                     if (!is_scalar($value)) {
-                        throw new \DomainException('An archive record has an invalid value.');
+                        throw new UserFacingError('An archive record has an invalid value.');
                     }
                     if (str_contains($column['type'], 'Json')) {
                         json_decode((string) $value, true, flags: JSON_THROW_ON_ERROR);
                     }
                     if (null !== $column['length'] && mb_strlen((string) $value) > $column['length']) {
-                        throw new \DomainException('A content value exceeds its field limit.');
+                        throw new UserFacingError('A content value exceeds its field limit.');
                     }
                     if (in_array($name, ['version', 'draft_version'], true) && (!is_numeric($value) || (int) $value < 1 || (int) $value > 1000000000)) {
-                        throw new \DomainException('Invalid content version.');
+                        throw new UserFacingError('Invalid content version.');
                     }
                 }
             }
@@ -185,7 +186,7 @@ final readonly class DoctrineBackupData implements BackupData
                     if ('media_assets' === $table && isset($retainedMedia[$row['id']])) {
                         $existing = $retainedMedia[$row['id']];
                         if ($row['blob_key'] !== $existing['blob_key'] || $row['source_url'] !== $existing['source_url']) {
-                            throw new \DomainException('The archive conflicts with a media asset used by an installed extension.');
+                            throw new UserFacingError('The archive conflicts with a media asset used by an installed extension.');
                         }
                         unset($retainedMedia[$row['id']]);
                     }

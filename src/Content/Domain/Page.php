@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Content\Domain;
 
+use App\Shared\Error\UserFacingError;
+
 final class Page
 {
     private string $id;
@@ -34,12 +36,12 @@ final class Page
     public function __construct(string $title, string $slug, string $content, ?string $id = null, ?Document $document = null, ?string $routeKey = null)
     {
         if (null !== $routeKey && !preg_match('/^[a-z][a-z0-9_.-]{0,79}$/D', $routeKey)) {
-            throw new \DomainException('Invalid feature page route.');
+            throw new UserFacingError('Invalid feature page route.');
         }
         $this->routeKey = $routeKey;
         $this->id = $id ?? bin2hex(random_bytes(16));
         if (!preg_match('/^[a-f0-9]{32}$/D', $this->id)) {
-            throw new \DomainException('Invalid page ID.');
+            throw new UserFacingError('Invalid page ID.');
         }
         $this->createdAt = new \DateTimeImmutable();
         if (null === $document) {
@@ -52,7 +54,7 @@ final class Page
     public function revise(string $title, string $slug, string $content): void
     {
         if ('' === trim($content)) {
-            throw new \DomainException('Page content is required.');
+            throw new UserFacingError('Page content is required.');
         }
         $this->reviseDocument($title, $slug, Document::fromPlainText($content));
     }
@@ -62,16 +64,16 @@ final class Page
         $title = trim($title);
         $slug = trim($slug);
         if ('' === $title || mb_strlen($title) > 200) {
-            throw new \DomainException('A title must contain between 1 and 200 characters.');
+            throw new UserFacingError('A title must contain between 1 and 200 characters.');
         }
         if (strlen($slug) > 160 || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug)) {
-            throw new \DomainException('Use up to 160 lowercase letters, numbers, and single hyphens for the slug.');
+            throw new UserFacingError('Use up to 160 lowercase letters, numbers, and single hyphens for the slug.');
         }
         if (null !== $this->routeKey && isset($this->slug) && $slug !== $this->slug) {
-            throw new \DomainException('This page has a fixed address managed by its feature.');
+            throw new UserFacingError('This page has a fixed address managed by its feature.');
         }
         if (in_array($slug, ['admin', 'login', 'logout', 'account', 'register', 'verify-email', 'forgot-password', 'reset-password'], true) || ('blog' === $slug && null === $this->routeKey)) {
-            throw new \DomainException('This slug is reserved.');
+            throw new UserFacingError('This slug is reserved.');
         }
         $this->title = $title;
         $this->slug = $slug;
@@ -158,7 +160,7 @@ final class Page
     public function publish(?\DateTimeImmutable $at = null): void
     {
         if (null === $this->routeKey && '' === trim($this->getDocument()->toPlainText()) && !$this->getDocument()->hasDynamicBlocks()) {
-            throw new \DomainException('Add some content before publishing.');
+            throw new UserFacingError('Add some content before publishing.');
         }
         $this->publishedSeo = $this->seo;
         $this->publishedSidebar = $this->sidebar;

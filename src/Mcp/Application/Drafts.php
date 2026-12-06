@@ -12,6 +12,7 @@ use App\Content\Contracts\EditConflict;
 use App\Content\Contracts\EditorPage;
 use App\Content\Contracts\PageEditor;
 use App\Content\Contracts\PageMissing;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 final readonly class Drafts
@@ -30,7 +31,7 @@ final readonly class Drafts
     private function type(string $type): void
     {
         if (!in_array($type, ['page', 'post'], true)) {
-            throw new \DomainException('Choose page or post.');
+            throw new UserFacingError('Choose page or post.');
         }
     }
 
@@ -38,12 +39,12 @@ final readonly class Drafts
     {
         $this->type($type);
         if (!preg_match('/^[a-f0-9]{32}$/D', $id)) {
-            throw new \DomainException('Use a content ID returned by search_content.');
+            throw new UserFacingError('Use a content ID returned by search_content.');
         }
         try {
             return 'page' === $type ? $this->pages->get($id) : $this->posts->get($id);
         } catch (PageMissing|PostMissing) {
-            throw new \DomainException('This content is no longer available.');
+            throw new UserFacingError('This content is no longer available.');
         }
     }
 
@@ -51,7 +52,7 @@ final readonly class Drafts
     {
         $this->type($type);
         if (mb_strlen($query) > 100 || $offset < 0 || $offset > 100000 || $limit < 1 || $limit > 50) {
-            throw new \DomainException('Use a search below 100 characters and a page size from one to fifty.');
+            throw new UserFacingError('Use a search below 100 characters and a page size from one to fifty.');
         }
 
         return ['type' => $type, ...$this->catalogs[$type]->search(trim($query), $offset, $limit)];
@@ -80,11 +81,11 @@ final readonly class Drafts
     {
         $item = $this->item($type, $id);
         if ($expectedVersion < 1 || $item->version !== $expectedVersion) {
-            throw new \DomainException('Content changed. Read it again and review the current draft before retrying with a new requestId.');
+            throw new UserFacingError('Content changed. Read it again and review the current draft before retrying with a new requestId.');
         }
         $allowed = ['title', 'slug', 'document', 'showTitle', 'showDate', 'seo', ...('page' === $type ? ['sidebar'] : ['excerpt', 'featuredImage', 'taxonomyIds', 'reading'])];
         if (!$changes || array_is_list($changes) || array_diff(array_keys($changes), $allowed)) {
-            throw new \DomainException('Provide supported draft fields only. Publication and status cannot be changed through MCP.');
+            throw new UserFacingError('Provide supported draft fields only. Publication and status cannot be changed through MCP.');
         }
         foreach ($changes as $key => $value) {
             $valid = match ($key) {
@@ -94,7 +95,7 @@ final readonly class Drafts
                 default => is_array($value),
             };
             if (!$valid) {
-                throw new \DomainException('Invalid draft field: '.$key.'.');
+                throw new UserFacingError('Invalid draft field: '.$key.'.');
             }
         }
         $current = get_object_vars($item);
@@ -112,7 +113,7 @@ final readonly class Drafts
                 ? $this->pages->save($id, $expectedVersion, $values['title'], $values['slug'], $values['document'], $values['showTitle'], $values['showDate'], $values['seo'], $values['sidebar'])
                 : $this->posts->save($id, $expectedVersion, $values['title'], $values['slug'], $values['document'], $values['showTitle'], $values['showDate'], $values['excerpt'], $values['featuredImage'], $values['taxonomyIds'], $values['seo'], $values['reading']);
         } catch (EditConflict|PostConflict) {
-            throw new \DomainException('Content changed. Read it again before retrying with a new requestId.');
+            throw new UserFacingError('Content changed. Read it again before retrying with a new requestId.');
         }
 
         return $this->summary($type, $saved);

@@ -8,6 +8,7 @@ use App\Blog\Contracts\TaxonomyTerm as TermView;
 use App\Blog\Domain\TagName;
 use App\Blog\Domain\TaxonomyRepository;
 use App\Blog\Domain\TaxonomyTerm;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\String\Slugger\SluggerInterface;
 
@@ -21,7 +22,7 @@ final readonly class InlineTags
     public function search(string $search = '', int $limit = 10): array
     {
         if (mb_strlen($search) > 100 || $limit < 1 || $limit > 20) {
-            throw new \DomainException('Choose a valid tag search and result limit.');
+            throw new UserFacingError('Choose a valid tag search and result limit.');
         }
 
         return array_map($this->view(...), $this->terms->matchingTags($search, $limit));
@@ -54,7 +55,7 @@ final readonly class InlineTags
                 }
             }
 
-            throw new \DomainException('Could not create this tag. Try a more specific name.');
+            throw new UserFacingError('Could not create this tag. Try a more specific name.');
         } finally {
             $lock->release();
         }

@@ -6,6 +6,7 @@ namespace App\Identity\Application;
 
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserRepository;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\Lock\LockFactory;
 
 final readonly class ManageUsers
@@ -32,11 +33,11 @@ final readonly class ManageUsers
     {
         PasswordRules::validate($password);
         if (null !== $this->users->findByEmail($email)) {
-            throw new \DomainException('An account already uses this email.');
+            throw new UserFacingError('An account already uses this email.');
         }
         $user = new User($email, $this->hasher->hash($password), $role, $displayName, username: $username);
         if (null !== $this->users->findByUsername($user->getUsername())) {
-            throw new \DomainException('This username is already taken.');
+            throw new UserFacingError('This username is already taken.');
         }
         $this->users->save($user);
 
@@ -59,18 +60,18 @@ final readonly class ManageUsers
         }
         $lock = $this->locks->createLock('identity-account-management', 30);
         if (!$lock->acquire()) {
-            throw new \DomainException('Another account update is in progress. Please try again.');
+            throw new UserFacingError('Another account update is in progress. Please try again.');
         }
         try {
             // Refresh after acquiring the lock: authentication may have loaded the
             // actor before a concurrent request changed their permissions.
             $actor = $this->users->findByEmail($actorIdentifier);
             if (null === $actor) {
-                throw new \DomainException('Sign in again before managing users.');
+                throw new UserFacingError('Sign in again before managing users.');
             }
             $this->users->refresh($actor);
             if (!$actor->isActive() || 'admin' !== $actor->getRole()) {
-                throw new \DomainException('Only an active administrator can manage users.');
+                throw new UserFacingError('Only an active administrator can manage users.');
             }
             $user = $this->users->find($id) ?? throw new UserNotFound();
             $this->users->refresh($user);
@@ -78,7 +79,7 @@ final readonly class ManageUsers
                 throw new UserConflict();
             }
             if ($actor->getId() === $user->getId() && (!$active || 'admin' !== $role)) {
-                throw new \DomainException('You cannot deactivate your own account or remove your Administrator role.');
+                throw new UserFacingError('You cannot deactivate your own account or remove your Administrator role.');
             }
             // Validate the whole edit before changing an entity Doctrine may later flush.
             $proposed = clone $user;
@@ -91,12 +92,12 @@ final readonly class ManageUsers
             $proposed->revise($email, $role, $active, null === $password ? null : $this->hasher->hash($password));
             $existing = $this->users->findByEmail($proposed->getEmail());
             if (null !== $existing && $existing->getId() !== $user->getId()) {
-                throw new \DomainException('An account already uses this email.');
+                throw new UserFacingError('An account already uses this email.');
             }
             if (null !== $username) {
                 $existing = $this->users->findByUsername($proposed->getUsername());
                 if (null !== $existing && $existing->getId() !== $user->getId()) {
-                    throw new \DomainException('This username is already taken.');
+                    throw new UserFacingError('This username is already taken.');
                 }
             }
             $user->setUsername($proposed->getUsername());

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Search\Infrastructure\Sidebar;
 
+use App\Shared\Error\UserFacingError;
 use App\Themes\Contracts\SidebarBlockType;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
@@ -36,12 +37,12 @@ final readonly class SiteSearchBlockType implements SidebarBlockType
     public function normalize(array $settings): array
     {
         if ([] !== array_diff(array_keys($settings), ['title', 'placeholder'])) {
-            throw new \DomainException('Unsupported site search setting.');
+            throw new UserFacingError('Unsupported site search setting.');
         }
         $settings = array_replace($this->defaults(), $settings);
         foreach ($settings as &$value) {
             if (!is_string($value) || mb_strlen($value) > 80 || preg_match('/[\p{Cc}]/u', $value)) {
-                throw new \DomainException('Use a heading and placeholder of at most 80 readable characters.');
+                throw new UserFacingError('Use a heading and placeholder of at most 80 readable characters.');
             }
             $value = trim($value);
         }

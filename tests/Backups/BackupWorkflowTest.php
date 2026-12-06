@@ -20,6 +20,7 @@ use App\Media\Contracts\MediaLibrary;
 use App\Plugins\Contracts\PluginManager;
 use App\Publishing\Contracts\PublicationWorkflow;
 use App\Publishing\Domain\PublicationRepository;
+use App\Shared\Error\UserFacingError;
 use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -195,7 +196,7 @@ final class BackupWorkflowTest extends WebTestCase
         try {
             $backups->review($archive);
             self::fail('Unsafe paths must fail.');
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             self::assertStringContainsString('unsafe', $e->getMessage());
         }
         $safe = $this->archive();
@@ -205,7 +206,7 @@ final class BackupWorkflowTest extends WebTestCase
         try {
             $backups->review($safe);
             self::fail('Checksum mismatch must fail.');
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             self::assertStringContainsString('checksum', $e->getMessage());
         }
         self::assertSame('Newer title', $pages->get($p->id)->title);

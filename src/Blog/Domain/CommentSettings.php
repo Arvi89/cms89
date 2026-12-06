@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Blog\Domain;
 
+use App\Shared\Error\UserFacingError;
+
 final class CommentSettings
 {
     private string $id = 'comments';
@@ -53,18 +55,18 @@ final class CommentSettings
             'duplicateWindowSeconds' => [0, 3600],
         ];
         if (array_diff_key($protection, $ranges)) {
-            throw new \DomainException('Choose valid comment protection settings.');
+            throw new UserFacingError('Choose valid comment protection settings.');
         }
         $values = array_replace($this->protection(), $protection);
         foreach ($ranges as $key => [$minimum, $maximum]) {
             if (!is_int($values[$key]) || $values[$key] < $minimum || $values[$key] > $maximum) {
-                throw new \DomainException('Choose comment protection values within the allowed ranges.');
+                throw new UserFacingError('Choose comment protection values within the allowed ranges.');
             }
         }
         if ($values['hourlyLimit'] < $values['minuteLimit']
             || $values['ipMinuteLimit'] < $values['minuteLimit']
             || $values['ipHourlyLimit'] < max($values['ipMinuteLimit'], $values['hourlyLimit'])) {
-            throw new \DomainException('Hourly limits must be at least the minute limits, and network limits must be at least the account limits.');
+            throw new UserFacingError('Hourly limits must be at least the minute limits, and network limits must be at least the account limits.');
         }
         $this->requireApproval = $requireApproval;
         $this->cooldownSeconds = $values['cooldownSeconds'];

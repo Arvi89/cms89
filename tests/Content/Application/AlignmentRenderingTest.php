@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Content\Application;
 
 use App\Content\Domain\Document;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
 
@@ -42,7 +43,7 @@ final class AlignmentRenderingTest extends KernelTestCase
 
     public function testArbitraryAlignmentCssIsRejected(): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         Document::fromArray(['version' => 1, 'type' => 'doc', 'content' => [
             ['type' => 'heading', 'attrs' => ['level' => 2, 'textAlign' => 'center; color:red']],
         ]]);

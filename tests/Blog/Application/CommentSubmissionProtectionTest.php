@@ -15,6 +15,7 @@ use App\Blog\Domain\CommentSettings;
 use App\Blog\Domain\Post;
 use App\Blog\Infrastructure\Persistence\DoctrineCommentRepository;
 use App\Blog\Infrastructure\Persistence\DoctrineCommentSettingsRepository;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
@@ -136,7 +137,7 @@ final class CommentSubmissionProtectionTest extends KernelTestCase
             try {
                 $this->configure($invalid);
                 self::fail('Invalid protection settings must not be persisted.');
-            } catch (\DomainException) {
+            } catch (UserFacingError) {
                 self::assertSame($loaded->protection(), $this->settings->get()->protection());
             }
         }

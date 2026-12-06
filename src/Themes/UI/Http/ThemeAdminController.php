@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Themes\UI\Http;
 
+use App\Shared\Error\UserFacingError;
 use App\Themes\Application\ThemeAreaConfiguration;
 use App\Themes\Application\ThemeSidebarAssignments;
 use App\Themes\Application\ThemeSidebarConfiguration;
@@ -60,7 +61,7 @@ final class ThemeAdminController extends AbstractController
                 $this->addFlash('success', $theme->name.' installed. Preview the design before activating it.');
 
                 return $this->redirectToRoute('admin_theme_design', ['id' => $theme->id], 303);
-            } catch (ThemeConflict|\DomainException $error) {
+            } catch (ThemeConflict|UserFacingError $error) {
                 $form->addError(new FormError($error->getMessage()));
             }
         }
@@ -96,7 +97,7 @@ final class ThemeAdminController extends AbstractController
                 $form->addError(new FormError($error->getMessage()));
             } catch (ThemeMissing) {
                 throw $this->createNotFoundException();
-            } catch (\DomainException $error) {
+            } catch (UserFacingError $error) {
                 $form->addError(new FormError($error->getMessage()));
             }
         }
@@ -166,7 +167,7 @@ final class ThemeAdminController extends AbstractController
             throw $this->createNotFoundException();
         } catch (ThemeConflict $error) {
             return $this->render('@themes/conflict.html.twig', ['message' => $error->getMessage()], new Response(status: 409, headers: ['Cache-Control' => 'private, no-store']));
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             return $this->render('@themes/conflict.html.twig', ['message' => $error->getMessage()], new Response(status: 422, headers: ['Cache-Control' => 'private, no-store']));
         }
 

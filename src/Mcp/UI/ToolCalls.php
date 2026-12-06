@@ -6,6 +6,7 @@ namespace App\Mcp\UI;
 
 use App\Mcp\Application\ToolRunner;
 use App\Patterns\Contracts\PatternMissing;
+use App\Shared\Error\UserFacingError;
 use Mcp\Exception\ToolCallException;
 
 /** Translate expected CMS failures at the protocol boundary so clients can correct their requests. */
@@ -19,7 +20,7 @@ final readonly class ToolCalls
     {
         try {
             return $this->runner->read($read);
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             throw new ToolCallException($error->getMessage(), previous: $error);
         } catch (PatternMissing $error) {
             throw new ToolCallException('This pattern is no longer available.', previous: $error);
@@ -30,7 +31,7 @@ final readonly class ToolCalls
     {
         try {
             return $this->runner->write($scope, $tool, $requestId, $input, $write);
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             throw new ToolCallException($error->getMessage(), previous: $error);
         }
     }

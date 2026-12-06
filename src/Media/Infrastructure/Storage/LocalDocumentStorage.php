@@ -6,6 +6,7 @@ namespace App\Media\Infrastructure\Storage;
 
 use App\Media\Domain\DocumentStorage;
 use App\Media\Domain\StoredDocument;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
@@ -26,13 +27,13 @@ final readonly class LocalDocumentStorage implements DocumentStorage
     {
         $bytes = is_file($temporaryPath) ? filesize($temporaryPath) : false;
         if (false === $bytes || $bytes < 1 || $bytes > self::MAX_BYTES) {
-            throw new \DomainException('Choose a PDF below 10 MB.');
+            throw new UserFacingError('Choose a PDF below 10 MB.');
         }
         $head = file_get_contents($temporaryPath, false, null, 0, 8);
         $tail = file_get_contents($temporaryPath, false, null, max(0, $bytes - 1024));
         if (false === $head || !str_starts_with($head, '%PDF-') || false === $tail || !str_contains($tail, '%%EOF')
             || 'application/pdf' !== (new \finfo(FILEINFO_MIME_TYPE))->file($temporaryPath)) {
-            throw new \DomainException('Choose a valid PDF document.');
+            throw new UserFacingError('Choose a valid PDF document.');
         }
         $blobKey = hash_file('sha256', $temporaryPath).'.pdf';
         $path = $this->directory.'/'.$blobKey;

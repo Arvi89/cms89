@@ -9,6 +9,7 @@ use App\Publishing\Contracts\PublicationQueue;
 use App\Publishing\Contracts\PublicationWorkflow;
 use App\Publishing\Contracts\ScheduleConflict;
 use App\Publishing\UI\PreviewLinks;
+use App\Shared\Error\UserFacingError;
 use App\Site\Contracts\SiteConfiguration;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -65,13 +66,13 @@ final class PublishingController extends AbstractController
                 'cancel' => $workflow->cancel($type, $id, $payload->scheduleRevision),
                 'share' => $workflow->share($type, $id, $payload->version, $payload->days),
                 'revoke' => $workflow->revoke($type, $id),
-                default => throw new \DomainException('Choose a supported publication action.'),
+                default => throw new UserFacingError('Choose a supported publication action.'),
             };
 
             return $this->json($links->state($workflow->state($type, $id)), headers: ['Cache-Control' => 'private, no-store']);
         } catch (ScheduleConflict $e) {
             return $this->json(['code' => 'schedule_conflict', 'message' => $e->getMessage(), 'schedule' => $e->schedule], Response::HTTP_CONFLICT, headers: ['Cache-Control' => 'private, no-store']);
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             return $this->json(['message' => $e->getMessage()], 422);
         }
     }
@@ -81,7 +82,7 @@ final class PublishingController extends AbstractController
         $zone = new \DateTimeZone($timezone);
         $at = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value, $zone);
         if (false === $at || $at->format('Y-m-d\TH:i') !== $value) {
-            throw new \DomainException('Choose a valid date and time in '.$timezone.'.');
+            throw new UserFacingError('Choose a valid date and time in '.$timezone.'.');
         }
 
         return $at->setTimezone(new \DateTimeZone('UTC'));

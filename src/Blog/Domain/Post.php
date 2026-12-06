@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Blog\Domain;
 
+use App\Shared\Error\UserFacingError;
+
 final class Post
 {
     private string $id;
@@ -42,7 +44,7 @@ final class Post
     public function __construct(string $id, string $title, string $slug, array $document, string $text, bool $showTitle = true, bool $showDate = true, string $excerpt = '', ?array $featuredImage = null)
     {
         if (!preg_match('/^[a-f0-9]{32}$/D', $id)) {
-            throw new \DomainException('Invalid post ID.');
+            throw new UserFacingError('Invalid post ID.');
         }
         $this->id = $id;
         $this->createdAt = new \DateTimeImmutable();
@@ -55,13 +57,13 @@ final class Post
         $slug = trim($slug);
         $excerpt = trim($excerpt);
         if ('' === $title || mb_strlen($title) > 200) {
-            throw new \DomainException('A title must contain between 1 and 200 characters.');
+            throw new UserFacingError('A title must contain between 1 and 200 characters.');
         }
         if (strlen($slug) > 160 || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug)) {
-            throw new \DomainException('Use up to 160 lowercase letters, numbers, and single hyphens for the URL.');
+            throw new UserFacingError('Use up to 160 lowercase letters, numbers, and single hyphens for the URL.');
         }
         if (mb_strlen($excerpt) > 500) {
-            throw new \DomainException('Use up to 500 characters for the excerpt.');
+            throw new UserFacingError('Use up to 500 characters for the excerpt.');
         }
         $this->title = $title;
         $this->slug = $slug;
@@ -86,11 +88,11 @@ final class Post
     public function setTaxonomyIds(array $ids): void
     {
         if (!array_is_list($ids) || count($ids) > 50) {
-            throw new \DomainException('Choose up to 50 categories and tags.');
+            throw new UserFacingError('Choose up to 50 categories and tags.');
         }
         foreach ($ids as $id) {
             if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D', $id)) {
-                throw new \DomainException('Choose valid categories and tags.');
+                throw new UserFacingError('Choose valid categories and tags.');
             }
         }
         $ids = array_values(array_unique($ids));
@@ -151,7 +153,7 @@ final class Post
     public function publish(?\DateTimeImmutable $at = null): void
     {
         if ('' === trim($this->text)) {
-            throw new \DomainException('Add some content before publishing.');
+            throw new UserFacingError('Add some content before publishing.');
         }
         $this->publishedSeo = $this->seo;
         $this->publishedTaxonomyIds = $this->taxonomyIds;

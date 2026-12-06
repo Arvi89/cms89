@@ -14,6 +14,7 @@ use App\History\Contracts\RevisionConflict;
 use App\History\Contracts\RevisionContentMissing;
 use App\History\Contracts\RevisionDocument;
 use App\History\Contracts\RevisionSource;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -51,7 +52,7 @@ final readonly class PageRevisionSource implements RevisionSource
                         if ([] !== $choice) {
                             $restored[$choice['area']] = $choice;
                         }
-                    } catch (\DomainException) {
+                    } catch (UserFacingError) {
                         // An unavailable region falls back without discarding other restored choices.
                     }
                 }

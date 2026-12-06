@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Blog\Domain;
 
+use App\Shared\Error\UserFacingError;
+
 final class Comment
 {
     private string $id;
@@ -20,16 +22,16 @@ final class Comment
     ) {
         foreach ([$postId, $authorId] as $id) {
             if (!preg_match('/^[a-f0-9]{32}$/D', $id)) {
-                throw new \DomainException('Invalid comment identity.');
+                throw new UserFacingError('Invalid comment identity.');
             }
         }
         $this->authorName = trim($authorName);
         $this->body = trim($body);
         if ('' === $this->authorName || mb_strlen($this->authorName) > 80) {
-            throw new \DomainException('Use a public name between 1 and 80 characters.');
+            throw new UserFacingError('Use a public name between 1 and 80 characters.');
         }
         if ('' === $this->body || mb_strlen($this->body) > 5000) {
-            throw new \DomainException('Use a comment between 1 and 5,000 characters.');
+            throw new UserFacingError('Use a comment between 1 and 5,000 characters.');
         }
         $this->id = bin2hex(random_bytes(16));
         $this->createdAt = $this->updatedAt = new \DateTimeImmutable();
@@ -42,7 +44,7 @@ final class Comment
             'unapprove', 'restore' => CommentStatus::Pending,
             'spam' => CommentStatus::Spam,
             'trash' => CommentStatus::Trash,
-            default => throw new \DomainException('Choose a valid moderation action.'),
+            default => throw new UserFacingError('Choose a valid moderation action.'),
         };
         if ($status !== $this->status) {
             $this->status = $status;
@@ -53,7 +55,7 @@ final class Comment
     public function confirmReview(): void
     {
         if (CommentStatus::Approved !== $this->status) {
-            throw new \DomainException('Only a published comment can be kept published.');
+            throw new UserFacingError('Only a published comment can be kept published.');
         }
         // Persist the decision so optimistic locking also protects a confirmation.
         $this->updatedAt = new \DateTimeImmutable();

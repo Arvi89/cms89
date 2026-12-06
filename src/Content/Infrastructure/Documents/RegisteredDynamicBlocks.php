@@ -11,6 +11,7 @@ use App\Content\Contracts\DynamicBlockType;
 use App\Content\Contracts\PaginatedBlockType;
 use App\Plugins\Contracts\PluginContribution;
 use App\Plugins\Contracts\PluginManager;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
@@ -43,12 +44,12 @@ final readonly class RegisteredDynamicBlocks implements DynamicBlocks
 
     public function normalize(string $name, array $settings): array
     {
-        return ($this->types[$name] ?? throw new \DomainException('This content block is not available: '.$name))->normalize($settings);
+        return ($this->types[$name] ?? throw new UserFacingError('This content block is not available: '.$name))->normalize($settings);
     }
 
     public function maxInstances(string $name): int
     {
-        return ($this->types[$name] ?? throw new \DomainException('This content block is not available: '.$name))->maxInstances();
+        return ($this->types[$name] ?? throw new UserFacingError('This content block is not available: '.$name))->maxInstances();
     }
 
     public function validateInstances(array $instances): void
@@ -57,13 +58,13 @@ final readonly class RegisteredDynamicBlocks implements DynamicBlocks
         $paginated = 0;
         foreach ($instances as $instance) {
             $name = $instance['name'];
-            $type = $this->types[$name] ?? throw new \DomainException('This content block is not available: '.$name);
+            $type = $this->types[$name] ?? throw new UserFacingError('This content block is not available: '.$name);
             $counts[$name] = ($counts[$name] ?? 0) + 1;
             if ($counts[$name] > $type->maxInstances()) {
-                throw new \DomainException('This document contains too many instances of '.$name.'.');
+                throw new UserFacingError('This document contains too many instances of '.$name.'.');
             }
             if ($type instanceof PaginatedBlockType && $type->hasPagination($instance['settings']) && ++$paginated > 1) {
-                throw new \DomainException('Use at most one paginated content block per page. Turn off pagination on the other feeds.');
+                throw new UserFacingError('Use at most one paginated content block per page. Turn off pagination on the other feeds.');
             }
         }
     }

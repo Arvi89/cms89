@@ -7,6 +7,7 @@ namespace App\Blog\UI\Http;
 use App\Blog\Application\Comments\CommentConflict;
 use App\Blog\Application\Comments\ManageCommentSettings;
 use App\Blog\UI\Form\CommentSettingsType;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -45,7 +46,7 @@ final class CommentSettingsController extends AbstractController
             } catch (CommentConflict $error) {
                 $form->addError(new FormError($error->getMessage()));
                 $status = Response::HTTP_CONFLICT;
-            } catch (\DomainException $error) {
+            } catch (UserFacingError $error) {
                 $form->addError(new FormError($error->getMessage()));
             }
         }

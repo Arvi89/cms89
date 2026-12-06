@@ -11,6 +11,7 @@ use App\Blog\Application\Comments\CommentQueries;
 use App\Blog\Application\Comments\ModerateComment;
 use App\Blog\UI\Form\ModerationType;
 use App\Blog\UI\Presentation\CommentReviews;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -86,7 +87,7 @@ final class AdminCommentController extends AbstractController
             throw $this->createNotFoundException();
         } catch (CommentConflict $e) {
             return $this->render('@blog/admin/comment_conflict.html.twig', ['message' => $e->getMessage()], new Response(status: Response::HTTP_CONFLICT, headers: ['Cache-Control' => 'no-store']));
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             $this->addFlash('error', $e->getMessage());
         }
         $status = $data['status'] ?: 'review';

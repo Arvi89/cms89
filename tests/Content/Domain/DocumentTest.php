@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Content\Domain;
 
 use App\Content\Domain\Document;
+use App\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -30,7 +31,7 @@ final class DocumentTest extends TestCase
     #[DataProvider('invalidTables')]
     public function testMalformedOrOversizedTableGridsAreRejected(array $rows): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         Document::fromArray(['type' => 'doc', 'version' => 1, 'content' => [['type' => 'table', 'content' => $rows]]]);
     }
 
@@ -74,7 +75,7 @@ final class DocumentTest extends TestCase
     #[DataProvider('unsafeLinks')]
     public function testUnsafeLinksAreRejected(string $href): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         Document::fromArray(['version' => 1, 'type' => 'doc', 'content' => [
             ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Click', 'marks' => [
                 ['type' => 'link', 'attrs' => ['href' => $href]],
@@ -92,7 +93,7 @@ final class DocumentTest extends TestCase
     #[DataProvider('unsupportedDocuments')]
     public function testUnsupportedDocumentStructureIsRejected(array $document, string $message): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->expectExceptionMessage($message);
         Document::fromArray($document);
     }
@@ -166,7 +167,7 @@ final class DocumentTest extends TestCase
     #[DataProvider('documentsExceedingLimits')]
     public function testDocumentLimitsApplyAcrossTheEntireTree(array $document, string $message): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->expectExceptionMessage($message);
         Document::fromArray($document);
     }

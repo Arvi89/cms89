@@ -16,6 +16,7 @@ use App\Content\Contracts\SidebarPreference;
 use App\Editor\Contracts\DraftReviewProvider;
 use App\Publishing\Contracts\PublicationWorkflow;
 use App\Publishing\Contracts\ScheduleConflict;
+use App\Shared\Error\UserFacingError;
 use App\Shared\Http\EditorOriginQuery;
 use App\Site\Contracts\SiteConfiguration;
 use App\Site\Contracts\SiteNavigation;
@@ -141,7 +142,7 @@ final class EditorController extends AbstractController
             ], new Response(headers: ['Cache-Control' => 'no-store']));
         } catch (PageMissing) {
             throw $this->createNotFoundException();
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             return $this->json(['message' => $e->getMessage()], 422);
         }
     }
@@ -163,7 +164,7 @@ final class EditorController extends AbstractController
             return $this->json(['message' => $e->getMessage()], 409);
         } catch (ScheduleConflict $e) {
             return $this->json(['code' => 'schedule_conflict', 'message' => $e->getMessage(), 'schedule' => $e->schedule], Response::HTTP_CONFLICT, headers: ['Cache-Control' => 'private, no-store']);
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             return $this->json(['message' => $e->getMessage()], 422);
         }
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Backups\Application;
 
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
 /** A staged table can be read again for validation, file inventory and transactional restore.
@@ -47,7 +48,7 @@ final readonly class ArchiveTable implements \IteratorAggregate
             while (false !== ($line = fgets($stream))) {
                 $row = json_decode($line, true, 128, JSON_THROW_ON_ERROR);
                 if (!is_array($row)) {
-                    throw new \DomainException('Invalid content record.');
+                    throw new UserFacingError('Invalid content record.');
                 }
                 yield $row;
             }
@@ -55,7 +56,7 @@ final readonly class ArchiveTable implements \IteratorAggregate
                 throw new \RuntimeException('The staged backup table could not be read.');
             }
         } catch (\JsonException $error) {
-            throw new \DomainException('The archive contains invalid JSON.', previous: $error);
+            throw new UserFacingError('The archive contains invalid JSON.', previous: $error);
         } finally {
             fclose($stream);
         }

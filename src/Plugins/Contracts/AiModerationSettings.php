@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugins\Contracts;
 
+use App\Shared\Error\UserFacingError;
+
 final class AiModerationSettings
 {
     public const array DEFAULTS = ['aiProvider' => '', 'aiModel' => ''];
@@ -18,7 +20,7 @@ final class AiModerationSettings
 
         if (!in_array($provider, AiProviderSettingsType::PROVIDERS, true) || !is_string($model)
             || !preg_match('/\A[a-zA-Z0-9][a-zA-Z0-9._:\/-]{0,119}\z/D', $model)) {
-            throw new \DomainException('Choose an AI provider and a valid model, or disable AI advice.');
+            throw new UserFacingError('Choose an AI provider and a valid model, or disable AI advice.');
         }
     }
 }

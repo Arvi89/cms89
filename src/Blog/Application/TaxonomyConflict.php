@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Blog\Application;
 
-final class TaxonomyConflict extends \DomainException
+use App\Shared\Error\UserFacingError;
+
+final class TaxonomyConflict extends UserFacingError
 {
     public function __construct()
     {

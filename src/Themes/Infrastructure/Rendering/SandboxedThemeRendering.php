@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Themes\Infrastructure\Rendering;
 
+use App\Shared\Error\UserFacingError;
 use App\Site\Contracts\SiteIdentity;
 use App\Site\Contracts\SiteIdentityProvider;
 use App\Themes\Contracts\CurrentTheme;
@@ -82,7 +83,7 @@ final class SandboxedThemeRendering implements ThemeRendering
         foreach ($theme->styles as $path) {
             try {
                 $styles[] = $this->assets->url($theme, $path);
-            } catch (\DomainException $error) {
+            } catch (UserFacingError $error) {
                 $this->logger->warning('A theme stylesheet is unavailable.', ['theme' => $theme->id, 'asset' => $path]);
             }
         }

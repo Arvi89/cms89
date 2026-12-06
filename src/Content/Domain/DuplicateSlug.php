@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Content\Domain;
 
-final class DuplicateSlug extends \DomainException
+use App\Shared\Error\UserFacingError;
+
+final class DuplicateSlug extends UserFacingError
 {
     public function __construct()
     {

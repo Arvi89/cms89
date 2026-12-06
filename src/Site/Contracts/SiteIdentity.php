@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Site\Contracts;
 
+use App\Shared\Error\UserFacingError;
+
 /** Site-owned identity, shared by every design without dictating its layout. */
 final class SiteIdentity
 {
@@ -16,38 +18,38 @@ final class SiteIdentity
     {
         $defaults = self::defaults();
         if ([] !== array_diff(array_keys($data), array_keys($defaults))) {
-            throw new \DomainException('Choose valid site identity settings.');
+            throw new UserFacingError('Choose valid site identity settings.');
         }
         $data = [...$defaults, ...$data];
         foreach (['name' => 100, 'tagline' => 240, 'contactEmail' => 254] as $field => $limit) {
             if (!is_string($data[$field]) || mb_strlen($data[$field]) > $limit || preg_match('/[\x00-\x1f\x7f]/u', $data[$field])) {
-                throw new \DomainException('Site text is too long or contains unreadable characters.');
+                throw new UserFacingError('Site text is too long or contains unreadable characters.');
             }
             $data[$field] = trim($data[$field]);
         }
         if ('' === $data['name']) {
-            throw new \DomainException('Give your site a name.');
+            throw new UserFacingError('Give your site a name.');
         }
         if ('' !== $data['contactEmail'] && !filter_var($data['contactEmail'], FILTER_VALIDATE_EMAIL)) {
-            throw new \DomainException('Choose a valid contact email address.');
+            throw new UserFacingError('Choose a valid contact email address.');
         }
         if (!is_string($data['timezone']) || !in_array($data['timezone'], \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true)) {
-            throw new \DomainException('Choose a valid publishing timezone.');
+            throw new UserFacingError('Choose a valid publishing timezone.');
         }
         if (!in_array($data['language'], ['en', 'fr'], true)) {
-            throw new \DomainException('Choose a supported public website language.');
+            throw new UserFacingError('Choose a supported public website language.');
         }
         foreach (['logo', 'icon', 'sharingImage'] as $field) {
             $data[$field] = self::image($data[$field]);
         }
         if (!is_array($data['socialLinks']) || !array_is_list($data['socialLinks']) || count($data['socialLinks']) > 8) {
-            throw new \DomainException('Add up to eight contact or social links.');
+            throw new UserFacingError('Add up to eight contact or social links.');
         }
         $links = [];
         foreach ($data['socialLinks'] as $link) {
             if (!is_array($link) || [] !== array_diff(array_keys($link), ['label', 'url'])
                 || !is_string($link['label'] ?? null) || !is_string($link['url'] ?? null)) {
-                throw new \DomainException('Give each social link a label and web address.');
+                throw new UserFacingError('Give each social link a label and web address.');
             }
             $label = trim($link['label']);
             $url = trim($link['url']);
@@ -60,7 +62,7 @@ final class SiteIdentity
                 || !filter_var($url, FILTER_VALIDATE_URL) || false === $parts
                 || !in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
                 || isset($parts['user']) || isset($parts['pass'])) {
-                throw new \DomainException('Give each social link a readable label and a full HTTP or HTTPS address.');
+                throw new UserFacingError('Give each social link a readable label and a full HTTP or HTTPS address.');
             }
             $links[] = ['label' => $label, 'url' => $url];
         }
@@ -89,7 +91,7 @@ final class SiteIdentity
         if (!is_array($image) || [] !== array_diff(array_keys($image), ['src', 'alt'])
             || !is_string($image['src'] ?? null) || !preg_match('~^/media/images/[a-f0-9]{64}\.(jpg|png|webp)$~D', $image['src'])
             || !is_string($image['alt'] ?? '') || mb_strlen($image['alt'] ?? '') > 255) {
-            throw new \DomainException('Choose site images from the shared media library.');
+            throw new UserFacingError('Choose site images from the shared media library.');
         }
 
         return ['src' => $image['src'], 'alt' => trim($image['alt'] ?? '')];

@@ -7,6 +7,7 @@ namespace App\Mcp\Application;
 use App\Identity\Contracts\CurrentIdentity;
 use App\Mcp\Domain\Connection;
 use App\Mcp\Domain\McpStore;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\Clock\ClockInterface;
 
 final readonly class ToolAccess
@@ -22,7 +23,7 @@ final readonly class ToolAccess
         $id = $this->context->id();
         $connection = $this->connections->valid(null === $id ? null : $this->store->byId($id));
         if ($this->identity->id() !== $connection->ownerId || !in_array($scope, $connection->scopes, true)) {
-            throw new \DomainException('This AI connection does not have '.$scope.' access.');
+            throw new UserFacingError('This AI connection does not have '.$scope.' access.');
         }
         $connection->lastUsedAt = $this->clock->now();
         $this->store->save($connection);

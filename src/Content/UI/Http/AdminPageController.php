@@ -18,6 +18,7 @@ use App\Content\UI\Form\PageType;
 use App\Publishing\Contracts\PublicationQueue;
 use App\Publishing\Contracts\PublicationWorkflow;
 use App\Publishing\Contracts\ScheduleConflict;
+use App\Shared\Error\UserFacingError;
 use App\Shared\Http\EditorOriginQuery;
 use App\Shared\Http\LibraryQuery;
 use App\Site\Contracts\SiteConfiguration;
@@ -69,7 +70,7 @@ final class AdminPageController extends AbstractController
                 $this->addFlash('success', 'Draft created.');
 
                 return $this->redirectToRoute('admin_page_edit', ['id' => $page->getId()], Response::HTTP_SEE_OTHER);
-            } catch (\DomainException $e) {
+            } catch (UserFacingError $e) {
                 $form->addError(new FormError($e->getMessage()));
             }
         }
@@ -105,7 +106,7 @@ final class AdminPageController extends AbstractController
             } catch (EditConflict $e) {
                 $form->addError(new FormError($e->getMessage()));
                 $status = Response::HTTP_CONFLICT;
-            } catch (\DomainException $e) {
+            } catch (UserFacingError $e) {
                 $form->addError(new FormError($e->getMessage()));
             }
         }
@@ -171,7 +172,7 @@ final class AdminPageController extends AbstractController
             $editorOrigin = $back?->parameters() ?? ([] === $parameters ? [] : ['back' => $parameters]);
 
             return $this->redirectToRoute('admin_editor_edit', ['id' => $id, '_fragment' => 'publication', ...$editorOrigin], Response::HTTP_SEE_OTHER);
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             $this->addFlash('error', $e->getMessage());
 
             return $this->redirectToRoute($destination['route'], $destination['parameters'], status: Response::HTTP_SEE_OTHER);

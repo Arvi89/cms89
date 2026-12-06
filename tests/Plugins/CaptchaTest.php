@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugins;
 
 use App\Plugins\Contracts\PluginManager;
+use App\Shared\Error\UserFacingError;
 use Cms89\Captcha\Application\CaptchaSecret;
 use Cms89\Captcha\Application\VerifyTurnstile;
 use Cms89\Captcha\CaptchaPlugin;
@@ -73,7 +74,7 @@ final class CaptchaTest extends KernelTestCase
             try {
                 $definition->normalizeSettings($this->settings(['hostnames' => [$hostname]]));
                 self::fail('Invalid hostnames must be rejected.');
-            } catch (\DomainException) {
+            } catch (UserFacingError) {
             }
         }
     }
@@ -87,7 +88,7 @@ final class CaptchaTest extends KernelTestCase
             try {
                 $definition->normalizeSettings($this->settings(['secretVersion' => $invalid]));
                 self::fail('Secret revision must be a nonnegative integer.');
-            } catch (\DomainException) {
+            } catch (UserFacingError) {
             }
         }
     }
@@ -162,7 +163,7 @@ final class CaptchaTest extends KernelTestCase
             try {
                 $verify->verify($token, self::SITE, ['example.test'], self::SECRET);
                 self::fail('An empty or oversized token must be rejected.');
-            } catch (\DomainException $error) {
+            } catch (UserFacingError $error) {
                 self::assertStringContainsString('Complete', $error->getMessage());
             }
         }
@@ -181,7 +182,7 @@ final class CaptchaTest extends KernelTestCase
             try {
                 $verify->verify('token', self::SITE, ['example.test'], self::SECRET);
                 self::fail('Only a boolean success for the expected action and hostname is accepted.');
-            } catch (\DomainException $error) {
+            } catch (UserFacingError $error) {
                 self::assertStringNotContainsString(self::SECRET, $error->getMessage());
             }
         }
@@ -193,7 +194,7 @@ final class CaptchaTest extends KernelTestCase
             try {
                 (new VerifyTurnstile(new MockHttpClient($response), 'test'))->verify('token', self::SITE, ['example.test'], self::SECRET);
                 self::fail('Unavailable verification must fail closed.');
-            } catch (\DomainException $error) {
+            } catch (UserFacingError $error) {
                 self::assertStringContainsString('temporarily unavailable', $error->getMessage());
                 self::assertStringNotContainsString('private', $error->getMessage());
             }
@@ -210,7 +211,7 @@ final class CaptchaTest extends KernelTestCase
             try {
                 (new VerifyTurnstile($http, $environment))->verify('token', CaptchaPlugin::TEST_SITE_KEYS[0], ['localhost'], CaptchaPlugin::TEST_SECRETS[0]);
                 self::fail('Dummy keys are never accepted outside local environments.');
-            } catch (\DomainException) {
+            } catch (UserFacingError) {
                 self::assertSame(0, $http->getRequestsCount());
             }
         }
@@ -218,7 +219,7 @@ final class CaptchaTest extends KernelTestCase
             (new VerifyTurnstile(new MockHttpClient(new MockResponse($response)), 'test'))
                 ->verify('token', CaptchaPlugin::TEST_SITE_KEYS[0], ['localhost'], self::SECRET);
             self::fail('A site key alone cannot bypass action or hostname validation.');
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             self::assertStringContainsString('matched to this site', $error->getMessage());
         }
     }

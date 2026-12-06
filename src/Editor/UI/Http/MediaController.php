@@ -7,6 +7,7 @@ namespace App\Editor\UI\Http;
 use App\Media\Contracts\MediaConflict;
 use App\Media\Contracts\MediaLibrary;
 use App\Media\Contracts\MediaMissing;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -135,7 +136,7 @@ final class MediaController extends AbstractController
             return $this->json(['message' => $e->getMessage()], 404, ['Cache-Control' => 'private, no-store']);
         } catch (MediaConflict $e) {
             return $this->json(['message' => $e->getMessage()], 409, ['Cache-Control' => 'private, no-store']);
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             return $this->json(['message' => $e->getMessage()], 422, ['Cache-Control' => 'private, no-store']);
         }
     }

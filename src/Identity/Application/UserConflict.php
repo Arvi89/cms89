@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Identity\Application;
 
-final class UserConflict extends \DomainException
+use App\Shared\Error\UserFacingError;
+
+final class UserConflict extends UserFacingError
 {
     public function __construct()
     {

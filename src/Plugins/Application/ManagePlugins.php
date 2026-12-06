@@ -13,6 +13,7 @@ use App\Plugins\Contracts\PluginProvider;
 use App\Plugins\Contracts\PluginView;
 use App\Plugins\Domain\PluginState;
 use App\Plugins\Domain\PluginStateRepository;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Lock\LockFactory;
@@ -71,7 +72,7 @@ final readonly class ManagePlugins implements PluginManager
     public function settings(string $id): array
     {
         if (1 !== $this->definition($id)->apiVersion) {
-            throw new \DomainException('This plugin uses an unsupported plugin API.');
+            throw new UserFacingError('This plugin uses an unsupported plugin API.');
         }
 
         return $this->providers[$id]->normalizeSettings($this->states->find($id)?->getSettings() ?? []);
@@ -80,7 +81,7 @@ final readonly class ManagePlugins implements PluginManager
     public function configure(string $id, int $version, array $settings): PluginView
     {
         if (1 !== $this->definition($id)->apiVersion) {
-            throw new \DomainException('This plugin uses an unsupported plugin API.');
+            throw new UserFacingError('This plugin uses an unsupported plugin API.');
         }
         $normalized = $this->providers[$id]->normalizeSettings($settings);
 
@@ -88,7 +89,7 @@ final readonly class ManagePlugins implements PluginManager
             $provider = $this->providers[$id];
             if ($state->isEnabled() && $provider instanceof PluginActivationCheck
                 && null !== ($reason = $provider->enableProblem($normalized))) {
-                throw new \DomainException($reason.' Disable the plugin before removing its required configuration.');
+                throw new UserFacingError($reason.' Disable the plugin before removing its required configuration.');
             }
             $state->configure($normalized);
         });
@@ -98,7 +99,7 @@ final readonly class ManagePlugins implements PluginManager
     {
         return $this->change($id, $version, function (PluginState $state) use ($id): void {
             if (null !== ($reason = $this->enableProblem($id))) {
-                throw new \DomainException($reason);
+                throw new UserFacingError($reason);
             }
             $state->setEnabled(true);
         });
@@ -109,7 +110,7 @@ final readonly class ManagePlugins implements PluginManager
         return $this->change($id, $version, function (PluginState $state) use ($id): void {
             foreach ($this->definitions as $definition) {
                 if (in_array($id, $definition->requires, true) && $this->states->find($definition->id)?->isEnabled()) {
-                    throw new \DomainException('Disable '.$definition->name.' first; it depends on this plugin.');
+                    throw new UserFacingError('Disable '.$definition->name.' first; it depends on this plugin.');
                 }
             }
             $state->setEnabled(false);

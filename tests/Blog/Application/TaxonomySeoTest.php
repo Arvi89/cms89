@@ -22,6 +22,7 @@ use App\Content\Contracts\DocumentFormat;
 use App\Content\Infrastructure\Media\PageMediaReferences;
 use App\Content\Infrastructure\Media\PageMediaUsageProvider;
 use App\Content\Infrastructure\Persistence\DoctrinePageRepository;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -106,7 +107,7 @@ final class TaxonomySeoTest extends KernelTestCase
         try {
             $this->manage->save(null, 'tag', 'Duplicate', 'news');
             self::fail('Duplicate slugs within a taxonomy are not permitted.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
         }
         $this->expectException(TaxonomyConflict::class);
         $this->manage->save($renamed->id, 'category', 'Stale', 'stale', $category->version);
@@ -148,7 +149,7 @@ final class TaxonomySeoTest extends KernelTestCase
             try {
                 $this->manage->delete($category->id, $category->version);
                 self::fail('Draft and live assignments protect a term from deletion.');
-            } catch (\DomainException $e) {
+            } catch (UserFacingError $e) {
                 self::assertStringContainsString('used by a draft or published post', $e->getMessage());
             }
         }
@@ -170,7 +171,7 @@ final class TaxonomySeoTest extends KernelTestCase
             try {
                 $this->editor->save($post->id, $post->version, 'Unsaved replacement', 'replacement', $post->document, ...$arguments);
                 self::fail('Invalid metadata must be rejected.');
-            } catch (\DomainException) {
+            } catch (UserFacingError) {
             }
             self::assertSame($post->title, $this->editor->get($post->id)->title);
         }
@@ -220,7 +221,7 @@ final class TaxonomySeoTest extends KernelTestCase
     #[DataProvider('reservedSlugs')]
     public function testAccountRoutesCannotBeShadowedByPages(string $slug): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->pages->save(bin2hex(random_bytes(16)), 0, 'A page', $slug, $this->document());
     }
 

@@ -20,6 +20,7 @@ use App\Media\Domain\DocumentStorage;
 use App\Media\Domain\Folder;
 use App\Media\Domain\ImageStorage;
 use App\Media\Domain\MediaRepository;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 #[AsAlias(MediaLibrary::class)]
@@ -38,7 +39,7 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
     {
         $this->requireFolder($folderId);
         if (null !== $uploadKey && !preg_match('/^[a-f0-9]{32}$/D', $uploadKey)) {
-            throw new \DomainException('Choose a valid upload retry key.');
+            throw new UserFacingError('Choose a valid upload retry key.');
         }
         $name = Asset::normalizeName($originalName);
         $mime = is_file($temporaryPath) ? (new \finfo(FILEINFO_MIME_TYPE))->file($temporaryPath) : false;
@@ -50,7 +51,7 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
             $width = $file->width;
             $height = $file->height;
         } else {
-            throw new \DomainException('Choose a JPEG, PNG, WebP image or a PDF document.');
+            throw new UserFacingError('Choose a JPEG, PNG, WebP image or a PDF document.');
         }
         $extension = pathinfo($file->blobKey, PATHINFO_EXTENSION);
         $id = (null === $uploadKey ? bin2hex(random_bytes(32)) : hash('sha256', 'upload:'.$uploadKey)).'.'.$extension;
@@ -60,7 +61,7 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
         } elseif (!$this->repository->addIfAbsent($asset)) {
             $asset = $this->repository->find($id) ?? throw new \RuntimeException('The uploaded file could not be loaded.');
             if ($asset->getBlobKey() !== $file->blobKey) {
-                throw new \DomainException('This upload key was already used for another file. Start a new upload instead of retrying it.');
+                throw new UserFacingError('This upload key was already used for another file. Start a new upload instead of retrying it.');
             }
         }
 
@@ -101,22 +102,22 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
     {
         if (!in_array($sort, ['newest', 'oldest', 'name', 'size'], true)
             || !in_array($usage, ['all', 'unused', 'live'], true) || !in_array($status, ['active', 'archived', 'all'], true)) {
-            throw new \DomainException('Choose a valid media sort, usage filter, and status.');
+            throw new UserFacingError('Choose a valid media sort, usage filter, and status.');
         }
         if (!in_array($kind, [null, 'image', 'document', 'video'], true)) {
-            throw new \DomainException('Choose images, videos, documents, or all media.');
+            throw new UserFacingError('Choose images, videos, documents, or all media.');
         }
         if ('unsorted' !== $folderId) {
             $this->requireFolder($folderId);
         }
         if ($offset < 0 || $limit < 1 || $limit > 100 || mb_strlen($search) > 200) {
-            throw new \DomainException('Choose a valid search and page size between 1 and 100.');
+            throw new UserFacingError('Choose a valid search and page size between 1 and 100.');
         }
         if ((null === $contentType) !== (null === $contentId)) {
-            throw new \DomainException('Choose both a content type and identifier.');
+            throw new UserFacingError('Choose both a content type and identifier.');
         }
         if (null !== $contentType && (!preg_match('/^[a-z][a-z0-9_-]{0,49}$/D', $contentType) || !preg_match('/^[a-f0-9]{32}$/D', $contentId))) {
-            throw new \DomainException('Invalid content filter.');
+            throw new UserFacingError('Invalid content filter.');
         }
         $ids = null;
         if (null !== $contentType) {
@@ -178,7 +179,7 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
     {
         $folder = $this->repository->folder($id);
         if (null === $folder) {
-            throw new \DomainException('This collection is no longer available.');
+            throw new UserFacingError('This collection is no longer available.');
         }
         $folder->rename($name);
         $this->repository->saveFolder($folder);
@@ -206,7 +207,7 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
     {
         $asset = $this->versioned($id, $version);
         if ($asset->isArchived()) {
-            throw new \DomainException('Restore this media item before changing its library details.');
+            throw new UserFacingError('Restore this media item before changing its library details.');
         }
         $asset->update($name, $alt, $caption);
         $this->repository->save($asset);
@@ -236,12 +237,12 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
     public function batch(array $items, string $action, ?string $folderId = null): array
     {
         if (!in_array($action, ['move', 'archive', 'restore'], true) || !array_is_list($items) || count($items) < 1 || count($items) > 60) {
-            throw new \DomainException('Choose 1 to 60 media items and a valid action.');
+            throw new UserFacingError('Choose 1 to 60 media items and a valid action.');
         }
         if ('move' === $action) {
             $this->requireFolder($folderId);
         } elseif (null !== $folderId) {
-            throw new \DomainException('A collection is only needed when moving media.');
+            throw new UserFacingError('A collection is only needed when moving media.');
         }
 
         return $this->repository->transactional(function () use ($items, $action, $folderId): array {
@@ -249,7 +250,7 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
             foreach ($items as $item) {
                 if (!is_array($item) || array_diff(array_keys($item), ['id', 'version'])
                     || !is_string($item['id'] ?? null) || !is_int($item['version'] ?? null) || isset($assets[$item['id']])) {
-                    throw new \DomainException('Choose each media item once with its current version.');
+                    throw new UserFacingError('Choose each media item once with its current version.');
                 }
                 $assets[$item['id']] = $this->versioned($item['id'], $item['version']);
             }
@@ -336,7 +337,7 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
         }
         $folder = $this->repository->folder($folderId);
         if (null === $folder || 'site' !== $folder->getScope()) {
-            throw new \DomainException('This collection is no longer available.');
+            throw new UserFacingError('This collection is no longer available.');
         }
     }
 

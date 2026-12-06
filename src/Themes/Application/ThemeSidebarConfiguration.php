@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Themes\Application;
 
+use App\Shared\Error\UserFacingError;
 use App\Themes\Contracts\Theme;
 use App\Themes\Contracts\ThemeInvalid;
 
@@ -168,7 +169,7 @@ final readonly class ThemeSidebarConfiguration
                 $this->checkTotal([], $candidate);
                 $result = $candidate;
                 $names[$key] = true;
-            } catch (\DomainException $error) {
+            } catch (UserFacingError $error) {
                 if ($strict) {
                     throw $error;
                 }

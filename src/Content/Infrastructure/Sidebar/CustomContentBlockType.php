@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Content\Infrastructure\Sidebar;
 
 use App\Content\Contracts\DocumentFormat;
+use App\Shared\Error\UserFacingError;
 use App\Themes\Contracts\SidebarBlockType;
 use App\Themes\Contracts\SidebarMediaReferences;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
@@ -42,23 +43,23 @@ final readonly class CustomContentBlockType implements SidebarBlockType, Sidebar
     public function normalize(array $settings): array
     {
         if (array_diff(array_keys($settings), ['title', 'document'])) {
-            throw new \DomainException('Unsupported custom content setting.');
+            throw new UserFacingError('Unsupported custom content setting.');
         }
         $settings = array_replace($this->defaults(), $settings);
         if (!is_string($settings['title']) || mb_strlen($settings['title']) > 80 || preg_match('/[\p{Cc}]/u', $settings['title'])) {
-            throw new \DomainException('Use a sidebar heading of at most 80 characters.');
+            throw new UserFacingError('Use a sidebar heading of at most 80 characters.');
         }
         if (!is_array($settings['document']) || strlen(json_encode($settings['document'], JSON_THROW_ON_ERROR)) > 25000) {
-            throw new \DomainException('Keep custom sidebar content below 25 KB.');
+            throw new UserFacingError('Keep custom sidebar content below 25 KB.');
         }
         $document = $this->documents->normalize($settings['document']);
         foreach ($document['content'] ?? [] as $node) {
             if ('dynamicBlock' === $node['type']) {
-                throw new \DomainException('Use text, images, or a saved pattern without dynamic blocks in a sidebar.');
+                throw new UserFacingError('Use text, images, or a saved pattern without dynamic blocks in a sidebar.');
             }
         }
         if (strlen(json_encode($document, JSON_THROW_ON_ERROR)) > 25000) {
-            throw new \DomainException('Keep custom sidebar content below 25 KB.');
+            throw new UserFacingError('Keep custom sidebar content below 25 KB.');
         }
 
         return ['title' => trim($settings['title']), 'document' => $document];

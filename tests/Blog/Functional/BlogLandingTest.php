@@ -11,6 +11,7 @@ use App\Content\Domain\Document;
 use App\Content\Domain\Page;
 use App\Content\Domain\PageRepository;
 use App\Identity\Application\CreateAdministrator;
+use App\Shared\Error\UserFacingError;
 use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManagerInterface;
@@ -203,10 +204,10 @@ final class BlogLandingTest extends WebTestCase
         try {
             $pages->save($this->id, $page->version, 'Blog', 'another-blog-url', $this->document('Introduction'));
             self::fail('A feature route must retain its managed URL.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
         }
         self::assertSame('blog', $pages->get($this->id)->slug);
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         (self::getContainer()->get(DeletePage::class))($this->id, $page->version);
     }
 }

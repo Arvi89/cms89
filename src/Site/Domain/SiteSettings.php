@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Site\Domain;
 
+use App\Shared\Error\UserFacingError;
 use App\Site\Contracts\SiteIdentity;
 
 final class SiteSettings
@@ -19,7 +20,7 @@ final class SiteSettings
     public function replace(?string $homepageId, array $items): void
     {
         if (null !== $homepageId && !preg_match('/^[a-f0-9]{32}$/D', $homepageId)) {
-            throw new \DomainException('Choose a valid homepage.');
+            throw new UserFacingError('Choose a valid homepage.');
         }
         $items = MenuTree::validate($items);
         $this->homepageId = $homepageId;

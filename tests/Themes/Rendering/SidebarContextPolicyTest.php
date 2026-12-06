@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Rendering;
 
+use App\Shared\Error\UserFacingError;
 use App\Site\Contracts\SiteNavigation;
 use App\Themes\Application\RegisteredSidebarBlockTypes;
 use App\Themes\Application\ThemeAreaConfiguration;
@@ -37,7 +38,7 @@ final class SidebarContextPolicyTest extends KernelTestCase
         self::assertSame([], $options['variations']);
         self::assertSame('default', $choices->resolve($stored, $view, 'page')['mode']);
         self::assertSame([], $choices->validate([], str_repeat('1', 32), $routeKey));
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $choices->validate($stored, str_repeat('1', 32), $routeKey);
     }
 
@@ -77,7 +78,7 @@ final class SidebarContextPolicyTest extends KernelTestCase
         self::assertFalse($choices->options($this->choice(), $other)['supported']);
         self::assertFalse($choices->options($this->choice(), $other)['available']);
         self::assertFalse($choices->options($this->choice())['supported']);
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $choices->validate($this->choice(), $other);
     }
 
@@ -100,7 +101,7 @@ final class SidebarContextPolicyTest extends KernelTestCase
         self::assertSame('Support', $options['inheritedLabel']);
         self::assertSame($active, $choices->resolve($removed, $view)['variationId']);
         self::assertSame([], $choices->validate([]));
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $choices->validate($removed);
     }
 
@@ -159,7 +160,7 @@ final class SidebarContextPolicyTest extends KernelTestCase
         $view = new ThemeView($theme, ThemeDesign::defaults(), sidebarAssignments: ['page' => ['secondary' => 'none']]);
         self::assertSame('none', $choices->resolveAll([], $view)['secondary']['mode']);
         self::assertSame('default', $choices->resolve([], $view)['mode']);
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $choices->validate(['mode' => 'none', 'theme' => 'test', 'area' => 'primary']);
     }
 

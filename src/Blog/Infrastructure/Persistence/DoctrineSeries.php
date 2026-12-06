@@ -8,6 +8,7 @@ use App\Blog\Domain\Post;
 use App\Blog\Domain\PostStatus;
 use App\Blog\Domain\Series;
 use App\Blog\Domain\SeriesRepository;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\OptimisticLockException;
@@ -54,7 +55,7 @@ final readonly class DoctrineSeries implements SeriesRepository
             $this->em->flush();
         } catch (UniqueConstraintViolationException|OptimisticLockException $e) {
             $this->em->clear();
-            throw new \DomainException('This series changed or its address is already used. Reload and try again.', previous: $e);
+            throw new UserFacingError('This series changed or its address is already used. Reload and try again.', previous: $e);
         }
     }
 

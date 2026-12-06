@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Media\Contracts;
 
+use App\Shared\Error\UserFacingError;
+
 /** A provider URL is data: embedded HTML and arbitrary remote hosts are never accepted. */
 final readonly class ExternalVideo
 {
@@ -23,7 +25,7 @@ final readonly class ExternalVideo
     {
         $url = trim($url);
         if ('' === $url || strlen($url) > 2048 || preg_match('/[\x00-\x20\x7f\\\\]/', $url)) {
-            throw new \DomainException('Paste a YouTube or Vimeo video link.');
+            throw new UserFacingError('Paste a YouTube or Vimeo video link.');
         }
         if (!preg_match('~^[a-z][a-z0-9+.-]*://~i', $url)) {
             $url = 'https://'.$url;
@@ -31,7 +33,7 @@ final readonly class ExternalVideo
         $parts = parse_url($url);
         if (false === $parts || !in_array(strtolower($parts['scheme'] ?? ''), ['https', 'http'], true)
             || isset($parts['user']) || isset($parts['pass']) || isset($parts['port'])) {
-            throw new \DomainException('Paste a YouTube or Vimeo video link.');
+            throw new UserFacingError('Paste a YouTube or Vimeo video link.');
         }
         $host = strtolower($parts['host'] ?? '');
         $path = $parts['path'] ?? '/';
@@ -52,7 +54,7 @@ final readonly class ExternalVideo
             $id = $matches[1];
             $hash = $matches[2] ?? ($query['h'] ?? null);
             if (null !== $hash && (!is_string($hash) || !preg_match('/^[a-fA-F0-9]{6,32}$/D', $hash))) {
-                throw new \DomainException('Paste a valid Vimeo public or unlisted video link.');
+                throw new UserFacingError('Paste a valid Vimeo public or unlisted video link.');
             }
             $hash = null === $hash ? null : strtolower($hash);
 
@@ -63,6 +65,6 @@ final readonly class ExternalVideo
             );
         }
 
-        throw new \DomainException('Paste a YouTube or Vimeo video link. Other video providers are not supported yet.');
+        throw new UserFacingError('Paste a YouTube or Vimeo video link. Other video providers are not supported yet.');
     }
 }

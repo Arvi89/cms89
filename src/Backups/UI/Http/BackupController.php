@@ -10,6 +10,7 @@ use App\Backups\Application\SiteBackups;
 use App\Backups\Contracts\BackupReviewChanged;
 use App\Backups\UI\Form\RestoreConfirmType;
 use App\Backups\UI\Form\RestoreUploadType;
+use App\Shared\Error\UserFacingError;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -56,7 +57,7 @@ final class BackupController extends AbstractController
                 }
 
                 return $this->redirectToRoute('admin_backup_review', ['id' => $staged['id']], Response::HTTP_SEE_OTHER);
-            } catch (\DomainException $error) {
+            } catch (UserFacingError $error) {
                 $form->addError(new FormError($error->getMessage()));
             } catch (\Exception $error) {
                 $this->logger->error('Could not stage a backup archive for review.', ['exception' => $error]);
@@ -92,7 +93,7 @@ final class BackupController extends AbstractController
         }
         try {
             $path = $backups->export();
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             $this->addFlash('error', $error->getMessage());
 
             return $this->redirectToRoute('admin_backups', status: Response::HTTP_SEE_OTHER);
@@ -127,7 +128,7 @@ final class BackupController extends AbstractController
             $pending['needsRecheck'] = $needsRecheck = true;
             $request->getSession()->set('backup_review', $pending);
             $status = Response::HTTP_CONFLICT;
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             $reviewError = $error->getMessage();
             $status = Response::HTTP_UNPROCESSABLE_ENTITY;
         } catch (\Exception $error) {
@@ -177,7 +178,7 @@ final class BackupController extends AbstractController
             $this->addFlash('success', 'Archive rechecked. Review its contents before confirming the restore.');
         } catch (RestoreReviewUnavailable $error) {
             return $this->unavailableReview($request, $archives, $pending, $error);
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             $this->addFlash('error', $error->getMessage());
         } catch (\Exception $error) {
             $this->logger->error('Could not recheck a staged archive.', ['exception' => $error]);

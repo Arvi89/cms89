@@ -9,6 +9,7 @@ use App\Blog\Application\TaxonomyConflict;
 use App\Blog\Contracts\TaxonomyCatalog;
 use App\Blog\UI\Form\TaxonomyInput;
 use App\Blog\UI\Form\TaxonomyType;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
@@ -53,7 +54,7 @@ final class AdminTaxonomyController extends AbstractController
                 $this->addFlash('success', ucfirst($type).' created.');
 
                 return $this->redirectToRoute('admin_taxonomy_index', ['type' => $type], Response::HTTP_SEE_OTHER);
-            } catch (\DomainException $e) {
+            } catch (UserFacingError $e) {
                 $form->addError(new FormError($e->getMessage()));
             }
         }
@@ -78,7 +79,7 @@ final class AdminTaxonomyController extends AbstractController
             } catch (TaxonomyConflict $e) {
                 $status = 409;
                 $form->addError(new FormError($e->getMessage()));
-            } catch (\DomainException $e) {
+            } catch (UserFacingError $e) {
                 $form->addError(new FormError($e->getMessage()));
             }
         }
@@ -100,7 +101,7 @@ final class AdminTaxonomyController extends AbstractController
             $this->addFlash('success', ucfirst($term->type).' deleted.');
         } catch (TaxonomyConflict $e) {
             return $this->render('@blog/admin/conflict.html.twig', ['message' => $e->getMessage()], new Response(status: 409));
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             $this->addFlash('error', $e->getMessage());
         }
 

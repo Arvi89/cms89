@@ -11,6 +11,7 @@ use App\Plugins\Contracts\PluginDefinition;
 use App\Plugins\Contracts\PluginProvider;
 use App\Plugins\Domain\PluginState;
 use App\Plugins\Infrastructure\Persistence\DoctrinePluginStateRepository;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -95,7 +96,7 @@ final class PluginManagerTest extends KernelTestCase
         try {
             $manager->enable('dependent', 0);
             self::fail('A required plugin must be enabled first.');
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             self::assertStringContainsString('base', $error->getMessage());
         }
         $base = $manager->enable('base', 0);
@@ -104,7 +105,7 @@ final class PluginManagerTest extends KernelTestCase
         try {
             $manager->disable('base', $base->version);
             self::fail('A plugin in use cannot be disabled.');
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             self::assertStringContainsString('dependent', $error->getMessage());
             self::assertTrue($manager->isEnabled('base'));
         }
@@ -128,7 +129,7 @@ final class PluginManagerTest extends KernelTestCase
             try {
                 $manager->enable($id, 0);
                 self::fail('An unavailable plugin cannot be enabled.');
-            } catch (\DomainException) {
+            } catch (UserFacingError) {
                 self::assertFalse($manager->isEnabled($id));
             }
         }
@@ -165,7 +166,7 @@ final class PluginManagerTest extends KernelTestCase
         self::assertCount(1, $manager->all());
         self::assertFalse($manager->get('future')->compatible);
         self::assertSame([], $manager->get('future')->settings);
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $manager->configure('future', 0, []);
     }
 
@@ -228,7 +229,7 @@ final class PluginManagerTest extends KernelTestCase
         try {
             $manager->enable('needs-setup', 0);
             self::fail('An incomplete integration cannot be enabled.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             self::assertFalse($manager->isEnabled('needs-setup'));
         }
         $configured = $manager->configure('needs-setup', 0, ['configured' => true]);
@@ -237,7 +238,7 @@ final class PluginManagerTest extends KernelTestCase
         try {
             $manager->configure('needs-setup', $enabled->version, ['configured' => false]);
             self::fail('An active integration cannot lose its required settings.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             self::assertSame(['configured' => true], $manager->settings('needs-setup'));
             self::assertTrue($manager->isEnabled('needs-setup'));
         }
@@ -268,7 +269,7 @@ final class PluginManagerTest extends KernelTestCase
             {
                 $message = $settings['message'] ?? 'Default';
                 if (!is_string($message) || strlen($message) > 200) {
-                    throw new \DomainException('Enter a shorter message.');
+                    throw new UserFacingError('Enter a shorter message.');
                 }
 
                 return ['message' => trim($message)];

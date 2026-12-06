@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Site\Application;
 
+use App\Shared\Error\UserFacingError;
 use App\Site\Application\ConfigureSite;
 use App\Site\Contracts\NavigationTargets;
 use App\Site\Contracts\SettingsConflict;
@@ -118,7 +119,7 @@ final class SiteIdentityTest extends KernelTestCase
         try {
             $this->site->saveIdentity($saved->version, $patch);
             self::fail('Invalid identity data must be rejected.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             self::assertSame($saved->version, $this->site->get()->version);
             self::assertSame('A publication', $this->site->get()->identity['name']);
         }

@@ -13,6 +13,7 @@ use App\Patterns\Contracts\PatternConflict;
 use App\Patterns\Contracts\PatternMissing;
 use App\Patterns\Infrastructure\Media\PatternMediaUsageProvider;
 use App\Patterns\Infrastructure\Persistence\DoctrinePatternRepository;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -102,7 +103,7 @@ final class PatternLibraryTest extends KernelTestCase
     #[DataProvider('invalidSearches')]
     public function testInvalidSearchArgumentsAreRejected(string $search, int $offset, int $limit): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->patterns->search($search, $offset, $limit);
     }
 
@@ -194,7 +195,7 @@ final class PatternLibraryTest extends KernelTestCase
             try {
                 $action();
                 self::fail('Invalid patterns must be rejected.');
-            } catch (\DomainException) {
+            } catch (UserFacingError) {
             }
         }
         self::assertSame(0, $this->patterns->search()->total);

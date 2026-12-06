@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Content\Application;
 
 use App\Content\Domain\PageRepository;
+use App\Shared\Error\UserFacingError;
 
 final readonly class DeletePage
 {
@@ -17,7 +18,7 @@ final readonly class DeletePage
         $page = $this->pages->find($id) ?? throw new PageNotFound();
         PageVersion::expect($page, $version);
         if (null !== $page->getRouteKey()) {
-            throw new \DomainException('This page belongs to a site feature. Unpublish it instead of deleting it.');
+            throw new UserFacingError('This page belongs to a site feature. Unpublish it instead of deleting it.');
         }
         $this->pages->remove($page);
     }

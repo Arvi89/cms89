@@ -14,6 +14,7 @@ use App\Content\Domain\PageRepository;
 use App\Content\Domain\PageStatus;
 use App\Content\Infrastructure\History\PageRevisionSource;
 use App\History\Application\RevisionComparison;
+use App\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -55,7 +56,7 @@ final class PageSidebarMetadataTest extends KernelTestCase
         try {
             $editor->save($page->id, $page->version, 'Rejected title', 'guide', $page->document, sidebar: [...$choice, 'variationId' => str_repeat('d', 32)]);
             self::fail('A changed unavailable variation must be rejected.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             self::assertSame('Edited safely', $repository->find($page->id)->getTitle());
             self::assertSame($choice, $repository->find($page->id)->getSidebar());
         }
@@ -129,7 +130,7 @@ final class PageSidebarMetadataTest extends KernelTestCase
             public function validate(array $choice, ?string $pageId = null, ?string $routeKey = null, array $previous = []): array
             {
                 if ('leftSidebar' !== $choice['area']) {
-                    throw new \DomainException('That region is no longer available.');
+                    throw new UserFacingError('That region is no longer available.');
                 }
 
                 return $choice;
@@ -143,7 +144,7 @@ final class PageSidebarMetadataTest extends KernelTestCase
     #[DataProvider('invalidPreferences')]
     public function testMalformedPreferencesAreRejected(array $choice): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         SidebarPreference::normalize($choice);
     }
 
@@ -236,7 +237,7 @@ final class PageSidebarMetadataTest extends KernelTestCase
             {
                 ++$this->calls;
                 if (!$this->allow && [] !== $choice) {
-                    throw new \DomainException('Unavailable choice.');
+                    throw new UserFacingError('Unavailable choice.');
                 }
 
                 return $choice;

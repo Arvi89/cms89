@@ -12,6 +12,7 @@ use App\Content\Contracts\PageEditor;
 use App\Content\Domain\Document;
 use App\Content\Domain\Page;
 use App\Content\Domain\PageRepository;
+use App\Shared\Error\UserFacingError;
 use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
 use App\Themes\Contracts\ThemeManager;
@@ -145,7 +146,7 @@ final class DemonstrationThemesTest extends WebTestCase
                 'id' => str_repeat('a', 32), 'type' => 'blog.search', 'settings' => [],
             ]]], $version);
             self::fail('A custom-content-only area must reject a search block.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             self::assertSame($version, $manager->state()->version);
         }
 

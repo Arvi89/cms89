@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Themes\UI\Http;
 
+use App\Shared\Error\UserFacingError;
 use App\Themes\Application\ThemeAreaConfiguration;
 use App\Themes\Application\ThemeSidebarConfiguration;
 use App\Themes\Contracts\SidebarBlockType;
@@ -111,7 +112,7 @@ final class SidebarAreaController extends AbstractController
 
         try {
             $definition = $this->types->get($type);
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             throw $this->createNotFoundException('This block is not available.');
         }
 
@@ -161,7 +162,7 @@ final class SidebarAreaController extends AbstractController
             $this->save($theme, $areas, (int) $form->get('version')->getData(), $context['variation']);
         } catch (ThemeMissing) {
             throw $this->createNotFoundException();
-        } catch (ThemeConflict|\DomainException $error) {
+        } catch (ThemeConflict|UserFacingError $error) {
             return $this->failure($error);
         }
         $this->addFlash('success', 'Blocks saved to your draft.');
@@ -195,7 +196,7 @@ final class SidebarAreaController extends AbstractController
             $updated = $this->save($theme, $areas, $payload->version, $context['variation']);
         } catch (ThemeMissing) {
             throw $this->createNotFoundException();
-        } catch (ThemeConflict|\DomainException $error) {
+        } catch (ThemeConflict|UserFacingError $error) {
             return $this->json(['message' => $error->getMessage()], $error instanceof ThemeConflict ? 409 : 422, ['Cache-Control' => 'private, no-store']);
         }
 
@@ -222,7 +223,7 @@ final class SidebarAreaController extends AbstractController
             try {
                 if (null === $index) {
                     if (count($areas[$area]) >= $theme->areas[$area]['maxBlocks']) {
-                        throw new \DomainException('This area is full. Remove a block before adding another.');
+                        throw new UserFacingError('This area is full. Remove a block before adding another.');
                     }
                     $areas[$area][] = ['id' => bin2hex(random_bytes(16)), 'type' => $type->name(), 'settings' => $settings];
                 } else {
@@ -234,7 +235,7 @@ final class SidebarAreaController extends AbstractController
                 return $this->redirectToRoute('admin_theme_areas', ['id' => $theme->id, 'variation' => $variationId, 'sidebar' => $sidebar ? 1 : null, 'region' => $query->region], 303);
             } catch (ThemeMissing) {
                 throw $this->createNotFoundException();
-            } catch (ThemeConflict|\DomainException $error) {
+            } catch (ThemeConflict|UserFacingError $error) {
                 $status = $error instanceof ThemeConflict ? 409 : 422;
                 $form->addError(new FormError($error->getMessage()));
             }
@@ -291,7 +292,7 @@ final class SidebarAreaController extends AbstractController
         ])->add('version', HiddenType::class, ['constraints' => [new Assert\NotBlank(), new Assert\Regex('/^[0-9]{1,10}$/D')]])->getForm();
     }
 
-    private function failure(ThemeConflict|\DomainException $error): Response
+    private function failure(ThemeConflict|UserFacingError $error): Response
     {
         return $this->render('@themes/conflict.html.twig', ['message' => $error->getMessage()], $this->response($error instanceof ThemeConflict ? 409 : 422));
     }

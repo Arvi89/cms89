@@ -10,6 +10,7 @@ use App\Content\Contracts\DynamicBlockRenderer;
 use App\Content\Contracts\DynamicBlockType;
 use App\Content\Infrastructure\Documents\RegisteredDynamicBlocks;
 use App\Content\Infrastructure\Documents\ValidatedDocumentFormat;
+use App\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -33,7 +34,7 @@ final class DynamicBlocksTest extends KernelTestCase
     public function testInvalidOrUnregisteredBlocksCannotEnterSavedDocuments(array $attrs): void
     {
         self::bootKernel();
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         self::getContainer()->get(DocumentFormat::class)->normalize($this->document($attrs));
     }
 
@@ -52,7 +53,7 @@ final class DynamicBlocksTest extends KernelTestCase
     public function testInvalidBlockPlacementsAreRejected(array $document, string $message): void
     {
         self::bootKernel();
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->expectExceptionMessage($message);
         self::getContainer()->get(DocumentFormat::class)->normalize($document);
     }

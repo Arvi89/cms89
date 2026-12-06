@@ -7,6 +7,7 @@ namespace App\Media\UI\Http;
 use App\Media\Contracts\ImageVariants;
 use App\Media\Contracts\MediaLibrary;
 use App\Media\Contracts\MediaUsageLookup;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\Routing\Attribute\Route;
@@ -22,7 +23,7 @@ final class ThumbnailController extends AbstractController
         }
         try {
             $file = $variants->get($source, $width);
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             // Some valid uploads, such as animated WebP, are unsupported by GD.
             // Preserve the already-authorized original instead of breaking the image.
             $file = $source;

@@ -11,6 +11,7 @@ use App\Blog\Application\PostQueries;
 use App\Blog\Contracts\PostMissing;
 use App\Blog\Contracts\TaxonomyCatalog;
 use App\Identity\Contracts\CurrentIdentity;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -67,7 +68,7 @@ final class PublicCommentController extends AbstractController
                 $headers['Retry-After'] = (string) $error->retrySeconds;
             } catch (PostMissing) {
                 throw $this->createNotFoundException();
-            } catch (\DomainException $error) {
+            } catch (UserFacingError $error) {
                 $form->addError(new FormError($error->getMessage()));
             }
         }

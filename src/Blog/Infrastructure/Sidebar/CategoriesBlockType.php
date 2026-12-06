@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Blog\Infrastructure\Sidebar;
 
+use App\Shared\Error\UserFacingError;
 use App\Themes\Contracts\SidebarBlockType;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
@@ -37,7 +38,7 @@ final readonly class CategoriesBlockType implements SidebarBlockType
     {
         $settings = SidebarSettings::normalize($settings, $this->defaults());
         if (!is_bool($settings['showCounts'])) {
-            throw new \DomainException('Choose whether to show category counts.');
+            throw new UserFacingError('Choose whether to show category counts.');
         }
 
         return $settings;

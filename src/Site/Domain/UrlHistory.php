@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Site\Domain;
 
+use App\Shared\Error\UserFacingError;
+
 final readonly class UrlHistory
 {
     public function __construct(
@@ -14,7 +16,7 @@ final readonly class UrlHistory
     ) {
         if (!self::validPath($path) || !preg_match('/^[a-z][a-z0-9_-]{0,49}$/D', $targetType)
             || !preg_match('/^[a-f0-9]{32}$/D', $targetId)) {
-            throw new \DomainException('Choose a valid published URL and content target.');
+            throw new UserFacingError('Choose a valid published URL and content target.');
         }
     }
 

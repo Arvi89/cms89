@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Themes\Application;
 
+use App\Shared\Error\UserFacingError;
 use App\Themes\Contracts\SidebarBlockTypes;
 use App\Themes\Contracts\SidebarMediaReferences;
 use App\Themes\Contracts\Theme;
@@ -160,7 +161,7 @@ final readonly class ThemeAreaConfiguration
                             $ids[$id] = true;
                         }
                     }
-                } catch (\DomainException) {
+                } catch (UserFacingError) {
                     // A removed module must not prevent other theme settings from being saved.
                 }
             }
@@ -217,7 +218,7 @@ final readonly class ThemeAreaConfiguration
                     $result[$name][] = $normalized;
                     $ids[$placement['id']] = true;
                     ++$count;
-                } catch (\DomainException $exception) {
+                } catch (UserFacingError $exception) {
                     if ($strict) {
                         throw $exception;
                     }

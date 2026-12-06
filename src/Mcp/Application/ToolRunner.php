@@ -6,6 +6,7 @@ namespace App\Mcp\Application;
 
 use App\Mcp\Domain\Action;
 use App\Mcp\Domain\McpStore;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Lock\LockFactory;
 
@@ -26,18 +27,18 @@ final readonly class ToolRunner
     {
         $connection = $this->access->require($scope);
         if (!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$/D', $requestId)) {
-            throw new \DomainException('Use a unique requestId of up to eighty letters, digits, dots, colons, underscores or dashes. Reuse it only to retry the same call.');
+            throw new UserFacingError('Use a unique requestId of up to eighty letters, digits, dots, colons, underscores or dashes. Reuse it only to retry the same call.');
         }
         $hash = hash('sha256', json_encode([$tool, $this->canonical($input)], JSON_THROW_ON_ERROR));
         $lock = $this->locks->createLock('mcp.'.$connection->id.'.'.$requestId, 300);
         if (!$lock->acquire()) {
-            throw new \DomainException('This request is already running. Retry with the same requestId.');
+            throw new UserFacingError('This request is already running. Retry with the same requestId.');
         }
         try {
             return $this->store->transaction(function () use ($connection, $tool, $requestId, $hash, $write): array {
                 if ($receipt = $this->store->action($connection->id, $requestId)) {
                     if (!hash_equals($receipt->inputHash, $hash)) {
-                        throw new \DomainException('This requestId was already used with different arguments.');
+                        throw new UserFacingError('This requestId was already used with different arguments.');
                     }
 
                     return $receipt->result;

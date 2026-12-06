@@ -8,6 +8,7 @@ use App\Blog\Contracts\SeriesCatalog;
 use App\Blog\Domain\Post;
 use App\Blog\Domain\Series;
 use App\Blog\Domain\SeriesRepository;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\String\Slugger\SluggerInterface;
 
@@ -39,19 +40,19 @@ final readonly class ManageSeries implements SeriesCatalog
     {
         $item = null === $id ? null : $this->series->find($id);
         if (null !== $id && null === $item) {
-            throw new \DomainException('This series is no longer available.');
+            throw new UserFacingError('This series is no longer available.');
         }
         if (($item?->getVersion() ?? 0) !== $version) {
-            throw new \DomainException('This series changed. Reload it before saving.');
+            throw new UserFacingError('This series changed. Reload it before saving.');
         }
         $slug = '' === trim($slug) ? $this->slugger->slug($title)->lower()->toString() : trim($slug);
         $other = $this->series->bySlug($slug);
         if (null !== $other && $other->getId() !== $id) {
-            throw new \DomainException('Another series already uses that address.');
+            throw new UserFacingError('Another series already uses that address.');
         }
         $allowed = null === $id ? [] : array_map(static fn (Post $p) => $p->getId(), $this->series->members($id, false));
         if (array_diff($postIds, $allowed)) {
-            throw new \DomainException('One of these posts is not assigned to this series. Reload the list.');
+            throw new UserFacingError('One of these posts is not assigned to this series. Reload the list.');
         }
         if (null === $item) {
             $item = new Series(bin2hex(random_bytes(16)), $title, $slug, $description, $postIds);
@@ -65,7 +66,7 @@ final readonly class ManageSeries implements SeriesCatalog
 
     public function members(string $id, bool $publishedOnly = false): array
     {
-        $series = $this->series->find($id) ?? throw new \DomainException('This series is no longer available.');
+        $series = $this->series->find($id) ?? throw new UserFacingError('This series is no longer available.');
         $members = $this->series->members($id, $publishedOnly);
         $positions = array_flip($series->getPostIds());
         usort($members, static fn (Post $a, Post $b) => ($positions[$a->getId()] ?? PHP_INT_MAX) <=> ($positions[$b->getId()] ?? PHP_INT_MAX));
@@ -75,12 +76,12 @@ final readonly class ManageSeries implements SeriesCatalog
 
     public function remove(string $id, int $version): void
     {
-        $item = $this->series->find($id) ?? throw new \DomainException('This series is no longer available.');
+        $item = $this->series->find($id) ?? throw new UserFacingError('This series is no longer available.');
         if ($item->getVersion() !== $version) {
-            throw new \DomainException('This series changed. Reload it before deleting.');
+            throw new UserFacingError('This series changed. Reload it before deleting.');
         }
         if ($this->series->members($id, false)) {
-            throw new \DomainException('Remove this series from its posts before deleting it.');
+            throw new UserFacingError('Remove this series from its posts before deleting it.');
         }
         $this->series->remove($item);
     }

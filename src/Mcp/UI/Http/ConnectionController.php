@@ -9,6 +9,7 @@ use App\Identity\Contracts\IntegrationAccounts;
 use App\Mcp\Application\Connections;
 use App\Mcp\UI\ClientSetup;
 use App\Mcp\UI\Form\ConnectionType;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,7 +40,7 @@ final class ConnectionController extends AbstractController
                     // Render the credential once in this no-store response; never put it in a session, URL or flash.
                     $status = 201;
                     $form = $this->createForm(ConnectionType::class);
-                } catch (\DomainException $e) {
+                } catch (UserFacingError $e) {
                     $form->addError(new FormError($e->getMessage()));
                 }
             }
@@ -59,7 +60,7 @@ final class ConnectionController extends AbstractController
         try {
             $connections->revoke($identity->id() ?? throw $this->createAccessDeniedException(), $id);
             $this->addFlash('success', 'AI connection revoked.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             throw $this->createNotFoundException();
         }
 

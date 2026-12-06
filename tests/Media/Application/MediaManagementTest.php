@@ -14,6 +14,7 @@ use App\Media\Domain\Folder;
 use App\Media\Infrastructure\Persistence\DoctrineMediaRepository;
 use App\Media\Infrastructure\Storage\LocalDocumentStorage;
 use App\Media\Infrastructure\Storage\LocalImageStorage;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
@@ -102,7 +103,7 @@ final class MediaManagementTest extends KernelTestCase
         try {
             $this->library->update($image->id, $archived->version, 'Hidden edit');
             self::fail('Restore before changing archived metadata.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             self::assertSame('Picture.png', $this->library->find($image->id)?->name);
         }
         try {
@@ -215,7 +216,7 @@ final class MediaManagementTest extends KernelTestCase
         try {
             $this->library->upload($this->image, 'Different.png', uploadKey: $key);
             self::fail('A retry key cannot be reused for different bytes.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             self::assertSame(1, $this->library->list()->total);
         }
     }

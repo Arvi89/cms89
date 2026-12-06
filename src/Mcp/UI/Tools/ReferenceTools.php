@@ -8,6 +8,7 @@ use App\Blog\Contracts\SeriesCatalog;
 use App\Blog\Contracts\TaxonomyCatalog;
 use App\Mcp\UI\ToolCalls;
 use App\Patterns\Contracts\PatternLibrary;
+use App\Shared\Error\UserFacingError;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
 use Mcp\Schema\ToolAnnotations;
@@ -40,7 +41,7 @@ final readonly class ReferenceTools
         return $this->runner->read(function () use ($kind, $query, $offset, $limit): array {
             $this->page($query, $offset, $limit);
             if (!in_array($kind, ['category', 'tag'], true)) {
-                throw new \DomainException('Choose category or tag.');
+                throw new UserFacingError('Choose category or tag.');
             }
             $items = array_values(array_filter($this->terms->list(), static fn ($t): bool => $t->type === $kind && ('' === $query || false !== mb_stripos($t->name, $query))));
 
@@ -62,7 +63,7 @@ final readonly class ReferenceTools
     private function page(string $query, int $offset, int $limit): void
     {
         if (mb_strlen($query) > 100 || $offset < 0 || $offset > 100000 || $limit < 1 || $limit > 50) {
-            throw new \DomainException('Use valid search and pagination values.');
+            throw new UserFacingError('Use valid search and pagination values.');
         }
     }
 }

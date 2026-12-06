@@ -11,6 +11,7 @@ use App\Content\Domain\PageRepository;
 use App\Media\Contracts\MediaLibrary;
 use App\Media\Contracts\MediaUsageLookup;
 use App\Media\Contracts\MediaUse;
+use App\Shared\Error\UserFacingError;
 use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -138,7 +139,7 @@ final class MediaLibraryTest extends KernelTestCase
         }
         self::assertSame(3, $this->library->folders()[0]->itemCount);
         self::assertSame(0, $this->library->list('unsorted', kind: 'video')->total);
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->library->list(kind: 'unknown');
     }
 
@@ -153,7 +154,7 @@ final class MediaLibraryTest extends KernelTestCase
             try {
                 $this->library->upload($this->image, 'Not a valid document.pdf');
                 self::fail('Invalid PDF data must be rejected.');
-            } catch (\DomainException) {
+            } catch (UserFacingError) {
                 self::assertSame(0, $this->library->list()->total);
             }
         }
@@ -222,7 +223,7 @@ final class MediaLibraryTest extends KernelTestCase
             try {
                 $operation();
                 self::fail('Invalid media metadata must be rejected.');
-            } catch (\DomainException) {
+            } catch (UserFacingError) {
             }
         }
         self::assertSame(1, $this->library->list()->total);
@@ -234,7 +235,7 @@ final class MediaLibraryTest extends KernelTestCase
     public function testInvalidImageBytesAreRejectedBeforeMetadataIsCreated(): void
     {
         file_put_contents($this->image, '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->library->upload($this->image, 'not-really.png');
     }
 

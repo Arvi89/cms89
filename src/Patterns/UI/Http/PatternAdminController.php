@@ -8,6 +8,7 @@ use App\Patterns\Contracts\PatternConflict;
 use App\Patterns\Contracts\PatternLibrary;
 use App\Patterns\Contracts\PatternMissing;
 use App\Patterns\UI\Form\PatternMetadataType;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -47,7 +48,7 @@ final class PatternAdminController extends AbstractController
             } catch (PatternConflict $e) {
                 $status = 409;
                 $form->addError(new FormError($e->getMessage()));
-            } catch (\DomainException $e) {
+            } catch (UserFacingError $e) {
                 $form->addError(new FormError($e->getMessage()));
             }
         }

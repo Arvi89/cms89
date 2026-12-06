@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Themes\Contracts;
 
-final class ThemeInvalid extends \DomainException
+use App\Shared\Error\UserFacingError;
+
+final class ThemeInvalid extends UserFacingError
 {
 }

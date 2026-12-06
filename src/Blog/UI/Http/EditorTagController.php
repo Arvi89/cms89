@@ -6,6 +6,7 @@ namespace App\Blog\UI\Http;
 
 use App\Blog\Application\InlineTags;
 use App\Blog\Application\TaxonomyConflict;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -34,7 +35,7 @@ final class EditorTagController extends AbstractController
             return $this->json($tags->create($payload->name), headers: ['Cache-Control' => 'private, no-store']);
         } catch (TaxonomyConflict $error) {
             return $this->json(['message' => 'Tags are being updated. Try again shortly.'], 409, ['Cache-Control' => 'private, no-store']);
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             return $this->json(['message' => $error->getMessage()], 422, ['Cache-Control' => 'private, no-store']);
         }
     }

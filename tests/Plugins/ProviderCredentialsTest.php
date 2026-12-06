@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
+use App\Shared\Error\UserFacingError;
 use Cms89\AiModeration\Infrastructure\Security\VaultProviderCredentials;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -61,7 +62,7 @@ final class ProviderCredentialsTest extends KernelTestCase
         try {
             $this->credentials->set('mistral', "bad-key\nheader-injection");
             self::fail('Keys containing line breaks must be rejected.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
         }
         self::assertSame('existing-test-key-123456', $this->credentials->get('mistral'));
     }

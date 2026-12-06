@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Media\Contracts;
 
-final class GalleryMissing extends \DomainException
+use App\Shared\Error\UserFacingError;
+
+final class GalleryMissing extends UserFacingError
 {
     public function __construct()
     {

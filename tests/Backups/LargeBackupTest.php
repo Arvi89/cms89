@@ -15,6 +15,7 @@ use App\Content\Domain\Page;
 use App\Content\Infrastructure\Media\PageMediaReferences;
 use App\Content\Infrastructure\Persistence\DoctrinePageRepository;
 use App\History\Infrastructure\Persistence\DoctrineRevisionRecorder;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -107,7 +108,7 @@ final class LargeBackupTest extends KernelTestCase
             try {
                 $backups->review($recovery);
                 self::fail('Uploaded archives must still respect the web expansion limits.');
-            } catch (\DomainException $e) {
+            } catch (UserFacingError $e) {
                 self::assertStringContainsString('size or compression limits', $e->getMessage());
             }
             self::assertSame(0, (new InspectBackupCommand($backups))($io, $recovery), $output->fetch());

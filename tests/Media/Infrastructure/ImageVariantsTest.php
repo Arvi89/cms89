@@ -6,6 +6,7 @@ namespace App\Tests\Media\Infrastructure;
 
 use App\Media\Contracts\MediaFile;
 use App\Media\Infrastructure\Storage\GdImageVariants;
+use App\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -129,7 +130,7 @@ final class ImageVariantsTest extends KernelTestCase
 
     public function testUnsupportedWidthsCannotCreateArbitraryVariants(): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->variants->get(new MediaFile(str_repeat('a', 64).'.png', '/unused', 'image/png', 1, 1), 999);
     }
 }

@@ -34,6 +34,7 @@ use App\History\Infrastructure\Persistence\DoctrineRevisionRecorder;
 use App\History\Infrastructure\Persistence\DoctrineRevisionRepository;
 use App\History\Infrastructure\Sources\RegisteredRevisionSources;
 use App\Identity\Contracts\CurrentIdentity;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -138,7 +139,7 @@ final class RevisionHistoryTest extends KernelTestCase
             public function validate(array $choice, ?string $pageId = null, ?string $routeKey = null, array $previous = []): array
             {
                 if ([] !== $choice) {
-                    throw new \DomainException('The variation is no longer available.');
+                    throw new UserFacingError('The variation is no longer available.');
                 }
 
                 return [];

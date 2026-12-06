@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Media\Domain;
 
+use App\Shared\Error\UserFacingError;
+
 final class Folder
 {
     private string $scope = 'site';
@@ -11,7 +13,7 @@ final class Folder
     public function __construct(private string $id, private string $name)
     {
         if (!preg_match('/^[a-f0-9]{32}$/D', $id)) {
-            throw new \DomainException('Choose a valid media collection.');
+            throw new UserFacingError('Choose a valid media collection.');
         }
         $this->rename($name);
     }
@@ -20,7 +22,7 @@ final class Folder
     {
         $name = trim($name);
         if ('' === $name || mb_strlen($name) > 100 || preg_match('/[\x00-\x1f\x7f]/u', $name)) {
-            throw new \DomainException('Collection names must contain 1 to 100 readable characters.');
+            throw new UserFacingError('Collection names must contain 1 to 100 readable characters.');
         }
         $this->name = $name;
     }

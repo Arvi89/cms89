@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Media\Contracts;
 
+use App\Shared\Error\UserFacingError;
+
 /** A small provider allowlist. Store URLs, never pasted iframe markup or scripts. */
 final readonly class ExternalEmbed
 {
@@ -14,7 +16,7 @@ final readonly class ExternalEmbed
     public static function fromUrl(string $url): self
     {
         $url = trim($url);
-        $invalid = static fn (): \DomainException => new \DomainException('Use a Google Calendar embed, HelloAsso campaign, OpenStreetMap embed, or Mailchimp signup link.');
+        $invalid = static fn (): UserFacingError => new UserFacingError('Use a Google Calendar embed, HelloAsso campaign, OpenStreetMap embed, or Mailchimp signup link.');
         if ('' === $url || strlen($url) > 2000 || preg_match('/[\x00-\x20\x7f\x22\x27\x3c\x3e\\\\]/', $url)) {
             throw $invalid();
         }

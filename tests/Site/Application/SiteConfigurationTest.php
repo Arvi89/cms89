@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Site\Application;
 
 use App\Content\Contracts\PageEditor;
+use App\Shared\Error\UserFacingError;
 use App\Site\Application\ConfigureSite;
 use App\Site\Application\ResolveSiteNavigation;
 use App\Site\Contracts\NavigationTarget;
@@ -98,7 +99,7 @@ final class SiteConfigurationTest extends KernelTestCase
         try {
             $this->configuration->save($saved->version, $draft, $items);
             self::fail('A draft page became the homepage.');
-        } catch (\DomainException $exception) {
+        } catch (UserFacingError $exception) {
             self::assertStringContainsString('Publish', $exception->getMessage());
         }
         self::assertNull($this->configuration->get()->homepageId);
@@ -226,7 +227,7 @@ final class SiteConfigurationTest extends KernelTestCase
         try {
             $configuration->save($saved->version, $id, $items);
             self::fail('An unsafe provider URL became the homepage.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             self::assertNull($configuration->get()->homepageId);
             self::assertSame($saved->version, $configuration->get()->version);
         }
@@ -239,7 +240,7 @@ final class SiteConfigurationTest extends KernelTestCase
         try {
             $this->configuration->save($saved->version, null, $items);
             self::fail('Invalid menu was saved.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             self::assertSame($saved->items, $this->configuration->get()->items);
             self::assertSame($saved->version, $this->configuration->get()->version);
         }

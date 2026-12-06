@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Content\Application;
 
 use App\Content\Contracts\DocumentFormat;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class DocumentFormatTest extends KernelTestCase
@@ -26,7 +27,7 @@ final class DocumentFormatTest extends KernelTestCase
         self::assertStringContainsString('<script>Text only</script>', $format->plainText($normalized));
         self::assertSame([$id], $format->imageIds($normalized));
         $document['content'][1]['attrs']['src'] = 'https://external.example/image.png';
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $format->imageIds($document);
     }
 }

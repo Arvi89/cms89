@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Site\Domain;
 
+use App\Shared\Error\UserFacingError;
 use App\Site\Contracts\NavigationUrl;
 
 final class MenuTree
@@ -30,15 +31,15 @@ final class MenuTree
     private static function level(array $items, int $depth, array &$seen, int &$count): array
     {
         if (!array_is_list($items)) {
-            throw new \DomainException('Menu items must be a list.');
+            throw new UserFacingError('Menu items must be a list.');
         }
         if ([] !== $items && $depth > self::MAX_DEPTH) {
-            throw new \DomainException('Menus support up to three levels.');
+            throw new UserFacingError('Menus support up to three levels.');
         }
         $result = [];
         foreach ($items as $item) {
             if (++$count > self::MAX_ITEMS) {
-                throw new \DomainException('A menu can contain up to 100 items.');
+                throw new UserFacingError('A menu can contain up to 100 items.');
             }
             if (!is_array($item) || array_diff(array_keys($item), ['id', 'type', 'target', 'label', 'children', 'breadcrumbOnly'])
                 || !array_key_exists('target', $item)
@@ -46,28 +47,28 @@ final class MenuTree
                 || !is_string($item['type'] ?? null) || !preg_match('/^[a-z][a-z0-9_-]{0,49}$/D', $item['type'])
                 || !is_string($item['label'] ?? null) || !is_array($item['children'] ?? null)
                 || (array_key_exists('breadcrumbOnly', $item) && !is_bool($item['breadcrumbOnly']))) {
-                throw new \DomainException('Choose a valid label and destination for every menu item.');
+                throw new UserFacingError('Choose a valid label and destination for every menu item.');
             }
             if (isset($seen[$item['id']])) {
-                throw new \DomainException('Every menu item must have a unique identifier.');
+                throw new UserFacingError('Every menu item must have a unique identifier.');
             }
             $seen[$item['id']] = true;
             $label = trim($item['label']);
             if ('' === $label || mb_strlen($label) > 100 || preg_match('/[\x00-\x1f\x7f]/u', $label)) {
-                throw new \DomainException('Menu labels must contain 1 to 100 readable characters.');
+                throw new UserFacingError('Menu labels must contain 1 to 100 readable characters.');
             }
             if ('group' === $item['type']) {
                 if (null !== $item['target']) {
-                    throw new \DomainException('A menu group cannot have a destination.');
+                    throw new UserFacingError('A menu group cannot have a destination.');
                 }
             } elseif (!is_string($item['target']) || '' === $item['target']) {
-                throw new \DomainException('Choose a destination for every link.');
+                throw new UserFacingError('Choose a destination for every link.');
             } elseif ('url' === $item['type']) {
                 if (!NavigationUrl::isSafe($item['target'])) {
-                    throw new \DomainException('Use an HTTP(S) URL, a local path starting with /, or a #section link.');
+                    throw new UserFacingError('Use an HTTP(S) URL, a local path starting with /, or a #section link.');
                 }
             } elseif (mb_strlen($item['target']) > 200 || preg_match('/[\x00-\x20\x7f]/u', $item['target'])) {
-                throw new \DomainException('Invalid menu destination.');
+                throw new UserFacingError('Invalid menu destination.');
             }
             $result[] = [
                 'id' => $item['id'], 'type' => $item['type'], 'target' => $item['target'],

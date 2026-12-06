@@ -9,6 +9,7 @@ use App\Blog\Application\ManageTaxonomy;
 use App\Blog\Application\TaxonomyConflict;
 use App\Blog\Domain\TaxonomyTerm;
 use App\Blog\Infrastructure\Persistence\DoctrineTaxonomyRepository;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -119,7 +120,7 @@ final class InlineTagsTest extends KernelTestCase
         try {
             $this->manage->save(null, 'tag', ' NEWS ', 'another-news');
             self::fail('Manual creation should reject a duplicate normalized tag name.');
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             self::assertStringContainsString('name is already in use', $error->getMessage());
         }
         $renamed = $this->manage->save($existing->id, 'tag', 'NEWS', 'news', $existing->version);
@@ -145,7 +146,7 @@ final class InlineTagsTest extends KernelTestCase
     #[DataProvider('invalidNames')]
     public function testInvalidNamesDoNotCreateAnything(string $name): void
     {
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->tags->create($name);
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Backups\Application;
 
+use App\Shared\Error\UserFacingError;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -180,7 +181,7 @@ final readonly class RestoreReviewArchives
     {
         $lock = $this->lock($id);
         if (!$lock->acquire()) {
-            throw new \DomainException('This archive is already in use. Try again shortly.');
+            throw new UserFacingError('This archive is already in use. Try again shortly.');
         }
         try {
             return $action();

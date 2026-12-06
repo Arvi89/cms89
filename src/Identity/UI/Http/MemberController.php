@@ -14,6 +14,7 @@ use App\Identity\UI\Form\ProfileType;
 use App\Identity\UI\Form\RegistrationType;
 use App\Identity\UI\Form\ResetPasswordType;
 use App\Identity\UI\MemberNavigation;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -49,7 +50,7 @@ final class MemberController extends AbstractController
                     $accounts->register($data['email'], $data['displayName'], $data['plainPassword'], LocalReturnPath::validate($data['returnPath'], $request->getBaseUrl()), $data['username']);
 
                     return $this->render('@identity/member/message.html.twig', ['heading' => 'Check your email', 'message' => 'If this address can be registered, a verification link will arrive shortly. Verify your address before signing in.'], new Response(headers: ['Cache-Control' => 'no-store']));
-                } catch (\DomainException $error) {
+                } catch (UserFacingError $error) {
                     $form->addError(new FormError($error->getMessage()));
                 }
             }
@@ -67,7 +68,7 @@ final class MemberController extends AbstractController
             $return = LocalReturnPath::validate($query->_target_path, $request->getBaseUrl());
 
             return $this->redirectToRoute('app_login', null === $return ? [] : ['_target_path' => $return]);
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             return $this->render('@identity/member/message.html.twig', ['heading' => 'This link is no longer valid', 'message' => $error->getMessage()], new Response(status: 422, headers: ['Cache-Control' => 'no-store']));
         }
     }
@@ -97,7 +98,7 @@ final class MemberController extends AbstractController
                 $this->addFlash('success', 'Your password was changed. Sign in with your new password.');
 
                 return $this->redirectToRoute('app_login');
-            } catch (\DomainException $error) {
+            } catch (UserFacingError $error) {
                 $form->addError(new FormError($error->getMessage()));
             }
         }
@@ -126,7 +127,7 @@ final class MemberController extends AbstractController
             } catch (UserConflict $error) {
                 $form->addError(new FormError($error->getMessage()));
                 $status = 409;
-            } catch (\DomainException $error) {
+            } catch (UserFacingError $error) {
                 $form->addError(new FormError($error->getMessage()));
             }
         }

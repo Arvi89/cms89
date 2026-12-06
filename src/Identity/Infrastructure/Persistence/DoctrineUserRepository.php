@@ -7,6 +7,7 @@ namespace App\Identity\Infrastructure\Persistence;
 use App\Identity\Application\UserConflict;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserRepository;
+use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\OptimisticLockException;
@@ -58,7 +59,7 @@ final readonly class DoctrineUserRepository implements UserRepository
             $this->em->clear();
 
             throw match (true) {
-                $error instanceof UniqueConstraintViolationException => new \DomainException('This email address or username is already in use.'),
+                $error instanceof UniqueConstraintViolationException => new UserFacingError('This email address or username is already in use.'),
                 $error instanceof OptimisticLockException => new UserConflict(),
                 default => $error,
             };

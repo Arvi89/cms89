@@ -13,6 +13,7 @@ use App\Content\Contracts\EditorBlockCatalog;
 use App\Editor\Contracts\DraftReviewProvider;
 use App\Publishing\Contracts\PublicationWorkflow;
 use App\Publishing\Contracts\ScheduleConflict;
+use App\Shared\Error\UserFacingError;
 use App\Shared\Http\EditorOriginQuery;
 use App\Site\Contracts\SiteConfiguration;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -90,11 +91,11 @@ final class PostEditorController extends AbstractController
         $this->csrf($request);
         try {
             if (!array_is_list($payload->taxonomyIds)) {
-                throw new \DomainException('Choose a list of categories and tags.');
+                throw new UserFacingError('Choose a list of categories and tags.');
             }
             $terms = [];
             foreach (array_unique($payload->taxonomyIds) as $id) {
-                $terms[] = $this->taxonomies->find($id) ?? throw new \DomainException('A selected category or tag no longer exists.');
+                $terms[] = $this->taxonomies->find($id) ?? throw new UserFacingError('A selected category or tag no longer exists.');
             }
 
             return $this->render('@editor/preview.html.twig', [
@@ -110,7 +111,7 @@ final class PostEditorController extends AbstractController
                 'featured_image' => $posts->validateFeaturedImage($payload->featuredImage),
                 'seo' => $posts->validateSeo($payload->seo ?? []),
             ], new Response(headers: ['Cache-Control' => 'no-store']));
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             return $this->json(['message' => $e->getMessage()], 422);
         }
     }
@@ -132,7 +133,7 @@ final class PostEditorController extends AbstractController
             return $this->json(['message' => $e->getMessage()], 409);
         } catch (ScheduleConflict $e) {
             return $this->json(['code' => 'schedule_conflict', 'message' => $e->getMessage(), 'schedule' => $e->schedule], Response::HTTP_CONFLICT, headers: ['Cache-Control' => 'private, no-store']);
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             return $this->json(['message' => $e->getMessage()], 422);
         }
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
+use App\Shared\Error\UserFacingError;
 use Cms89\Captcha\Infrastructure\Security\VaultCaptchaSecret;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -56,7 +57,7 @@ final class CaptchaCredentialsTest extends KernelTestCase
         try {
             $this->secrets->set("invalid\nsecret");
             self::fail('Newlines in secrets must be rejected.');
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
         }
         self::assertSame('private-turnstile-secret-123456', $this->secrets->get());
     }

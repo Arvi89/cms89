@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Backups\Application;
 
-final class RestoreReviewUnavailable extends \DomainException
+use App\Shared\Error\UserFacingError;
+
+final class RestoreReviewUnavailable extends UserFacingError
 {
     public function __construct()
     {

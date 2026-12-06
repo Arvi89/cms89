@@ -80,6 +80,15 @@ Changes use expected versions and reject stale edits with PluginConflict.
 Enable/disable checks API compatibility and dependencies. Settings changes do not
 publish page content.
 
+## Messages shown to users
+
+Throw App\Shared\Error\UserFacingError (plugin API 1.6) when a message is written
+for the editor, member or visitor, such as a validation or conflict explanation.
+The CMS shows only those messages. Any other exception, including a plain
+\DomainException from a library, is logged and replaced with a generic error, so its
+text never reaches the page. UserFacingError extends \DomainException, so existing
+catch blocks keep working; packages that throw it require cms89/plugin-api ^1.6.
+
 ## Editor blocks and availability
 
 | Contract in App\Content\Contracts | Service tag | Responsibility |

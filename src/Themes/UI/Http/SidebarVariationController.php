@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Themes\UI\Http;
 
+use App\Shared\Error\UserFacingError;
 use App\Themes\Application\ThemeAreaConfiguration;
 use App\Themes\Application\ThemeSidebarConfiguration;
 use App\Themes\Contracts\Theme;
@@ -75,7 +76,7 @@ final class SidebarVariationController extends AbstractController
                 $this->addFlash('success', 'Sidebar created. Arrange its blocks and choose where it appears below.');
 
                 return $this->redirectToRoute('admin_theme_areas', ['id' => $id, 'variation' => $variation], 303);
-            } catch (ThemeConflict|\DomainException $error) {
+            } catch (ThemeConflict|UserFacingError $error) {
                 $form->addError(new FormError($error->getMessage()));
                 $status = $error instanceof ThemeConflict ? 409 : 422;
             }
@@ -128,7 +129,7 @@ final class SidebarVariationController extends AbstractController
             } else {
                 $this->manager->saveSidebarAssignments($id, $data, $version);
             }
-        } catch (ThemeConflict|\DomainException $error) {
+        } catch (ThemeConflict|UserFacingError $error) {
             return $this->failure($error->getMessage(), $error instanceof ThemeConflict ? 409 : 422, $id);
         }
         $this->addFlash('success', $publishing
@@ -152,7 +153,7 @@ final class SidebarVariationController extends AbstractController
         $data = $form->getData();
         try {
             $this->manager->saveVariation($id, $variation, $data['name'], $current['blocks'], (int) $data['version'], $current['area']);
-        } catch (ThemeConflict|\DomainException $error) {
+        } catch (ThemeConflict|UserFacingError $error) {
             return $this->failure($error->getMessage(), $error instanceof ThemeConflict ? 409 : 422, $id);
         }
         $this->addFlash('success', 'Sidebar renamed in your draft.');
@@ -172,7 +173,7 @@ final class SidebarVariationController extends AbstractController
         }
         try {
             $this->manager->removeVariation($id, $variation, (int) $form->get('version')->getData());
-        } catch (ThemeConflict|\DomainException $error) {
+        } catch (ThemeConflict|UserFacingError $error) {
             return $this->failure($error->getMessage(), $error instanceof ThemeConflict ? 409 : 422, $id);
         }
         $this->addFlash('success', 'Sidebar removed from your draft. Affected content will inherit its defaults when you publish or apply this design.');

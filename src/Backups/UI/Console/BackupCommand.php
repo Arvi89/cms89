@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Backups\UI\Console;
 
 use App\Backups\Application\SiteBackups;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Style\SymfonyStyle;
@@ -32,7 +33,7 @@ final readonly class BackupCommand
             } finally {
                 unlink($source);
             }
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             $io->error($e->getMessage());
 
             return 1;

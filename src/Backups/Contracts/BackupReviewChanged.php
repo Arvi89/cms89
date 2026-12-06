@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Backups\Contracts;
 
-final class BackupReviewChanged extends \DomainException
+use App\Shared\Error\UserFacingError;
+
+final class BackupReviewChanged extends UserFacingError
 {
     public function __construct()
     {

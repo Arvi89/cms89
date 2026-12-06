@@ -9,6 +9,7 @@ use App\Identity\Application\ManageUsers;
 use App\Media\Contracts\ImageVariants;
 use App\Media\Contracts\MediaFile;
 use App\Media\Contracts\MediaLibrary;
+use App\Shared\Error\UserFacingError;
 use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -93,7 +94,7 @@ final class ThumbnailAccessTest extends WebTestCase
             public function get(MediaFile $source, int $width): MediaFile
             {
                 ++$this->calls;
-                throw new \DomainException('The decoder cannot read this valid source format.');
+                throw new UserFacingError('The decoder cannot read this valid source format.');
             }
         };
         self::getContainer()->set(ImageVariants::class, $variants);

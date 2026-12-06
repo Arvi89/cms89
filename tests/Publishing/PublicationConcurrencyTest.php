@@ -9,6 +9,7 @@ use App\Publishing\Application\PublicationSources;
 use App\Publishing\Contracts\PublicationDraft;
 use App\Publishing\Contracts\PublicationSource;
 use App\Publishing\Domain\PublicationRepository;
+use App\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -47,7 +48,7 @@ final class PublicationConcurrencyTest extends KernelTestCase
             return $action();
         });
 
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         $this->expectExceptionMessage('The saved draft changed.');
         if ($share) {
             $workflow->share('page', $id, 1);

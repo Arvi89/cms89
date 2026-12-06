@@ -7,6 +7,7 @@ namespace App\Tests\Mcp;
 use App\Identity\Application\CreateAdministrator;
 use App\Identity\Application\ManageUsers;
 use App\Mcp\Application\Connections;
+use App\Shared\Error\UserFacingError;
 use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -44,7 +45,7 @@ final class ConnectionsHttpTest extends WebTestCase
         self::assertResponseStatusCodeSame(303);
         $browser->followRedirect();
         self::assertSelectorTextContains('[aria-label="Your AI connections"]', 'Revoked');
-        $this->expectException(\DomainException::class);
+        $this->expectException(UserFacingError::class);
         self::getContainer()->get(Connections::class)->authenticate($token);
     }
 
@@ -61,7 +62,7 @@ final class ConnectionsHttpTest extends WebTestCase
         try {
             $connections->revoke($second->id, $c['connection']->id);
             self::fail('Other owners cannot revoke.');
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             self::assertStringContainsString('unavailable', $e->getMessage());
         }
         $browser->request('GET', '/login');

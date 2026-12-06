@@ -9,6 +9,7 @@ use App\Media\Contracts\MediaLibrary;
 use App\Publishing\Application\PublicationSources;
 use App\Publishing\UI\PreviewLinks;
 use App\Publishing\UI\PreviewMedia;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,7 +30,7 @@ final class DraftPreviewController extends AbstractController
         }
         try {
             $view = $sources->get($preview->contentType)->preview($preview->contentId, $preview->snapshot);
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             throw $this->createNotFoundException();
         }
         $html = $this->renderView($view['template'], [...$view['values'], 'force_public_layout' => true, 'shared_preview' => true, 'preview_expires' => $preview->expiresAt]);
@@ -51,7 +52,7 @@ final class DraftPreviewController extends AbstractController
         if ($width > 0) {
             try {
                 $file = $variants->get($file, $width);
-            } catch (\DomainException) {
+            } catch (UserFacingError) {
             }
         }
         $response = new BinaryFileResponse($file->path, headers: [...self::HEADERS, 'Content-Type' => $file->mimeType], public: false);

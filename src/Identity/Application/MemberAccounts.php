@@ -9,6 +9,7 @@ use App\Identity\Domain\AccountToken;
 use App\Identity\Domain\AccountTokenRepository;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserRepository;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\Lock\LockFactory;
 
@@ -22,7 +23,7 @@ final readonly class MemberAccounts implements InvitedAccountRegistration
     public function register(string $email, string $name, #[\SensitiveParameter] string $password, ?string $returnPath = null, ?string $username = null): void
     {
         if (!$this->settings->get()->registrationEnabled) {
-            throw new \DomainException('Public registration is not enabled.');
+            throw new UserFacingError('Public registration is not enabled.');
         }
         $this->registerMember($email, $name, $password, $returnPath, $username, false);
     }
@@ -38,23 +39,23 @@ final readonly class MemberAccounts implements InvitedAccountRegistration
         $user = new User($email, $this->hasher->hash($password), 'user', $name, false, $username);
         $lock = $this->locks->createLock('member-register-'.hash('sha256', $user->getEmail()), 30);
         if (!$lock->acquire()) {
-            throw new \DomainException('Please try again in a moment.');
+            throw new UserFacingError('Please try again in a moment.');
         }
         try {
             $existing = $this->users->findByEmail($email);
             if (null === $existing) {
                 if (null !== $this->users->findByUsername($user->getUsername())) {
-                    throw new \DomainException('This username is already taken.');
+                    throw new UserFacingError('This username is already taken.');
                 }
                 $this->users->save($user);
             } elseif ($existing->isActive() && !$existing->isEmailVerified()) {
                 if ($invited) {
                     if ('user' !== $existing->getRole()) {
-                        throw new \DomainException('Complete the setup of the existing account before accepting the invitation.');
+                        throw new UserFacingError('Complete the setup of the existing account before accepting the invitation.');
                     }
                     $taken = $this->users->findByUsername($user->getUsername());
                     if (null !== $taken && $taken->getId() !== $existing->getId()) {
-                        throw new \DomainException('This username is already taken.');
+                        throw new UserFacingError('This username is already taken.');
                     }
                     $existing->setUsername($user->getUsername());
                     $existing->setDisplayName($user->getDisplayName());
@@ -64,10 +65,10 @@ final readonly class MemberAccounts implements InvitedAccountRegistration
                 $user = $existing;
             } else {
                 if ($invited && !$existing->isActive()) {
-                    throw new \DomainException('This account is disabled. Contact the site administrator to reactivate it before accepting the invitation.');
+                    throw new UserFacingError('This account is disabled. Contact the site administrator to reactivate it before accepting the invitation.');
                 }
                 if ($invited) {
-                    throw new \DomainException('Sign in with the invited address to accept the invitation.');
+                    throw new UserFacingError('Sign in with the invited address to accept the invitation.');
                 }
 
                 return;
@@ -90,7 +91,7 @@ final readonly class MemberAccounts implements InvitedAccountRegistration
     {
         [$id, $hash] = $this->parse($token);
         if (!$this->tokens->consume($id, $hash, 'verify', new \DateTimeImmutable(), static fn (User $user) => $user->verifyEmail())) {
-            throw new \DomainException('This verification link is invalid or expired. Request a new one.');
+            throw new UserFacingError('This verification link is invalid or expired. Request a new one.');
         }
     }
 
@@ -110,7 +111,7 @@ final readonly class MemberAccounts implements InvitedAccountRegistration
         [$id, $hash] = $this->parse($token);
         $newHash = $this->hasher->hash($password);
         if (!$this->tokens->consume($id, $hash, 'reset', new \DateTimeImmutable(), static fn (User $user) => $user->changePassword($newHash))) {
-            throw new \DomainException('This password reset link is invalid or expired. Request a new one.');
+            throw new UserFacingError('This password reset link is invalid or expired. Request a new one.');
         }
     }
 
@@ -131,7 +132,7 @@ final readonly class MemberAccounts implements InvitedAccountRegistration
         if (null !== $password) {
             PasswordRules::validate($password);
             if (!$this->passwords->verify($user->getPasswordHash(), $currentPassword)) {
-                throw new \DomainException('The current password is incorrect.');
+                throw new UserFacingError('The current password is incorrect.');
             }
         }
         // A rejected profile must not leave pending changes for an unrelated flush.
@@ -146,7 +147,7 @@ final readonly class MemberAccounts implements InvitedAccountRegistration
         if (null !== $username) {
             $existing = $this->users->findByUsername($proposed->getUsername());
             if (null !== $existing && $existing->getId() !== $user->getId()) {
-                throw new \DomainException('This username is already taken.');
+                throw new UserFacingError('This username is already taken.');
             }
         }
         $user->setUsername($proposed->getUsername());
@@ -174,7 +175,7 @@ final readonly class MemberAccounts implements InvitedAccountRegistration
     private function parse(string $token): array
     {
         if (!preg_match('/^([a-f0-9]{32})\.([a-f0-9]{64})$/D', $token, $matches)) {
-            throw new \DomainException('This account link is invalid or expired. Request a new one.');
+            throw new UserFacingError('This account link is invalid or expired. Request a new one.');
         }
 
         return [$matches[1], hash('sha256', $matches[2])];

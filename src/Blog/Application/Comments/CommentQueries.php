@@ -9,6 +9,7 @@ use App\Blog\Domain\CommentRepository;
 use App\Blog\Domain\CommentStatus;
 use App\Blog\Domain\PostRepository;
 use App\Identity\Contracts\PublicUsernames;
+use App\Shared\Error\UserFacingError;
 
 final readonly class CommentQueries
 {
@@ -38,7 +39,7 @@ final readonly class CommentQueries
     {
         self::pagination(1, $limit);
         if (!preg_match('/^[a-f0-9]{32}$/D', $postId) || !preg_match('/^[a-f0-9]{32}$/D', $authorId)) {
-            throw new \DomainException('Invalid comment identity.');
+            throw new UserFacingError('Invalid comment identity.');
         }
 
         return new CommentPage(
@@ -57,7 +58,7 @@ final readonly class CommentQueries
         }
         $filter = 'all' === $status ? null : CommentStatus::tryFrom($status);
         if ('all' !== $status && null === $filter) {
-            throw new \DomainException('Choose a valid comment status.');
+            throw new UserFacingError('Choose a valid comment status.');
         }
         $items = $this->comments->moderation($filter, ($page - 1) * $perPage, $perPage);
 
@@ -71,7 +72,7 @@ final readonly class CommentQueries
     {
         self::pagination($page, $perPage);
         if (!preg_match('/^[a-f0-9]{32}$/D', $authorId)) {
-            throw new \DomainException('Invalid comment identity.');
+            throw new UserFacingError('Invalid comment identity.');
         }
         $items = $this->comments->byAuthor($authorId, ($page - 1) * $perPage, $perPage);
 
@@ -109,7 +110,7 @@ final readonly class CommentQueries
     private static function pagination(int $page, int $perPage): void
     {
         if ($page < 1 || $page > 100000 || $perPage < 1 || $perPage > 100) {
-            throw new \DomainException('Choose a valid comment page and page size.');
+            throw new UserFacingError('Choose a valid comment page and page size.');
         }
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Application;
 
+use App\Shared\Error\UserFacingError;
 use App\Themes\Application\ManageThemes;
 use App\Themes\Application\RegisteredSidebarBlockTypes;
 use App\Themes\Application\ThemeAreaConfiguration;
@@ -242,7 +243,7 @@ final class ThemeSidebarVariationsTest extends KernelTestCase
         try {
             $this->choices->validate($choice);
             self::fail('An unavailable sidebar choice must be rejected.');
-        } catch (\DomainException $error) {
+        } catch (UserFacingError $error) {
             self::assertStringContainsString('sidebar choice', $error->getMessage());
         }
     }

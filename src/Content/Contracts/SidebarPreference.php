@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Content\Contracts;
 
+use App\Shared\Error\UserFacingError;
+
 /** Portable page metadata; themes decide whether stored region choices are available. */
 final class SidebarPreference
 {
@@ -14,19 +16,19 @@ final class SidebarPreference
         }
         if (['areas'] !== array_keys($choice) || !is_array($choice['areas'])
             || ([] !== $choice['areas'] && array_is_list($choice['areas'])) || count($choice['areas']) > 8) {
-            throw new \DomainException('Choose valid page sidebar regions.');
+            throw new UserFacingError('Choose valid page sidebar regions.');
         }
         $areas = [];
         foreach ($choice['areas'] as $area => $value) {
             if (!is_string($area) || !preg_match('/^[a-z][a-zA-Z0-9]{0,39}$/D', $area) || !is_array($value)) {
-                throw new \DomainException('Choose valid page sidebar regions.');
+                throw new UserFacingError('Choose valid page sidebar regions.');
             }
             $value = self::single($value);
             if ([] === $value) {
                 continue;
             }
             if ($value['area'] !== $area) {
-                throw new \DomainException('A sidebar choice must belong to its region.');
+                throw new UserFacingError('A sidebar choice must belong to its region.');
             }
             $areas[$area] = $value;
         }
@@ -56,7 +58,7 @@ final class SidebarPreference
             || !preg_match('/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/D', $choice['theme'])
             || !is_string($choice['area'] ?? null) || !preg_match('/^[a-z][a-zA-Z0-9]{0,39}$/D', $choice['area'])
             || ('variation' === $mode && (!is_string($choice['variationId'] ?? null) || !preg_match('/^[a-f0-9]{32}$/D', $choice['variationId'])))) {
-            throw new \DomainException('Choose a valid page sidebar preference.');
+            throw new UserFacingError('Choose a valid page sidebar preference.');
         }
         $normalized = ['mode' => $mode, 'theme' => $choice['theme'], 'area' => $choice['area']];
         if ('variation' === $mode) {

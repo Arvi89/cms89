@@ -8,6 +8,7 @@ use App\Publishing\Contracts\PublicationSource;
 use App\Publishing\Contracts\ReviewDraft;
 use App\Publishing\Contracts\ReviewDrafts;
 use App\Publishing\Contracts\ReviewDraftSource;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
@@ -31,7 +32,7 @@ final readonly class PublicationSources implements ReviewDrafts
 
     public function get(string $type): PublicationSource
     {
-        return $this->sources[$type] ?? throw new \DomainException('This content cannot be scheduled or shared.');
+        return $this->sources[$type] ?? throw new UserFacingError('This content cannot be scheduled or shared.');
     }
 
     public function find(string $type, string $id): ?ReviewDraft

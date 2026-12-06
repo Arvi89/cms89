@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Media\Contracts;
 
-final class MediaConflict extends \DomainException
+use App\Shared\Error\UserFacingError;
+
+final class MediaConflict extends UserFacingError
 {
     public function __construct()
     {

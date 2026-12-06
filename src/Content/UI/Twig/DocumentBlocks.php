@@ -7,6 +7,7 @@ namespace App\Content\UI\Twig;
 use App\Content\Contracts\DynamicBlocks;
 use App\Media\Contracts\ExternalEmbed;
 use App\Media\Contracts\ExternalVideo;
+use App\Shared\Error\UserFacingError;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Twig\Attribute\AsTwigFunction;
 use Twig\Environment;
@@ -41,7 +42,7 @@ final readonly class DocumentBlocks
     {
         try {
             return (array) ExternalEmbed::fromUrl($source);
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             return null;
         }
     }
@@ -51,7 +52,7 @@ final readonly class DocumentBlocks
     {
         try {
             return ExternalVideo::fromUrl($source)->embedUrl;
-        } catch (\DomainException) {
+        } catch (UserFacingError) {
             return '';
         }
     }

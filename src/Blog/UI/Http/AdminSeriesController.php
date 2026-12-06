@@ -7,6 +7,7 @@ namespace App\Blog\UI\Http;
 use App\Blog\Application\ManageSeries;
 use App\Blog\UI\Form\SeriesInput;
 use App\Blog\UI\Form\SeriesType;
+use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -50,7 +51,7 @@ final class AdminSeriesController extends AbstractController
                     $this->addFlash('success', 'Series saved. Published posts follow this order.');
 
                     return $this->redirectToRoute('admin_series_edit', ['id' => $saved['id']], 303);
-                } catch (\DomainException $e) {
+                } catch (UserFacingError $e) {
                     $form->addError(new \Symfony\Component\Form\FormError($e->getMessage()));
                 }
             }
@@ -73,7 +74,7 @@ final class AdminSeriesController extends AbstractController
         }
         try {
             return $this->json($series->save(null, 0, $payload->title, '', ''), 201, headers: ['Cache-Control' => 'no-store']);
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             return $this->json(['message' => $e->getMessage()], 422);
         }
     }
@@ -91,7 +92,7 @@ final class AdminSeriesController extends AbstractController
         try {
             $series->remove($id, (int) $version);
             $this->addFlash('success', 'Series removed.');
-        } catch (\DomainException $e) {
+        } catch (UserFacingError $e) {
             $this->addFlash('error', $e->getMessage());
         }
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Media\Domain;
 
+use App\Shared\Error\UserFacingError;
+
 final class Gallery
 {
     public const MAX_IMAGES = 20;
@@ -31,10 +33,10 @@ final class Gallery
     {
         $name = trim($name);
         if ('' === $name || mb_strlen($name) > 120 || preg_match('/[\x00-\x1f\x7f]/u', $name)) {
-            throw new \DomainException('Give the gallery a name between 1 and 120 characters.');
+            throw new UserFacingError('Give the gallery a name between 1 and 120 characters.');
         }
         if (!in_array($layout, ['grid', 'slideshow'], true) || !in_array($columns, [2, 3, 4], true)) {
-            throw new \DomainException('Choose an image grid or slideshow and two, three or four columns.');
+            throw new UserFacingError('Choose an image grid or slideshow and two, three or four columns.');
         }
         $images = self::normalizeImages($images);
         $this->name = $name;
@@ -50,7 +52,7 @@ final class Gallery
     public static function normalizeImages(array $images): array
     {
         if (!array_is_list($images) || count($images) < 1 || count($images) > self::MAX_IMAGES) {
-            throw new \DomainException('Choose between 1 and 20 images for the gallery.');
+            throw new UserFacingError('Choose between 1 and 20 images for the gallery.');
         }
         $result = [];
         $seen = [];
@@ -60,10 +62,10 @@ final class Gallery
                 || !preg_match('#^/media/images/[a-f0-9]{64}\.(jpg|png|webp)$#D', $image['src'])
                 || !is_string($image['alt'] ?? '') || mb_strlen($image['alt'] ?? '') > 500
                 || !is_string($image['caption'] ?? '') || mb_strlen($image['caption'] ?? '') > 1000) {
-                throw new \DomainException('Choose library images with alternative text up to 500 characters and captions up to 1,000 characters.');
+                throw new UserFacingError('Choose library images with alternative text up to 500 characters and captions up to 1,000 characters.');
             }
             if (isset($seen[$image['src']])) {
-                throw new \DomainException('Each image can appear only once in a gallery.');
+                throw new UserFacingError('Each image can appear only once in a gallery.');
             }
             $seen[$image['src']] = true;
             $result[] = ['src' => $image['src'], 'alt' => $image['alt'] ?? '', 'caption' => $image['caption'] ?? ''];

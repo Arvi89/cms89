@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Site\UI\Http;
 
+use App\Shared\Error\UserFacingError;
 use App\Site\Contracts\SettingsConflict;
 use App\Site\Contracts\SiteConfiguration;
 use App\Site\UI\Form\SiteIdentityType;
@@ -37,7 +38,7 @@ final class SiteIdentityController extends AbstractController
             } catch (SettingsConflict $error) {
                 $form->addError(new FormError($error->getMessage()));
                 $status = 409;
-            } catch (\DomainException $error) {
+            } catch (UserFacingError $error) {
                 $form->addError(new FormError($error->getMessage()));
             }
         }

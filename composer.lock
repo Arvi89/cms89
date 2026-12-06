@@ -4,18 +4,18 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "dcbfd5cd2124d506ca82bc0f4a657d21",
+    "content-hash": "b9741e1f35df69e48eb8bf9cf524e5ec",
     "packages": [
         {
             "name": "cms89/ai-moderation",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "dist": {
                 "type": "path",
                 "url": "packages/ai-moderation",
-                "reference": "81deb80e117b0cd8ec56e32ae9b4378cdbedd16b"
+                "reference": "597ef9565789348c0d9222cd5a879b0ec4f1425f"
             },
             "require": {
-                "cms89/plugin-api": "^1.4",
+                "cms89/plugin-api": "^1.6",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
@@ -54,14 +54,14 @@
         },
         {
             "name": "cms89/captcha",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "dist": {
                 "type": "path",
                 "url": "packages/captcha",
-                "reference": "2904ea76a7d0816f4522fa876083e660ce8dd9ca"
+                "reference": "30ef59945a812bdef63e2ce204badff5d7bd9af8"
             },
             "require": {
-                "cms89/plugin-api": "^1.1",
+                "cms89/plugin-api": "^1.6",
                 "ext-sodium": "*",
                 "php": ">=8.4",
                 "symfony/filesystem": "^8.1",
@@ -90,14 +90,14 @@
         },
         {
             "name": "cms89/classifieds",
-            "version": "1.4.1",
+            "version": "1.5.0",
             "dist": {
                 "type": "path",
                 "url": "packages/classifieds",
-                "reference": "728b51d9e10dcec3ee2333ad09b02b1a92512662"
+                "reference": "5a8c9a8c8314244b55f8603c51d0be9d34456d40"
             },
             "require": {
-                "cms89/plugin-api": "^1.4",
+                "cms89/plugin-api": "^1.6",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
@@ -127,14 +127,14 @@
         },
         {
             "name": "cms89/contact-form",
-            "version": "1.0.1",
+            "version": "1.1.0",
             "dist": {
                 "type": "path",
                 "url": "packages/contact-form",
-                "reference": "d8970db99680279ceaf5e821d73ec19cc48ed4a8"
+                "reference": "fb9a1bfb06dc416d52e42af47f4c457a138c2f3b"
             },
             "require": {
-                "cms89/plugin-api": "^1.0",
+                "cms89/plugin-api": "^1.6",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
@@ -163,14 +163,14 @@
         },
         {
             "name": "cms89/directory",
-            "version": "1.4.1",
+            "version": "1.5.0",
             "dist": {
                 "type": "path",
                 "url": "packages/directory",
-                "reference": "541aa668a200fa9399e773a2d2ebb3f26146115b"
+                "reference": "5c848d6926b9b2f9e3c399f6550c0de7debd73a4"
             },
             "require": {
-                "cms89/plugin-api": "^1.5",
+                "cms89/plugin-api": "^1.6",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
@@ -200,14 +200,14 @@
         },
         {
             "name": "cms89/editorial-review",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "dist": {
                 "type": "path",
                 "url": "packages/editorial-review",
-                "reference": "65ed0844198ab4112dd0b3920096322a5c02bfb9"
+                "reference": "0e7e62db0fe9cb959ab15046fcf95f0cc9dad735"
             },
             "require": {
-                "cms89/plugin-api": "^1.4",
+                "cms89/plugin-api": "^1.6",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
@@ -242,14 +242,14 @@
         },
         {
             "name": "cms89/events",
-            "version": "1.5.1",
+            "version": "1.6.0",
             "dist": {
                 "type": "path",
                 "url": "packages/events",
-                "reference": "dea26ba099c179aea8ffeb7929c8e6fd6060660c"
+                "reference": "59baefd63b43256fa61923f29f72840513641021"
             },
             "require": {
-                "cms89/plugin-api": "^1.5",
+                "cms89/plugin-api": "^1.6",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
