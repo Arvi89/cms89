@@ -68,8 +68,14 @@ final readonly class SidebarAreaPresenter
      *
      * @return FormInterface<array<string, mixed>>
      */
-    public function actionForm(string $action, string $themeId, string $area, string $block, int $version, ThemeAreaQuery $query): FormInterface
-    {
+    public function actionForm(
+        string $action,
+        string $themeId,
+        string $area,
+        string $block,
+        int $version,
+        ThemeAreaQuery $query,
+    ): FormInterface {
         $variation = $query->variation;
         $name = 'theme_area_'.$action.'_'.$block.(null === $variation ? '' : '_'.$variation);
         $url = $this->urls->generate('admin_theme_area_action', [

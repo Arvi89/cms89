@@ -11,8 +11,12 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final readonly class ResolveUrlRedirect
 {
-    public function __construct(private UrlHistoryRepository $history, private NavigationTargets $targets, private SiteSettingsRepository $settings, private UrlGeneratorInterface $urls)
-    {
+    public function __construct(
+        private UrlHistoryRepository $history,
+        private NavigationTargets $targets,
+        private SiteSettingsRepository $settings,
+        private UrlGeneratorInterface $urls,
+    ) {
     }
 
     public function __invoke(string $path, ?string $pageSlug = null): ?string

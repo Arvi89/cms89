@@ -19,9 +19,15 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
 #[AsEventListener(event: ConsoleEvents::COMMAND, priority: 100)]
 final readonly class StdioConnection
 {
-    public function __construct(private Connections $connections, private ConnectionContext $context, private IntegrationAccounts $accounts, private UserProviderInterface $users, private TokenStorageInterface $tokens, private RouterInterface $router,
-        #[Autowire('%env(default::CMS_MCP_TOKEN)%'), \SensitiveParameter] private ?string $token)
-    {
+    public function __construct(
+        private Connections $connections,
+        private ConnectionContext $context,
+        private IntegrationAccounts $accounts,
+        private UserProviderInterface $users,
+        private TokenStorageInterface $tokens,
+        private RouterInterface $router,
+        #[Autowire('%env(default::CMS_MCP_TOKEN)%'), \SensitiveParameter] private ?string $token,
+    ) {
     }
 
     public function __invoke(ConsoleCommandEvent $event): void

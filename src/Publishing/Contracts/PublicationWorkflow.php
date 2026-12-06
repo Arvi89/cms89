@@ -8,7 +8,13 @@ interface PublicationWorkflow
 {
     public function state(string $type, string $id): array;
 
-    public function schedule(string $type, string $id, int $version, \DateTimeImmutable $at, ?string $scheduleRevision = null): array;
+    public function schedule(
+        string $type,
+        string $id,
+        int $version,
+        \DateTimeImmutable $at,
+        ?string $scheduleRevision = null,
+    ): array;
 
     public function cancel(string $type, string $id, ?string $scheduleRevision = null): void;
 

@@ -14,8 +14,12 @@ final readonly class PostQueries
     {
     }
 
-    public function published(int $page = 1, int $perPage = 10, ?string $categoryId = null, ?string $tagId = null): PublishedPosts
-    {
+    public function published(
+        int $page = 1,
+        int $perPage = 10,
+        ?string $categoryId = null,
+        ?string $tagId = null,
+    ): PublishedPosts {
         if ($page < 1 || $perPage < 1 || $perPage > 100 || $page > 1000000) {
             throw new UserFacingError('Invalid blog page.');
         }

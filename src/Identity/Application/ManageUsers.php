@@ -29,8 +29,13 @@ final readonly class ManageUsers
         return $this->view($this->users->find($id) ?? throw new UserNotFound());
     }
 
-    public function create(string $email, #[\SensitiveParameter] string $password, string $role, string $displayName = 'Member', ?string $username = null): UserView
-    {
+    public function create(
+        string $email,
+        #[\SensitiveParameter] string $password,
+        string $role,
+        string $displayName = 'Member',
+        ?string $username = null,
+    ): UserView {
         PasswordRules::validate($password);
         if (null !== $this->users->findByEmail($email)) {
             throw new UserFacingError('An account already uses this email.');

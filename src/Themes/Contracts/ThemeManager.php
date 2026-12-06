@@ -14,7 +14,14 @@ interface ThemeManager
 
     public function saveAreas(string $id, array $areas, int $version): ThemeState;
 
-    public function saveVariation(string $id, string $variationId, string $name, array $blocks, int $version, ?string $area = null): ThemeState;
+    public function saveVariation(
+        string $id,
+        string $variationId,
+        string $name,
+        array $blocks,
+        int $version,
+        ?string $area = null,
+    ): ThemeState;
 
     public function removeVariation(string $id, string $variationId, int $version): ThemeState;
 

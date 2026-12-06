@@ -117,8 +117,11 @@ final class AdminPageController extends AbstractController
     }
 
     #[Route('/pages/{id}/delete', name: 'admin_page_delete_confirmation', methods: ['GET'], requirements: ['id' => '[a-f0-9]{32}'])]
-    public function confirmDelete(string $id, PageQueries $pages, #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery()): Response
-    {
+    public function confirmDelete(
+        string $id,
+        PageQueries $pages,
+        #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery(),
+    ): Response {
         try {
             $page = $pages->get($id);
         } catch (PageNotFound) {

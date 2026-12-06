@@ -23,8 +23,13 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 #[AsAlias(PageSidebarPolicy::class)]
 final readonly class AvailablePageSidebarChoices implements PageSidebarChoices, PageSidebarPolicy
 {
-    public function __construct(private ThemeManager $manager, private ThemeCatalog $catalog, private ThemeSidebarConfiguration $sidebars, private ThemeSidebarAssignments $assignments = new ThemeSidebarAssignments(), #[AutowireServiceClosure(SiteNavigation::class)] private ?\Closure $site = null)
-    {
+    public function __construct(
+        private ThemeManager $manager,
+        private ThemeCatalog $catalog,
+        private ThemeSidebarConfiguration $sidebars,
+        private ThemeSidebarAssignments $assignments = new ThemeSidebarAssignments(),
+        #[AutowireServiceClosure(SiteNavigation::class)] private ?\Closure $site = null,
+    ) {
     }
 
     public function options(array $stored = [], ?string $pageId = null, ?string $routeKey = null): array
@@ -94,8 +99,12 @@ final readonly class AvailablePageSidebarChoices implements PageSidebarChoices, 
             'available' => $available, 'regions' => $regions];
     }
 
-    public function validate(array $choice, ?string $pageId = null, ?string $routeKey = null, array $previous = []): array
-    {
+    public function validate(
+        array $choice,
+        ?string $pageId = null,
+        ?string $routeKey = null,
+        array $previous = [],
+    ): array {
         $choice = SidebarPreference::normalize($choice);
         if ([] === $choice) {
             return [];

@@ -14,19 +14,32 @@ use Symfony\Component\Routing\Attribute\Route;
 final class TaxonomyArchiveController extends AbstractController
 {
     #[Route('/blog/category/{slug}', name: 'blog_category', methods: ['GET'], requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])]
-    public function category(string $slug, TaxonomyCatalog $terms, BlogPostsBlockRenderer $renderer, #[MapQueryString] BlogQuery $query = new BlogQuery()): Response
-    {
+    public function category(
+        string $slug,
+        TaxonomyCatalog $terms,
+        BlogPostsBlockRenderer $renderer,
+        #[MapQueryString] BlogQuery $query = new BlogQuery(),
+    ): Response {
         return $this->archive('category', $slug, $terms, $renderer, $query);
     }
 
     #[Route('/blog/tag/{slug}', name: 'blog_tag', methods: ['GET'], requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])]
-    public function tag(string $slug, TaxonomyCatalog $terms, BlogPostsBlockRenderer $renderer, #[MapQueryString] BlogQuery $query = new BlogQuery()): Response
-    {
+    public function tag(
+        string $slug,
+        TaxonomyCatalog $terms,
+        BlogPostsBlockRenderer $renderer,
+        #[MapQueryString] BlogQuery $query = new BlogQuery(),
+    ): Response {
         return $this->archive('tag', $slug, $terms, $renderer, $query);
     }
 
-    private function archive(string $type, string $slug, TaxonomyCatalog $terms, BlogPostsBlockRenderer $renderer, BlogQuery $query): Response
-    {
+    private function archive(
+        string $type,
+        string $slug,
+        TaxonomyCatalog $terms,
+        BlogPostsBlockRenderer $renderer,
+        BlogQuery $query,
+    ): Response {
         $term = $terms->bySlug($type, $slug) ?? throw $this->createNotFoundException();
         $route = 'category' === $type ? 'blog_category' : 'blog_tag';
         $view = $renderer->present([$type.'Id' => $term->id], ['pageNumber' => $query->page, 'paginationUrl' => $this->generateUrl($route, ['slug' => $slug])]);

@@ -22,8 +22,13 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 #[AutoconfigureTag('app.publication_source')]
 final readonly class PagePublicationSource implements PublicationSource, ReviewDraftSource
 {
-    public function __construct(private PageRepository $pages, private DocumentFormat $documents, private PagePresentations $presentations, private SiteNavigation $site, private Connection $db)
-    {
+    public function __construct(
+        private PageRepository $pages,
+        private DocumentFormat $documents,
+        private PagePresentations $presentations,
+        private SiteNavigation $site,
+        private Connection $db,
+    ) {
     }
 
     public function type(): string

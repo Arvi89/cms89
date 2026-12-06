@@ -21,8 +21,14 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 #[AsAlias(BlockPages::class)]
 final readonly class PublishedBlockPages implements BlockPages
 {
-    public function __construct(private PublishedPages $pages, private PageRepository $repository, private PagePresentations $presentations, private SiteNavigation $site, private UrlGeneratorInterface $urls, private RequestStack $requests)
-    {
+    public function __construct(
+        private PublishedPages $pages,
+        private PageRepository $repository,
+        private PagePresentations $presentations,
+        private SiteNavigation $site,
+        private UrlGeneratorInterface $urls,
+        private RequestStack $requests,
+    ) {
     }
 
     public function mount(string $slug, string $block): ?BlockPage

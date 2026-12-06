@@ -14,12 +14,20 @@ final readonly class Connections
 {
     public const SCOPES = ['read', 'draft', 'preview'];
 
-    public function __construct(private McpStore $store, private IntegrationAccounts $accounts, private ClockInterface $clock)
-    {
+    public function __construct(
+        private McpStore $store,
+        private IntegrationAccounts $accounts,
+        private ClockInterface $clock,
+    ) {
     }
 
-    public function create(string $ownerId, string $name, array $scopes, int $days = 30, string $siteUrl = 'http://localhost:8000'): array
-    {
+    public function create(
+        string $ownerId,
+        string $name,
+        array $scopes,
+        int $days = 30,
+        string $siteUrl = 'http://localhost:8000',
+    ): array {
         $account = $this->accounts->editor($ownerId) ?? throw new UserFacingError('Only active, verified editors can create AI connections.');
         $name = trim($name);
         if ('' === $name || mb_strlen($name) > 100 || preg_match('/[\x00-\x1f\x7f]/u', $name)) {

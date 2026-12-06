@@ -17,8 +17,11 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 #[AutoconfigureTag('app.search_provider')]
 final readonly class PageSearchProvider implements SearchProvider
 {
-    public function __construct(private Connection $connection, private SiteNavigation $site, private UrlGeneratorInterface $urls)
-    {
+    public function __construct(
+        private Connection $connection,
+        private SiteNavigation $site,
+        private UrlGeneratorInterface $urls,
+    ) {
     }
 
     public function type(): string

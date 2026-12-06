@@ -40,8 +40,13 @@ final readonly class ResolveSiteNavigation implements SiteNavigation
     /** @param list<array<string, mixed>> $items
      * @return list<array{id: string, label: string, url: ?string, children: array}>
      */
-    private function level(array $items, ?string $homepageId, string $homeUrl, ?string $homepageUrl, bool $includeBreadcrumbOnly): array
-    {
+    private function level(
+        array $items,
+        ?string $homepageId,
+        string $homeUrl,
+        ?string $homepageUrl,
+        bool $includeBreadcrumbOnly,
+    ): array {
         $result = [];
         foreach ($items as $item) {
             if (!$includeBreadcrumbOnly && ($item['breadcrumbOnly'] ?? false)) {

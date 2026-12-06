@@ -13,8 +13,12 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final readonly class PreviewLinks
 {
-    public function __construct(private UriSigner $signer, private UrlGeneratorInterface $urls, private PublicationRepository $records, private ClockInterface $clock)
-    {
+    public function __construct(
+        private UriSigner $signer,
+        private UrlGeneratorInterface $urls,
+        private PublicationRepository $records,
+        private ClockInterface $clock,
+    ) {
     }
 
     public function url(string $id, \DateTimeImmutable $expires): string

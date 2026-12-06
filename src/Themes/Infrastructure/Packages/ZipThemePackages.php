@@ -18,8 +18,14 @@ use Symfony\Component\Filesystem\Filesystem;
 #[AsAlias(ThemePackages::class)]
 final readonly class ZipThemePackages implements ThemePackages
 {
-    public function __construct(private ThemeDirectories $paths, private ThemeManifest $manifests, private DirectoryThemeCatalog $catalog, private ThemeTemplateValidator $validator, private Filesystem $files, private LoggerInterface $logger = new NullLogger())
-    {
+    public function __construct(
+        private ThemeDirectories $paths,
+        private ThemeManifest $manifests,
+        private DirectoryThemeCatalog $catalog,
+        private ThemeTemplateValidator $validator,
+        private Filesystem $files,
+        private LoggerInterface $logger = new NullLogger(),
+    ) {
     }
 
     public function install(string $zipPath): Theme

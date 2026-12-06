@@ -33,8 +33,14 @@ final class Page
     private ?\DateTimeImmutable $publishedAt = null;
     private ?\DateTimeImmutable $publishedUpdatedAt = null;
 
-    public function __construct(string $title, string $slug, string $content, ?string $id = null, ?Document $document = null, ?string $routeKey = null)
-    {
+    public function __construct(
+        string $title,
+        string $slug,
+        string $content,
+        ?string $id = null,
+        ?Document $document = null,
+        ?string $routeKey = null,
+    ) {
         if (null !== $routeKey && !preg_match('/^[a-z][a-z0-9_.-]{0,79}$/D', $routeKey)) {
             throw new UserFacingError('Invalid feature page route.');
         }

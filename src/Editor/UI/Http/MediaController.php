@@ -31,8 +31,9 @@ final class MediaController extends AbstractController
     }
 
     #[Route('', name: 'admin_media_library', methods: ['GET'])]
-    public function library(#[MapQueryString(validationFailedStatusCode: 422, mapWhenEmpty: true)] MediaQuery $query): JsonResponse
-    {
+    public function library(
+        #[MapQueryString(validationFailedStatusCode: 422, mapWhenEmpty: true)] MediaQuery $query,
+    ): JsonResponse {
         return $this->result(function () use ($query): array {
             $page = $this->media->list('unfiled' === $query->folderId ? 'unsorted' : $query->folderId, $query->search, $query->offset, $query->limit, $query->contentType, $query->contentId, $query->kind, $query->sort, $query->usage, $query->status, $query->focus);
 

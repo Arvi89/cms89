@@ -15,8 +15,10 @@ use Symfony\Component\Routing\Attribute\Route;
 final class SearchController extends AbstractController
 {
     #[Route('/search/results', name: 'site_search', methods: ['GET'])]
-    public function __invoke(SiteSearch $search, #[MapQueryString(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] SearchQuery $query = new SearchQuery()): Response
-    {
+    public function __invoke(
+        SiteSearch $search,
+        #[MapQueryString(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] SearchQuery $query = new SearchQuery(),
+    ): Response {
         try {
             $results = $search->search($query->q, $query->type, $query->page);
         } catch (\InvalidArgumentException $error) {

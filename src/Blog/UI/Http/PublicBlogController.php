@@ -19,8 +19,12 @@ use Symfony\Component\Routing\Attribute\Route;
 final class PublicBlogController extends AbstractController
 {
     #[Route('/blog', name: 'blog_index', methods: ['GET'])]
-    public function index(PublishedPages $pages, BlogPagePresentationProvider $presentation, SiteNavigation $site, #[MapQueryString] BlogQuery $query = new BlogQuery()): Response
-    {
+    public function index(
+        PublishedPages $pages,
+        BlogPagePresentationProvider $presentation,
+        SiteNavigation $site,
+        #[MapQueryString] BlogQuery $query = new BlogQuery(),
+    ): Response {
         try {
             $page = $pages->byRouteKey('blog.index');
         } catch (PageMissing) {
@@ -38,8 +42,14 @@ final class PublicBlogController extends AbstractController
     }
 
     #[Route('/blog/{slug}', name: 'blog_post', methods: ['GET'], requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])]
-    public function show(string $slug, PostQueries $posts, CommentSection $comments, TaxonomyCatalog $terms, #[MapQueryString] CommentQuery $query = new CommentQuery(), #[MapQueryString] BlogQuery $feedQuery = new BlogQuery()): Response
-    {
+    public function show(
+        string $slug,
+        PostQueries $posts,
+        CommentSection $comments,
+        TaxonomyCatalog $terms,
+        #[MapQueryString] CommentQuery $query = new CommentQuery(),
+        #[MapQueryString] BlogQuery $feedQuery = new BlogQuery(),
+    ): Response {
         try {
             $post = $posts->publishedBySlug($slug);
         } catch (PostMissing) {

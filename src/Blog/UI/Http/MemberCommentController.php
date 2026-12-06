@@ -16,8 +16,11 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class MemberCommentController extends AbstractController
 {
     #[Route('/account/comments', name: 'member_comments', methods: ['GET'], priority: 20)]
-    public function index(CurrentIdentity $identity, CommentQueries $comments, #[MapQueryString] MemberCommentQuery $query = new MemberCommentQuery()): Response
-    {
+    public function index(
+        CurrentIdentity $identity,
+        CommentQueries $comments,
+        #[MapQueryString] MemberCommentQuery $query = new MemberCommentQuery(),
+    ): Response {
         $page = $comments->byAuthor($identity->id() ?? throw $this->createAccessDeniedException(), $query->page);
         if ($query->page > 1 && [] === $page->items) {
             throw $this->createNotFoundException();

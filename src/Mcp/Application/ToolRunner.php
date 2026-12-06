@@ -12,8 +12,12 @@ use Symfony\Component\Lock\LockFactory;
 
 final readonly class ToolRunner
 {
-    public function __construct(private ToolAccess $access, private McpStore $store, private ClockInterface $clock, private LockFactory $locks)
-    {
+    public function __construct(
+        private ToolAccess $access,
+        private McpStore $store,
+        private ClockInterface $clock,
+        private LockFactory $locks,
+    ) {
     }
 
     public function read(callable $read): array

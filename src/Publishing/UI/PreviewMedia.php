@@ -11,8 +11,12 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final readonly class PreviewMedia
 {
-    public function __construct(private DocumentFormat $documents, private GalleryLibrary $galleries, private PreviewLinks $links, private UrlGeneratorInterface $urls)
-    {
+    public function __construct(
+        private DocumentFormat $documents,
+        private GalleryLibrary $galleries,
+        private PreviewLinks $links,
+        private UrlGeneratorInterface $urls,
+    ) {
     }
 
     public function ids(DraftPreview $preview): array

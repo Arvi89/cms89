@@ -6,7 +6,11 @@ namespace App\Themes\Domain;
 
 final readonly class ThemeAreaMediaReference
 {
-    public function __construct(public string $themeId, public string $assetId, public bool $draft, public bool $published)
-    {
+    public function __construct(
+        public string $themeId,
+        public string $assetId,
+        public bool $draft,
+        public bool $published,
+    ) {
     }
 }

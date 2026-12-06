@@ -49,8 +49,15 @@ final class PublishingController extends AbstractController
     }
 
     #[Route('/admin/publishing/{type}/{id}', name: 'admin_publication', methods: ['GET', 'POST'], requirements: ['type' => 'page|post', 'id' => '[a-f0-9]{32}'], format: 'json')]
-    public function manage(string $type, string $id, Request $request, PublicationWorkflow $workflow, PreviewLinks $links, SiteConfiguration $site, #[MapRequestPayload] ?PublishingPayload $payload = null): JsonResponse
-    {
+    public function manage(
+        string $type,
+        string $id,
+        Request $request,
+        PublicationWorkflow $workflow,
+        PreviewLinks $links,
+        SiteConfiguration $site,
+        #[MapRequestPayload] ?PublishingPayload $payload = null,
+    ): JsonResponse {
         if ($request->isMethod('GET')) {
             return $this->json($links->state($workflow->state($type, $id)), headers: ['Cache-Control' => 'private, no-store']);
         }

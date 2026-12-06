@@ -15,8 +15,13 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class EditorResources
 {
-    public function __construct(private ToolCalls $runner, private EditorBlockCatalog $blocks, private CurrentTheme $theme, private SiteConfiguration $site, #[Autowire('%kernel.project_dir%/docs/mcp-editor-guide.md')] private string $guidePath)
-    {
+    public function __construct(
+        private ToolCalls $runner,
+        private EditorBlockCatalog $blocks,
+        private CurrentTheme $theme,
+        private SiteConfiguration $site,
+        #[Autowire('%kernel.project_dir%/docs/mcp-editor-guide.md')] private string $guidePath,
+    ) {
     }
 
     #[McpResource(uri: 'cms://editor-guide', name: 'editor-guide', description: 'CMS89 document examples, block nesting, partial updates and draft workflow. Read before editing.', mimeType: 'text/markdown')]

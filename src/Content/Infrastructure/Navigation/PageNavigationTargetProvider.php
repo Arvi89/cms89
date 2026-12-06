@@ -57,8 +57,13 @@ final readonly class PageNavigationTargetProvider implements NavigationTargetPro
         );
     }
 
-    private function target(string $id, string $title, PageStatus $status, ?string $publishedTitle, ?string $publishedSlug): NavigationTarget
-    {
+    private function target(
+        string $id,
+        string $title,
+        PageStatus $status,
+        ?string $publishedTitle,
+        ?string $publishedSlug,
+    ): NavigationTarget {
         $published = PageStatus::Published === $status;
 
         return new NavigationTarget(

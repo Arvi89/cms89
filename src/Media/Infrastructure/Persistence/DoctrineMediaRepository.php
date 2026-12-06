@@ -104,8 +104,17 @@ final readonly class DoctrineMediaRepository implements MediaRepository
         return 0 < $this->em->getRepository(Asset::class)->count(['blobKey' => $blobKey]);
     }
 
-    public function search(?string $folderId, string $search, int $offset, int $limit, ?array $assetIds = null, ?string $kind = null, string $sort = 'newest', ?bool $archived = false, array $excludedIds = []): array
-    {
+    public function search(
+        ?string $folderId,
+        string $search,
+        int $offset,
+        int $limit,
+        ?array $assetIds = null,
+        ?string $kind = null,
+        string $sort = 'newest',
+        ?bool $archived = false,
+        array $excludedIds = [],
+    ): array {
         $query = $this->query($folderId, $search, $assetIds, $kind, $archived, $excludedIds)->select('a');
         foreach (self::ORDERS[$sort] ?? self::ORDERS['newest'] as $field => $direction) {
             $query->addOrderBy('a.'.$field, $direction);
@@ -114,8 +123,16 @@ final readonly class DoctrineMediaRepository implements MediaRepository
         return $query->setFirstResult($offset)->setMaxResults($limit)->getQuery()->getResult();
     }
 
-    public function position(string $id, ?string $folderId, string $search, ?array $assetIds, ?string $kind, string $sort, ?bool $archived, array $excludedIds): ?int
-    {
+    public function position(
+        string $id,
+        ?string $folderId,
+        string $search,
+        ?array $assetIds,
+        ?string $kind,
+        string $sort,
+        ?bool $archived,
+        array $excludedIds,
+    ): ?int {
         $order = self::ORDERS[$sort] ?? self::ORDERS['newest'];
         $query = $this->query($folderId, $search, $assetIds, $kind, $archived, $excludedIds);
         $target = (clone $query)
@@ -138,13 +155,25 @@ final readonly class DoctrineMediaRepository implements MediaRepository
         return (int) $query->select('COUNT(a.id)')->andWhere($before)->getQuery()->getSingleScalarResult();
     }
 
-    public function count(?string $folderId = null, string $search = '', ?array $assetIds = null, ?string $kind = null, ?bool $archived = false, array $excludedIds = []): int
-    {
+    public function count(
+        ?string $folderId = null,
+        string $search = '',
+        ?array $assetIds = null,
+        ?string $kind = null,
+        ?bool $archived = false,
+        array $excludedIds = [],
+    ): int {
         return (int) $this->query($folderId, $search, $assetIds, $kind, $archived, $excludedIds)->select('COUNT(a.id)')->getQuery()->getSingleScalarResult();
     }
 
-    private function query(?string $folderId, string $search, ?array $assetIds, ?string $kind, ?bool $archived, array $excludedIds): QueryBuilder
-    {
+    private function query(
+        ?string $folderId,
+        string $search,
+        ?array $assetIds,
+        ?string $kind,
+        ?bool $archived,
+        array $excludedIds,
+    ): QueryBuilder {
         $query = $this->em->createQueryBuilder()->from(Asset::class, 'a')->where('a.scope = :scope')->setParameter('scope', 'site');
         if (null !== $archived) {
             $query->andWhere('a.archived = :archived')->setParameter('archived', $archived);

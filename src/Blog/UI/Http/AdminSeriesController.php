@@ -61,8 +61,11 @@ final class AdminSeriesController extends AbstractController
     }
 
     #[Route('/admin/editor/series-options', name: 'admin_series_options', methods: ['GET', 'POST'], format: 'json')]
-    public function options(Request $request, ManageSeries $series, #[MapRequestPayload] ?SeriesCreatePayload $payload = null): JsonResponse
-    {
+    public function options(
+        Request $request,
+        ManageSeries $series,
+        #[MapRequestPayload] ?SeriesCreatePayload $payload = null,
+    ): JsonResponse {
         if ($request->isMethod('GET')) {
             return $this->json(['items' => $series->all()], headers: ['Cache-Control' => 'no-store']);
         }

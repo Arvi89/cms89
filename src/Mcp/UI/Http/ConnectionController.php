@@ -21,8 +21,13 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class ConnectionController extends AbstractController
 {
     #[Route('/admin/connections', name: 'admin_mcp_connections', methods: ['GET', 'POST'])]
-    public function index(Request $request, Connections $connections, CurrentIdentity $identity, ClientSetup $setup, IntegrationAccounts $accounts): Response
-    {
+    public function index(
+        Request $request,
+        Connections $connections,
+        CurrentIdentity $identity,
+        ClientSetup $setup,
+        IntegrationAccounts $accounts,
+    ): Response {
         $owner = $identity->id() ?? throw $this->createAccessDeniedException();
         $form = $this->createForm(ConnectionType::class);
         $form->handleRequest($request);

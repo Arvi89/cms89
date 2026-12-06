@@ -6,7 +6,12 @@ namespace App\Blog\Contracts;
 
 final readonly class TaxonomyTerm
 {
-    public function __construct(public string $id, public string $type, public string $name, public string $slug, public int $version = 1)
-    {
+    public function __construct(
+        public string $id,
+        public string $type,
+        public string $name,
+        public string $slug,
+        public int $version = 1,
+    ) {
     }
 }

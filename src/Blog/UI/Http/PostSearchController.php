@@ -13,8 +13,10 @@ use Symfony\Component\Routing\Attribute\Route;
 final class PostSearchController extends AbstractController
 {
     #[Route('/blog/search/results', name: 'blog_search', methods: ['GET'])]
-    public function __invoke(BlogDiscovery $discovery, #[MapQueryString(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] PostSearchQuery $query = new PostSearchQuery()): Response
-    {
+    public function __invoke(
+        BlogDiscovery $discovery,
+        #[MapQueryString(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] PostSearchQuery $query = new PostSearchQuery(),
+    ): Response {
         $results = $discovery->search($query->q, $query->page);
         if ($results->page > 1 && [] === $results->items) {
             throw $this->createNotFoundException();

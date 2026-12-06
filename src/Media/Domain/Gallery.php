@@ -22,8 +22,13 @@ final class Gallery
     private \DateTimeImmutable $createdAt;
     private \DateTimeImmutable $updatedAt;
 
-    public function __construct(string $name, array $images, string $layout = 'grid', int $columns = 3, bool $lightbox = true)
-    {
+    public function __construct(
+        string $name,
+        array $images,
+        string $layout = 'grid',
+        int $columns = 3,
+        bool $lightbox = true,
+    ) {
         $this->id = bin2hex(random_bytes(16));
         $this->createdAt = new \DateTimeImmutable();
         $this->replace($name, $images, $layout, $columns, $lightbox);

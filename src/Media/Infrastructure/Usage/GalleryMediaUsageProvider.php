@@ -83,8 +83,12 @@ final readonly class GalleryMediaUsageProvider implements MediaUsageProvider
      *
      * @return list<MediaUse>
      */
-    private function expand(array $galleries, ?array $assetIds = null, bool $includeMembership = true, ?array $reported = null): array
-    {
+    private function expand(
+        array $galleries,
+        ?array $assetIds = null,
+        bool $includeMembership = true,
+        ?array $reported = null,
+    ): array {
         if ([] === $galleries) {
             return [];
         }

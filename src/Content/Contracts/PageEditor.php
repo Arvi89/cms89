@@ -14,7 +14,17 @@ interface PageEditor
 
     public function get(string $id): EditorPage;
 
-    public function save(string $id, int $version, string $title, string $slug, array $document, bool $showTitle = true, bool $showDate = true, ?array $seo = null, ?array $sidebar = null): EditorPage;
+    public function save(
+        string $id,
+        int $version,
+        string $title,
+        string $slug,
+        array $document,
+        bool $showTitle = true,
+        bool $showDate = true,
+        ?array $seo = null,
+        ?array $sidebar = null,
+    ): EditorPage;
 
     public function publish(string $id, int $version): EditorPage;
 

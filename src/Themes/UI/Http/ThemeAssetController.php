@@ -15,8 +15,13 @@ use Symfony\Component\Routing\Attribute\Route;
 final class ThemeAssetController extends AbstractController
 {
     #[Route('/themes/{id}/{fingerprint}/{path}', name: 'theme_asset', methods: ['GET'], requirements: ['id' => '[a-z][a-z0-9]*(?:-[a-z0-9]+)*', 'fingerprint' => '[a-f0-9]{16,64}', 'path' => '.+'], priority: 20)]
-    public function asset(string $id, string $fingerprint, string $path, ThemeCatalog $themes, Request $request): BinaryFileResponse
-    {
+    public function asset(
+        string $id,
+        string $fingerprint,
+        string $path,
+        ThemeCatalog $themes,
+        Request $request,
+    ): BinaryFileResponse {
         try {
             $theme = $themes->get($id);
         } catch (ThemeMissing|ThemeInvalid) {

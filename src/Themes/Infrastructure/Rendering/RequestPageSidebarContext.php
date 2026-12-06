@@ -19,8 +19,11 @@ final class RequestPageSidebarContext implements PageSidebarContext
     /** @var \WeakMap<Request, array> */
     private \WeakMap $selections;
 
-    public function __construct(private readonly CurrentTheme $theme, private readonly PageSidebarChoices $choices, private readonly RequestStack $requests)
-    {
+    public function __construct(
+        private readonly CurrentTheme $theme,
+        private readonly PageSidebarChoices $choices,
+        private readonly RequestStack $requests,
+    ) {
         $this->selections = new \WeakMap();
     }
 

@@ -6,7 +6,17 @@ namespace App\Themes\Contracts;
 
 final readonly class ThemeState
 {
-    public function __construct(public string $activeId, public int $version, public array $settingsById, public array $activeSettings, public array $areasById = [], public array $activeAreas = [], public array $variationsById = [], public array $activeVariations = [], public array $sidebarAssignmentsById = [], public array $activeSidebarAssignments = [])
-    {
+    public function __construct(
+        public string $activeId,
+        public int $version,
+        public array $settingsById,
+        public array $activeSettings,
+        public array $areasById = [],
+        public array $activeAreas = [],
+        public array $variationsById = [],
+        public array $activeVariations = [],
+        public array $sidebarAssignmentsById = [],
+        public array $activeSidebarAssignments = [],
+    ) {
     }
 }

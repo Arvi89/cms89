@@ -21,8 +21,16 @@ use Symfony\Component\Lock\LockFactory;
 #[AsAlias(ThemeManager::class)]
 final readonly class ManageThemes implements ThemeManager
 {
-    public function __construct(private ThemeSettingsRepository $settings, private ThemeCatalog $catalog, private ThemePackages $packages, private ThemeTemplateValidator $validator, private LockFactory $locks, private ?ThemeAreaConfiguration $areas = null, private ?ThemeSidebarConfiguration $sidebars = null, private ?ThemeSidebarAssignments $assignments = null)
-    {
+    public function __construct(
+        private ThemeSettingsRepository $settings,
+        private ThemeCatalog $catalog,
+        private ThemePackages $packages,
+        private ThemeTemplateValidator $validator,
+        private LockFactory $locks,
+        private ?ThemeAreaConfiguration $areas = null,
+        private ?ThemeSidebarConfiguration $sidebars = null,
+        private ?ThemeSidebarAssignments $assignments = null,
+    ) {
     }
 
     public function state(): ThemeState
@@ -68,8 +76,14 @@ final readonly class ManageThemes implements ThemeManager
         });
     }
 
-    public function saveVariation(string $id, string $variationId, string $name, array $blocks, int $version, ?string $area = null): ThemeState
-    {
+    public function saveVariation(
+        string $id,
+        string $variationId,
+        string $name,
+        array $blocks,
+        int $version,
+        ?string $area = null,
+    ): ThemeState {
         return $this->locked(function () use ($id, $variationId, $name, $blocks, $version, $area): ThemeState {
             $theme = $this->catalog->get($id);
             $policies = ThemeSidebarConfiguration::policies($theme);

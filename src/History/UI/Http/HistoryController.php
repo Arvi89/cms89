@@ -26,8 +26,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/admin/history/{type}/{id}', requirements: ['type' => 'page|post', 'id' => '[a-f0-9]{32}'])]
 final class HistoryController extends AbstractController
 {
-    public function __construct(private readonly RevisionQueries $revisions, private readonly RevisionComparison $comparison)
-    {
+    public function __construct(
+        private readonly RevisionQueries $revisions,
+        private readonly RevisionComparison $comparison,
+    ) {
     }
 
     #[Route('', name: 'admin_history', methods: ['GET'])]
@@ -76,8 +78,15 @@ final class HistoryController extends AbstractController
         }
     }
 
-    private function screen(string $type, string $id, HistoryQuery $query, EditorOriginQuery $back, ?FormInterface $form = null, ?string $error = null, int $status = 200): Response
-    {
+    private function screen(
+        string $type,
+        string $id,
+        HistoryQuery $query,
+        EditorOriginQuery $back,
+        ?FormInterface $form = null,
+        ?string $error = null,
+        int $status = 200,
+    ): Response {
         $current = $this->revisions->current($type, $id);
         $revisions = $this->revisions->list($type, $id);
         $selected = !$query->revision ? ($revisions[0] ?? null) : $this->revisions->get($type, $id, $query->revision);
@@ -94,8 +103,13 @@ final class HistoryController extends AbstractController
         ], new Response(status: $status, headers: ['Cache-Control' => 'no-store']));
     }
 
-    private function restoreForm(string $type, string $id, string $revisionId, int $version, EditorOriginQuery $back): FormInterface
-    {
+    private function restoreForm(
+        string $type,
+        string $id,
+        string $revisionId,
+        int $version,
+        EditorOriginQuery $back,
+    ): FormInterface {
         return $this->createForm(RestoreRevisionType::class, ['version' => (string) $version], [
             'action' => $this->generateUrl('admin_history_restore', ['type' => $type, 'id' => $id, 'revisionId' => $revisionId, ...$back->parameters()]),
             'csrf_token_id' => 'restore_revision_'.$revisionId,

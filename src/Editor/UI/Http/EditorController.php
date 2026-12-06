@@ -53,8 +53,10 @@ final class EditorController extends AbstractController
     }
 
     #[Route('/sidebar-options', name: 'admin_editor_sidebar_options', methods: ['GET'], format: 'json')]
-    public function sidebarOptions(PageEditor $pages, #[MapQueryString(validationFailedStatusCode: 400)] SidebarOptionsQuery $query = new SidebarOptionsQuery()): JsonResponse
-    {
+    public function sidebarOptions(
+        PageEditor $pages,
+        #[MapQueryString(validationFailedStatusCode: 400)] SidebarOptionsQuery $query = new SidebarOptionsQuery(),
+    ): JsonResponse {
         try {
             $page = null === $query->pageId ? null : (array) $pages->get($query->pageId);
         } catch (PageMissing) {
@@ -65,8 +67,9 @@ final class EditorController extends AbstractController
     }
 
     #[Route('/new', name: 'admin_editor_new', methods: ['GET'])]
-    public function create(#[MapQueryString(key: 'back', validationFailedStatusCode: 400)] EditorOriginQuery $back = new EditorOriginQuery()): Response
-    {
+    public function create(
+        #[MapQueryString(key: 'back', validationFailedStatusCode: 400)] EditorOriginQuery $back = new EditorOriginQuery(),
+    ): Response {
         return $this->screen([
             'id' => bin2hex(random_bytes(16)), 'title' => '', 'slug' => '',
             'document' => ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'paragraph']]],
@@ -76,8 +79,11 @@ final class EditorController extends AbstractController
     }
 
     #[Route('/pages/{id}', name: 'admin_editor_edit', methods: ['GET'], requirements: ['id' => '[a-f0-9]{32}'])]
-    public function edit(string $id, PageEditor $pages, #[MapQueryString(key: 'back', validationFailedStatusCode: 400)] EditorOriginQuery $back = new EditorOriginQuery()): Response
-    {
+    public function edit(
+        string $id,
+        PageEditor $pages,
+        #[MapQueryString(key: 'back', validationFailedStatusCode: 400)] EditorOriginQuery $back = new EditorOriginQuery(),
+    ): Response {
         try {
             return $this->screen((array) $pages->get($id), $back);
         } catch (PageMissing) {
@@ -98,8 +104,12 @@ final class EditorController extends AbstractController
     }
 
     #[Route('/api/pages/{id}/{action}', name: 'admin_editor_publish', methods: ['POST'], format: 'json', requirements: ['id' => '[a-f0-9]{32}', 'action' => 'publish|unpublish'])]
-    public function publish(string $id, string $action, #[MapRequestPayload] PublicationPayload $payload, PageEditor $pages): JsonResponse
-    {
+    public function publish(
+        string $id,
+        string $action,
+        #[MapRequestPayload] PublicationPayload $payload,
+        PageEditor $pages,
+    ): JsonResponse {
         return $this->result(function () use ($id, $action, $payload, $pages): EditorPage|array {
             if ('unpublish' === $action) {
                 return $pages->unpublish($id, $payload->version);
@@ -112,8 +122,11 @@ final class EditorController extends AbstractController
     }
 
     #[Route('/preview', name: 'admin_editor_preview', methods: ['POST'])]
-    public function preview(#[MapRequestPayload] PreviewPayload $payload, PageEditor $pages, PagePresentations $views): Response
-    {
+    public function preview(
+        #[MapRequestPayload] PreviewPayload $payload,
+        PageEditor $pages,
+        PagePresentations $views,
+    ): Response {
         try {
             $document = $pages->validateDocument($payload->document);
             $page = null === $payload->pageId ? null : $pages->get($payload->pageId);

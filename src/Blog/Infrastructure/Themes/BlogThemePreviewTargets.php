@@ -16,8 +16,12 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 #[AutoconfigureTag('app.theme_preview_targets')]
 final readonly class BlogThemePreviewTargets implements ThemePreviewTargetProvider
 {
-    public function __construct(private BlogDiscovery $posts, private PublishedPages $pages, private SiteNavigation $site, private UrlGeneratorInterface $urls)
-    {
+    public function __construct(
+        private BlogDiscovery $posts,
+        private PublishedPages $pages,
+        private SiteNavigation $site,
+        private UrlGeneratorInterface $urls,
+    ) {
     }
 
     public function targets(): array

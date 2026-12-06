@@ -10,8 +10,12 @@ use App\Blog\Domain\PostStatus;
 
 final class CommentViews
 {
-    public static function view(Comment $comment, ?Post $post, bool $public = false, ?string $authorName = null): CommentView
-    {
+    public static function view(
+        Comment $comment,
+        ?Post $post,
+        bool $public = false,
+        ?string $authorName = null,
+    ): CommentView {
         $published = null !== $post && PostStatus::Published === $post->getStatus();
 
         return new CommentView(

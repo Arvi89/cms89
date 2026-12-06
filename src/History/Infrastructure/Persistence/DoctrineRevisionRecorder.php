@@ -18,8 +18,14 @@ final readonly class DoctrineRevisionRecorder implements RevisionRecorder
     {
     }
 
-    public function capture(string $type, string $id, int $version, array $snapshot, ?string $actorId = null, string $status = 'draft'): void
-    {
+    public function capture(
+        string $type,
+        string $id,
+        int $version,
+        array $snapshot,
+        ?string $actorId = null,
+        string $status = 'draft',
+    ): void {
         $revision = new Revision($type, $id, $version, $snapshot, $status, $actorId);
         $exists = $this->connection->createQueryBuilder()->select('1')->from('history_revisions')
             ->where('type = :type')->andWhere('content_id = :id')->andWhere('content_version = :version')

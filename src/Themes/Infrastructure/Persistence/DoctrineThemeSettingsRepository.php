@@ -17,8 +17,11 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 #[AsAlias(ThemeSettingsRepository::class)]
 final readonly class DoctrineThemeSettingsRepository implements ThemeSettingsRepository
 {
-    public function __construct(private EntityManagerInterface $em, private ?ThemeAreaConfiguration $areas = null, private ?ThemeSidebarConfiguration $sidebars = null)
-    {
+    public function __construct(
+        private EntityManagerInterface $em,
+        private ?ThemeAreaConfiguration $areas = null,
+        private ?ThemeSidebarConfiguration $sidebars = null,
+    ) {
     }
 
     public function get(): ?ThemeSettings

@@ -12,8 +12,11 @@ use App\Blog\Domain\PostStatus;
 
 final readonly class SubmitComment
 {
-    public function __construct(private CommentRepository $comments, private PostRepository $posts, private ?ManageCommentSettings $settings = null)
-    {
+    public function __construct(
+        private CommentRepository $comments,
+        private PostRepository $posts,
+        private ?ManageCommentSettings $settings = null,
+    ) {
     }
 
     public function __invoke(string $postId, string $authorId, string $authorName, string $body): CommentView

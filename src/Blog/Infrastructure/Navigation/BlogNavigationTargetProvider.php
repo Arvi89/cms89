@@ -18,8 +18,12 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 #[AutoconfigureTag('app.navigation_target_provider')]
 final readonly class BlogNavigationTargetProvider implements NavigationTargetProvider
 {
-    public function __construct(private EntityManagerInterface $em, private UrlGeneratorInterface $urls, private PublishedPages $pages, private PageEditor $editor)
-    {
+    public function __construct(
+        private EntityManagerInterface $em,
+        private UrlGeneratorInterface $urls,
+        private PublishedPages $pages,
+        private PageEditor $editor,
+    ) {
     }
 
     public function type(): string
@@ -69,8 +73,13 @@ final readonly class BlogNavigationTargetProvider implements NavigationTargetPro
         }
     }
 
-    private function target(string $id, string $title, ?string $publishedTitle, ?string $publishedSlug, PostStatus $status): NavigationTarget
-    {
+    private function target(
+        string $id,
+        string $title,
+        ?string $publishedTitle,
+        ?string $publishedSlug,
+        PostStatus $status,
+    ): NavigationTarget {
         $published = PostStatus::Published === $status;
 
         return new NavigationTarget(

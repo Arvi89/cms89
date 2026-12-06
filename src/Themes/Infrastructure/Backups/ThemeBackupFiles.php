@@ -15,8 +15,12 @@ use App\Themes\Infrastructure\Packages\ThemeManifest;
 #[\Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag('app.backup_files')]
 final readonly class ThemeBackupFiles implements BackupFiles
 {
-    public function __construct(private ThemeCatalog $catalog, private ThemeDirectories $directories, private ThemeManifest $manifests, private ThemeTemplateValidator $validator)
-    {
+    public function __construct(
+        private ThemeCatalog $catalog,
+        private ThemeDirectories $directories,
+        private ThemeManifest $manifests,
+        private ThemeTemplateValidator $validator,
+    ) {
     }
 
     public function prefix(): string

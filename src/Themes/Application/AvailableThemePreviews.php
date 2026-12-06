@@ -15,8 +15,10 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 final readonly class AvailableThemePreviews implements ThemePreviewTargets
 {
     /** @param iterable<ThemePreviewTargetProvider> $providers */
-    public function __construct(private UrlGeneratorInterface $urls, #[AutowireIterator('app.theme_preview_targets')] private iterable $providers)
-    {
+    public function __construct(
+        private UrlGeneratorInterface $urls,
+        #[AutowireIterator('app.theme_preview_targets')] private iterable $providers,
+    ) {
     }
 
     public function all(): array

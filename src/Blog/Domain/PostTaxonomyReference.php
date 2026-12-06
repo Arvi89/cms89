@@ -6,7 +6,11 @@ namespace App\Blog\Domain;
 
 final readonly class PostTaxonomyReference
 {
-    public function __construct(public string $postId, public string $termId, public bool $draft, public bool $published)
-    {
+    public function __construct(
+        public string $postId,
+        public string $termId,
+        public bool $draft,
+        public bool $published,
+    ) {
     }
 }

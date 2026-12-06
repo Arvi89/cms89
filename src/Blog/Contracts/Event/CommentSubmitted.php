@@ -7,7 +7,10 @@ namespace App\Blog\Contracts\Event;
 /** Dispatched after persistence, inside the comment's write transaction. */
 final readonly class CommentSubmitted
 {
-    public function __construct(public string $commentId, public int $version, public \DateTimeImmutable $occurredAt = new \DateTimeImmutable())
-    {
+    public function __construct(
+        public string $commentId,
+        public int $version,
+        public \DateTimeImmutable $occurredAt = new \DateTimeImmutable(),
+    ) {
     }
 }

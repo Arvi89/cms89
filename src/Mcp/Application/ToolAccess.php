@@ -12,8 +12,13 @@ use Symfony\Component\Clock\ClockInterface;
 
 final readonly class ToolAccess
 {
-    public function __construct(private McpStore $store, private Connections $connections, private ConnectionContext $context, private CurrentIdentity $identity, private ClockInterface $clock)
-    {
+    public function __construct(
+        private McpStore $store,
+        private Connections $connections,
+        private ConnectionContext $context,
+        private CurrentIdentity $identity,
+        private ClockInterface $clock,
+    ) {
     }
 
     public function require(string $scope): Connection

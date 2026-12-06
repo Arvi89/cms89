@@ -6,11 +6,28 @@ namespace App\Media\Contracts;
 
 interface MediaLibrary
 {
-    public function upload(string $temporaryPath, string $originalName, ?string $folderId = null, ?string $uploadKey = null): MediaItem;
+    public function upload(
+        string $temporaryPath,
+        string $originalName,
+        ?string $folderId = null,
+        ?string $uploadKey = null,
+    ): MediaItem;
 
     public function addVideo(string $url, ?string $name = null, ?string $folderId = null): MediaItem;
 
-    public function list(?string $folderId = null, string $search = '', int $offset = 0, int $limit = 24, ?string $contentType = null, ?string $contentId = null, ?string $kind = null, string $sort = 'newest', string $usage = 'all', string $status = 'active', ?string $focus = null): MediaPage;
+    public function list(
+        ?string $folderId = null,
+        string $search = '',
+        int $offset = 0,
+        int $limit = 24,
+        ?string $contentType = null,
+        ?string $contentId = null,
+        ?string $kind = null,
+        string $sort = 'newest',
+        string $usage = 'all',
+        string $status = 'active',
+        ?string $focus = null,
+    ): MediaPage;
 
     /** @return list<MediaFolder> */
     public function folders(): array;

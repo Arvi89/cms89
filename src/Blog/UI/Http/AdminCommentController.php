@@ -24,8 +24,11 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class AdminCommentController extends AbstractController
 {
     #[Route('', name: 'admin_comments', methods: ['GET'])]
-    public function index(CommentQueries $comments, CommentReviews $reviews, #[MapQueryString] ModerationQuery $query = new ModerationQuery()): Response
-    {
+    public function index(
+        CommentQueries $comments,
+        CommentReviews $reviews,
+        #[MapQueryString] ModerationQuery $query = new ModerationQuery(),
+    ): Response {
         try {
             $page = null === $query->id
                 ? $comments->moderation($query->status, $query->page, 20)
@@ -63,8 +66,13 @@ final class AdminCommentController extends AbstractController
     }
 
     #[Route('/{id}/{action}', name: 'admin_comment_action', methods: ['POST'], requirements: ['id' => '[a-f0-9]{32}', 'action' => 'approve|unapprove|spam|trash|restore|confirm'])]
-    public function action(string $id, string $action, Request $request, ModerateComment $moderate, CommentQueries $comments): Response
-    {
+    public function action(
+        string $id,
+        string $action,
+        Request $request,
+        ModerateComment $moderate,
+        CommentQueries $comments,
+    ): Response {
         $form = $this->createForm(ModerationType::class, null, [
             'csrf_token_id' => 'comment_'.$action.'_'.$id,
         ]);

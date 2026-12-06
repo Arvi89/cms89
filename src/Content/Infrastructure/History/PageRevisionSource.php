@@ -21,8 +21,11 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 #[AutoconfigureTag('app.revision_source')]
 final readonly class PageRevisionSource implements RevisionSource
 {
-    public function __construct(private PageEditor $editor, private UrlGeneratorInterface $urls, private ?PageSidebarPolicy $sidebars = null)
-    {
+    public function __construct(
+        private PageEditor $editor,
+        private UrlGeneratorInterface $urls,
+        private ?PageSidebarPolicy $sidebars = null,
+    ) {
     }
 
     public function name(): string

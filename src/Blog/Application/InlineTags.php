@@ -14,8 +14,11 @@ use Symfony\Component\String\Slugger\SluggerInterface;
 
 final readonly class InlineTags
 {
-    public function __construct(private TaxonomyRepository $terms, private SluggerInterface $slugger, private LockFactory $locks)
-    {
+    public function __construct(
+        private TaxonomyRepository $terms,
+        private SluggerInterface $slugger,
+        private LockFactory $locks,
+    ) {
     }
 
     /** @return list<TermView> */

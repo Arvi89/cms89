@@ -14,8 +14,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_EDITOR')]
 final class SessionController extends AbstractController
 {
-    public function __construct(private readonly CsrfTokenManagerInterface $csrf, private readonly CurrentIdentity $identity)
-    {
+    public function __construct(
+        private readonly CsrfTokenManagerInterface $csrf,
+        private readonly CurrentIdentity $identity,
+    ) {
     }
 
     #[Route('/admin/editor/session', name: 'admin_editor_session', methods: ['GET'], format: 'json')]

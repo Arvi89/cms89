@@ -13,8 +13,12 @@ use App\Shared\Error\UserFacingError;
 
 final readonly class CommentQueries
 {
-    public function __construct(private CommentRepository $comments, private PostRepository $posts, private PublicUsernames $authors, private CommentReviewQueue $reviewQueue)
-    {
+    public function __construct(
+        private CommentRepository $comments,
+        private PostRepository $posts,
+        private PublicUsernames $authors,
+        private CommentReviewQueue $reviewQueue,
+    ) {
     }
 
     public function one(string $id): CommentView

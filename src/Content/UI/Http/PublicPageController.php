@@ -16,8 +16,12 @@ use Symfony\Component\Routing\Attribute\Route;
 final class PublicPageController extends AbstractController
 {
     #[Route('/', name: 'app_home', methods: ['GET'])]
-    public function home(PublishedPages $pages, SiteNavigation $site, PagePresentations $views, #[MapQueryString] PageQuery $query = new PageQuery()): Response
-    {
+    public function home(
+        PublishedPages $pages,
+        SiteNavigation $site,
+        PagePresentations $views,
+        #[MapQueryString] PageQuery $query = new PageQuery(),
+    ): Response {
         $id = $site->homepageId();
         if (null !== $id) {
             try {
@@ -33,8 +37,13 @@ final class PublicPageController extends AbstractController
     }
 
     #[Route('/{slug}', name: 'public_page', methods: ['GET'], priority: -100, requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])]
-    public function show(string $slug, PublishedPages $pages, SiteNavigation $site, PagePresentations $views, #[MapQueryString] PageQuery $query = new PageQuery()): Response
-    {
+    public function show(
+        string $slug,
+        PublishedPages $pages,
+        SiteNavigation $site,
+        PagePresentations $views,
+        #[MapQueryString] PageQuery $query = new PageQuery(),
+    ): Response {
         try {
             $page = $pages->bySlug($slug);
         } catch (PageMissing) {

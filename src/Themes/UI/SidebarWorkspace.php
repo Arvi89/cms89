@@ -36,8 +36,13 @@ final readonly class SidebarWorkspace
     ) {
     }
 
-    public function view(Theme $theme, ThemeState $state, ?array $variation = null, string $returnTo = 'sidebars', ?string $region = null): array
-    {
+    public function view(
+        Theme $theme,
+        ThemeState $state,
+        ?array $variation = null,
+        string $returnTo = 'sidebars',
+        ?string $region = null,
+    ): array {
         $policies = ThemeSidebarConfiguration::policies($theme);
         $variations = $this->sidebars->resolve($theme, $state->variationsById[$theme->id] ?? []);
         $assignments = $this->assignments->resolve($theme, $state->sidebarAssignmentsById[$theme->id] ?? [], $variations);
@@ -102,8 +107,16 @@ final readonly class SidebarWorkspace
         ];
     }
 
-    public function assignmentsForm(Theme $theme, ThemeState $state, ?array $assignments = null, ?array $contexts = null, ?array $variations = null, string $returnTo = 'sidebars', ?string $variation = null, ?string $region = null): FormInterface
-    {
+    public function assignmentsForm(
+        Theme $theme,
+        ThemeState $state,
+        ?array $assignments = null,
+        ?array $contexts = null,
+        ?array $variations = null,
+        string $returnTo = 'sidebars',
+        ?string $variation = null,
+        ?string $region = null,
+    ): FormInterface {
         $policies = ThemeSidebarConfiguration::policies($theme);
         $variations ??= $this->sidebars->resolve($theme, $state->variationsById[$theme->id] ?? []);
         $assignments ??= $this->assignments->resolve($theme, $state->sidebarAssignmentsById[$theme->id] ?? [], $variations);

@@ -19,8 +19,11 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 #[AutoconfigureTag('app.revision_source')]
 final readonly class PostRevisionSource implements RevisionSource
 {
-    public function __construct(private PostEditor $editor, private UrlGeneratorInterface $urls, private TaxonomyCatalog $taxonomy)
-    {
+    public function __construct(
+        private PostEditor $editor,
+        private UrlGeneratorInterface $urls,
+        private TaxonomyCatalog $taxonomy,
+    ) {
     }
 
     public function name(): string

@@ -19,8 +19,11 @@ final readonly class Drafts
 {
     private array $catalogs;
 
-    public function __construct(private PageEditor $pages, private PostEditor $posts, #[AutowireIterator('app.mcp_draft_catalog')] iterable $catalogs)
-    {
+    public function __construct(
+        private PageEditor $pages,
+        private PostEditor $posts,
+        #[AutowireIterator('app.mcp_draft_catalog')] iterable $catalogs,
+    ) {
         $items = [];
         foreach ($catalogs as $catalog) {
             $items[$catalog->type()] = $catalog;

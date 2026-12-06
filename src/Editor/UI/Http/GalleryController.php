@@ -27,13 +27,16 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 )]
 final class GalleryController extends AbstractController
 {
-    public function __construct(private readonly GalleryLibrary $galleries, private readonly GalleryPresenter $presenter)
-    {
+    public function __construct(
+        private readonly GalleryLibrary $galleries,
+        private readonly GalleryPresenter $presenter,
+    ) {
     }
 
     #[Route('', name: 'admin_media_galleries', methods: ['GET'])]
-    public function list(#[MapQueryString(validationFailedStatusCode: 422, mapWhenEmpty: true)] GalleryQuery $query): JsonResponse
-    {
+    public function list(
+        #[MapQueryString(validationFailedStatusCode: 422, mapWhenEmpty: true)] GalleryQuery $query,
+    ): JsonResponse {
         return $this->result(function () use ($query): array {
             $page = $this->galleries->list($query->search, $query->offset, $query->limit, $query->status);
 

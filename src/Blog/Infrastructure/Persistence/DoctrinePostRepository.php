@@ -28,8 +28,15 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 #[AsAlias(PostRepository::class)]
 final readonly class DoctrinePostRepository implements PostRepository
 {
-    public function __construct(private EntityManagerInterface $em, private PostMediaReferences $references, private ?PostTaxonomyReferences $taxonomies = null, private ?RevisionRecorder $history = null, private ?CurrentIdentity $identity = null, private ?PublishedUrlHistory $urls = null, private ?EventDispatcherInterface $events = null)
-    {
+    public function __construct(
+        private EntityManagerInterface $em,
+        private PostMediaReferences $references,
+        private ?PostTaxonomyReferences $taxonomies = null,
+        private ?RevisionRecorder $history = null,
+        private ?CurrentIdentity $identity = null,
+        private ?PublishedUrlHistory $urls = null,
+        private ?EventDispatcherInterface $events = null,
+    ) {
     }
 
     public function find(string $id): ?Post

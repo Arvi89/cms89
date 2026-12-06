@@ -14,5 +14,8 @@ interface AiModerationAdvisor
     /** Check local credential storage without contacting the provider. */
     public function hasCredentials(string $provider): bool;
 
-    public function assess(SharedAiConfiguration $configuration, AiModerationSubmission $submission): AiModerationAdvice;
+    public function assess(
+        SharedAiConfiguration $configuration,
+        AiModerationSubmission $submission,
+    ): AiModerationAdvice;
 }

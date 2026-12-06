@@ -35,8 +35,12 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
     ) {
     }
 
-    public function upload(string $temporaryPath, string $originalName, ?string $folderId = null, ?string $uploadKey = null): MediaItem
-    {
+    public function upload(
+        string $temporaryPath,
+        string $originalName,
+        ?string $folderId = null,
+        ?string $uploadKey = null,
+    ): MediaItem {
         $this->requireFolder($folderId);
         if (null !== $uploadKey && !preg_match('/^[a-f0-9]{32}$/D', $uploadKey)) {
             throw new UserFacingError('Choose a valid upload retry key.');
@@ -98,8 +102,19 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
         ], $this->repository->search(null, $query, 0, $limit));
     }
 
-    public function list(?string $folderId = null, string $search = '', int $offset = 0, int $limit = 24, ?string $contentType = null, ?string $contentId = null, ?string $kind = null, string $sort = 'newest', string $usage = 'all', string $status = 'active', ?string $focus = null): MediaPage
-    {
+    public function list(
+        ?string $folderId = null,
+        string $search = '',
+        int $offset = 0,
+        int $limit = 24,
+        ?string $contentType = null,
+        ?string $contentId = null,
+        ?string $kind = null,
+        string $sort = 'newest',
+        string $usage = 'all',
+        string $status = 'active',
+        ?string $focus = null,
+    ): MediaPage {
         if (!in_array($sort, ['newest', 'oldest', 'name', 'size'], true)
             || !in_array($usage, ['all', 'unused', 'live'], true) || !in_array($status, ['active', 'archived', 'all'], true)) {
             throw new UserFacingError('Choose a valid media sort, usage filter, and status.');

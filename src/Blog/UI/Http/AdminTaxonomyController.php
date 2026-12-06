@@ -26,8 +26,11 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[Route('/admin/taxonomy')]
 final class AdminTaxonomyController extends AbstractController
 {
-    public function __construct(private readonly TaxonomyCatalog $terms, private readonly ManageTaxonomy $manage, private readonly FormFactoryInterface $forms)
-    {
+    public function __construct(
+        private readonly TaxonomyCatalog $terms,
+        private readonly ManageTaxonomy $manage,
+        private readonly FormFactoryInterface $forms,
+    ) {
     }
 
     #[Route('', name: 'admin_taxonomy_index', methods: ['GET'])]

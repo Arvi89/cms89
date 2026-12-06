@@ -52,8 +52,13 @@ final readonly class ThemeSidebarAssignments
     }
 
     /** @return array<string, array{mode: string, area: string, variationId: ?string}> */
-    public function selections(Theme $theme, array $assignments, array $variations, string $kind, bool $isHome = false): array
-    {
+    public function selections(
+        Theme $theme,
+        array $assignments,
+        array $variations,
+        string $kind,
+        bool $isHome = false,
+    ): array {
         $resolved = $this->resolve($theme, $assignments, $variations);
         $result = [];
         foreach (ThemeSidebarConfiguration::policies($theme) as $area => $policy) {
@@ -72,8 +77,13 @@ final readonly class ThemeSidebarAssignments
     }
 
     /** Legacy templates consume the primary region's selection. */
-    public function selection(Theme $theme, array $assignments, array $variations, string $kind, bool $isHome = false): array
-    {
+    public function selection(
+        Theme $theme,
+        array $assignments,
+        array $variations,
+        string $kind,
+        bool $isHome = false,
+    ): array {
         $selections = $this->selections($theme, $assignments, $variations, $kind, $isHome);
 
         return [] === $selections ? ['mode' => 'default', 'area' => null, 'variationId' => null] : reset($selections);

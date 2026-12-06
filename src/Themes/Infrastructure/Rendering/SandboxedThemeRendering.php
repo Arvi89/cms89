@@ -25,8 +25,15 @@ final class SandboxedThemeRendering implements ThemeRendering
 
     private array $contexts = [];
 
-    public function __construct(private readonly CurrentTheme $current, private readonly ThemeSandboxFactory $factory, private readonly ThemeAssets $assets, private readonly LoggerInterface $logger, #[AutowireServiceClosure(ThemeAreaRendering::class)] private readonly ?\Closure $areas = null, private readonly ?PageSidebarContext $sidebars = null, private readonly ?SiteIdentityProvider $siteIdentity = null)
-    {
+    public function __construct(
+        private readonly CurrentTheme $current,
+        private readonly ThemeSandboxFactory $factory,
+        private readonly ThemeAssets $assets,
+        private readonly LoggerInterface $logger,
+        #[AutowireServiceClosure(ThemeAreaRendering::class)] private readonly ?\Closure $areas = null,
+        private readonly ?PageSidebarContext $sidebars = null,
+        private readonly ?SiteIdentityProvider $siteIdentity = null,
+    ) {
     }
 
     public function render(string $slot, array $data, array $fragments, string $fallback): string

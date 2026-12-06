@@ -19,8 +19,14 @@ final class User
     private string $displayName = 'Member';
     private bool $emailVerified = true;
 
-    public function __construct(string $email, string $passwordHash, string $role = 'admin', string $displayName = 'Member', bool $emailVerified = true, ?string $username = null)
-    {
+    public function __construct(
+        string $email,
+        string $passwordHash,
+        string $role = 'admin',
+        string $displayName = 'Member',
+        bool $emailVerified = true,
+        ?string $username = null,
+    ) {
         $this->id = bin2hex(random_bytes(16));
         $this->revise($email, $role, true, $passwordHash);
         $this->setDisplayName($displayName);

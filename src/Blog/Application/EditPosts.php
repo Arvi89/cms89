@@ -20,8 +20,12 @@ use App\Shared\Error\UserFacingError;
 
 final readonly class EditPosts implements PostEditor
 {
-    public function __construct(private PostRepository $posts, private DocumentFormat $documents, private ?TaxonomyCatalog $taxonomies = null, private ?SeriesCatalog $series = null)
-    {
+    public function __construct(
+        private PostRepository $posts,
+        private DocumentFormat $documents,
+        private ?TaxonomyCatalog $taxonomies = null,
+        private ?SeriesCatalog $series = null,
+    ) {
     }
 
     public function validateSeo(array $seo): array
@@ -61,8 +65,20 @@ final readonly class EditPosts implements PostEditor
         return PostViews::editor($this->posts->find($id) ?? throw new PostMissing());
     }
 
-    public function save(string $id, int $version, string $title, string $slug, array $document, bool $showTitle = true, bool $showDate = true, string $excerpt = '', ?array $featuredImage = null, array $taxonomyIds = [], ?array $seo = null, ?array $reading = null): EditorPost
-    {
+    public function save(
+        string $id,
+        int $version,
+        string $title,
+        string $slug,
+        array $document,
+        bool $showTitle = true,
+        bool $showDate = true,
+        string $excerpt = '',
+        ?array $featuredImage = null,
+        array $taxonomyIds = [],
+        ?array $seo = null,
+        ?array $reading = null,
+    ): EditorPost {
         $document = $this->documents->normalize($document);
         $featuredImage = $this->validateFeaturedImage($featuredImage);
         $seo = null === $seo ? null : $this->validateSeo($seo);

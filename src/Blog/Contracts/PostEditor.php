@@ -16,7 +16,20 @@ interface PostEditor
 
     public function get(string $id): EditorPost;
 
-    public function save(string $id, int $version, string $title, string $slug, array $document, bool $showTitle = true, bool $showDate = true, string $excerpt = '', ?array $featuredImage = null, array $taxonomyIds = [], ?array $seo = null, ?array $reading = null): EditorPost;
+    public function save(
+        string $id,
+        int $version,
+        string $title,
+        string $slug,
+        array $document,
+        bool $showTitle = true,
+        bool $showDate = true,
+        string $excerpt = '',
+        ?array $featuredImage = null,
+        array $taxonomyIds = [],
+        ?array $seo = null,
+        ?array $reading = null,
+    ): EditorPost;
 
     public function publish(string $id, int $version): EditorPost;
 

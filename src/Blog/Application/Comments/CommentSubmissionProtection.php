@@ -31,8 +31,13 @@ final readonly class CommentSubmissionProtection
      *
      * @param callable(): ?CommentView $submit
      */
-    public function submit(string $authorId, string $postId, string $body, ?string $clientIp, callable $submit): ?CommentView
-    {
+    public function submit(
+        string $authorId,
+        string $postId,
+        string $body,
+        ?string $clientIp,
+        callable $submit,
+    ): ?CommentView {
         // Serialize the duplicate/cooldown query and save across requests. A
         // concurrent request fails immediately instead of waiting on CAPTCHA/AI.
         $lock = $this->locks->createLock('blog.comment.submit.'.$authorId, 120);

@@ -52,8 +52,11 @@ final class AdminPostController extends AbstractController
     }
 
     #[Route('/{id}/delete', name: 'admin_post_delete_confirmation', methods: ['GET'], requirements: ['id' => '[a-f0-9]{32}'])]
-    public function confirmDelete(string $id, PostEditor $posts, #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery()): Response
-    {
+    public function confirmDelete(
+        string $id,
+        PostEditor $posts,
+        #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery(),
+    ): Response {
         try {
             $post = $posts->get($id);
         } catch (PostMissing) {
@@ -64,8 +67,15 @@ final class AdminPostController extends AbstractController
     }
 
     #[Route('/{id}/{action}', name: 'admin_post_action', methods: ['POST'], requirements: ['id' => '[a-f0-9]{32}', 'action' => 'publish|unpublish|delete'])]
-    public function action(string $id, string $action, Request $request, PostEditor $posts, DeletePost $delete, PublicationWorkflow $workflow, #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery()): Response
-    {
+    public function action(
+        string $id,
+        string $action,
+        Request $request,
+        PostEditor $posts,
+        DeletePost $delete,
+        PublicationWorkflow $workflow,
+        #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery(),
+    ): Response {
         if (!$this->isCsrfTokenValid('post_'.$action.'_'.$id, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }

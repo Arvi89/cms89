@@ -15,8 +15,13 @@ use Symfony\Component\Routing\Attribute\Route;
 final class ThumbnailController extends AbstractController
 {
     #[Route('/media/images/{id}/sizes/{width}', name: 'media_image_variant', methods: ['GET'], requirements: ['id' => '[a-f0-9]{64}\.(jpg|png|webp)', 'width' => '320|640|1280'], priority: 20)]
-    public function __invoke(string $id, int $width, MediaLibrary $library, MediaUsageLookup $usage, ImageVariants $variants): BinaryFileResponse
-    {
+    public function __invoke(
+        string $id,
+        int $width,
+        MediaLibrary $library,
+        MediaUsageLookup $usage,
+        ImageVariants $variants,
+    ): BinaryFileResponse {
         $source = $library->binary($id);
         if (null === $source || (!$this->isGranted('ROLE_EDITOR') && !$usage->isPublished($id))) {
             throw $this->createNotFoundException();

@@ -108,8 +108,12 @@ final class BackupController extends AbstractController
     }
 
     #[Route('/admin/backups/review/{id}', name: 'admin_backup_review', methods: ['GET', 'POST'], requirements: ['id' => '[a-f0-9]{32}'])]
-    public function review(string $id, Request $request, SiteBackups $backups, RestoreReviewArchives $archives): Response
-    {
+    public function review(
+        string $id,
+        Request $request,
+        SiteBackups $backups,
+        RestoreReviewArchives $archives,
+    ): Response {
         $pending = $this->ownedReview($request, $id);
         $confirmation = $pending['confirmation'] ?? $pending['review']['fingerprint'];
         $form = $this->createForm(RestoreConfirmType::class, options: ['csrf_token_id' => 'backup_restore_'.$id.'_'.$confirmation]);
@@ -156,8 +160,13 @@ final class BackupController extends AbstractController
     }
 
     #[Route('/admin/backups/review/{id}/{action}', name: 'admin_backup_review_action', methods: ['POST'], requirements: ['id' => '[a-f0-9]{32}', 'action' => 'discard|recheck'])]
-    public function reviewAction(string $id, string $action, Request $request, SiteBackups $backups, RestoreReviewArchives $archives): Response
-    {
+    public function reviewAction(
+        string $id,
+        string $action,
+        Request $request,
+        SiteBackups $backups,
+        RestoreReviewArchives $archives,
+    ): Response {
         $pending = $this->ownedReview($request, $id);
         if (!$this->isCsrfTokenValid('backup_review_'.$action.'_'.$id, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException();
@@ -218,8 +227,12 @@ final class BackupController extends AbstractController
         return $pending;
     }
 
-    private function unavailableReview(Request $request, RestoreReviewArchives $archives, array $pending, RestoreReviewUnavailable $error): RedirectResponse
-    {
+    private function unavailableReview(
+        Request $request,
+        RestoreReviewArchives $archives,
+        array $pending,
+        RestoreReviewUnavailable $error,
+    ): RedirectResponse {
         $request->getSession()->remove('backup_review');
         $archives->discard($pending);
         $this->addFlash('error', $error->getMessage());

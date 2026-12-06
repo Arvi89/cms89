@@ -36,8 +36,14 @@ final readonly class ManageSeries implements SeriesCatalog
         return ['id' => $s->getId(), 'title' => $s->getTitle(), 'slug' => $s->getSlug(), 'description' => $s->getDescription(), 'version' => $s->getVersion()];
     }
 
-    public function save(?string $id, int $version, string $title, string $slug, string $description, array $postIds = []): array
-    {
+    public function save(
+        ?string $id,
+        int $version,
+        string $title,
+        string $slug,
+        string $description,
+        array $postIds = [],
+    ): array {
         $item = null === $id ? null : $this->series->find($id);
         if (null !== $id && null === $item) {
             throw new UserFacingError('This series is no longer available.');

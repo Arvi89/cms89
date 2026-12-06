@@ -16,25 +16,48 @@ use Symfony\Component\Lock\LockFactory;
 #[AsAlias(InvitedAccountRegistration::class)]
 final readonly class MemberAccounts implements InvitedAccountRegistration
 {
-    public function __construct(private UserRepository $users, private PasswordHasher $hasher, private PasswordVerifier $passwords, private RegistrationSettings $settings, private AccountTokenRepository $tokens, private AccountMessages $messages, private LockFactory $locks)
-    {
+    public function __construct(
+        private UserRepository $users,
+        private PasswordHasher $hasher,
+        private PasswordVerifier $passwords,
+        private RegistrationSettings $settings,
+        private AccountTokenRepository $tokens,
+        private AccountMessages $messages,
+        private LockFactory $locks,
+    ) {
     }
 
-    public function register(string $email, string $name, #[\SensitiveParameter] string $password, ?string $returnPath = null, ?string $username = null): void
-    {
+    public function register(
+        string $email,
+        string $name,
+        #[\SensitiveParameter] string $password,
+        ?string $returnPath = null,
+        ?string $username = null,
+    ): void {
         if (!$this->settings->get()->registrationEnabled) {
             throw new UserFacingError('Public registration is not enabled.');
         }
         $this->registerMember($email, $name, $password, $returnPath, $username, false);
     }
 
-    public function registerInvited(string $email, string $name, #[\SensitiveParameter] string $password, string $returnPath, string $username): void
-    {
+    public function registerInvited(
+        string $email,
+        string $name,
+        #[\SensitiveParameter] string $password,
+        string $returnPath,
+        string $username,
+    ): void {
         $this->registerMember($email, $name, $password, $returnPath, $username, true);
     }
 
-    private function registerMember(string $email, string $name, #[\SensitiveParameter] string $password, ?string $returnPath, ?string $username, bool $invited): void
-    {
+    private function registerMember(
+        string $email,
+        string $name,
+        #[\SensitiveParameter] string $password,
+        ?string $returnPath,
+        ?string $username,
+        bool $invited,
+    ): void {
         PasswordRules::validate($password);
         $user = new User($email, $this->hasher->hash($password), 'user', $name, false, $username);
         $lock = $this->locks->createLock('member-register-'.hash('sha256', $user->getEmail()), 30);
@@ -122,8 +145,14 @@ final readonly class MemberAccounts implements InvitedAccountRegistration
         return new UserView($user->getId(), $user->getEmail(), $user->getRole(), $user->isActive(), $user->getVersion(), $user->getDisplayName(), $user->isEmailVerified(), $user->getUsername());
     }
 
-    public function updateProfile(string $id, string $name, int $version, #[\SensitiveParameter] ?string $password, #[\SensitiveParameter] string $currentPassword, ?string $username = null): void
-    {
+    public function updateProfile(
+        string $id,
+        string $name,
+        int $version,
+        #[\SensitiveParameter] ?string $password,
+        #[\SensitiveParameter] string $currentPassword,
+        ?string $username = null,
+    ): void {
         $user = $this->users->find($id) ?? throw new UserNotFound();
         $this->users->refresh($user);
         if (!$user->isActive() || !$user->isEmailVerified() || $user->getVersion() !== $version) {

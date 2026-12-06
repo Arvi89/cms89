@@ -27,8 +27,16 @@ final class ThemeContext implements CurrentTheme
     /** @var \WeakMap<Request, ThemeView> */
     private \WeakMap $views;
 
-    public function __construct(private readonly ThemeCatalog $catalog, private readonly ThemeManager $manager, private readonly RequestStack $requests, private readonly AuthorizationCheckerInterface $authorization, private readonly LoggerInterface $logger, private readonly ?ThemeAreaConfiguration $areas = null, private readonly ?ThemeSidebarConfiguration $sidebars = null, private readonly ThemeSidebarAssignments $assignments = new ThemeSidebarAssignments())
-    {
+    public function __construct(
+        private readonly ThemeCatalog $catalog,
+        private readonly ThemeManager $manager,
+        private readonly RequestStack $requests,
+        private readonly AuthorizationCheckerInterface $authorization,
+        private readonly LoggerInterface $logger,
+        private readonly ?ThemeAreaConfiguration $areas = null,
+        private readonly ?ThemeSidebarConfiguration $sidebars = null,
+        private readonly ThemeSidebarAssignments $assignments = new ThemeSidebarAssignments(),
+    ) {
         $this->views = new \WeakMap();
     }
 

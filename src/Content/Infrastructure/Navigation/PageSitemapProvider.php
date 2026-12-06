@@ -17,8 +17,11 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 #[AutoconfigureTag('app.sitemap_provider')]
 final readonly class PageSitemapProvider implements SitemapProvider
 {
-    public function __construct(private EntityManagerInterface $em, private SiteNavigation $site, private UrlGeneratorInterface $urls)
-    {
+    public function __construct(
+        private EntityManagerInterface $em,
+        private SiteNavigation $site,
+        private UrlGeneratorInterface $urls,
+    ) {
     }
 
     public function entries(): iterable

@@ -27,8 +27,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class PatternApiController extends AbstractController
 {
     #[Route('', name: 'admin_patterns_api', methods: ['GET'], format: 'json')]
-    public function index(PatternLibrary $patterns, #[MapQueryString] PatternQuery $query = new PatternQuery()): JsonResponse
-    {
+    public function index(
+        PatternLibrary $patterns,
+        #[MapQueryString] PatternQuery $query = new PatternQuery(),
+    ): JsonResponse {
         return $this->json($patterns->search($query->search, $query->offset, $query->limit), headers: ['Cache-Control' => 'no-store']);
     }
 
@@ -45,8 +47,11 @@ final class PatternApiController extends AbstractController
     }
 
     #[Route('/{id}', name: 'admin_pattern_api_update', methods: ['PUT'], format: 'json', requirements: ['id' => '[a-f0-9]{32}'])]
-    public function update(string $id, #[MapRequestPayload] PatternPayload $payload, PatternLibrary $patterns): JsonResponse
-    {
+    public function update(
+        string $id,
+        #[MapRequestPayload] PatternPayload $payload,
+        PatternLibrary $patterns,
+    ): JsonResponse {
         return $this->result(fn () => $patterns->save($id, $payload->version, $payload->name, $payload->document));
     }
 

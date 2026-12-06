@@ -159,8 +159,12 @@ final readonly class DoctrineCommentRepository implements CommentRepository
         return $comment?->getCreatedAt();
     }
 
-    public function duplicateSubmittedAt(string $authorId, string $postId, string $body, \DateTimeImmutable $since): ?\DateTimeImmutable
-    {
+    public function duplicateSubmittedAt(
+        string $authorId,
+        string $postId,
+        string $body,
+        \DateTimeImmutable $since,
+    ): ?\DateTimeImmutable {
         $comment = $this->em->createQueryBuilder()->select('c')->from(Comment::class, 'c')
             ->where('c.authorId = :author')->andWhere('c.postId = :post')
             ->andWhere('c.body = :body')->andWhere('c.createdAt >= :since')

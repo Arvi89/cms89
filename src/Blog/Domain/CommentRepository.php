@@ -44,7 +44,12 @@ interface CommentRepository
 
     public function lastSubmittedAt(string $authorId): ?\DateTimeImmutable;
 
-    public function duplicateSubmittedAt(string $authorId, string $postId, string $body, \DateTimeImmutable $since): ?\DateTimeImmutable;
+    public function duplicateSubmittedAt(
+        string $authorId,
+        string $postId,
+        string $body,
+        \DateTimeImmutable $since,
+    ): ?\DateTimeImmutable;
 
     public function save(Comment $comment): void;
 

@@ -12,8 +12,10 @@ use Twig\TwigFunction;
 
 final class ThemeExtension extends AbstractExtension
 {
-    public function __construct(private readonly ThemeRendering $themes, private readonly ?PageSidebarContext $sidebars = null)
-    {
+    public function __construct(
+        private readonly ThemeRendering $themes,
+        private readonly ?PageSidebarContext $sidebars = null,
+    ) {
     }
 
     public function getFunctions(): array

@@ -22,8 +22,13 @@ final class DraftPreviewController extends AbstractController
     private const HEADERS = ['Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex, nofollow, noarchive', 'Referrer-Policy' => 'no-referrer', 'X-Content-Type-Options' => 'nosniff'];
 
     #[Route('/preview/{id}', name: 'public_draft_preview', methods: ['GET'], requirements: ['id' => '[a-f0-9]{32}'], priority: 30)]
-    public function view(string $id, Request $request, PreviewLinks $links, PreviewMedia $media, PublicationSources $sources): Response
-    {
+    public function view(
+        string $id,
+        Request $request,
+        PreviewLinks $links,
+        PreviewMedia $media,
+        PublicationSources $sources,
+    ): Response {
         $preview = $links->resolve($id, $request);
         if (null === $preview) {
             throw $this->createNotFoundException();
@@ -39,8 +44,16 @@ final class DraftPreviewController extends AbstractController
     }
 
     #[Route('/preview/{id}/media/{asset}/{width}', name: 'public_draft_media', methods: ['GET'], requirements: ['id' => '[a-f0-9]{32}', 'asset' => '[a-f0-9]{64}\.(jpg|png|webp|pdf)', 'width' => '0|320|640|1280'], priority: 30)]
-    public function media(string $id, string $asset, int $width, Request $request, PreviewLinks $links, PreviewMedia $scope, MediaLibrary $library, ImageVariants $variants): BinaryFileResponse
-    {
+    public function media(
+        string $id,
+        string $asset,
+        int $width,
+        Request $request,
+        PreviewLinks $links,
+        PreviewMedia $scope,
+        MediaLibrary $library,
+        ImageVariants $variants,
+    ): BinaryFileResponse {
         $preview = $links->resolve($id, $request);
         if (null === $preview || !in_array($asset, $scope->ids($preview), true)) {
             throw $this->createNotFoundException();

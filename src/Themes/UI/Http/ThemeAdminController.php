@@ -36,8 +36,15 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[Route('/admin/appearance')]
 final class ThemeAdminController extends AbstractController
 {
-    public function __construct(private readonly ThemeCatalog $themes, private readonly ThemeManager $manager, private readonly FormFactoryInterface $forms, private readonly ThemePreviewTargets $previews, private readonly ThemeAreaConfiguration $areas, private readonly ThemeSidebarConfiguration $sidebars, private readonly ThemeSidebarAssignments $assignments)
-    {
+    public function __construct(
+        private readonly ThemeCatalog $themes,
+        private readonly ThemeManager $manager,
+        private readonly FormFactoryInterface $forms,
+        private readonly ThemePreviewTargets $previews,
+        private readonly ThemeAreaConfiguration $areas,
+        private readonly ThemeSidebarConfiguration $sidebars,
+        private readonly ThemeSidebarAssignments $assignments,
+    ) {
     }
 
     #[Route('', name: 'admin_themes', methods: ['GET'])]

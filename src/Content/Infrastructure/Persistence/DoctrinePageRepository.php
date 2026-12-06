@@ -25,8 +25,14 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 #[AsAlias(PageRepository::class)]
 final readonly class DoctrinePageRepository implements PageRepository
 {
-    public function __construct(private EntityManagerInterface $em, private PageMediaReferences $references, private ?RevisionRecorder $history = null, private ?CurrentIdentity $identity = null, private ?PublishedUrlHistory $urls = null, private ?EventDispatcherInterface $events = null)
-    {
+    public function __construct(
+        private EntityManagerInterface $em,
+        private PageMediaReferences $references,
+        private ?RevisionRecorder $history = null,
+        private ?CurrentIdentity $identity = null,
+        private ?PublishedUrlHistory $urls = null,
+        private ?EventDispatcherInterface $events = null,
+    ) {
     }
 
     public function find(string $id): ?Page

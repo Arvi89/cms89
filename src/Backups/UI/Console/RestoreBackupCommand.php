@@ -18,8 +18,11 @@ final readonly class RestoreBackupCommand
     {
     }
 
-    public function __invoke(SymfonyStyle $io, #[Argument('Archive ZIP path.')] string $path, #[Option('Replace content after validation and a recovery backup.')] bool $force = false): int
-    {
+    public function __invoke(
+        SymfonyStyle $io,
+        #[Argument('Archive ZIP path.')] string $path,
+        #[Option('Replace content after validation and a recovery backup.')] bool $force = false,
+    ): int {
         if (!$force) {
             $io->error('Run cms:backup:inspect first. Restoring replaces content; pass --force when ready.');
 

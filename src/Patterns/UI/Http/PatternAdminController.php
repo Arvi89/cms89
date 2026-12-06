@@ -22,8 +22,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class PatternAdminController extends AbstractController
 {
     #[Route('', name: 'admin_patterns', methods: ['GET'])]
-    public function index(PatternLibrary $patterns, #[MapQueryString] PatternQuery $query = new PatternQuery()): Response
-    {
+    public function index(
+        PatternLibrary $patterns,
+        #[MapQueryString] PatternQuery $query = new PatternQuery(),
+    ): Response {
         return $this->render('@patterns/index.html.twig', ['patterns' => $patterns->search($query->search, $query->offset, $query->limit), 'query' => $query], new Response(headers: ['Cache-Control' => 'no-store']));
     }
 

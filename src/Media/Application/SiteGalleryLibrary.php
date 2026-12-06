@@ -60,8 +60,13 @@ final readonly class SiteGalleryLibrary implements GalleryLibrary
         );
     }
 
-    public function create(string $name, array $images, string $layout = 'grid', int $columns = 3, bool $lightbox = true): GalleryItem
-    {
+    public function create(
+        string $name,
+        array $images,
+        string $layout = 'grid',
+        int $columns = 3,
+        bool $lightbox = true,
+    ): GalleryItem {
         $images = $this->images($images);
         $gallery = new Gallery($name, $images, $layout, $columns, $lightbox);
         $this->galleries->save($gallery);
@@ -69,8 +74,15 @@ final readonly class SiteGalleryLibrary implements GalleryLibrary
         return $this->view($gallery);
     }
 
-    public function update(string $id, int $version, string $name, array $images, string $layout = 'grid', int $columns = 3, bool $lightbox = true): GalleryItem
-    {
+    public function update(
+        string $id,
+        int $version,
+        string $name,
+        array $images,
+        string $layout = 'grid',
+        int $columns = 3,
+        bool $lightbox = true,
+    ): GalleryItem {
         $gallery = $this->existing($id, $version);
         if ($gallery->isArchived()) {
             throw new UserFacingError('Restore this gallery before changing it.');

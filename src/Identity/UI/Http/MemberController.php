@@ -29,8 +29,12 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class MemberController extends AbstractController
 {
     #[Route('/register', name: 'member_register', methods: ['GET', 'POST'], priority: 20)]
-    public function register(Request $request, MemberAccounts $accounts, RegistrationSettings $settings, #[Target('account_registration.limiter')] RateLimiterFactoryInterface $limiter): Response
-    {
+    public function register(
+        Request $request,
+        MemberAccounts $accounts,
+        RegistrationSettings $settings,
+        #[Target('account_registration.limiter')] RateLimiterFactoryInterface $limiter,
+    ): Response {
         if (!$settings->get()->registrationEnabled) {
             return $this->render('@identity/member/message.html.twig', ['heading' => 'Registration is closed', 'message' => 'New accounts are currently created by the site administrators.'], new Response(status: 403, headers: ['Cache-Control' => 'no-store']));
         }
@@ -60,8 +64,11 @@ final class MemberController extends AbstractController
     }
 
     #[Route('/verify-email', name: 'member_verify', methods: ['GET'], priority: 20)]
-    public function verify(#[MapQueryString] AccountTokenQuery $query, MemberAccounts $accounts, Request $request): Response
-    {
+    public function verify(
+        #[MapQueryString] AccountTokenQuery $query,
+        MemberAccounts $accounts,
+        Request $request,
+    ): Response {
         try {
             $accounts->verify($query->token);
             $this->addFlash('success', 'Your email is verified. You can now sign in.');
@@ -74,20 +81,31 @@ final class MemberController extends AbstractController
     }
 
     #[Route('/verify-email/resend', name: 'member_verification_resend', methods: ['GET', 'POST'], priority: 20)]
-    public function resend(Request $request, MemberAccounts $accounts, #[Target('account_email.limiter')] RateLimiterFactoryInterface $limiter, #[Target('account_email_ip.limiter')] RateLimiterFactoryInterface $ipLimiter): Response
-    {
+    public function resend(
+        Request $request,
+        MemberAccounts $accounts,
+        #[Target('account_email.limiter')] RateLimiterFactoryInterface $limiter,
+        #[Target('account_email_ip.limiter')] RateLimiterFactoryInterface $ipLimiter,
+    ): Response {
         return $this->emailRequest($request, $accounts, $limiter, $ipLimiter, false);
     }
 
     #[Route('/forgot-password', name: 'member_forgot_password', methods: ['GET', 'POST'], priority: 20)]
-    public function forgot(Request $request, MemberAccounts $accounts, #[Target('account_email.limiter')] RateLimiterFactoryInterface $limiter, #[Target('account_email_ip.limiter')] RateLimiterFactoryInterface $ipLimiter): Response
-    {
+    public function forgot(
+        Request $request,
+        MemberAccounts $accounts,
+        #[Target('account_email.limiter')] RateLimiterFactoryInterface $limiter,
+        #[Target('account_email_ip.limiter')] RateLimiterFactoryInterface $ipLimiter,
+    ): Response {
         return $this->emailRequest($request, $accounts, $limiter, $ipLimiter, true);
     }
 
     #[Route('/reset-password', name: 'member_reset_password', methods: ['GET', 'POST'], priority: 20)]
-    public function reset(Request $request, MemberAccounts $accounts, #[MapQueryString] AccountTokenQuery $query = new AccountTokenQuery()): Response
-    {
+    public function reset(
+        Request $request,
+        MemberAccounts $accounts,
+        #[MapQueryString] AccountTokenQuery $query = new AccountTokenQuery(),
+    ): Response {
         $form = $this->createForm(ResetPasswordType::class, ['token' => $query->token, 'plainPassword' => '']);
         $form->handleRequest($request);
         $status = $form->isSubmitted() ? 422 : 200;
@@ -108,8 +126,13 @@ final class MemberController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/account', name: 'member_account', methods: ['GET', 'POST'], priority: 20)]
-    public function profile(Request $request, MemberAccounts $accounts, CurrentIdentity $identity, Security $security, MemberNavigation $navigation): Response
-    {
+    public function profile(
+        Request $request,
+        MemberAccounts $accounts,
+        CurrentIdentity $identity,
+        Security $security,
+        MemberNavigation $navigation,
+    ): Response {
         $account = $accounts->profile($identity->id() ?? throw $this->createAccessDeniedException());
         $form = $this->createForm(ProfileType::class, ['username' => $account->username, 'displayName' => $account->displayName, 'currentPassword' => '', 'plainPassword' => '', 'version' => $account->version]);
         $form->handleRequest($request);
@@ -135,8 +158,13 @@ final class MemberController extends AbstractController
         return $this->render('@identity/member/profile.html.twig', ['account' => $account, 'form' => $form, 'member_links' => $navigation->links()], new Response(status: $status, headers: ['Cache-Control' => 'no-store']));
     }
 
-    private function emailRequest(Request $request, MemberAccounts $accounts, RateLimiterFactoryInterface $limiter, RateLimiterFactoryInterface $ipLimiter, bool $reset): Response
-    {
+    private function emailRequest(
+        Request $request,
+        MemberAccounts $accounts,
+        RateLimiterFactoryInterface $limiter,
+        RateLimiterFactoryInterface $ipLimiter,
+        bool $reset,
+    ): Response {
         $form = $this->createForm(AccountEmailType::class, ['email' => '']);
         $form->handleRequest($request);
         $status = $form->isSubmitted() ? 422 : 200;

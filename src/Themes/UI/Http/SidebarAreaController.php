@@ -42,8 +42,10 @@ final class SidebarAreaController extends AbstractController
     }
 
     #[Route('', name: 'admin_theme_areas', methods: ['GET'])]
-    public function index(string $id, #[MapQueryString(validationFailedStatusCode: 400)] ThemeAreaQuery $query = new ThemeAreaQuery()): Response
-    {
+    public function index(
+        string $id,
+        #[MapQueryString(validationFailedStatusCode: 400)] ThemeAreaQuery $query = new ThemeAreaQuery(),
+    ): Response {
         $theme = $this->theme($id);
         $state = $this->manager->state();
         $context = $this->drafts->context($theme, $state, $query->variation);
@@ -66,8 +68,13 @@ final class SidebarAreaController extends AbstractController
     }
 
     #[Route('/{area}/new/{type}', name: 'admin_theme_area_add', methods: ['GET', 'POST'], requirements: ['type' => '[a-z][a-zA-Z0-9]*(?:\\.[a-z][a-zA-Z0-9]*)+'])]
-    public function add(string $id, string $area, string $type, Request $request, #[MapQueryString(validationFailedStatusCode: 400)] ThemeAreaQuery $query = new ThemeAreaQuery()): Response
-    {
+    public function add(
+        string $id,
+        string $area,
+        string $type,
+        Request $request,
+        #[MapQueryString(validationFailedStatusCode: 400)] ThemeAreaQuery $query = new ThemeAreaQuery(),
+    ): Response {
         $theme = $this->theme($id);
         $definition = $this->area($theme, $area);
         $this->ensureSidebarContext($theme, $area, $query);
@@ -85,8 +92,13 @@ final class SidebarAreaController extends AbstractController
     }
 
     #[Route('/{area}/{block}/edit', name: 'admin_theme_area_edit', methods: ['GET', 'POST'])]
-    public function edit(string $id, string $area, string $block, Request $request, #[MapQueryString(validationFailedStatusCode: 400)] ThemeAreaQuery $query = new ThemeAreaQuery()): Response
-    {
+    public function edit(
+        string $id,
+        string $area,
+        string $block,
+        Request $request,
+        #[MapQueryString(validationFailedStatusCode: 400)] ThemeAreaQuery $query = new ThemeAreaQuery(),
+    ): Response {
         $theme = $this->theme($id);
         $this->area($theme, $area);
         $this->ensureSidebarContext($theme, $area, $query);
@@ -100,8 +112,14 @@ final class SidebarAreaController extends AbstractController
     }
 
     #[Route('/{area}/{block}/{action}', name: 'admin_theme_area_action', methods: ['POST'], requirements: ['action' => 'remove|up|down'])]
-    public function action(string $id, string $area, string $block, string $action, Request $request, #[MapQueryString(validationFailedStatusCode: 400)] ThemeAreaQuery $query = new ThemeAreaQuery()): Response
-    {
+    public function action(
+        string $id,
+        string $area,
+        string $block,
+        string $action,
+        Request $request,
+        #[MapQueryString(validationFailedStatusCode: 400)] ThemeAreaQuery $query = new ThemeAreaQuery(),
+    ): Response {
         $theme = $this->theme($id);
         $this->area($theme, $area);
         $this->ensureSidebarContext($theme, $area, $query);
@@ -136,8 +154,13 @@ final class SidebarAreaController extends AbstractController
     }
 
     #[Route('/{area}/reorder', name: 'admin_theme_area_reorder', methods: ['POST'], format: 'json')]
-    public function reorder(string $id, string $area, Request $request, #[MapRequestPayload] SidebarAreaOrder $payload, #[MapQueryString(validationFailedStatusCode: 400)] ThemeAreaQuery $query = new ThemeAreaQuery()): JsonResponse
-    {
+    public function reorder(
+        string $id,
+        string $area,
+        Request $request,
+        #[MapRequestPayload] SidebarAreaOrder $payload,
+        #[MapQueryString(validationFailedStatusCode: 400)] ThemeAreaQuery $query = new ThemeAreaQuery(),
+    ): JsonResponse {
         if (!$this->isCsrfTokenValid('theme_area_reorder_'.$id.'_'.$area.(null === $query->variation ? '' : '_'.$query->variation), $request->headers->get('X-CSRF-TOKEN'))) {
             throw $this->createAccessDeniedException('Reload the theme areas before trying this action.');
         }
@@ -168,8 +191,14 @@ final class SidebarAreaController extends AbstractController
         return $this->json(['version' => $updated->version], headers: ['Cache-Control' => 'private, no-store']);
     }
 
-    private function settings(Theme $theme, string $area, SidebarBlockType $type, ?string $block, Request $request, ThemeAreaQuery $query): Response
-    {
+    private function settings(
+        Theme $theme,
+        string $area,
+        SidebarBlockType $type,
+        ?string $block,
+        Request $request,
+        ThemeAreaQuery $query,
+    ): Response {
         $variationId = $query->variation;
         $sidebar = $query->sidebar;
         $state = $this->manager->state();

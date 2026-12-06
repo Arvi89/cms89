@@ -16,8 +16,14 @@ final class Action
     public array $result;
     public \DateTimeImmutable $createdAt;
 
-    public function __construct(Connection $connection, string $requestId, string $inputHash, string $tool, array $result, \DateTimeImmutable $createdAt)
-    {
+    public function __construct(
+        Connection $connection,
+        string $requestId,
+        string $inputHash,
+        string $tool,
+        array $result,
+        \DateTimeImmutable $createdAt,
+    ) {
         $this->id = bin2hex(random_bytes(16));
         $this->connectionId = $connection->id;
         $this->actorId = $connection->ownerId;

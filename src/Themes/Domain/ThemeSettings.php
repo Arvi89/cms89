@@ -28,8 +28,13 @@ final class ThemeSettings
         $this->areasById[$id] = $areas;
     }
 
-    public function activate(string $id, array $settings, array $areas = [], array $variations = [], array $sidebarAssignments = []): void
-    {
+    public function activate(
+        string $id,
+        array $settings,
+        array $areas = [],
+        array $variations = [],
+        array $sidebarAssignments = [],
+    ): void {
         $this->activeId = $id;
         $this->activeSettings = $settings;
         $this->activeAreas = $areas;

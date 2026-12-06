@@ -41,8 +41,17 @@ final class Post
     private ?\DateTimeImmutable $publishedUpdatedAt = null;
 
     /** The application supplies a document normalized by the shared content format. */
-    public function __construct(string $id, string $title, string $slug, array $document, string $text, bool $showTitle = true, bool $showDate = true, string $excerpt = '', ?array $featuredImage = null)
-    {
+    public function __construct(
+        string $id,
+        string $title,
+        string $slug,
+        array $document,
+        string $text,
+        bool $showTitle = true,
+        bool $showDate = true,
+        string $excerpt = '',
+        ?array $featuredImage = null,
+    ) {
         if (!preg_match('/^[a-f0-9]{32}$/D', $id)) {
             throw new UserFacingError('Invalid post ID.');
         }
@@ -51,8 +60,16 @@ final class Post
         $this->revise($title, $slug, $document, $text, $showTitle, $showDate, $excerpt, $featuredImage);
     }
 
-    public function revise(string $title, string $slug, array $document, string $text, bool $showTitle, bool $showDate, string $excerpt, ?array $featuredImage = null): void
-    {
+    public function revise(
+        string $title,
+        string $slug,
+        array $document,
+        string $text,
+        bool $showTitle,
+        bool $showDate,
+        string $excerpt,
+        ?array $featuredImage = null,
+    ): void {
         $title = trim($title);
         $slug = trim($slug);
         $excerpt = trim($excerpt);

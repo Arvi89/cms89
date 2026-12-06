@@ -8,7 +8,11 @@ final readonly class BlockPage
 {
     public const string SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*';
 
-    public function __construct(public PublishedPage $page, public string $block, public string $url, public array $settings)
-    {
+    public function __construct(
+        public PublishedPage $page,
+        public string $block,
+        public string $url,
+        public array $settings,
+    ) {
     }
 }

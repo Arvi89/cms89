@@ -18,8 +18,16 @@ final class Connection
     public ?\DateTimeImmutable $lastUsedAt = null;
     public ?\DateTimeImmutable $revokedAt = null;
 
-    public function __construct(string $ownerId, int $ownerVersion, string $name, string $tokenHash, array $scopes, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt, string $siteUrl)
-    {
+    public function __construct(
+        string $ownerId,
+        int $ownerVersion,
+        string $name,
+        string $tokenHash,
+        array $scopes,
+        \DateTimeImmutable $createdAt,
+        \DateTimeImmutable $expiresAt,
+        string $siteUrl,
+    ) {
         $this->id = bin2hex(random_bytes(16));
         $this->ownerId = $ownerId;
         $this->ownerVersion = $ownerVersion;

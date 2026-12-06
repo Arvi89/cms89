@@ -15,8 +15,10 @@ use Twig\TwigFunction;
 
 final readonly class ThemeSandboxFactory
 {
-    public function __construct(private ThemeAssets $assets, #[Autowire('%kernel.cache_dir%/themes')] private string $cacheDirectory)
-    {
+    public function __construct(
+        private ThemeAssets $assets,
+        #[Autowire('%kernel.cache_dir%/themes')] private string $cacheDirectory,
+    ) {
     }
 
     /** @return array{environment: Environment, sandbox: Sandbox, budget: ThemeRenderBudget} */

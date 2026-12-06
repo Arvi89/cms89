@@ -21,8 +21,13 @@ final class ManagePublications implements PublicationWorkflow
 {
     private ?string $executing = null;
 
-    public function __construct(private readonly PublicationSources $sources, private readonly PublicationRepository $records, private readonly ClockInterface $clock, private readonly LockFactory $locks, private readonly LoggerInterface $logger)
-    {
+    public function __construct(
+        private readonly PublicationSources $sources,
+        private readonly PublicationRepository $records,
+        private readonly ClockInterface $clock,
+        private readonly LockFactory $locks,
+        private readonly LoggerInterface $logger,
+    ) {
     }
 
     public function state(string $type, string $id): array
@@ -69,8 +74,13 @@ final class ManagePublications implements PublicationWorkflow
         return $draft;
     }
 
-    public function schedule(string $type, string $id, int $version, \DateTimeImmutable $at, ?string $scheduleRevision = null): array
-    {
+    public function schedule(
+        string $type,
+        string $id,
+        int $version,
+        \DateTimeImmutable $at,
+        ?string $scheduleRevision = null,
+    ): array {
         $this->locked($type, $id, function () use ($type, $id, $at, $version, $scheduleRevision): void {
             $item = $this->expectSchedule($type, $id, $scheduleRevision);
             if ($at <= $this->clock->now()) {

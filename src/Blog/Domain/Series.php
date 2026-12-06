@@ -10,8 +10,13 @@ final class Series
 {
     private int $version = 1;
 
-    public function __construct(private string $id, private string $title, private string $slug, private string $description = '', private array $postIds = [])
-    {
+    public function __construct(
+        private string $id,
+        private string $title,
+        private string $slug,
+        private string $description = '',
+        private array $postIds = [],
+    ) {
         if (!preg_match('/^[a-f0-9]{32}$/D', $id)) {
             throw new UserFacingError('Invalid series.');
         }

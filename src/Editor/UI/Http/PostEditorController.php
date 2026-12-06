@@ -47,8 +47,9 @@ final class PostEditorController extends AbstractController
     }
 
     #[Route('/posts/new', name: 'admin_post_editor_new', methods: ['GET'])]
-    public function create(#[MapQueryString(key: 'back', validationFailedStatusCode: 400)] EditorOriginQuery $back = new EditorOriginQuery()): Response
-    {
+    public function create(
+        #[MapQueryString(key: 'back', validationFailedStatusCode: 400)] EditorOriginQuery $back = new EditorOriginQuery(),
+    ): Response {
         return $this->screen([
             'id' => bin2hex(random_bytes(16)), 'title' => '', 'slug' => '',
             'document' => ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'paragraph']]],
@@ -58,8 +59,11 @@ final class PostEditorController extends AbstractController
     }
 
     #[Route('/posts/{id}', name: 'admin_post_editor_edit', methods: ['GET'], requirements: ['id' => '[a-f0-9]{32}'])]
-    public function edit(string $id, PostEditor $posts, #[MapQueryString(key: 'back', validationFailedStatusCode: 400)] EditorOriginQuery $back = new EditorOriginQuery()): Response
-    {
+    public function edit(
+        string $id,
+        PostEditor $posts,
+        #[MapQueryString(key: 'back', validationFailedStatusCode: 400)] EditorOriginQuery $back = new EditorOriginQuery(),
+    ): Response {
         try {
             return $this->screen((array) $posts->get($id), $back);
         } catch (PostMissing) {
@@ -80,8 +84,12 @@ final class PostEditorController extends AbstractController
     }
 
     #[Route('/api/posts/{id}/{action}', name: 'admin_post_editor_publish', methods: ['POST'], format: 'json', requirements: ['id' => '[a-f0-9]{32}', 'action' => 'publish|unpublish'])]
-    public function publish(string $id, string $action, #[MapRequestPayload] PublicationPayload $payload, PostEditor $posts): JsonResponse
-    {
+    public function publish(
+        string $id,
+        string $action,
+        #[MapRequestPayload] PublicationPayload $payload,
+        PostEditor $posts,
+    ): JsonResponse {
         return $this->result(fn () => 'publish' === $action
             ? $this->workflow->publishNow('post', $id, $payload->scheduleRevision, fn () => $posts->publish($id, $payload->version))
             : $posts->unpublish($id, $payload->version));

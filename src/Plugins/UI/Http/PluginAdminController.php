@@ -75,8 +75,12 @@ final class PluginAdminController extends AbstractController
         return $this->redirectToRoute('admin_plugins', $query->parameters(), 303);
     }
 
-    private function screen(PluginQuery $query, ?string $submittedId = null, ?FormInterface $submitted = null, int $status = 200): Response
-    {
+    private function screen(
+        PluginQuery $query,
+        ?string $submittedId = null,
+        ?FormInterface $submitted = null,
+        int $status = 200,
+    ): Response {
         $installed = $this->plugins->all();
         $names = $dependents = [];
         foreach ($installed as $plugin) {

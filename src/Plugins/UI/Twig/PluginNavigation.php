@@ -16,8 +16,11 @@ use Twig\Attribute\AsTwigFunction;
 #[AsAlias(PluginListContext::class)]
 final readonly class PluginNavigation implements PluginListContext
 {
-    public function __construct(private PluginManager $plugins, private UrlGeneratorInterface $urls, private RequestStack $requests)
-    {
+    public function __construct(
+        private PluginManager $plugins,
+        private UrlGeneratorInterface $urls,
+        private RequestStack $requests,
+    ) {
     }
 
     public function parameters(): array

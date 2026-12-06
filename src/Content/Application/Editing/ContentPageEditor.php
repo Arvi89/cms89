@@ -19,8 +19,11 @@ use App\Content\Domain\PageRepository;
 
 final readonly class ContentPageEditor implements PageEditor
 {
-    public function __construct(private PageRepository $pages, private DocumentFormat $documents, private ?PageSidebarPolicy $sidebars = null)
-    {
+    public function __construct(
+        private PageRepository $pages,
+        private DocumentFormat $documents,
+        private ?PageSidebarPolicy $sidebars = null,
+    ) {
     }
 
     public function validateSeo(array $seo): array
@@ -43,8 +46,17 @@ final readonly class ContentPageEditor implements PageEditor
         return $this->view($this->pages->find($id) ?? throw new PageMissing());
     }
 
-    public function save(string $id, int $version, string $title, string $slug, array $document, bool $showTitle = true, bool $showDate = true, ?array $seo = null, ?array $sidebar = null): EditorPage
-    {
+    public function save(
+        string $id,
+        int $version,
+        string $title,
+        string $slug,
+        array $document,
+        bool $showTitle = true,
+        bool $showDate = true,
+        ?array $seo = null,
+        ?array $sidebar = null,
+    ): EditorPage {
         $document = Document::fromArray($this->documents->normalize($document));
         $seo = null === $seo ? null : $this->validateSeo($seo);
         $page = $this->pages->find($id);

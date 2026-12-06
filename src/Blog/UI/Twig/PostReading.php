@@ -11,8 +11,11 @@ use Twig\Attribute\AsTwigFunction;
 
 final readonly class PostReading
 {
-    public function __construct(private SeriesQueries $series, private SluggerInterface $slugger, private UrlGeneratorInterface $urls)
-    {
+    public function __construct(
+        private SeriesQueries $series,
+        private SluggerInterface $slugger,
+        private UrlGeneratorInterface $urls,
+    ) {
     }
 
     #[AsTwigFunction('post_reading')]

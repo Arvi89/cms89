@@ -16,8 +16,12 @@ use Symfony\Component\Lock\LockFactory;
 #[AsAlias(ThemeDeveloperTools::class)]
 final readonly class DirectoryThemeDeveloperTools implements ThemeDeveloperTools
 {
-    public function __construct(private ThemeManifest $manifests, private ThemeTemplateValidator $validator, private Filesystem $files, private LockFactory $locks)
-    {
+    public function __construct(
+        private ThemeManifest $manifests,
+        private ThemeTemplateValidator $validator,
+        private Filesystem $files,
+        private LockFactory $locks,
+    ) {
     }
 
     public function validateDirectory(string $directory): Theme

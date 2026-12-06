@@ -18,8 +18,13 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 #[AutoconfigureTag('app.document_block_renderer')]
 final readonly class BlogPostsBlockRenderer implements DynamicBlockRenderer
 {
-    public function __construct(private PostQueries $posts, private UrlGeneratorInterface $urls, private TaxonomyCatalog $taxonomy, private DocumentFormat $documents, private RequestStack $requests)
-    {
+    public function __construct(
+        private PostQueries $posts,
+        private UrlGeneratorInterface $urls,
+        private TaxonomyCatalog $taxonomy,
+        private DocumentFormat $documents,
+        private RequestStack $requests,
+    ) {
     }
 
     public function name(): string
