@@ -4,7 +4,13 @@ export { actionsForSurface, getAction, runAction, canRunAction, createActionCont
 export { insertImage, updateImage } from './core/image-block.js';
 export { safeImageSource } from './core/image-sources.js';
 
-export { customBlockDefinitions, customBlockDefinition, canInsertDynamicBlock, insertDynamicBlock, updateDynamicBlock } from './core/dynamic-block.js';
+export {
+    customBlockDefinitions,
+    customBlockDefinition,
+    canInsertDynamicBlock,
+    insertDynamicBlock,
+    updateDynamicBlock,
+} from './core/dynamic-block.js';
 
 export { selectedBlocks, insertPattern } from './core/patterns.js';
 
@@ -13,7 +19,13 @@ export { safeFileSource, normalizeVideoSource, mediaFileSize } from './core/medi
 
 export { GalleryBlock, normalizeGallery, insertGallery, updateGallery, galleryLimit } from './core/gallery.js';
 
-export { composerExtensions, insertComposer, updateComposer, unwrapComposer, addComposerParagraph } from './core/composer.js';
+export {
+    composerExtensions,
+    insertComposer,
+    updateComposer,
+    unwrapComposer,
+    addComposerParagraph,
+} from './core/composer.js';
 export { nodePosition } from './core/block-insertion.js';
 
 export { updateImageAt } from './core/image-block.js';

@@ -11,9 +11,10 @@ function setupPicker(t) {
     t.after(() => window.close());
     const { document } = window;
     const requests = [];
-    window.fetch = (url, options) => new Promise(resolve => {
-        requests.push({ url, options, resolve });
-    });
+    window.fetch = (url, options) =>
+        new Promise((resolve) => {
+            requests.push({ url, options, resolve });
+        });
     document.body.innerHTML = `<form>
         <textarea name="rules">Original rules</textarea>
         <input name="processing" value="request">
@@ -45,22 +46,36 @@ function setupPicker(t) {
     model.value = 'mistral-large-latest';
     new Function('window', 'document', source)(window, document);
 
-    const modelIds = () => Array.from(model.options, option => option.value);
+    const modelIds = () => Array.from(model.options, (option) => option.value);
     const change = (field, event = 'change') => field.dispatchEvent(new window.Event(event, { bubbles: true }));
     const choose = (field, value, event) => {
         field.value = value;
         change(field, event);
     };
 
-    const clickRefresh = () => refresh.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+    const clickRefresh = () =>
+        refresh.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
     const respond = async (index, account) => {
         requests[index].resolve({ ok: true, redirected: false, json: async () => account });
         await setImmediate();
     };
-    return { provider, model, status, refresh, apiKey, removeKey, modelIds, change, choose, requests, clickRefresh, respond };
+    return {
+        provider,
+        model,
+        status,
+        refresh,
+        apiKey,
+        removeKey,
+        modelIds,
+        change,
+        choose,
+        requests,
+        clickRefresh,
+        respond,
+    };
 }
 
-test('provider switches preserve selections and refresh the selected provider', t => {
+test('provider switches preserve selections and refresh the selected provider', (t) => {
     const { provider, model, status, refresh, modelIds, choose } = setupPicker(t);
 
     assert.deepEqual(modelIds(), ['', 'mistral-small-latest', 'mistral-large-latest']);
@@ -85,7 +100,7 @@ test('provider switches preserve selections and refresh the selected provider', 
     assert.equal(model.value, 'gpt-4o-mini');
 });
 
-test('editing a key hides old options without losing the model choice if the edit is undone', t => {
+test('editing a key hides old options without losing the model choice if the edit is undone', (t) => {
     const { model, status, refresh, apiKey, removeKey, modelIds, change, choose } = setupPicker(t);
     choose(model, 'mistral-small-latest');
     choose(apiKey, '   ', 'input');
@@ -113,7 +128,7 @@ test('editing a key hides old options without losing the model choice if the edi
     assert.equal(model.value, 'mistral-small-latest');
 });
 
-test('refresh updates the compatible list without replacing fields or a still-compatible selection', async t => {
+test('refresh updates the compatible list without replacing fields or a still-compatible selection', async (t) => {
     const { model, status, refresh, modelIds, choose, requests, clickRefresh, respond } = setupPicker(t);
     const rules = model.form.elements.namedItem('rules');
     const processing = model.form.elements.namedItem('processing');
@@ -141,7 +156,7 @@ test('refresh updates the compatible list without replacing fields or a still-co
     assert.equal(refresh.hasAttribute('aria-disabled'), false);
 });
 
-test('refresh failures retain the last list for retry and report a model removed by a successful refresh', async t => {
+test('refresh failures retain the last list for retry and report a model removed by a successful refresh', async (t) => {
     const { model, status, modelIds, clickRefresh, respond } = setupPicker(t);
 
     clickRefresh();
@@ -157,7 +172,7 @@ test('refresh failures retain the last list for retry and report a model removed
     assert.match(status.textContent, /saved model mistral-large-latest is absent/);
 });
 
-test('a rejected saved key keeps only the configured choice and explains how to recover', async t => {
+test('a rejected saved key keeps only the configured choice and explains how to recover', async (t) => {
     const { model, status, modelIds, clickRefresh, respond } = setupPicker(t);
 
     clickRefresh();
@@ -168,7 +183,7 @@ test('a rejected saved key keeps only the configured choice and explains how to 
     assert.match(status.textContent, /Check its permissions or save a replacement key/);
 });
 
-test('switching providers during a refresh ignores the earlier response', async t => {
+test('switching providers during a refresh ignores the earlier response', async (t) => {
     const { provider, status, modelIds, choose, requests, clickRefresh, respond } = setupPicker(t);
 
     clickRefresh();

@@ -6,19 +6,27 @@ function trimSavedText(value) {
 
 function firstLabel(...values) {
     // Match the saved document's PHP fallback, where both '' and '0' are false.
-    return values.find(value => typeof value === 'string' && value !== '' && value !== '0') ?? '';
+    return values.find((value) => typeof value === 'string' && value !== '' && value !== '0') ?? '';
 }
 
 function mediaText(type, attrs) {
     switch (type) {
-        case 'image': return firstLabel(attrs.caption, attrs.alt, '[Image]');
-        case 'gallery': return (attrs.images ?? []).map(image => firstLabel(image.caption, image.alt, '[Image]')).join('\n');
-        case 'file': return firstLabel(attrs.title, attrs.name, '[PDF document]');
-        case 'video': return firstLabel(attrs.caption, attrs.title, '[Video]');
-        case 'button': return trimSavedText(attrs.label);
-        case 'linkCard': return trimSavedText(trimSavedText(attrs.title)+'\n'+trimSavedText(attrs.description));
-        case 'embed': return trimSavedText(attrs.url) === '' ? '' : trimSavedText(attrs.title);
-        default: return null;
+        case 'image':
+            return firstLabel(attrs.caption, attrs.alt, '[Image]');
+        case 'gallery':
+            return (attrs.images ?? []).map((image) => firstLabel(image.caption, image.alt, '[Image]')).join('\n');
+        case 'file':
+            return firstLabel(attrs.title, attrs.name, '[PDF document]');
+        case 'video':
+            return firstLabel(attrs.caption, attrs.title, '[Video]');
+        case 'button':
+            return trimSavedText(attrs.label);
+        case 'linkCard':
+            return trimSavedText(trimSavedText(attrs.title) + '\n' + trimSavedText(attrs.description));
+        case 'embed':
+            return trimSavedText(attrs.url) === '' ? '' : trimSavedText(attrs.title);
+        default:
+            return null;
     }
 }
 
@@ -31,12 +39,15 @@ function savedTextMap(doc, title, excerpt) {
         if (value === '') return;
         parts.push(value);
         const end = offset + value.length;
-        if (field) spans.push({ start:offset, end, field, from, to });
+        if (field) spans.push({ start: offset, end, field, from, to });
         offset = end;
     }
 
     // Mirror ReviewDraft's field boundaries and Document::toPlainText's body separators.
-    for (const [field, value] of [['title', title], ['excerpt', excerpt]]) {
+    for (const [field, value] of [
+        ['title', title],
+        ['excerpt', excerpt],
+    ]) {
         if (value === '') continue;
         if (offset) append('\n\n');
         append(value, field);
@@ -64,7 +75,7 @@ function savedTextMap(doc, title, excerpt) {
     visit(doc, -1);
     if (hasEarlierField && offset === bodyStart) parts.pop();
 
-    return { text:parts.join(''), spans };
+    return { text: parts.join(''), spans };
 }
 
 function passageForRange(spans, start, end) {
@@ -81,17 +92,17 @@ function passageForRange(spans, start, end) {
             candidate.to = to;
             candidate.length += right - left;
         } else {
-            candidate = { field:span.field, from, to, length:right-left };
+            candidate = { field: span.field, from, to, length: right - left };
         }
         if (!best || candidate.length > best.length) best = candidate;
     }
     // A selection cannot continue from a form field into the body, or into a media label.
-    return best && { field:best.field, from:best.from, to:best.to };
+    return best && { field: best.field, from: best.from, to: best.to };
 }
 
 export function findReviewPassage(doc, quote, title = '', excerpt = '') {
     // Review quotes allow 600 Unicode characters, which can take 1,200 UTF-16 code units.
-    if (quote.length > 1200 || !trimSavedText(quote)) return { status:'missing' };
+    if (quote.length > 1200 || !trimSavedText(quote)) return { status: 'missing' };
 
     const { text, spans } = savedTextMap(doc, title, excerpt);
     let start = text.indexOf(quote);
@@ -100,9 +111,9 @@ export function findReviewPassage(doc, quote, title = '', excerpt = '') {
         quote = quote.replace(/\r\n?/g, '\n');
         start = text.indexOf(quote);
     }
-    if (start === -1) return { status:'missing' };
-    if (text.indexOf(quote, start + 1) !== -1) return { status:'multiple' };
+    if (start === -1) return { status: 'missing' };
+    if (text.indexOf(quote, start + 1) !== -1) return { status: 'multiple' };
 
     const passage = passageForRange(spans, start, start + quote.length);
-    return passage ? { status:'found', passage } : { status:'missing' };
+    return passage ? { status: 'found', passage } : { status: 'missing' };
 }

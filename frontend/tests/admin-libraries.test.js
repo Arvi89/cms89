@@ -26,60 +26,108 @@ function userDirectory(t, search = '') {
     return { window, document, rows, search: document.querySelector('[data-library-search]') };
 }
 
-test('users combine role search and account status with an accessible result count', t => {
+test('users combine role search and account status with an accessible result count', (t) => {
     const ui = userDirectory(t);
     assert.equal(ui.document.querySelector('.js-only').hidden, false);
     assert.equal(ui.document.querySelector('[role="status"]').textContent, '2 users');
     ui.search.value = 'EDITOR';
     ui.search.dispatchEvent(new ui.window.Event('input'));
-    assert.deepEqual(ui.rows.map(row => row.hidden), [true, false]);
+    assert.deepEqual(
+        ui.rows.map((row) => row.hidden),
+        [true, false],
+    );
     assert.equal(ui.document.querySelector('[role="status"]').textContent, '1 of 2 users');
     const active = ui.document.querySelector('[data-library-filter="active"]');
     active.click();
-    assert.deepEqual(ui.rows.map(row => row.hidden), [true, true]);
+    assert.deepEqual(
+        ui.rows.map((row) => row.hidden),
+        [true, true],
+    );
     assert.equal(ui.document.querySelector('[data-no-results]').hidden, false);
     assert.equal(ui.document.querySelector('.table-wrap').hidden, true);
     assert.equal(active.getAttribute('aria-pressed'), 'true');
     ui.document.querySelector('[data-clear-filters]').click();
     assert.equal(ui.search.value, '');
     assert.equal(ui.document.activeElement, ui.search);
-    assert.deepEqual(ui.rows.map(row => row.hidden), [false, false]);
+    assert.deepEqual(
+        ui.rows.map((row) => row.hidden),
+        [false, false],
+    );
     assert.equal(ui.document.querySelector('[data-no-results]').hidden, true);
     assert.equal(ui.document.querySelector('.table-wrap').hidden, false);
     assert.equal(ui.document.querySelector('[data-library-filter="all"]').getAttribute('aria-pressed'), 'true');
 });
 
-test('a restored search filters the user directory when it opens', t => {
+test('a restored search filters the user directory when it opens', (t) => {
     const ui = userDirectory(t, 'alice@example.test');
-    assert.deepEqual(ui.rows.map(row => row.hidden), [false, true]);
+    assert.deepEqual(
+        ui.rows.map((row) => row.hidden),
+        [false, true],
+    );
 });
 
-test('live server searches keep focus and ignore an older response', async t => {
-    const window = new Window({url: 'https://cms.test/admin/posts?status=draft&page=2'});
+test('live server searches keep focus and ignore an older response', async (t) => {
+    const window = new Window({ url: 'https://cms.test/admin/posts?status=draft&page=2' });
     t.after(() => window.close());
-    const {document} = window;
+    const { document } = window;
     function markup(label, includeResult = true) {
-        return '<section data-server-library data-library-create-url="/admin/editor/posts/new?back%5Bq%5D=' + encodeURIComponent(label) + '">'
-            + '<a data-library-edit-blog href="/admin/editor/pages/blog?back%5Bq%5D=' + encodeURIComponent(label) + '">Edit blog page</a>'
-            + '<nav data-library-status-links><a data-library-filter="draft" href="/admin/posts?status=draft">Drafts <span>' + label + '</span></a></nav>'
-            + '<form method="get" action="https://cms.test/admin/posts" data-library-query><input type="hidden" name="status" value="draft"><input name="q" type="search" data-library-search></form>'
-            + '<div data-library-results>' + (includeResult ? '<a data-library-focus="example" href="/admin/editor/posts/example">Example</a>' : '') + '</div>'
-            + '<span role="status" data-result-count>' + label + '</span><div data-library-pagination hidden></div></section>';
+        return (
+            '<section data-server-library data-library-create-url="/admin/editor/posts/new?back%5Bq%5D=' +
+            encodeURIComponent(label) +
+            '">' +
+            '<a data-library-edit-blog href="/admin/editor/pages/blog?back%5Bq%5D=' +
+            encodeURIComponent(label) +
+            '">Edit blog page</a>' +
+            '<nav data-library-status-links><a data-library-filter="draft" href="/admin/posts?status=draft">Drafts <span>' +
+            label +
+            '</span></a></nav>' +
+            '<form method="get" action="https://cms.test/admin/posts" data-library-query><input type="hidden" name="status" value="draft"><input name="q" type="search" data-library-search></form>' +
+            '<div data-library-results>' +
+            (includeResult ? '<a data-library-focus="example" href="/admin/editor/posts/example">Example</a>' : '') +
+            '</div>' +
+            '<span role="status" data-result-count>' +
+            label +
+            '</span><div data-library-pagination hidden></div></section>'
+        );
     }
-    document.body.innerHTML = '<main><a data-library-create href="/admin/editor/posts/new">Write a post</a>'+markup('original')+'</main>';
+    document.body.innerHTML =
+        '<main><a data-library-create href="/admin/editor/posts/new">Write a post</a>' + markup('original') + '</main>';
     let scheduled;
     const requests = [];
-    const fetch = (url, options) => new Promise(resolve => requests.push({url, options, resolve}));
-    const history = { state: null, replaceState(_state, _title, url) { this.url = String(url); } };
-    new Function('window', 'document', 'fetch', 'FormData', 'DOMParser', 'history', 'setTimeout', 'clearTimeout', source)(
-        window, document, fetch, window.FormData, window.DOMParser, history,
-        callback => { scheduled = callback; }, () => {},
+    const fetch = (url, options) => new Promise((resolve) => requests.push({ url, options, resolve }));
+    const history = {
+        state: null,
+        replaceState(_state, _title, url) {
+            this.url = String(url);
+        },
+    };
+    new Function(
+        'window',
+        'document',
+        'fetch',
+        'FormData',
+        'DOMParser',
+        'history',
+        'setTimeout',
+        'clearTimeout',
+        source,
+    )(
+        window,
+        document,
+        fetch,
+        window.FormData,
+        window.DOMParser,
+        history,
+        (callback) => {
+            scheduled = callback;
+        },
+        () => {},
     );
     const search = document.querySelector('[data-library-search]');
     const status = document.querySelector('[data-result-count]');
     const filter = document.querySelector('[data-library-filter]');
     search.focus();
-    const type = value => {
+    const type = (value) => {
         search.value = value;
         search.dispatchEvent(new window.Event('input'));
         return scheduled();
@@ -91,13 +139,19 @@ test('live server searches keep focus and ignore an older response', async t => 
     assert.equal(requests[1].url.searchParams.get('status'), 'draft');
     assert.equal(requests[1].url.searchParams.has('page'), false);
     filter.focus();
-    requests[1].resolve({ok: true, text: async () => markup('new matches')});
+    requests[1].resolve({ ok: true, text: async () => markup('new matches') });
     await second;
-    requests[0].resolve({ok: true, text: async () => markup('old matches')});
+    requests[0].resolve({ ok: true, text: async () => markup('old matches') });
     await first;
     assert.equal(document.activeElement, filter);
-    assert.equal(new URL(document.querySelector('[data-library-create]').href).searchParams.get('back[q]'),'new matches');
-    assert.equal(new URL(document.querySelector('[data-library-edit-blog]').href).searchParams.get('back[q]'),'new matches');
+    assert.equal(
+        new URL(document.querySelector('[data-library-create]').href).searchParams.get('back[q]'),
+        'new matches',
+    );
+    assert.equal(
+        new URL(document.querySelector('[data-library-edit-blog]').href).searchParams.get('back[q]'),
+        'new matches',
+    );
     assert.equal(filter.textContent.trim(), 'Drafts new matches');
     assert.equal(document.querySelector('[role="status"]'), status);
     assert.equal(status.textContent, 'new matches');
@@ -106,13 +160,13 @@ test('live server searches keep focus and ignore an older response', async t => 
     const keepResult = type('example');
     const result = document.querySelector('[data-library-focus="example"]');
     result.focus();
-    requests[2].resolve({ok: true, text: async () => markup('1 post')});
+    requests[2].resolve({ ok: true, text: async () => markup('1 post') });
     await keepResult;
     assert.notEqual(document.activeElement, result);
     assert.equal(document.activeElement.dataset.libraryFocus, 'example');
 
     const removeResult = type('no-match');
-    requests[3].resolve({ok: true, text: async () => markup('0 posts', false)});
+    requests[3].resolve({ ok: true, text: async () => markup('0 posts', false) });
     await removeResult;
     assert.equal(document.activeElement, search);
     assert.equal(status.textContent, '0 posts');

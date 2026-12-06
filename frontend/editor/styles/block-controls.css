@@ -1,54 +1,291 @@
 /* Notion-style document controls. Nothing here is stored in page content. */
-:where(.rich-text-editor) .tiptap-host { position: relative; margin-top: 32px; }
-:where(.rich-text-editor) .block-gutter { position: absolute; left: -40px; width: 38px; display: flex; z-index: 4; opacity: 0; transition: opacity .1s; }
-:where(.rich-text-editor) .block-gutter.revealed, :where(.rich-text-editor) .block-gutter:hover, :where(.rich-text-editor) .block-gutter:focus-within { opacity: 1; }
-:where(.rich-text-editor) .block-gutter button { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 25px; min-height: 0; padding: 0; border: 0; border-radius: 3px; background: transparent; color: #9a9f94; font: 19px/1 "Segoe UI", sans-serif; }
-:where(.rich-text-editor) .block-gutter .block-grip { font-size: 22px; cursor: grab; touch-action: none; }
-:where(.rich-text-editor) .is-dragging-block, :where(.rich-text-editor) .is-dragging-block * { cursor: grabbing !important; user-select: none !important; }
-:where(.rich-text-editor) .block-being-dragged { opacity: .35; }
-:where(.rich-text-editor) .block-drop-line { position: absolute; left: -4px; right: -4px; height: 3px; border-radius: 2px; background: #4396d5; pointer-events: none; z-index: 8; }
-:where(.rich-text-editor) .block-drop-line::before { content: ''; position: absolute; left: -3px; top: -2px; width: 7px; height: 7px; border-radius: 50%; background: #4396d5; }
-.block-drag-preview { position: fixed; pointer-events: none; z-index: 100; padding: 8px 14px; border: 1px solid #e0e4db; border-radius: 6px; background: #fff; box-shadow: 0 5px 18px #172c2226; color: #596451; font: 13px/1.4 "Segoe UI", sans-serif; }
-:where(.rich-text-editor) .block-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-:where(.rich-text-editor) .block-gutter button:hover, :where(.rich-text-editor) .block-gutter button[aria-expanded=true] { background: #eceee7; color: #555f4e; }
-:where(.rich-text-editor) .block-gutter button:focus-visible, :where(.rich-text-editor) .table-ui:focus-visible { outline: 2px solid #8aa7bd; outline-offset: 2px; }
-:where(.rich-text-editor) .block-gutter button:disabled { opacity: .35; }
-
-:where(.rich-text-editor) .block-context-menu, :where(.rich-text-editor) .table-context-menu { position: fixed; inset: auto; margin: 0; width: 224px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 6px; border: 1px solid #dfE2da; border-radius: 6px; background: #fff; color: #3e4738; box-shadow: 0 8px 32px #172c2226; font-family: "Segoe UI", sans-serif; }
-:where(.rich-text-editor) .table-context-menu { width: 210px; }
-:where(.rich-text-editor) .block-context-menu button, :where(.rich-text-editor) .table-context-menu button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 32px; padding: 6px 10px; border: 0; border-radius: 3px; background: transparent; color: inherit; font: .75rem/1.4 "Segoe UI", sans-serif; text-align: left; }
-:where(.rich-text-editor) .block-context-menu button:hover, :where(.rich-text-editor) .block-context-menu button:focus-visible, :where(.rich-text-editor) .table-context-menu button:hover, :where(.rich-text-editor) .table-context-menu button:focus-visible { background: #f0f2ec; outline: 0; }
-:where(.rich-text-editor) .block-context-menu button:disabled, :where(.rich-text-editor) .table-context-menu button:disabled { opacity: .35; }
-:where(.rich-text-editor) .block-context-menu button>span { color: #a4ab9c; padding-left: 15px; }
-:where(.rich-text-editor) .context-menu-label { display: block; padding: 7px 10px; font-size: .63rem; color: #919b86; }
-:where(.rich-text-editor) .menu-section { border-top: 1px solid #e8ebe2; margin-top: 5px; }
-:where(.rich-text-editor) .block-context-menu button.danger-action, :where(.rich-text-editor) .table-context-menu button.danger-action { color: #ac4e40; }
-
-:where(.rich-text-editor) .writing-document .table-block { position: relative; margin: 28px 0 34px; }
-:where(.rich-text-editor) .writing-document .table-viewport { overflow-x: auto; max-width: 100%; border: 1px solid #dde2d8; border-radius: 3px; }
-:where(.rich-text-editor) .table-block>.table-ui:not(.table-context-menu) { position: absolute; display: flex; align-items: center; justify-content: center; padding: 0; min-height: 0; border: 0; border-radius: 3px; background: #f1f2ee; color: #969e8c; opacity: 0; transition: opacity .1s; font: 15px/1 "Segoe UI", sans-serif; z-index: 3; }
-:where(.rich-text-editor) .table-block:hover>.table-ui, :where(.rich-text-editor) .table-block:focus-within>.table-ui { opacity: 1; }
-:where(.rich-text-editor) .table-block>.table-ui:hover { background: #e5e9df; color: #59694c; }
-:where(.rich-text-editor) .table-block>.table-ui[aria-expanded=true] { opacity: 1; background: #448fca; color: #fff; }
-:where(.rich-text-editor) .table-block>.table-ui:disabled { opacity: 0; cursor: default; }
-:where(.rich-text-editor) .table-block:hover>.table-ui:disabled, :where(.rich-text-editor) .table-block:focus-within>.table-ui:disabled { opacity: .2; }
-:where(.rich-text-editor) .table-row-handle { left: -17px; width: 13px; height: 24px; }
-:where(.rich-text-editor) .table-column-handle { top: -17px; width: 24px; height: 13px; }
-:where(.rich-text-editor) .table-block>.table-cell-handle { width: 22px; height: 20px; background: #fff; box-shadow: 0 1px 4px #172c2220; }
-:where(.rich-text-editor) .table-add-row { left: 0; top: calc(100% + 3px); width: 100%; height: 16px; }
-:where(.rich-text-editor) .table-add-column { left: calc(100% + 3px); top: 0; width: 16px; height: 100%; }
-:where(.rich-text-editor) .writing-document .column-resize-handle { position: absolute; right: -1px; top: 0; bottom: 0; width: 2px; background: #4d96cc; pointer-events: none; z-index: 3; opacity: 0; }
-:where(.rich-text-editor) .writing-document.is-resizing-table .column-resize-handle { opacity: 1; }
-:where(.rich-text-editor) .writing-document.resize-cursor, :where(.rich-text-editor) .writing-document.resize-cursor * { cursor: col-resize !important; }
-:where(.rich-text-editor) .writing-document .selectedCell::after { background: #73b1dc18; }
-:where(.rich-text-editor) .writing-document .table-selected-row { outline: 2px solid #4d96cc; outline-offset: -1px; }
-:where(.rich-text-editor) .writing-document[contenteditable=false] .table-ui { visibility: hidden; }
-
-@media(max-width:720px) {
-    :where(.rich-text-editor) .tiptap-host { margin-left: 18px; }
-    :where(.rich-text-editor) .block-gutter { left: -37px; }
+:where(.rich-text-editor) .tiptap-host {
+    position: relative;
+    margin-top: 32px;
 }
-@media(hover:none) {
-    :where(.rich-text-editor) .block-gutter, :where(.rich-text-editor) .table-block>.table-ui:not(.table-context-menu) { opacity: 1; }
+:where(.rich-text-editor) .block-gutter {
+    position: absolute;
+    left: -40px;
+    width: 38px;
+    display: flex;
+    z-index: 4;
+    opacity: 0;
+    transition: opacity 0.1s;
+}
+:where(.rich-text-editor) .block-gutter.revealed,
+:where(.rich-text-editor) .block-gutter:hover,
+:where(.rich-text-editor) .block-gutter:focus-within {
+    opacity: 1;
+}
+:where(.rich-text-editor) .block-gutter button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 19px;
+    height: 25px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: #9a9f94;
+    font:
+        19px/1 'Segoe UI',
+        sans-serif;
+}
+:where(.rich-text-editor) .block-gutter .block-grip {
+    font-size: 22px;
+    cursor: grab;
+    touch-action: none;
+}
+:where(.rich-text-editor) .is-dragging-block,
+:where(.rich-text-editor) .is-dragging-block * {
+    cursor: grabbing !important;
+    user-select: none !important;
+}
+:where(.rich-text-editor) .block-being-dragged {
+    opacity: 0.35;
+}
+:where(.rich-text-editor) .block-drop-line {
+    position: absolute;
+    left: -4px;
+    right: -4px;
+    height: 3px;
+    border-radius: 2px;
+    background: #4396d5;
+    pointer-events: none;
+    z-index: 8;
+}
+:where(.rich-text-editor) .block-drop-line::before {
+    content: '';
+    position: absolute;
+    left: -3px;
+    top: -2px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4396d5;
+}
+.block-drag-preview {
+    position: fixed;
+    pointer-events: none;
+    z-index: 100;
+    padding: 8px 14px;
+    border: 1px solid #e0e4db;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 5px 18px #172c2226;
+    color: #596451;
+    font:
+        13px/1.4 'Segoe UI',
+        sans-serif;
+}
+:where(.rich-text-editor) .block-announcement {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+:where(.rich-text-editor) .block-gutter button:hover,
+:where(.rich-text-editor) .block-gutter button[aria-expanded='true'] {
+    background: #eceee7;
+    color: #555f4e;
+}
+:where(.rich-text-editor) .block-gutter button:focus-visible,
+:where(.rich-text-editor) .table-ui:focus-visible {
+    outline: 2px solid #8aa7bd;
+    outline-offset: 2px;
+}
+:where(.rich-text-editor) .block-gutter button:disabled {
+    opacity: 0.35;
 }
 
+:where(.rich-text-editor) .block-context-menu,
+:where(.rich-text-editor) .table-context-menu {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: 224px;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid #dfe2da;
+    border-radius: 6px;
+    background: #fff;
+    color: #3e4738;
+    box-shadow: 0 8px 32px #172c2226;
+    font-family: 'Segoe UI', sans-serif;
+}
+:where(.rich-text-editor) .table-context-menu {
+    width: 210px;
+}
+:where(.rich-text-editor) .block-context-menu button,
+:where(.rich-text-editor) .table-context-menu button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 32px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: inherit;
+    font:
+        0.75rem/1.4 'Segoe UI',
+        sans-serif;
+    text-align: left;
+}
+:where(.rich-text-editor) .block-context-menu button:hover,
+:where(.rich-text-editor) .block-context-menu button:focus-visible,
+:where(.rich-text-editor) .table-context-menu button:hover,
+:where(.rich-text-editor) .table-context-menu button:focus-visible {
+    background: #f0f2ec;
+    outline: 0;
+}
+:where(.rich-text-editor) .block-context-menu button:disabled,
+:where(.rich-text-editor) .table-context-menu button:disabled {
+    opacity: 0.35;
+}
+:where(.rich-text-editor) .block-context-menu button > span {
+    color: #a4ab9c;
+    padding-left: 15px;
+}
+:where(.rich-text-editor) .context-menu-label {
+    display: block;
+    padding: 7px 10px;
+    font-size: 0.63rem;
+    color: #919b86;
+}
+:where(.rich-text-editor) .menu-section {
+    border-top: 1px solid #e8ebe2;
+    margin-top: 5px;
+}
+:where(.rich-text-editor) .block-context-menu button.danger-action,
+:where(.rich-text-editor) .table-context-menu button.danger-action {
+    color: #ac4e40;
+}
+
+:where(.rich-text-editor) .writing-document .table-block {
+    position: relative;
+    margin: 28px 0 34px;
+}
+:where(.rich-text-editor) .writing-document .table-viewport {
+    overflow-x: auto;
+    max-width: 100%;
+    border: 1px solid #dde2d8;
+    border-radius: 3px;
+}
+:where(.rich-text-editor) .table-block > .table-ui:not(.table-context-menu) {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    min-height: 0;
+    border: 0;
+    border-radius: 3px;
+    background: #f1f2ee;
+    color: #969e8c;
+    opacity: 0;
+    transition: opacity 0.1s;
+    font:
+        15px/1 'Segoe UI',
+        sans-serif;
+    z-index: 3;
+}
+:where(.rich-text-editor) .table-block:hover > .table-ui,
+:where(.rich-text-editor) .table-block:focus-within > .table-ui {
+    opacity: 1;
+}
+:where(.rich-text-editor) .table-block > .table-ui:hover {
+    background: #e5e9df;
+    color: #59694c;
+}
+:where(.rich-text-editor) .table-block > .table-ui[aria-expanded='true'] {
+    opacity: 1;
+    background: #448fca;
+    color: #fff;
+}
+:where(.rich-text-editor) .table-block > .table-ui:disabled {
+    opacity: 0;
+    cursor: default;
+}
+:where(.rich-text-editor) .table-block:hover > .table-ui:disabled,
+:where(.rich-text-editor) .table-block:focus-within > .table-ui:disabled {
+    opacity: 0.2;
+}
+:where(.rich-text-editor) .table-row-handle {
+    left: -17px;
+    width: 13px;
+    height: 24px;
+}
+:where(.rich-text-editor) .table-column-handle {
+    top: -17px;
+    width: 24px;
+    height: 13px;
+}
+:where(.rich-text-editor) .table-block > .table-cell-handle {
+    width: 22px;
+    height: 20px;
+    background: #fff;
+    box-shadow: 0 1px 4px #172c2220;
+}
+:where(.rich-text-editor) .table-add-row {
+    left: 0;
+    top: calc(100% + 3px);
+    width: 100%;
+    height: 16px;
+}
+:where(.rich-text-editor) .table-add-column {
+    left: calc(100% + 3px);
+    top: 0;
+    width: 16px;
+    height: 100%;
+}
+:where(.rich-text-editor) .writing-document .column-resize-handle {
+    position: absolute;
+    right: -1px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #4d96cc;
+    pointer-events: none;
+    z-index: 3;
+    opacity: 0;
+}
+:where(.rich-text-editor) .writing-document.is-resizing-table .column-resize-handle {
+    opacity: 1;
+}
+:where(.rich-text-editor) .writing-document.resize-cursor,
+:where(.rich-text-editor) .writing-document.resize-cursor * {
+    cursor: col-resize !important;
+}
+:where(.rich-text-editor) .writing-document .selectedCell::after {
+    background: #73b1dc18;
+}
+:where(.rich-text-editor) .writing-document .table-selected-row {
+    outline: 2px solid #4d96cc;
+    outline-offset: -1px;
+}
+:where(.rich-text-editor) .writing-document[contenteditable='false'] .table-ui {
+    visibility: hidden;
+}
+
+@media (max-width: 720px) {
+    :where(.rich-text-editor) .tiptap-host {
+        margin-left: 18px;
+    }
+    :where(.rich-text-editor) .block-gutter {
+        left: -37px;
+    }
+}
+@media (hover: none) {
+    :where(.rich-text-editor) .block-gutter,
+    :where(.rich-text-editor) .table-block > .table-ui:not(.table-context-menu) {
+        opacity: 1;
+    }
+}

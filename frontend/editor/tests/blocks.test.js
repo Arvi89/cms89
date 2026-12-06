@@ -9,25 +9,37 @@ import { changeBlock } from '../core/block-actions.js';
 import { matchingBlocks } from '../core/blocks.js';
 
 const schema = getSchema(contentExtensions());
-const p = text => schema.nodes.paragraph.create(null, text ? schema.text(text) : null);
-const callout = schema.nodes.callout.create({tone:'tip'}, p('Remember this'));
-const cell = text => schema.nodes.tableCell.create(null, p(text));
+const p = (text) => schema.nodes.paragraph.create(null, text ? schema.text(text) : null);
+const callout = schema.nodes.callout.create({ tone: 'tip' }, p('Remember this'));
+const cell = (text) => schema.nodes.tableCell.create(null, p(text));
 const table = schema.nodes.table.create(null, [
     schema.nodes.tableRow.create(null, [cell('First'), cell('Second')]),
     schema.nodes.tableRow.create(null, [cell('Third'), cell('Fourth')]),
 ]);
 function session(nodes, position = 1) {
     let state = EditorState.create({
-        schema, doc:schema.nodes.doc.create(null,nodes), plugins:[history()],
+        schema,
+        doc: schema.nodes.doc.create(null, nodes),
+        plugins: [history()],
     });
     state = state.apply(state.tr.setSelection(TextSelection.near(state.doc.resolve(position))));
     return {
-        get state() { return state; },
+        get state() {
+            return state;
+        },
         run(command) {
-            return command(state, tr => { state = state.apply(tr); });
+            return command(state, (tr) => {
+                state = state.apply(tr);
+            });
         },
         block(action) {
-            return changeBlock(action)({state,tr:state.tr,dispatch:tr => { state = state.apply(tr); }});
+            return changeBlock(action)({
+                state,
+                tr: state.tr,
+                dispatch: (tr) => {
+                    state = state.apply(tr);
+                },
+            });
         },
     };
 }
@@ -44,7 +56,10 @@ test('block duplication, reordering, removal and undo preserve nested content', 
     editor.block('down');
     assert.equal(editor.state.doc.child(2).type.name, 'callout');
     editor.block('remove');
-    assert.deepEqual(editor.state.doc.content.content.map(node => node.type.name), ['paragraph','table']);
+    assert.deepEqual(
+        editor.state.doc.content.content.map((node) => node.type.name),
+        ['paragraph', 'table'],
+    );
 });
 
 test('Text after inserts outside an entire table and the last block can be removed', () => {
@@ -55,14 +70,20 @@ test('Text after inserts outside an entire table and the last block can be remov
     assert.equal(editor.state.selection.$from.index(0), 1);
     const single = session([callout], 2);
     single.block('remove');
-    assert.deepEqual(single.state.doc.toJSON(), schema.nodes.doc.create(null,schema.nodes.paragraph.create()).toJSON());
+    assert.deepEqual(
+        single.state.doc.toJSON(),
+        schema.nodes.doc.create(null, schema.nodes.paragraph.create()).toJSON(),
+    );
     assert.equal(single.block('up'), false);
     assert.equal(single.block('down'), false);
 });
 
 test('undoing a block action keeps the immediately preceding edit', () => {
     const editor = session([callout], 2);
-    editor.run((state, dispatch) => { dispatch(state.tr.insertText('New ', 2)); return true; });
+    editor.run((state, dispatch) => {
+        dispatch(state.tr.insertText('New ', 2));
+        return true;
+    });
     const edited = editor.state.doc.toJSON();
     editor.block('duplicate');
     editor.run(undo);
@@ -83,22 +104,25 @@ test('table commands edit the grid and header structure', () => {
 });
 
 test('callouts and nested checked tasks round-trip through the editor schema', () => {
-    const task = schema.nodes.taskList.create(null, schema.nodes.taskItem.create({checked:true}, [
-        p('Done'), schema.nodes.taskList.create(null, schema.nodes.taskItem.create({checked:false}, p('Next'))),
-    ]));
-    const doc = schema.nodes.doc.create(null, [callout,task,table]);
+    const task = schema.nodes.taskList.create(
+        null,
+        schema.nodes.taskItem.create({ checked: true }, [
+            p('Done'),
+            schema.nodes.taskList.create(null, schema.nodes.taskItem.create({ checked: false }, p('Next'))),
+        ]),
+    );
+    const doc = schema.nodes.doc.create(null, [callout, task, table]);
     doc.check();
     assert.deepEqual(schema.nodeFromJSON(doc.toJSON()).toJSON(), doc.toJSON());
-    for (const name of ['table','callout','checklist']) assert.equal(matchingBlocks(name).length, 1);
+    for (const name of ['table', 'callout', 'checklist']) assert.equal(matchingBlocks(name).length, 1);
 });
 
 test('adding a table row preserves saved column widths', () => {
     const json = table.toJSON();
     for (const row of json.content) row.content[0].attrs.colwidth = [214];
-    const editor = session([schema.nodeFromJSON(json)],4);
+    const editor = session([schema.nodeFromJSON(json)], 4);
     editor.run(addRowAfter);
     const saved = editor.state.doc.toJSON();
-    for (const row of saved.content[0].content) assert.deepEqual(row.content[0].attrs.colwidth,[214]);
-    assert.deepEqual(schema.nodeFromJSON(saved).toJSON(),saved);
+    for (const row of saved.content[0].content) assert.deepEqual(row.content[0].attrs.colwidth, [214]);
+    assert.deepEqual(schema.nodeFromJSON(saved).toJSON(), saved);
 });
-

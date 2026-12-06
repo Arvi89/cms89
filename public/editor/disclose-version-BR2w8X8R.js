@@ -5,145 +5,80 @@ var J = (e) => {
 var Ce = (e, r, t) => r in e ? we(e, r, { enumerable: !0, configurable: !0, writable: !0, value: t }) : e[r] = t;
 var Q = (e, r, t) => Ce(e, typeof r != "symbol" ? r + "" : r, t), x = (e, r, t) => r.has(e) || J("Cannot " + t);
 var o = (e, r, t) => (x(e, r, "read from private field"), t ? t.call(e) : r.get(e)), w = (e, r, t) => r.has(e) ? J("Cannot add the same private member more than once") : r instanceof WeakSet ? r.add(e) : r.set(e, t), ee = (e, r, t, a) => (x(e, r, "write to private field"), a ? a.call(e, t) : r.set(e, t), t);
-import { A as Le, a5 as te, a6 as Oe, a7 as Me, a8 as Ie, C as Pe, B as y, a9 as re, aa as V, ab as Ve, ac as G, M as m, ad as Re, ae as ke, x as He, E as je, af as ce, ag as X, ah as ae, ai as ie, t as Ue, aj as me, ak as de, al as ve, am as ye, an as Ge, ao as $e, ap as Be, aq as De, ar as Fe, as as F, at as qe, g as Ye, au as ze, av as We, aw as Ke, h as Xe, d as Ze, ax as Je, ay as Qe, az as xe, U as et } from "./main-C9mseZiA.js";
+import { A as Le, a5 as te, a6 as Oe, a7 as Me, a8 as Ie, C as Pe, B as m, a9 as re, aa as V, ab as Ve, ac as y, M as U, ad as Re, ae as ke, x as He, E as je, af as ce, ag as X, ah as ae, ai as ie, t as Fe, aj as Ue, ak as de, al as ve, am as me, an as ye, ao as Ge, ap as $e, aq as Be, ar as De, as as D, at as qe, g as Ye, au as ze, av as We, aw as Ke, h as Xe, d as Ze, ax as Je, ay as Qe, az as xe, U as et } from "./main-CpsOgflP.js";
 var oe;
-const Y = (
-  // We gotta write it like this because after downleveling the pure comment may end up in the wrong location
-  ((oe = globalThis == null ? void 0 : globalThis.window) == null ? void 0 : oe.trustedTypes) && /* @__PURE__ */ globalThis.window.trustedTypes.createPolicy("svelte-trusted-html", {
-    /** @param {string} html */
-    createHTML: (e) => e
-  })
-);
+const Y = ((oe = globalThis == null ? void 0 : globalThis.window) == null ? void 0 : oe.trustedTypes) && globalThis.window.trustedTypes.createPolicy("svelte-trusted-html", { createHTML: (e) => e });
 function tt(e) {
-  return (
-    /** @type {string} */
-    (Y == null ? void 0 : Y.createHTML(e)) ?? e
-  );
+  return (Y == null ? void 0 : Y.createHTML(e)) ?? e;
 }
 function rt(e) {
   var r = Le("template");
   return r.innerHTML = tt(e.replaceAll("<!>", "<!---->")), r.content;
 }
-function $(e, r) {
-  var t = (
-    /** @type {Effect} */
-    Pe
-  );
+function G(e, r) {
+  var t = Pe;
   t.nodes === null && (t.nodes = { start: e, end: r, a: null, t: null });
 }
-// @__NO_SIDE_EFFECTS__
 function At(e, r) {
   var t = (r & Me) !== 0, a = (r & Ie) !== 0, i, f = !e.startsWith("<!>");
   return () => {
-    i === void 0 && (i = rt(f ? e : "<!>" + e), t || (i = /** @type {TemplateNode} */
-    te(i)));
-    var s = (
-      /** @type {TemplateNode} */
-      a || Oe ? document.importNode(i, !0) : i.cloneNode(!0)
-    );
+    i === void 0 && (i = rt(f ? e : "<!>" + e), t || (i = te(i)));
+    var s = a || Oe ? document.importNode(i, !0) : i.cloneNode(!0);
     if (t) {
-      var u = (
-        /** @type {TemplateNode} */
-        te(s)
-      ), l = (
-        /** @type {TemplateNode} */
-        s.lastChild
-      );
-      $(u, l);
+      var u = te(s), l = s.lastChild;
+      G(u, l);
     } else
-      $(s, s);
+      G(s, s);
     return s;
   };
 }
 function Tt(e = "") {
   {
-    var r = y(e + "");
-    return $(r, r), r;
+    var r = m(e + "");
+    return G(r, r), r;
   }
 }
-function St() {
-  var e = document.createDocumentFragment(), r = document.createComment(""), t = y();
-  return e.append(r, t), $(r, t), e;
+function Et() {
+  var e = document.createDocumentFragment(), r = document.createComment(""), t = m();
+  return e.append(r, t), G(r, t), e;
 }
-function Et(e, r) {
-  e !== null && e.before(
-    /** @type {Node} */
-    r
-  );
+function St(e, r) {
+  e !== null && e.before(r);
 }
 function Nt() {
   var e;
   return (e = window.__svelte ?? (window.__svelte = {})).uid ?? (e.uid = 1), `c${window.__svelte.uid++}`;
 }
-var E, N, S, O, j, U, D;
+var S, N, E, O, j, F, B;
 class at {
-  /**
-   * @param {TemplateNode} anchor
-   * @param {boolean} transition
-   */
   constructor(r, t = !0) {
-    /** @type {TemplateNode} */
     Q(this, "anchor");
-    /** @type {Map<Batch, Key>} */
-    w(this, E, /* @__PURE__ */ new Map());
-    /**
-     * Map of keys to effects that are currently rendered in the DOM.
-     * These effects are visible and actively part of the document tree.
-     * Example:
-     * ```
-     * {#if condition}
-     * 	foo
-     * {:else}
-     * 	bar
-     * {/if}
-     * ```
-     * Can result in the entries `true->Effect` and `false->Effect`
-     * @type {Map<Key, Effect>}
-     */
-    w(this, N, /* @__PURE__ */ new Map());
-    /**
-     * Similar to #onscreen with respect to the keys, but contains branches that are not yet
-     * in the DOM, because their insertion is deferred.
-     * @type {Map<Key, Branch>}
-     */
     w(this, S, /* @__PURE__ */ new Map());
-    /**
-     * Keys of effects that are currently outroing
-     * @type {Set<Key>}
-     */
+    w(this, N, /* @__PURE__ */ new Map());
+    w(this, E, /* @__PURE__ */ new Map());
     w(this, O, /* @__PURE__ */ new Set());
-    /**
-     * Whether to pause (i.e. outro) on change, or destroy immediately.
-     * This is necessary for `<svelte:element>`
-     */
     w(this, j, !0);
-    /**
-     * @param {Batch} batch
-     */
-    w(this, U, (r) => {
-      if (o(this, E).has(r)) {
-        var t = (
-          /** @type {Key} */
-          o(this, E).get(r)
-        ), a = o(this, N).get(t);
+    w(this, F, (r) => {
+      if (o(this, S).has(r)) {
+        var t = o(this, S).get(r), a = o(this, N).get(t);
         if (a)
           re(a), o(this, O).delete(t);
         else {
-          var i = o(this, S).get(t);
-          i && (re(i.effect), o(this, N).set(t, i.effect), o(this, S).delete(t), i.fragment.lastChild.remove(), this.anchor.before(i.fragment), a = i.effect);
+          var i = o(this, E).get(t);
+          i && (re(i.effect), o(this, N).set(t, i.effect), o(this, E).delete(t), i.fragment.lastChild.remove(), this.anchor.before(i.fragment), a = i.effect);
         }
-        for (const [f, s] of o(this, E)) {
-          if (o(this, E).delete(f), f === r)
+        for (const [f, s] of o(this, S)) {
+          if (o(this, S).delete(f), f === r)
             break;
-          const u = o(this, S).get(s);
-          u && (V(u.effect), o(this, S).delete(s));
+          const u = o(this, E).get(s);
+          u && (V(u.effect), o(this, E).delete(s));
         }
         for (const [f, s] of o(this, N)) {
           if (f === t || o(this, O).has(f)) continue;
           const u = () => {
-            if (Array.from(o(this, E).values()).includes(f)) {
+            if (Array.from(o(this, S).values()).includes(f)) {
               var n = document.createDocumentFragment();
-              Re(s, n), n.append(y()), o(this, S).set(f, { effect: s, fragment: n });
+              Re(s, n), n.append(m()), o(this, E).set(f, { effect: s, fragment: n });
             } else
               V(s);
             o(this, O).delete(f), o(this, N).delete(f);
@@ -152,50 +87,33 @@ class at {
         }
       }
     });
-    /**
-     * @param {Batch} batch
-     */
-    w(this, D, (r) => {
-      o(this, E).delete(r);
-      const t = Array.from(o(this, E).values());
-      for (const [a, i] of o(this, S))
-        t.includes(a) || (V(i.effect), o(this, S).delete(a));
+    w(this, B, (r) => {
+      o(this, S).delete(r);
+      const t = Array.from(o(this, S).values());
+      for (const [a, i] of o(this, E))
+        t.includes(a) || (V(i.effect), o(this, E).delete(a));
     });
     this.anchor = r, ee(this, j, t);
   }
-  /**
-   *
-   * @param {any} key
-   * @param {null | ((target: TemplateNode) => void)} fn
-   */
   ensure(r, t) {
-    var a = (
-      /** @type {Batch} */
-      m
-    ), i = ke();
-    if (t && !o(this, N).has(r) && !o(this, S).has(r))
+    var a = U, i = ke();
+    if (t && !o(this, N).has(r) && !o(this, E).has(r))
       if (i) {
-        var f = document.createDocumentFragment(), s = y();
-        f.append(s), o(this, S).set(r, {
-          effect: G(() => t(s)),
-          fragment: f
-        });
+        var f = document.createDocumentFragment(), s = m();
+        f.append(s), o(this, E).set(r, { effect: y(() => t(s)), fragment: f });
       } else
-        o(this, N).set(
-          r,
-          G(() => t(this.anchor))
-        );
-    if (o(this, E).set(a, r), i) {
+        o(this, N).set(r, y(() => t(this.anchor)));
+    if (o(this, S).set(a, r), i) {
       for (const [u, l] of o(this, N))
         u === r ? a.unskip_effect(l) : a.skip_effect(l);
-      for (const [u, l] of o(this, S))
+      for (const [u, l] of o(this, E))
         u === r ? a.unskip_effect(l.effect) : a.skip_effect(l.effect);
-      a.oncommit(o(this, U)), a.ondiscard(o(this, D));
+      a.oncommit(o(this, F)), a.ondiscard(o(this, B));
     } else
-      o(this, U).call(this, a);
+      o(this, F).call(this, a);
   }
 }
-E = new WeakMap(), N = new WeakMap(), S = new WeakMap(), O = new WeakMap(), j = new WeakMap(), U = new WeakMap(), D = new WeakMap();
+S = new WeakMap(), N = new WeakMap(), E = new WeakMap(), O = new WeakMap(), j = new WeakMap(), F = new WeakMap(), B = new WeakMap();
 function wt(e, r, t = !1) {
   var a = new at(e), i = t ? je : 0;
   function f(s, u) {
@@ -211,11 +129,8 @@ function wt(e, r, t = !1) {
 function it(e, r) {
   var t = void 0, a;
   ce(() => {
-    t !== (t = r()) && (a && (V(a), a = null), t && (a = G(() => {
-      X(() => (
-        /** @type {(node: Element) => void} */
-        t(e)
-      ));
+    t !== (t = r()) && (a && (V(a), a = null), t && (a = y(() => {
+      X(() => t(e));
     })));
   });
 }
@@ -295,10 +210,7 @@ function nt(e, r) {
   return e == null ? null : String(e);
 }
 function ot(e, r, t, a, i, f) {
-  var s = (
-    /** @type {any} */
-    e[ae]
-  );
+  var s = e[ae];
   if (s !== t || s === void 0) {
     var u = ut(t, a, f);
     u == null ? e.removeAttribute("class") : r ? e.className = u : e.setAttribute("class", u), e[ae] = t;
@@ -316,10 +228,7 @@ function W(e, r = {}, t, a) {
   }
 }
 function lt(e, r, t, a) {
-  var i = (
-    /** @type {any} */
-    e[ie]
-  );
+  var i = e[ie];
   if (i !== r) {
     var f = nt(r, a);
     f == null ? e.removeAttribute("style") : e.style.cssText = f, e[ie] = r;
@@ -339,13 +248,7 @@ function be(e, r) {
     var f = e.selectedIndex, s = r && a ? new Set(e.selectedOptions) : null;
     for (var u of e.options) {
       var l = R(u);
-      _e(
-        u,
-        a ? (
-          /** @type {any[]} */
-          i.includes(l)
-        ) : ve(l, t)
-      );
+      _e(u, a ? i.includes(l) : ve(l, t));
     }
     if (r)
       if (s !== null)
@@ -356,12 +259,12 @@ function be(e, r) {
       else e.selectedIndex !== f && (e.selectedIndex = f);
   }
 }
-function B(e, r, t = !1) {
+function $(e, r, t = !1) {
   if (e.multiple) {
     if (r == null)
       return;
     if (!de(r))
-      return ye();
+      return me();
     for (var a of e.options)
       a.selected = r.includes(R(a));
     return;
@@ -377,45 +280,31 @@ function B(e, r, t = !1) {
 }
 function ct(e) {
   var r = new MutationObserver((t) => {
-    t.every(dt) || ("__defaultValue" in e && be(e, !1), "__value" in e && B(e, e.__value));
+    t.every(dt) || ("__defaultValue" in e && be(e, !1), "__value" in e && $(e, e.__value));
   });
-  r.observe(e, {
-    // Listen to option element changes
-    childList: !0,
-    subtree: !0,
-    // because of <optgroup>
-    // Listen to option element value attribute changes
-    // (doesn't get notified of select value changes,
-    // because that property is not reflected as an attribute)
-    attributes: !0,
-    attributeFilter: ["value"]
-  }), Ue(() => {
+  r.observe(e, { childList: !0, subtree: !0, attributes: !0, attributeFilter: ["value"] }), Fe(() => {
     r.disconnect();
   });
 }
 function Ct(e, r, t = r) {
   var a = /* @__PURE__ */ new WeakSet(), i = !0;
-  me(e, "change", (f) => {
+  Ue(e, "change", (f) => {
     var s = f ? "[selected]" : ":checked", u;
     if (e.multiple)
       u = [].map.call(e.querySelectorAll(s), R);
     else {
-      var l = e.querySelector(s) ?? // will fall back to first non-disabled option if no option is selected
-      e.querySelector("option:not([disabled])");
+      var l = e.querySelector(s) ?? e.querySelector("option:not([disabled])");
       u = l && R(l);
     }
-    t(u), e.__value = u, m !== null && a.add(m);
+    t(u), e.__value = u, U !== null && a.add(U);
   }), X(() => {
     var f = r();
     if (e === document.activeElement) {
-      var s = (
-        /** @type {Batch} */
-        m
-      );
+      var s = U;
       if (a.has(s))
         return;
     }
-    if (B(e, f, i), i && f === void 0) {
+    if ($(e, f, i), i && f === void 0) {
       var u = e.querySelector(":checked");
       u !== null && (f = R(u), t(f));
     }
@@ -426,10 +315,7 @@ function R(e) {
   return "__value" in e ? e.__value : e.value;
 }
 function dt(e) {
-  if (
-    /** @type {Element} */
-    e.target.closest("selectedcontent") !== null
-  )
+  if (e.target.closest("selectedcontent") !== null)
     return !0;
   if (e.type === "childList") {
     var r = [...e.addedNodes, ...e.removedNodes];
@@ -437,22 +323,18 @@ function dt(e) {
   }
   return !1;
 }
-const k = Symbol("class"), H = Symbol("style"), ge = Symbol("is custom element"), pe = Symbol("is html"), vt = F ? "input" : "INPUT", ht = F ? "option" : "OPTION", Ae = F ? "select" : "SELECT", Te = F ? "progress" : "PROGRESS";
+const k = Symbol("class"), H = Symbol("style"), ge = Symbol("is custom element"), pe = Symbol("is html"), vt = D ? "input" : "INPUT", ht = D ? "option" : "OPTION", Ae = D ? "select" : "SELECT", Te = D ? "progress" : "PROGRESS";
 function Lt(e, r) {
   var t = q(e);
-  t.value === (t.value = // treat null and undefined the same for the initial value
-  r ?? void 0) || // @ts-expect-error
-  // `progress` elements always need their value set when it's `0`
-  e.value === r && (r !== 0 || e.nodeName !== Te) || (e.value = r ?? "");
+  t.value === (t.value = r ?? void 0) || e.value === r && (r !== 0 || e.nodeName !== Te) || (e.value = r ?? "");
 }
 function Ot(e, r) {
   var t = q(e);
-  t.checked !== (t.checked = // treat null and undefined the same for the initial value
-  r ?? void 0) && (e.checked = r);
+  t.checked !== (t.checked = r ?? void 0) && (e.checked = r);
 }
 function K(e, r, t, a) {
   var i = q(e), f = i[r];
-  f !== (i[r] = t) && (r === "loading" && (e[Ge] = t), t == null ? e.removeAttribute(r) : typeof t != "string" && Se(e).has(r) ? e[r] = t : e.setAttribute(r, t));
+  f !== (i[r] = t) && (r === "loading" && (e[ye] = t), t == null ? e.removeAttribute(r) : typeof t != "string" && Ee(e).has(r) ? e[r] = t : e.setAttribute(r, t));
 }
 function _t(e, r, t, a, i = !1, f = !1) {
   var s = q(e), u = s[ge], l = !s[pe], n = r || {}, g = e.nodeName === ht, _ = e.nodeName === Ae;
@@ -460,7 +342,7 @@ function _t(e, r, t, a, i = !1, f = !1) {
     for (var v in r)
       !(v in t) && v[0] + v[1] !== "$$" && (t[v] = null);
     t.class ? t.class = st(t.class) : (a || t[k]) && (t.class = null), t[H] && (t.style ?? (t.style = null));
-    var C = Se(e);
+    var C = Ee(e);
     if (e.nodeName === vt && "type" in t && ("value" in t || "__value" in t)) {
       var h = t.type;
       (h !== n.type || h === void 0 && e.hasAttribute("type")) && (n.type = h, K(e, "type", h, f));
@@ -496,28 +378,19 @@ function _t(e, r, t, a, i = !1, f = !1) {
             if (A)
               Xe(p, e, c), Ze([p]);
             else if (c != null) {
-              let Ee = function(Ne) {
+              let Se = function(Ne) {
                 n[d].call(this, Ne);
               };
-              n[P] = Je(p, e, Ee, T);
+              n[P] = Je(p, e, Se, T);
             }
           } else if (d === "style")
             K(e, d, c);
           else if (d === "autofocus")
-            Qe(
-              /** @type {HTMLElement} */
-              e,
-              !!c
-            );
+            Qe(e, !!c);
           else if (!u && (d === "__value" || d === "value" && c != null))
-            e.__value = c, (M == null || // @ts-ignore
-            e.value !== c || c === 0 && e.nodeName === Te) && (e.value = c);
+            e.__value = c, (M == null || e.value !== c || c === 0 && e.nodeName === Te) && (e.value = c);
           else if (d === "selected" && g)
-            _e(
-              /** @type {HTMLOptionElement} */
-              e,
-              c
-            );
+            _e(e, c);
           else {
             var b = d;
             l || (b = xe(b));
@@ -525,10 +398,7 @@ function _t(e, r, t, a, i = !1, f = !1) {
             if (_ && b === "defaultValue") continue;
             if (c == null && !u && !Z)
               if (s[d] = null, b === "value" || b === "checked") {
-                let T = (
-                  /** @type {HTMLInputElement} */
-                  e
-                );
+                let T = e;
                 const P = r === void 0;
                 if (b === "value") {
                   let p = T.defaultValue;
@@ -551,39 +421,23 @@ function Mt(e, r, t = [], a = [], i = [], f, s = !1, u = !1) {
   qe(i, t, a, (l) => {
     var n = void 0, g = {}, _ = e.nodeName === Ae, v = !1;
     if (ce(() => {
-      var h = r(...l.map(Ye)), L = _t(
-        e,
-        n,
-        h,
-        f,
-        s,
-        u
-      );
+      var h = r(...l.map(Ye)), L = _t(e, n, h, f, s, u);
       if (v && _) {
-        var M = (
-          /** @type {HTMLSelectElement} */
-          e
-        );
-        "defaultValue" in h && ue(M, h.defaultValue), "value" in h && B(M, h.value);
+        var M = e;
+        "defaultValue" in h && ue(M, h.defaultValue), "value" in h && $(M, h.value);
       }
       for (let A of Object.getOwnPropertySymbols(g))
         h[A] || V(g[A]);
       for (let A of Object.getOwnPropertySymbols(h)) {
         var I = h[A];
-        A.description === ze && (!n || I !== n[A]) && (g[A] && V(g[A]), g[A] = G(() => it(e, () => I))), L[A] = I;
+        A.description === ze && (!n || I !== n[A]) && (g[A] && V(g[A]), g[A] = y(() => it(e, () => I))), L[A] = I;
       }
       n = L;
     }), _) {
-      var C = (
-        /** @type {HTMLSelectElement} */
-        e
-      );
+      var C = e;
       X(() => {
-        var h = (
-          /** @type {Record<string | symbol, any>} */
-          n
-        );
-        "defaultValue" in h && ue(C, h.defaultValue), B(C, h.value, !0), ct(C);
+        var h = n;
+        "defaultValue" in h && ue(C, h.defaultValue), $(C, h.value, !0), ct(C);
       });
     }
     v = !0;
@@ -591,26 +445,18 @@ function Mt(e, r, t = [], a = [], i = [], f, s = !1, u = !1) {
 }
 function q(e) {
   var r;
-  return (
-    /** @type {Record<string | symbol, unknown>} **/
-    /** @type {any} */
-    e[r = $e] ?? (e[r] = {
-      [ge]: e.nodeName.includes("-"),
-      [pe]: e.namespaceURI === Be
-    })
-  );
+  return e[r = Ge] ?? (e[r] = { [ge]: e.nodeName.includes("-"), [pe]: e.namespaceURI === $e });
 }
 var ne = /* @__PURE__ */ new Map();
-function Se(e) {
+function Ee(e) {
   var r = e.getAttribute("is") || e.nodeName, t = ne.get(r);
   if (t) return t;
   ne.set(r, t = /* @__PURE__ */ new Set());
   for (var a, i = e, f = Element.prototype; f !== i; ) {
-    a = Fe(i);
+    a = De(i);
     for (var s in a)
-      a[s].set && // better safe than sorry, we don't want spread attributes to mess with HTML content
-      s !== "innerHTML" && s !== "textContent" && s !== "innerText" && t.add(s);
-    i = De(i);
+      a[s].set && s !== "innerHTML" && s !== "textContent" && s !== "innerText" && t.add(s);
+    i = Be(i);
   }
   return t;
 }
@@ -621,16 +467,16 @@ export {
   at as B,
   ct as a,
   Ct as b,
-  Et as c,
+  St as c,
   ot as d,
   Lt as e,
   At as f,
-  St as g,
-  B as h,
+  Et as g,
+  $ as h,
   wt as i,
   Ot as j,
   lt as k,
-  $ as l,
+  G as l,
   Mt as m,
   Nt as p,
   K as s,

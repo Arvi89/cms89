@@ -28,7 +28,7 @@
     const contentLabel = isPost ? 'post' : 'page';
     const contentTitle = isPost ? 'Post' : 'Page';
     const media = createMediaClient(initial);
-    const resolveGallery = initial.galleryItemUrl ? (id,options) => media.gallery(id,options) : null;
+    const resolveGallery = initial.galleryItemUrl ? (id, options) => media.gallery(id, options) : null;
     const tags = createTagClient(initial);
     let taxonomyTerms = $state.raw(initial.taxonomyTerms || []);
     let pendingMetadataCreates = $state(0);
@@ -47,13 +47,13 @@
     let seo = $state.raw(normalizeSeo(initial.page.seo));
     let sidebar = $state.raw(normalizeSidebar(initial.page.sidebar));
     let taxonomyIds = $state.raw(normalizeTaxonomyIds(initial.page.taxonomyIds));
-    let reading = $state.raw(initial.page.reading || {seriesId:null,showToc:false});
+    let reading = $state.raw(initial.page.reading || { seriesId: null, showToc: false });
     let showTitle = $state(initial.page.showTitle ?? true);
     let showDate = $state(initial.page.showDate ?? true);
     let document = $state.raw(initial.page.document);
     let publication = $state(initial.page.status);
     let homepageSetupUrl = $state(initial.homepageSetupUrl ?? null);
-    let publicationState = $state.raw({id:initial.page.id, schedule:initial.initialSchedule ?? null});
+    let publicationState = $state.raw({ id: initial.page.id, schedule: initial.initialSchedule ?? null });
     let publicationRefresh = $state(0);
     let publicationActionPending = $state(false);
     let publishProposal = $state.raw(null);
@@ -102,32 +102,56 @@
     let returning = false;
     let pageId = $state(initial.page.id);
     let publicationSchedule = $derived(publicationState?.id === pageId ? publicationState.schedule : null);
-    let scheduleLabel = $derived({
-        scheduled: publication === 'published' ? 'Published · update scheduled' : 'Scheduled',
-        paused: 'Schedule paused',
-        failed: 'Schedule failed',
-        processing: 'Publishing scheduled draft',
-    }[publicationSchedule?.status]);
+    let scheduleLabel = $derived(
+        {
+            scheduled: publication === 'published' ? 'Published · update scheduled' : 'Scheduled',
+            paused: 'Schedule paused',
+            failed: 'Schedule failed',
+            processing: 'Publishing scheduled draft',
+        }[publicationSchedule?.status],
+    );
     let reviewAvailable = $derived(initial.reviewUrl && reviewUnavailableFor !== pageId);
     const returnLabel = initial.listLabel || (isPost ? 'Posts' : 'Pages');
-    const liveUrl = $derived(publication === 'published' && publicSlug ? (initial.publicBase || '/') + (initial.isHomepage ? '' : publicSlug) : null);
-    const saveStatus = $derived(saveMessage || (savedVersion === 0 ? 'New draft' : publication !== 'published' ? 'Draft saved' : pending ? 'Draft saved · Live version unchanged' : 'Live version up to date'));
+    const liveUrl = $derived(
+        publication === 'published' && publicSlug
+            ? (initial.publicBase || '/') + (initial.isHomepage ? '' : publicSlug)
+            : null,
+    );
+    const saveStatus = $derived(
+        saveMessage ||
+            (savedVersion === 0
+                ? 'New draft'
+                : publication !== 'published'
+                  ? 'Draft saved'
+                  : pending
+                    ? 'Draft saved · Live version unchanged'
+                    : 'Live version up to date'),
+    );
     const canPublish = $derived(publication !== 'published' || pending || dirty || !!publicationSchedule);
     const menuSetupUrl = $derived(initial.menuSetupUrl?.replace(initial.page.id, pageId));
     const recoveryStore = createDraftRecovery();
     const recoveryPrefix = initial.recoveryKey.slice(0, initial.recoveryKey.lastIndexOf(':') + 1);
     const newRecoveryScope = recoveryPrefix + 'new';
-    const recoveryScope = () => savedVersion > 0 ? recoveryPrefix + pageId : initial.recoveryKey;
+    const recoveryScope = () => (savedVersion > 0 ? recoveryPrefix + pageId : initial.recoveryKey);
     let suggestSlug = initial.page.version === 0;
     let destroyed = false;
-    const payload = () => ({ title, slug, document, showTitle, showDate, seo, ...(isPost ? {excerpt,featuredImage,taxonomyIds,reading} : {sidebar}) });
+    const payload = () => ({
+        title,
+        slug,
+        document,
+        showTitle,
+        showDate,
+        seo,
+        ...(isPost ? { excerpt, featuredImage, taxonomyIds, reading } : { sidebar }),
+    });
     const endpoint = (suffix = '') => initial.saveUrl.replace(initial.page.id, pageId) + suffix;
     const editUrl = () => initial.editUrl.replace(initial.page.id, pageId);
     const locked = $derived(publishing || publicationActionPending || !!recovery);
 
     function historyUrl() {
         const url = new URL(initial.historyUrl.replace(initial.page.id, pageId), window.location.href);
-        if (window.location.hash === '#publication' || publicationSettingsRequested) url.searchParams.set('back[panel]', 'publication');
+        if (window.location.hash === '#publication' || publicationSettingsRequested)
+            url.searchParams.set('back[panel]', 'publication');
         return url.pathname + url.search;
     }
 
@@ -137,28 +161,39 @@
         titleField.style.height = titleField.scrollHeight + 'px';
     }
 
-    $effect(() => { title; requestAnimationFrame(resizeTitle); });
+    $effect(() => {
+        title;
+        requestAnimationFrame(resizeTitle);
+    });
     async function requestJson(url, method, data, fallback = 'Could not save. Check your connection and try again.') {
         const response = await fetch(url, {
-            method, credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': initial.csrf },
+            method,
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': initial.csrf },
             body: data === undefined ? undefined : JSON.stringify(data),
-        }).catch(() => { throw new Error('Could not reach the server. Your writing is still in this tab. Check your connection and retry.'); });
+        }).catch(() => {
+            throw new Error(
+                'Could not reach the server. Your writing is still in this tab. Check your connection and retry.',
+            );
+        });
         const json = await response.json().catch(() => null);
         if (!response.ok || response.redirected) {
-            const message = response.redirected || response.status === 401 || response.status === 403
-                ? 'Your session may have expired. Keep this tab open and sign in again in another tab.'
-                : json?.message || json?.detail || fallback;
+            const message =
+                response.redirected || response.status === 401 || response.status === 403
+                    ? 'Your session may have expired. Keep this tab open and sign in again in another tab.'
+                    : json?.message || json?.detail || fallback;
             throw Object.assign(new Error(message), {
-                status: response.status, draftChanged: json?.draftChanged === true,
-                scheduleConflict: json?.code === 'schedule_conflict', schedule: json?.schedule ?? null,
+                status: response.status,
+                draftChanged: json?.draftChanged === true,
+                scheduleConflict: json?.code === 'schedule_conflict',
+                schedule: json?.schedule ?? null,
             });
         }
         return json;
     }
 
-    async function requestMetadata(url,method,data) {
-        const json = await requestJson(url,method,data);
+    async function requestMetadata(url, method, data) {
+        const json = await requestJson(url, method, data);
         if (!json || typeof json !== 'object' || Array.isArray(json)) {
             throw new Error('The server returned unreadable settings. Please retry.');
         }
@@ -166,14 +201,24 @@
     }
 
     async function request(url, method, data) {
-        const json = await requestJson(url,method,data);
-        if (!json || Array.isArray(json) || json.id !== pageId
-            || !Number.isSafeInteger(json.version) || json.version < 1
-            || typeof json.title !== 'string' || typeof json.slug !== 'string'
-            || !['draft','published'].includes(json.status)
-            || typeof json.hasUnpublishedChanges !== 'boolean'
-            || (json.publishedSlug !== null && typeof json.publishedSlug !== 'string')) {
-            throw new Error('The server returned an unreadable '+contentLabel+' response. Your writing is still in this tab. Please retry.');
+        const json = await requestJson(url, method, data);
+        if (
+            !json ||
+            Array.isArray(json) ||
+            json.id !== pageId ||
+            !Number.isSafeInteger(json.version) ||
+            json.version < 1 ||
+            typeof json.title !== 'string' ||
+            typeof json.slug !== 'string' ||
+            !['draft', 'published'].includes(json.status) ||
+            typeof json.hasUnpublishedChanges !== 'boolean' ||
+            (json.publishedSlug !== null && typeof json.publishedSlug !== 'string')
+        ) {
+            throw new Error(
+                'The server returned an unreadable ' +
+                    contentLabel +
+                    ' response. Your writing is still in this tab. Please retry.',
+            );
         }
         return json;
     }
@@ -186,7 +231,11 @@
                 recoveryStore.clear();
                 return true;
             }
-            recoveryStore.save(recoveryScope(), {id:pageId, version:recoveryReview?.version ?? queue?.version ?? savedVersion, draft});
+            recoveryStore.save(recoveryScope(), {
+                id: pageId,
+                version: recoveryReview?.version ?? queue?.version ?? savedVersion,
+                draft,
+            });
             return true;
         } catch {
             recoveryAvailable = false;
@@ -195,15 +244,24 @@
     }
 
     function removeLocal() {
-        try { recoveryStore.clear(); } catch { recoveryAvailable = false; }
+        try {
+            recoveryStore.clear();
+        } catch {
+            recoveryAvailable = false;
+        }
     }
 
     function discardCopy(copy) {
-        try { recoveryStore.discard(copy); } catch { recoveryAvailable = false; }
+        try {
+            recoveryStore.discard(copy);
+        } catch {
+            recoveryAvailable = false;
+        }
     }
 
     function syncSavedLocation() {
         if (savedVersion === 0) return;
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a one-off value, not component state
         const destination = new URL(editUrl(), window.location.href);
         destination.hash = window.location.hash;
         if (destination.href !== window.location.href) history.replaceState(history.state, '', destination);
@@ -232,13 +290,29 @@
     }
 
     async function returnToWork(event) {
-        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        if (
+            event.defaultPrevented ||
+            event.button !== 0 ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey ||
+            event.altKey
+        )
+            return;
         if (returning) {
             event.preventDefault();
             return;
         }
         // Recovery and conflicting edits keep the browser's leave-page prompt.
-        if (!queue || (!queue.dirty && !queue.running) || locked || conflict || recoveryReview || pendingMetadataCreates) return;
+        if (
+            !queue ||
+            (!queue.dirty && !queue.running) ||
+            locked ||
+            conflict ||
+            recoveryReview ||
+            pendingMetadataCreates
+        )
+            return;
         event.preventDefault();
         const destination = event.currentTarget.href;
         returning = true;
@@ -252,18 +326,21 @@
         }
     }
 
-    async function createTag(name,options) {
+    async function createTag(name, options) {
         pendingMetadataCreates++;
-        try { return await tags.create(name,options); }
-        finally { pendingMetadataCreates--; }
+        try {
+            return await tags.create(name, options);
+        } finally {
+            pendingMetadataCreates--;
+        }
     }
 
     function updatePublicationSchedule(schedule) {
-        publicationState = {id:pageId, schedule};
+        publicationState = { id: pageId, schedule };
     }
 
     async function confirmPublish(schedule, message = '') {
-        publishProposal = {schedule, message};
+        publishProposal = { schedule, message };
         await tick();
         if (!publishDialog.open) publishDialog.showModal();
     }
@@ -288,7 +365,7 @@
         try {
             await save();
             if (queue.version === 0) throw new Error('Write a title or some content and save the draft first.');
-            const data = {version:queue.version};
+            const data = { version: queue.version };
             if (action === 'publish' && initial.publicationUrl) data.scheduleRevision = scheduleRevision;
             const result = await request(endpoint('/' + action), 'POST', data);
             queue.version = savedVersion = result.version;
@@ -299,10 +376,11 @@
             homepageSetupUrl = result.homepageSetupUrl ?? null;
             updatePublicationSchedule(null);
             publicationRefresh++;
-            saveMessage = action === 'publish' ? 'Published. Your website is up to date.' : 'Unpublished. Your draft is kept.';
+            saveMessage =
+                action === 'publish' ? 'Published. Your website is up to date.' : 'Unpublished. Your draft is kept.';
             if (action === 'publish' && initiatedFromToolbar) {
                 await tick();
-                if (window.document.activeElement === window.document.body) liveLink?.focus({preventScroll: true});
+                if (window.document.activeElement === window.document.body) liveLink?.focus({ preventScroll: true });
             }
         } catch (error) {
             if (error.scheduleConflict) {
@@ -312,7 +390,10 @@
                 else errorMessage = error.message;
             } else {
                 errorMessage = error.message;
-                if (error.status === 409) { conflict = true; queue.blocked = true; }
+                if (error.status === 409) {
+                    conflict = true;
+                    queue.blocked = true;
+                }
             }
         } finally {
             publishing = false;
@@ -321,7 +402,7 @@
     }
 
     function publicationBusy(value) {
-        publicationActionPending=value;
+        publicationActionPending = value;
         editor?.setEditable(!value && !recovery, false);
     }
     async function locateReviewPassage(quote, reviewedVersion) {
@@ -359,7 +440,7 @@
         editorActions.open = false;
         focusMode = !focusMode;
         await tick();
-        (focusMode ? exitFocusButton : editorActionsTrigger)?.focus({preventScroll: true});
+        (focusMode ? exitFocusButton : editorActionsTrigger)?.focus({ preventScroll: true });
     }
 
     function closeSettings() {
@@ -379,8 +460,8 @@
         const panel = root?.querySelector(publication ? '.publication-panel' : '.writing-settings');
         const details = publication ? panel?.querySelector('details') : null;
         if (details) details.open = true;
-        panel?.focus({preventScroll: true});
-        panel?.scrollIntoView({block: 'nearest'});
+        panel?.focus({ preventScroll: true });
+        panel?.scrollIntoView({ block: 'nearest' });
     }
 
     function closePreview() {
@@ -403,9 +484,27 @@
         if (!previewDialog.open) previewDialog.showModal();
         try {
             const response = await fetch(initial.previewUrl, {
-                method:'POST', credentials:'same-origin', signal:controller.signal,
-                headers:{'Content-Type':'application/json','X-CSRF-Token':initial.csrf},
-                body:JSON.stringify({title,document,showTitle,showDate,seo,...(!isPost && savedVersion > 0 ? {pageId} : {}),...(isPost ? {excerpt,featuredImage,taxonomyIds,reading,...(savedVersion>0?{postId:pageId}:{})} : {sidebar})}),
+                method: 'POST',
+                credentials: 'same-origin',
+                signal: controller.signal,
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': initial.csrf },
+                body: JSON.stringify({
+                    title,
+                    document,
+                    showTitle,
+                    showDate,
+                    seo,
+                    ...(!isPost && savedVersion > 0 ? { pageId } : {}),
+                    ...(isPost
+                        ? {
+                              excerpt,
+                              featuredImage,
+                              taxonomyIds,
+                              reading,
+                              ...(savedVersion > 0 ? { postId: pageId } : {}),
+                          }
+                        : { sidebar }),
+                }),
             });
             if (!isCurrent()) return;
             if (!response.ok || response.redirected) throw new Error('Preview could not be loaded.');
@@ -428,7 +527,7 @@
             excerpt = draft.excerpt ?? '';
             featuredImage = draft.featuredImage ?? null;
             taxonomyIds = normalizeTaxonomyIds(draft.taxonomyIds);
-            reading = draft.reading ?? {seriesId:null,showToc:false};
+            reading = draft.reading ?? { seriesId: null, showToc: false };
         } else {
             sidebar = normalizeSidebar(draft.sidebar);
         }
@@ -460,34 +559,60 @@
     }
 
     function recoverableCopy(copy) {
-        const {draft} = copy;
-        if (typeof copy.id !== 'string' || !/^[a-f0-9]{32}$/.test(copy.id) || (savedVersion > 0 && copy.id !== pageId)
-            || draft?.document?.version !== 1 || typeof draft.title !== 'string' || typeof draft.slug !== 'string'
-            || (draft.showTitle !== undefined && typeof draft.showTitle !== 'boolean')
-            || (draft.showDate !== undefined && typeof draft.showDate !== 'boolean')
-            || (isPost && draft.excerpt !== undefined && typeof draft.excerpt !== 'string')
-            || (isPost && draft.featuredImage != null && (typeof draft.featuredImage !== 'object' || Array.isArray(draft.featuredImage)
-                || !isCmsImageSource(draft.featuredImage.src) || typeof draft.featuredImage.alt !== 'string'))) {
+        const { draft } = copy;
+        if (
+            typeof copy.id !== 'string' ||
+            !/^[a-f0-9]{32}$/.test(copy.id) ||
+            (savedVersion > 0 && copy.id !== pageId) ||
+            draft?.document?.version !== 1 ||
+            typeof draft.title !== 'string' ||
+            typeof draft.slug !== 'string' ||
+            (draft.showTitle !== undefined && typeof draft.showTitle !== 'boolean') ||
+            (draft.showDate !== undefined && typeof draft.showDate !== 'boolean') ||
+            (isPost && draft.excerpt !== undefined && typeof draft.excerpt !== 'string') ||
+            (isPost &&
+                draft.featuredImage != null &&
+                (typeof draft.featuredImage !== 'object' ||
+                    Array.isArray(draft.featuredImage) ||
+                    !isCmsImageSource(draft.featuredImage.src) ||
+                    typeof draft.featuredImage.alt !== 'string'))
+        ) {
             return null;
         }
         const normalized = {
-            title:draft.title, slug:draft.slug, document:draft.document,
-            showTitle:draft.showTitle ?? true, showDate:draft.showDate ?? true, seo:normalizeSeo(draft.seo ?? initial.page.seo),
-            ...(isPost ? {excerpt:draft.excerpt ?? '',featuredImage:draft.featuredImage ?? null,taxonomyIds:normalizeTaxonomyIds(draft.taxonomyIds ?? initial.page.taxonomyIds),reading:draft.reading ?? initial.page.reading ?? {seriesId:null,showToc:false}} : {sidebar:normalizeSidebar(draft.sidebar ?? initial.page.sidebar)}),
+            title: draft.title,
+            slug: draft.slug,
+            document: draft.document,
+            showTitle: draft.showTitle ?? true,
+            showDate: draft.showDate ?? true,
+            seo: normalizeSeo(draft.seo ?? initial.page.seo),
+            ...(isPost
+                ? {
+                      excerpt: draft.excerpt ?? '',
+                      featuredImage: draft.featuredImage ?? null,
+                      taxonomyIds: normalizeTaxonomyIds(draft.taxonomyIds ?? initial.page.taxonomyIds),
+                      reading: draft.reading ?? initial.page.reading ?? { seriesId: null, showToc: false },
+                  }
+                : { sidebar: normalizeSidebar(draft.sidebar ?? initial.page.sidebar) }),
         };
-        return {...copy, draft:normalized};
+        return { ...copy, draft: normalized };
     }
 
     function refreshRecoveryCopies() {
         try {
             const saved = queue.saved;
-            recoveryCopies = recoveryStore.list(recoveryScope(), newRecoveryScope).map(recoverableCopy).filter(copy => {
-                if (!copy) return false;
-                if (copy.id !== pageId || JSON.stringify(copy.draft) !== saved) return true;
-                discardCopy(copy);
-                return false;
-            });
-        } catch { recoveryAvailable = false; }
+            recoveryCopies = recoveryStore
+                .list(recoveryScope(), newRecoveryScope)
+                .map(recoverableCopy)
+                .filter((copy) => {
+                    if (!copy) return false;
+                    if (copy.id !== pageId || JSON.stringify(copy.draft) !== saved) return true;
+                    discardCopy(copy);
+                    return false;
+                });
+        } catch {
+            recoveryAvailable = false;
+        }
     }
 
     function selectRecovery(copy) {
@@ -527,19 +652,22 @@
         restoring = true;
         try {
             await loadRecoveredPage(recovered.id);
-            recoveryReview = {version:recovered.version ?? 0, source:recovered};
+            recoveryReview = { version: recovered.version ?? 0, source: recovered };
             applyDraft(recovered.draft);
             continueEditing();
             changed();
             syncSavedLocation();
             if (!dirty) refreshRecoveryCopies();
-        } catch (error) { errorMessage = error.message; }
-        finally { restoring = false; }
+        } catch (error) {
+            errorMessage = error.message;
+        } finally {
+            restoring = false;
+        }
     }
 
     function reviewSavedVersion() {
         const copy = recoveryStore.release() ?? recoveryReview.source;
-        const selected = {...copy, id:pageId, version:recoveryReview.version, draft:structuredClone(payload())};
+        const selected = { ...copy, id: pageId, version: recoveryReview.version, draft: structuredClone(payload()) };
         recoveryReview = null;
         // Keep the editor locked while switching to the saved document.
         recovery = selected;
@@ -547,7 +675,7 @@
         dirty = false;
         selectRecovery(selected);
         refreshRecoveryCopies();
-        recoveryCopies = [selected, ...recoveryCopies.filter(item => item.key !== selected.key)];
+        recoveryCopies = [selected, ...recoveryCopies.filter((item) => item.key !== selected.key)];
         saveMessage = 'Viewing saved version';
         void focusRecovery();
     }
@@ -563,13 +691,16 @@
             syncSavedLocation();
             showBrowserCopies(true);
             saveMessage = '';
-        } catch (error) { errorMessage = error.message; }
-        finally { restoring = false; }
+        } catch (error) {
+            errorMessage = error.message;
+        } finally {
+            restoring = false;
+        }
     }
 
     function download() {
         const draft = recovery?.draft ?? payload();
-        const blob = new Blob([JSON.stringify(draft, null, 2)], {type:'application/json'});
+        const blob = new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const link = window.document.createElement('a');
         link.href = url;
@@ -582,10 +713,15 @@
         editor = instance;
         document = serializeDocument(instance);
         queue = new SaveQueue({
-            read:payload, version:savedVersion,
-            send:data => request(endpoint(),'PUT',data),
-            onSaving:() => { saving = true; saveMessage = 'Saving draft…'; errorMessage = ''; },
-            onSaved:(result,sent) => {
+            read: payload,
+            version: savedVersion,
+            send: (data) => request(endpoint(), 'PUT', data),
+            onSaving: () => {
+                saving = true;
+                saveMessage = 'Saving draft…';
+                errorMessage = '';
+            },
+            onSaved: (result, sent) => {
                 if (destroyed) return;
                 saving = false;
                 const recovered = recoveryReview?.source;
@@ -616,14 +752,18 @@
                 if (dirty) keepLocal();
                 if (recovered || recoveryCopies.length) refreshRecoveryCopies();
             },
-            onError:error => {
+            onError: (error) => {
                 if (destroyed) return;
                 saving = false;
                 dirty = queue.dirty;
                 conflict = queue.blocked;
                 errorMessage = error.message;
                 const kept = keepLocal();
-                saveMessage = conflict ? (kept ? 'Conflict — draft kept locally' : 'Conflict — draft kept in this tab') : 'Not saved — retry when connected';
+                saveMessage = conflict
+                    ? kept
+                        ? 'Conflict — draft kept locally'
+                        : 'Conflict — draft kept in this tab'
+                    : 'Not saved — retry when connected';
             },
         });
         showBrowserCopies();
@@ -637,21 +777,27 @@
     }
 
     onMount(() => {
-        const beforeUnload = event => {
+        const beforeUnload = (event) => {
             if (queue?.dirty || saving || publishing || publicationActionPending || pendingMetadataCreates) {
                 event.preventDefault();
                 event.returnValue = '';
             }
         };
-        const reconnect = () => { if (!conflict && !recoveryReview) save().catch(() => {}); };
-        const storageChanged = event => {
+        const reconnect = () => {
+            if (!conflict && !recoveryReview) save().catch(() => {});
+        };
+        const storageChanged = (event) => {
             if (!queue || recovery || recoveryReview || dirty || saving || restoring) return;
-            if (event.key === null || event.key?.startsWith(recoveryScope()) || event.key?.startsWith(newRecoveryScope)) {
+            if (
+                event.key === null ||
+                event.key?.startsWith(recoveryScope()) ||
+                event.key?.startsWith(newRecoveryScope)
+            ) {
                 refreshRecoveryCopies();
             }
         };
 
-        const editorShortcut = event => {
+        const editorShortcut = (event) => {
             if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
             if (event.key === 'Escape' && editorActions.open && editorActions.contains(event.target)) {
                 event.preventDefault();
@@ -662,20 +808,20 @@
                 save().catch(() => {});
             }
         };
-        window.addEventListener('beforeunload',beforeUnload);
-        window.addEventListener('online',reconnect);
-        window.addEventListener('storage',storageChanged);
-        root.addEventListener('keydown',editorShortcut);
+        window.addEventListener('beforeunload', beforeUnload);
+        window.addEventListener('online', reconnect);
+        window.addEventListener('storage', storageChanged);
+        root.addEventListener('keydown', editorShortcut);
         if (initial.publicationUrl && window.location.hash === '#publication') void showSettings(true);
         return () => {
             destroyed = true;
             previewRequest?.abort();
             previewRequest = null;
             clearTimeout(debounce);
-            window.removeEventListener('beforeunload',beforeUnload);
-            window.removeEventListener('online',reconnect);
-            window.removeEventListener('storage',storageChanged);
-            root.removeEventListener('keydown',editorShortcut);
+            window.removeEventListener('beforeunload', beforeUnload);
+            window.removeEventListener('online', reconnect);
+            window.removeEventListener('storage', storageChanged);
+            root.removeEventListener('keydown', editorShortcut);
         };
     });
 </script>
@@ -684,38 +830,110 @@
     <div class="editor-topbar">
         <div class="editor-context">
             {#if focusMode}
-                <button type="button" class="button button-secondary button-small" bind:this={exitFocusButton} onclick={toggleFocusMode}>Exit focus</button>
+                <button
+                    type="button"
+                    class="button button-secondary button-small"
+                    bind:this={exitFocusButton}
+                    onclick={toggleFocusMode}>Exit focus</button
+                >
             {:else}
-                <a class="back-link" href={initial.listUrl} aria-label={'Back to '+returnLabel} onclick={returnToWork}><span aria-hidden="true">←</span> {returnLabel}</a>
+                <a class="back-link" href={initial.listUrl} aria-label={'Back to ' + returnLabel} onclick={returnToWork}
+                    ><span aria-hidden="true">←</span> {returnLabel}</a
+                >
             {/if}
-            <span class="editor-save-status" class:needs-attention={dirty || conflict} role="status"><span class="status-dot"></span>{saveStatus}</span>
+            <span class="editor-save-status" class:needs-attention={dirty || conflict} role="status"
+                ><span class="status-dot"></span>{saveStatus}</span
+            >
             {#if liveUrl && menuSetupUrl && !focusMode}
                 <a class="text-link editor-menu-link" href={menuSetupUrl}>Add to site menu</a>
             {/if}
         </div>
         <div class="editor-top-actions">
-            <button type="button" class="button button-secondary button-small" disabled={!dirty || saving || locked || conflict} onclick={() => save().catch(() => {})}>Save draft</button>
-            <button type="button" class="button button-secondary button-small" disabled={locked || !editor} onclick={() => preview()}>Preview</button>
+            <button
+                type="button"
+                class="button button-secondary button-small"
+                disabled={!dirty || saving || locked || conflict}
+                onclick={() => save().catch(() => {})}>Save draft</button
+            >
+            <button
+                type="button"
+                class="button button-secondary button-small"
+                disabled={locked || !editor}
+                onclick={() => preview()}>Preview</button
+            >
             {#if reviewAvailable}
-                <button type="button" class="button button-secondary button-small" disabled={locked || !editor || recoveryReview || conflict || pendingMetadataCreates > 0 || reviewing} onclick={() => reviewPanel?.run()}>{reviewing ? 'Reviewing…' : 'Review draft'}</button>
+                <button
+                    type="button"
+                    class="button button-secondary button-small"
+                    disabled={locked ||
+                        !editor ||
+                        recoveryReview ||
+                        conflict ||
+                        pendingMetadataCreates > 0 ||
+                        reviewing}
+                    onclick={() => reviewPanel?.run()}>{reviewing ? 'Reviewing…' : 'Review draft'}</button
+                >
             {/if}
-            {#if initial.publicationUrl}<button type="button" class="button button-secondary button-small" disabled={locked || !editor} onclick={() => showSettings(true)}>{publicationSchedule ? 'Manage schedule' : 'Publication'}</button>{/if}
-            <details class="editor-actions-menu" bind:this={editorActions}
-                onfocusout={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}>
-                <summary class="button button-secondary button-small" aria-label="More editor actions" bind:this={editorActionsTrigger}>More <span aria-hidden="true">⋯</span></summary>
+            {#if initial.publicationUrl}<button
+                    type="button"
+                    class="button button-secondary button-small"
+                    disabled={locked || !editor}
+                    onclick={() => showSettings(true)}>{publicationSchedule ? 'Manage schedule' : 'Publication'}</button
+                >{/if}
+            <details
+                class="editor-actions-menu"
+                bind:this={editorActions}
+                onfocusout={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+                }}
+            >
+                <summary
+                    class="button button-secondary button-small"
+                    aria-label="More editor actions"
+                    bind:this={editorActionsTrigger}>More <span aria-hidden="true">⋯</span></summary
+                >
                 <div class="editor-actions-menu-items">
-                    <button type="button" disabled={locked || !editor} onclick={() => showSettings()}>Document settings</button>
+                    <button type="button" disabled={locked || !editor} onclick={() => showSettings()}
+                        >Document settings</button
+                    >
                     {#if savedVersion > 0 && initial.historyUrl}<a href={historyUrl()}>History</a>{/if}
-                    {#if liveUrl && canPublish}<a href={liveUrl} target="_blank" rel="noopener noreferrer">View live {contentLabel} ↗</a>{/if}
-                    {#if !focusMode}<button type="button" disabled={locked} onclick={toggleFocusMode}>Focus</button>{/if}
+                    {#if liveUrl && canPublish}<a href={liveUrl} target="_blank" rel="noopener noreferrer"
+                            >View live {contentLabel} ↗</a
+                        >{/if}
+                    {#if !focusMode}<button type="button" disabled={locked} onclick={toggleFocusMode}>Focus</button
+                        >{/if}
                 </div>
             </details>
             {#if canPublish || !liveUrl}
-                <button type="button" class="button button-small" bind:this={publishButton} disabled={locked || recoveryReview || !editor || conflict || saving || pendingMetadataCreates > 0 || (savedVersion === 0 && !dirty)} onclick={requestPublish}>
-                    {publishing ? 'Publishing…' : publicationSchedule ? 'Publish now' : publication === 'published' ? 'Update live ' + contentLabel : 'Publish'}
+                <button
+                    type="button"
+                    class="button button-small"
+                    bind:this={publishButton}
+                    disabled={locked ||
+                        recoveryReview ||
+                        !editor ||
+                        conflict ||
+                        saving ||
+                        pendingMetadataCreates > 0 ||
+                        (savedVersion === 0 && !dirty)}
+                    onclick={requestPublish}
+                >
+                    {publishing
+                        ? 'Publishing…'
+                        : publicationSchedule
+                          ? 'Publish now'
+                          : publication === 'published'
+                            ? 'Update live ' + contentLabel
+                            : 'Publish'}
                 </button>
             {:else}
-                <a class="button button-small" href={liveUrl} bind:this={liveLink} target="_blank" rel="noopener noreferrer">View live {contentLabel} ↗</a>
+                <a
+                    class="button button-small"
+                    href={liveUrl}
+                    bind:this={liveLink}
+                    target="_blank"
+                    rel="noopener noreferrer">View live {contentLabel} ↗</a
+                >
             {/if}
         </div>
     </div>
@@ -729,156 +947,567 @@
 
     {#if recovery}
         <section class="recovery-banner" aria-label="Local draft recovery">
-            <strong>{recoveryCopies.length > 1 ? 'There are unsaved drafts on this browser.' : 'There is an unsaved draft on this browser.'}</strong>
-            <p>{#if savedVersion}The editor shows the saved {contentLabel}. {/if}Restore a browser copy to review it before saving.</p>
+            <strong
+                >{recoveryCopies.length > 1
+                    ? 'There are unsaved drafts on this browser.'
+                    : 'There is an unsaved draft on this browser.'}</strong
+            >
+            <p
+                >{#if savedVersion}The editor shows the saved {contentLabel}.
+                {/if}Restore a browser copy to review it before saving.</p
+            >
             {#if recoveryCopies.length > 1}
-                <label for={instanceId+'-recovery-copy'}>Browser draft</label>
-                <select id={instanceId+'-recovery-copy'} value={recovery} disabled={restoring} onchange={event => selectRecovery(recoveryCopies[event.currentTarget.selectedIndex])}>
+                <label for={instanceId + '-recovery-copy'}>Browser draft</label>
+                <select
+                    id={instanceId + '-recovery-copy'}
+                    value={recovery}
+                    disabled={restoring}
+                    onchange={(event) => selectRecovery(recoveryCopies[event.currentTarget.selectedIndex])}
+                >
                     {#each recoveryCopies as copy (copy.key)}<option value={copy}>{copyLabel(copy)}</option>{/each}
                 </select>
             {/if}
             {#if recovery.version !== savedVersion}<p>The saved {contentLabel} has a different version.</p>{/if}
             <div>
-                <button class="button button-small" type="button" disabled={restoring} onclick={restore}>Restore local draft</button>
-                <button class="button button-secondary button-small" type="button" disabled={restoring} onclick={download}>Download local copy</button>
-                <button class="button button-secondary button-small" type="button" disabled={restoring} onclick={discardRecovery}>Discard local copy</button>
-                <button class="text-link" type="button" disabled={restoring} onclick={continueEditing}>Continue editing</button>
+                <button class="button button-small" type="button" disabled={restoring} onclick={restore}
+                    >Restore local draft</button
+                >
+                <button
+                    class="button button-secondary button-small"
+                    type="button"
+                    disabled={restoring}
+                    onclick={download}>Download local copy</button
+                >
+                <button
+                    class="button button-secondary button-small"
+                    type="button"
+                    disabled={restoring}
+                    onclick={discardRecovery}>Discard local copy</button
+                >
+                <button class="text-link" type="button" disabled={restoring} onclick={continueEditing}
+                    >Continue editing</button
+                >
             </div>
         </section>
     {:else if recoveryReview}
         <section class="recovery-banner" aria-label="Review recovered draft">
             <strong>Reviewing your browser copy</strong>
-            <p>Autosave resumes when you save this draft.{#if savedVersion && recoveryReview.version !== savedVersion} Saving replaces server version {savedVersion} with the contents shown here.{/if}</p>
-            <div><button class="button button-small" type="button" disabled={saving || conflict} onclick={() => save().catch(() => {})}>Save recovered draft</button><button class="button button-secondary button-small" type="button" disabled={saving || conflict} onclick={reviewSavedVersion}>Review saved version</button></div>
+            <p
+                >Autosave resumes when you save this draft.{#if savedVersion && recoveryReview.version !== savedVersion}
+                    Saving replaces server version {savedVersion} with the contents shown here.{/if}</p
+            >
+            <div
+                ><button
+                    class="button button-small"
+                    type="button"
+                    disabled={saving || conflict}
+                    onclick={() => save().catch(() => {})}>Save recovered draft</button
+                ><button
+                    class="button button-secondary button-small"
+                    type="button"
+                    disabled={saving || conflict}
+                    onclick={reviewSavedVersion}>Review saved version</button
+                ></div
+            >
         </section>
     {:else if recoveryCopies.length && !dirty && !saving && !conflict}
-        <button class="button button-secondary button-small" type="button" disabled={locked} onclick={() => showBrowserCopies(true)}>Review browser drafts</button>
+        <button
+            class="button button-secondary button-small"
+            type="button"
+            disabled={locked}
+            onclick={() => showBrowserCopies(true)}>Review browser drafts</button
+        >
     {/if}
     {#if errorMessage}
-        <div class="editor-error" role="alert"><strong>{conflict ? 'Your work is still here.' : 'Something needs your attention.'}</strong><p>{errorMessage}</p>
+        <div class="editor-error" role="alert"
+            ><strong>{conflict ? 'Your work is still here.' : 'Something needs your attention.'}</strong><p
+                >{errorMessage}</p
+            >
             {#if !recovery}
-                <div>{#if !conflict}<button type="button" class="button button-secondary button-small" onclick={() => save().catch(() => {})}>Retry save</button>{/if}<button type="button" class="button button-secondary button-small" onclick={download}>Download local copy</button>{#if conflict}<a href={editUrl()}>Reload latest version</a>{/if}</div>
+                <div
+                    >{#if !conflict}<button
+                            type="button"
+                            class="button button-secondary button-small"
+                            onclick={() => save().catch(() => {})}>Retry save</button
+                        >{/if}<button type="button" class="button button-secondary button-small" onclick={download}
+                        >Download local copy</button
+                    >{#if conflict}<a href={editUrl()}>Reload latest version</a>{/if}</div
+                >
             {/if}
         </div>
     {/if}
-    {#if !recoveryAvailable}<p class="editor-error">Browser recovery is unavailable. Keep this tab open until the draft is saved.</p>{/if}
+    {#if !recoveryAvailable}<p class="editor-error"
+            >Browser recovery is unavailable. Keep this tab open until the draft is saved.</p
+        >{/if}
     {#if reviewAvailable}
         {#key pageId}
-            <DraftReviewPanel bind:this={reviewPanel} bind:busy={reviewing} version={savedVersion} changed={dirty || conflict}
-                prepare={prepareSavedDraft} locate={locked || !editor ? null : locateReviewPassage} onunavailable={() => { reviewUnavailableFor = pageId; }}
-                request={(method, data) => requestJson(initial.reviewUrl.replace(initial.page.id, pageId), method, data, 'The review service is unavailable. Please retry.')} />
+            <DraftReviewPanel
+                bind:this={reviewPanel}
+                bind:busy={reviewing}
+                version={savedVersion}
+                changed={dirty || conflict}
+                prepare={prepareSavedDraft}
+                locate={locked || !editor ? null : locateReviewPassage}
+                onunavailable={() => {
+                    reviewUnavailableFor = pageId;
+                }}
+                request={(method, data) =>
+                    requestJson(
+                        initial.reviewUrl.replace(initial.page.id, pageId),
+                        method,
+                        data,
+                        'The review service is unavailable. Please retry.',
+                    )}
+            />
         {/key}
     {:else if reviewUnavailableFor === pageId}
         <p class="settings-note" role="status">Editorial review is unavailable for this draft.</p>
     {/if}
 
     <div class="writing-layout" class:settings-hidden={!settingsOpen || focusMode}>
-        <RichTextEditor {customBlocks} {resolveGallery} initialDocument={initial.page.document} editable={!locked} ariaLabel={contentTitle + " content"} isImageSource={isCmsImageSource} isFileSource={isCmsFileSource}
-            onRequestPatterns={initial.patternsUrl ? request => {patternRequest = {...request,mode:'insert'};} : null} onSavePattern={initial.patternsUrl ? request => {patternRequest = {...request,mode:'save'};} : null}
-            onReady={ready} onChange={documentChanged} onRequestImage={request => { imageRequest = {...request,kind:'image'}; }} onRequestMedia={request => { imageRequest = request; }}>
+        <RichTextEditor
+            {customBlocks}
+            {resolveGallery}
+            initialDocument={initial.page.document}
+            editable={!locked}
+            ariaLabel={contentTitle + ' content'}
+            isImageSource={isCmsImageSource}
+            isFileSource={isCmsFileSource}
+            onRequestPatterns={initial.patternsUrl
+                ? (request) => {
+                      patternRequest = { ...request, mode: 'insert' };
+                  }
+                : null}
+            onSavePattern={initial.patternsUrl
+                ? (request) => {
+                      patternRequest = { ...request, mode: 'save' };
+                  }
+                : null}
+            onReady={ready}
+            onChange={documentChanged}
+            onRequestImage={(request) => {
+                imageRequest = { ...request, kind: 'image' };
+            }}
+            onRequestMedia={(request) => {
+                imageRequest = request;
+            }}
+        >
             {#snippet header()}
-                <div class="document-kicker"><span class="status-dot"></span>{publication === 'published' ? (pending || dirty ? 'Published · draft changes' : 'Published ' + contentLabel) : 'Private draft'}</div>
+                <div class="document-kicker"
+                    ><span class="status-dot"></span>{publication === 'published'
+                        ? pending || dirty
+                            ? 'Published · draft changes'
+                            : 'Published ' + contentLabel
+                        : 'Private draft'}</div
+                >
                 <label class="sr-only" for={titleId}>{contentTitle} title</label>
-                <textarea id={titleId} class="document-title" rows="1" placeholder={"Untitled " + contentLabel} maxlength="200" bind:this={titleField} bind:value={title} disabled={locked} onkeydown={event => { if (event.key === 'Enter') { event.preventDefault(); editor?.commands.focus(); } }} oninput={event => { title = event.currentTarget.value.replace(/[\r\n]+/g, ' '); event.currentTarget.value = title; if (suggestSlug) slug = slugify(title); changed(); }}></textarea>
+                <textarea
+                    id={titleId}
+                    class="document-title"
+                    rows="1"
+                    placeholder={'Untitled ' + contentLabel}
+                    maxlength="200"
+                    bind:this={titleField}
+                    bind:value={title}
+                    disabled={locked}
+                    onkeydown={(event) => {
+                        if (event.key === 'Enter') {
+                            event.preventDefault();
+                            editor?.commands.focus();
+                        }
+                    }}
+                    oninput={(event) => {
+                        title = event.currentTarget.value.replace(/[\r\n]+/g, ' ');
+                        event.currentTarget.value = title;
+                        if (suggestSlug) slug = slugify(title);
+                        changed();
+                    }}></textarea>
             {/snippet}
             {#snippet footer()}
-                <div class="writing-footer"><span>{words} {words === 1 ? 'word' : 'words'} <span>·</span> {Math.max(1, Math.ceil(words / 220))} min read</span><button class="text-link" type="button" disabled={!dirty || saving || locked || conflict} onclick={() => save().catch(() => {})}>{saving ? 'Saving…' : 'Save draft'}</button></div>
+                <div class="writing-footer"
+                    ><span
+                        >{words}
+                        {words === 1 ? 'word' : 'words'} <span>·</span>
+                        {Math.max(1, Math.ceil(words / 220))} min read</span
+                    ><button
+                        class="text-link"
+                        type="button"
+                        disabled={!dirty || saving || locked || conflict}
+                        onclick={() => save().catch(() => {})}>{saving ? 'Saving…' : 'Save draft'}</button
+                    ></div
+                >
             {/snippet}
             {#snippet toolbarActions()}
-                {#if !focusMode}<button type="button" aria-label={contentTitle + " settings"} title={contentTitle + " settings"} aria-pressed={settingsOpen} disabled={locked} onclick={() => { settingsOpen = !settingsOpen; rememberEditorSettings(settingsOpen); }}>☷</button>{/if}
+                {#if !focusMode}<button
+                        type="button"
+                        aria-label={contentTitle + ' settings'}
+                        title={contentTitle + ' settings'}
+                        aria-pressed={settingsOpen}
+                        disabled={locked}
+                        onclick={() => {
+                            settingsOpen = !settingsOpen;
+                            rememberEditorSettings(settingsOpen);
+                        }}>☷</button
+                    >{/if}
             {/snippet}
         </RichTextEditor>
 
         {#if settingsOpen && !focusMode}
-            <aside class="writing-settings" aria-label={contentTitle + " settings"} tabindex="-1">
+            <aside class="writing-settings" aria-label={contentTitle + ' settings'} tabindex="-1">
                 <section class="settings-section">
                     <div class="writing-settings-heading">
                         <h2>{contentTitle} settings</h2>
-                        <button type="button" class="button button-secondary button-small" onclick={closeSettings}>Close settings</button>
+                        <button type="button" class="button button-secondary button-small" onclick={closeSettings}
+                            >Close settings</button
+                        >
                     </div>
-                    <span class="badge badge-{publication}"><span class="status-dot"></span>{scheduleLabel || (publication === 'published' ? 'Published' : 'Draft')}</span>
+                    <span class="badge badge-{publication}"
+                        ><span class="status-dot"></span>{scheduleLabel ||
+                            (publication === 'published' ? 'Published' : 'Draft')}</span
+                    >
                     {#if pending}<p class="settings-note">There are unpublished changes.</p>{/if}
-                    <label for={slugId}>{contentTitle} URL</label><div class="document-slug"><span>{initial.publicBase || '/'}</span><input id={slugId} placeholder={"your-" + contentLabel + "-title"} maxlength="160" bind:value={slug} disabled={locked || fixedRoute} oninput={() => { suggestSlug = false; changed(); }}></div>
-                    {#if fixedRoute}<p class="microcopy">This page has a fixed address. You can choose it as your homepage in Navigation.</p>{:else}<p class="microcopy">Publishing a new URL keeps old links working.</p>{/if}
+                    <label for={slugId}>{contentTitle} URL</label><div class="document-slug"
+                        ><span>{initial.publicBase || '/'}</span><input
+                            id={slugId}
+                            placeholder={'your-' + contentLabel + '-title'}
+                            maxlength="160"
+                            bind:value={slug}
+                            disabled={locked || fixedRoute}
+                            oninput={() => {
+                                suggestSlug = false;
+                                changed();
+                            }}
+                        /></div
+                    >
+                    {#if fixedRoute}<p class="microcopy"
+                            >This page has a fixed address. You can choose it as your homepage in Navigation.</p
+                        >{:else}<p class="microcopy">Publishing a new URL keeps old links working.</p>{/if}
                     <p class="microcopy">Saving keeps changes in your draft. Publishing updates the website.</p>
                 </section>
                 {#if initial.publicationUrl}
                     {#key pageId}
-                        <PublicationPanel load={()=>requestMetadata(initial.publicationUrl.replace(initial.page.id,pageId),'GET')} submit={data=>requestMetadata(initial.publicationUrl.replace(initial.page.id,pageId),'POST',data)} prepare={prepareSavedDraft} timezone={initial.publishingTimezone || 'UTC'} version={savedVersion} changed={dirty} disabled={locked} draftBlocked={!!recoveryReview || conflict || pendingMetadataCreates > 0} refresh={publicationRefresh} onbusy={publicationBusy} onstate={value=>updatePublicationSchedule(value.schedule)} />
+                        <PublicationPanel
+                            load={() => requestMetadata(initial.publicationUrl.replace(initial.page.id, pageId), 'GET')}
+                            submit={(data) =>
+                                requestMetadata(initial.publicationUrl.replace(initial.page.id, pageId), 'POST', data)}
+                            prepare={prepareSavedDraft}
+                            timezone={initial.publishingTimezone || 'UTC'}
+                            version={savedVersion}
+                            changed={dirty}
+                            disabled={locked}
+                            draftBlocked={!!recoveryReview || conflict || pendingMetadataCreates > 0}
+                            refresh={publicationRefresh}
+                            onbusy={publicationBusy}
+                            onstate={(value) => updatePublicationSchedule(value.schedule)}
+                        />
                     {/key}
                 {/if}
                 {#if isPost}
                     <section class="settings-section featured-image-settings">
                         <p class="eyebrow">Featured image</p>
                         {#if featuredImage}
-                            <img class="featured-image-preview" src={featuredImage.src} alt={featuredImage.alt || ''}>
-                            <label for={instanceId+'-featured-alt'}>Alternative text</label>
-                            <input id={instanceId+'-featured-alt'} class="featured-image-alt" maxlength="500" value={featuredImage.alt || ''} disabled={locked} placeholder="Describe the image, or leave empty for decoration" oninput={event=>{featuredImage={...featuredImage,alt:event.currentTarget.value};changed();}}>
+                            <img class="featured-image-preview" src={featuredImage.src} alt={featuredImage.alt || ''} />
+                            <label for={instanceId + '-featured-alt'}>Alternative text</label>
+                            <input
+                                id={instanceId + '-featured-alt'}
+                                class="featured-image-alt"
+                                maxlength="500"
+                                value={featuredImage.alt || ''}
+                                disabled={locked}
+                                placeholder="Describe the image, or leave empty for decoration"
+                                oninput={(event) => {
+                                    featuredImage = { ...featuredImage, alt: event.currentTarget.value };
+                                    changed();
+                                }}
+                            />
                         {/if}
-                        <div class="featured-image-actions"><button class="button button-secondary button-small" type="button" disabled={locked} onclick={()=>{featuredPickerOpen=true;}}>{featuredImage ? 'Change featured image' : 'Choose featured image'}</button>{#if featuredImage}<button class="text-link danger-text" type="button" disabled={locked} onclick={()=>{featuredImage=null;changed();}}>Remove featured image</button>{/if}</div>
-                        <p class="microcopy">Used as the post header and its thumbnail in blog cards. Choose an existing library image or upload one to reuse.</p>
+                        <div class="featured-image-actions"
+                            ><button
+                                class="button button-secondary button-small"
+                                type="button"
+                                disabled={locked}
+                                onclick={() => {
+                                    featuredPickerOpen = true;
+                                }}>{featuredImage ? 'Change featured image' : 'Choose featured image'}</button
+                            >{#if featuredImage}<button
+                                    class="text-link danger-text"
+                                    type="button"
+                                    disabled={locked}
+                                    onclick={() => {
+                                        featuredImage = null;
+                                        changed();
+                                    }}>Remove featured image</button
+                                >{/if}</div
+                        >
+                        <p class="microcopy"
+                            >Used as the post header and its thumbnail in blog cards. Choose an existing library image
+                            or upload one to reuse.</p
+                        >
                     </section>
                     <section class="settings-section">
                         <label for={excerptId}>Excerpt</label>
-                        <textarea id={excerptId} class="post-excerpt" rows="4" maxlength="500" bind:this={excerptField} value={excerpt} disabled={locked} placeholder="A short introduction to your post" oninput={event => { excerpt = event.currentTarget.value; changed(); }}></textarea>
-                        <p class="microcopy">Shown in the blog listing. Leave it empty to use a short summary of your content.</p>
+                        <textarea
+                            id={excerptId}
+                            class="post-excerpt"
+                            rows="4"
+                            maxlength="500"
+                            bind:this={excerptField}
+                            value={excerpt}
+                            disabled={locked}
+                            placeholder="A short introduction to your post"
+                            oninput={(event) => {
+                                excerpt = event.currentTarget.value;
+                                changed();
+                            }}></textarea>
+                        <p class="microcopy"
+                            >Shown in the blog listing. Leave it empty to use a short summary of your content.</p
+                        >
                     </section>
                 {/if}
-                {#if isPost && initial.seriesUrl}<PostReadingSettings value={reading} options={initial.seriesOptions || []} request={(method,data)=>requestMetadata(initial.seriesUrl,method,data)} manageUrl={initial.manageSeriesUrl} disabled={locked || conflict} onchange={value=>{reading=value;changed();}} onbusy={value=>{pendingMetadataCreates+=value?1:-1;}} />{/if}
-                <DocumentMetadata {seo} {taxonomyIds} terms={taxonomyTerms} onTagSearch={tags?.search || null} onTagCreate={tags ? createTag : null} onterms={items=>{taxonomyTerms=[...taxonomyTerms.filter(term=>!items.some(item=>item.id === term.id)),...items];}} {isPost} {title} {excerpt} {locked} onchange={values=>{if(values.seo)seo=values.seo;if(values.taxonomyIds)taxonomyIds=values.taxonomyIds;changed();}} onimage={()=>{socialPickerOpen=true;}} />
-                <section class="settings-section"><p class="eyebrow">Display</p>
-                    <label class="page-display-option"><input type="checkbox" checked={showTitle} disabled={locked} onchange={event => { showTitle = event.currentTarget.checked; changed(); }}><span>Show {contentLabel} title</span></label>
-                    <label class="page-display-option"><input type="checkbox" checked={showDate} disabled={locked} onchange={event => { showDate = event.currentTarget.checked; changed(); }}><span>Show publication date</span></label>
-                    <p class="microcopy">Keep a title to find this {contentLabel} in the admin, menus and browser tabs. You can hide it on the website and add your own heading in the content.</p>
+                {#if isPost && initial.seriesUrl}<PostReadingSettings
+                        value={reading}
+                        options={initial.seriesOptions || []}
+                        request={(method, data) => requestMetadata(initial.seriesUrl, method, data)}
+                        manageUrl={initial.manageSeriesUrl}
+                        disabled={locked || conflict}
+                        onchange={(value) => {
+                            reading = value;
+                            changed();
+                        }}
+                        onbusy={(value) => {
+                            pendingMetadataCreates += value ? 1 : -1;
+                        }}
+                    />{/if}
+                <DocumentMetadata
+                    {seo}
+                    {taxonomyIds}
+                    terms={taxonomyTerms}
+                    onTagSearch={tags?.search || null}
+                    onTagCreate={tags ? createTag : null}
+                    onterms={(items) => {
+                        taxonomyTerms = [
+                            ...taxonomyTerms.filter((term) => !items.some((item) => item.id === term.id)),
+                            ...items,
+                        ];
+                    }}
+                    {isPost}
+                    {title}
+                    {excerpt}
+                    {locked}
+                    onchange={(values) => {
+                        if (values.seo) seo = values.seo;
+                        if (values.taxonomyIds) taxonomyIds = values.taxonomyIds;
+                        changed();
+                    }}
+                    onimage={() => {
+                        socialPickerOpen = true;
+                    }}
+                />
+                <section class="settings-section"
+                    ><p class="eyebrow">Display</p>
+                    <label class="page-display-option"
+                        ><input
+                            type="checkbox"
+                            checked={showTitle}
+                            disabled={locked}
+                            onchange={(event) => {
+                                showTitle = event.currentTarget.checked;
+                                changed();
+                            }}
+                        /><span>Show {contentLabel} title</span></label
+                    >
+                    <label class="page-display-option"
+                        ><input
+                            type="checkbox"
+                            checked={showDate}
+                            disabled={locked}
+                            onchange={(event) => {
+                                showDate = event.currentTarget.checked;
+                                changed();
+                            }}
+                        /><span>Show publication date</span></label
+                    >
+                    <p class="microcopy"
+                        >Keep a title to find this {contentLabel} in the admin, menus and browser tabs. You can hide it on
+                        the website and add your own heading in the content.</p
+                    >
                 </section>
-                {#if !isPost && initial.sidebarOptions}<SidebarSelection value={sidebar} options={initial.sidebarOptions} {locked} onchange={value=>{sidebar=value;changed();}} />{/if}
-                <section class="settings-section"><p class="eyebrow">On this {contentLabel}</p>
-                    {#if outline.length}<nav aria-label="Document outline">{#each outline as heading}<button type="button" class="outline-item" class:subheading={heading.level > 2} onclick={() => editor.chain().focus(heading.pos + 1).scrollIntoView().run()}>{heading.title}</button>{/each}</nav>
+                {#if !isPost && initial.sidebarOptions}<SidebarSelection
+                        value={sidebar}
+                        options={initial.sidebarOptions}
+                        {locked}
+                        onchange={(value) => {
+                            sidebar = value;
+                            changed();
+                        }}
+                    />{/if}
+                <section class="settings-section"
+                    ><p class="eyebrow">On this {contentLabel}</p>
+                    {#if outline.length}<nav aria-label="Document outline"
+                            >{#each outline as heading}<button
+                                    type="button"
+                                    class="outline-item"
+                                    class:subheading={heading.level > 2}
+                                    onclick={() =>
+                                        editor
+                                            .chain()
+                                            .focus(heading.pos + 1)
+                                            .scrollIntoView()
+                                            .run()}>{heading.title}</button
+                                >{/each}</nav
+                        >
                     {:else}<p class="microcopy">Headings will appear here as your page takes shape.</p>{/if}
                 </section>
-                <section class="settings-section writing-shortcuts"><p class="eyebrow">A little help</p><p><kbd>/</kbd> Insert a block</p><p><kbd>:</kbd> Add an emoji</p><p><kbd>Ctrl / ⌘ B</kbd> Make it bold</p><p><kbd>Ctrl / ⌘ Z</kbd> Undo a change</p><p><kbd>Ctrl / ⌘ S</kbd> Save draft</p></section>
-                {#if publication === 'published'}<button class="text-link danger-text unpublish-button" type="button" disabled={locked || recoveryReview || conflict || pendingMetadataCreates > 0} onclick={() => publish('unpublish')}>Unpublish {contentLabel}</button>{/if}
+                <section class="settings-section writing-shortcuts"
+                    ><p class="eyebrow">A little help</p><p><kbd>/</kbd> Insert a block</p><p
+                        ><kbd>:</kbd> Add an emoji</p
+                    ><p><kbd>Ctrl / ⌘ B</kbd> Make it bold</p><p><kbd>Ctrl / ⌘ Z</kbd> Undo a change</p><p
+                        ><kbd>Ctrl / ⌘ S</kbd> Save draft</p
+                    ></section
+                >
+                {#if publication === 'published'}<button
+                        class="text-link danger-text unpublish-button"
+                        type="button"
+                        disabled={locked || recoveryReview || conflict || pendingMetadataCreates > 0}
+                        onclick={() => publish('unpublish')}>Unpublish {contentLabel}</button
+                    >{/if}
             </aside>
         {/if}
     </div>
 
-{#if socialPickerOpen}<MediaLibrary {media} config={{...initial,page:{...initial.page,id:pageId,version:savedVersion}}} initialImage={seo.socialImage} onSelectImage={image=>{seo={...seo,socialImage:image};changed();}} onclose={()=>{socialPickerOpen=false;}} />{/if}
-{#if featuredPickerOpen}<MediaLibrary {media} config={{...initial,page:{...initial.page,id:pageId,version:savedVersion}}} initialImage={featuredImage} onSelectImage={image=>{featuredImage=image;changed();}} onclose={()=>{featuredPickerOpen=false;}} />{/if}
-{#if patternRequest && editor}<PatternDialog config={initial} {editor} request={patternRequest} onclose={()=>{patternRequest=null;}} />{/if}
-{#if imageRequest && editor && imageRequest.kind === 'gallery'}<GalleryDialog {editor} {media} config={{...initial,page:{...initial.page,id:pageId,version:savedVersion}}} index={imageRequest.index} position={imageRequest.position ?? null} range={imageRequest.range} onclose={()=>{imageRequest=null;}} />{:else if imageRequest && editor}<MediaLibrary {editor} {media} config={{...initial,page:{...initial.page,id:pageId,version:savedVersion}}} index={imageRequest.index} position={imageRequest.position ?? null} range={imageRequest.range} kind={imageRequest.kind || 'image'} initialSource={imageRequest.sourceUrl || imageRequest.source || ''} onclose={() => { imageRequest = null; }} />{/if}
-<dialog bind:this={previewDialog} class="rich-preview-dialog" aria-label={contentTitle + " preview"} onclose={() => { if (!previewDialog.open) closePreview(); }}>
-    <div class="rich-preview-toolbar"><div><strong>{contentTitle} preview</strong><small>Draft content · only visible to you</small></div><div class="preview-size-controls"><button type="button" aria-pressed={previewWidth === 'desktop'} onclick={() => { previewWidth = 'desktop'; }}>Desktop</button><button type="button" aria-pressed={previewWidth === 'mobile'} onclick={() => { previewWidth = 'mobile'; }}>Mobile</button></div><button type="button" class="icon-button" aria-label="Close preview" onclick={closePreview}>×</button></div>
-    {#if previewOpen}
-        <div class="preview-frame-wrap">
-            {#if previewLoading}
-                <p role="status">Preparing your preview…</p>
-            {:else if previewError}
-                <div><p role="alert">{previewError}</p><button class="button button-secondary button-small" type="button" onclick={preview}>Retry preview</button></div>
-            {:else}
-                <iframe title={"Private " + contentLabel + " preview"} srcdoc={previewHtml} sandbox="allow-same-origin" class:mobile={previewWidth === 'mobile'}></iframe>
-            {/if}
-        </div>
-    {/if}
-</dialog>
+    {#if socialPickerOpen}<MediaLibrary
+            {media}
+            config={{ ...initial, page: { ...initial.page, id: pageId, version: savedVersion } }}
+            initialImage={seo.socialImage}
+            onSelectImage={(image) => {
+                seo = { ...seo, socialImage: image };
+                changed();
+            }}
+            onclose={() => {
+                socialPickerOpen = false;
+            }}
+        />{/if}
+    {#if featuredPickerOpen}<MediaLibrary
+            {media}
+            config={{ ...initial, page: { ...initial.page, id: pageId, version: savedVersion } }}
+            initialImage={featuredImage}
+            onSelectImage={(image) => {
+                featuredImage = image;
+                changed();
+            }}
+            onclose={() => {
+                featuredPickerOpen = false;
+            }}
+        />{/if}
+    {#if patternRequest && editor}<PatternDialog
+            config={initial}
+            {editor}
+            request={patternRequest}
+            onclose={() => {
+                patternRequest = null;
+            }}
+        />{/if}
+    {#if imageRequest && editor && imageRequest.kind === 'gallery'}<GalleryDialog
+            {editor}
+            {media}
+            config={{ ...initial, page: { ...initial.page, id: pageId, version: savedVersion } }}
+            index={imageRequest.index}
+            position={imageRequest.position ?? null}
+            range={imageRequest.range}
+            onclose={() => {
+                imageRequest = null;
+            }}
+        />{:else if imageRequest && editor}<MediaLibrary
+            {editor}
+            {media}
+            config={{ ...initial, page: { ...initial.page, id: pageId, version: savedVersion } }}
+            index={imageRequest.index}
+            position={imageRequest.position ?? null}
+            range={imageRequest.range}
+            kind={imageRequest.kind || 'image'}
+            initialSource={imageRequest.sourceUrl || imageRequest.source || ''}
+            onclose={() => {
+                imageRequest = null;
+            }}
+        />{/if}
+    <dialog
+        bind:this={previewDialog}
+        class="rich-preview-dialog"
+        aria-label={contentTitle + ' preview'}
+        onclose={() => {
+            if (!previewDialog.open) closePreview();
+        }}
+    >
+        <div class="rich-preview-toolbar"
+            ><div><strong>{contentTitle} preview</strong><small>Draft content · only visible to you</small></div><div
+                class="preview-size-controls"
+                ><button
+                    type="button"
+                    aria-pressed={previewWidth === 'desktop'}
+                    onclick={() => {
+                        previewWidth = 'desktop';
+                    }}>Desktop</button
+                ><button
+                    type="button"
+                    aria-pressed={previewWidth === 'mobile'}
+                    onclick={() => {
+                        previewWidth = 'mobile';
+                    }}>Mobile</button
+                ></div
+            ><button type="button" class="icon-button" aria-label="Close preview" onclick={closePreview}>×</button></div
+        >
+        {#if previewOpen}
+            <div class="preview-frame-wrap">
+                {#if previewLoading}
+                    <p role="status">Preparing your preview…</p>
+                {:else if previewError}
+                    <div
+                        ><p role="alert">{previewError}</p><button
+                            class="button button-secondary button-small"
+                            type="button"
+                            onclick={preview}>Retry preview</button
+                        ></div
+                    >
+                {:else}
+                    <iframe
+                        title={'Private ' + contentLabel + ' preview'}
+                        srcdoc={previewHtml}
+                        sandbox="allow-same-origin"
+                        class:mobile={previewWidth === 'mobile'}
+                    ></iframe>
+                {/if}
+            </div>
+        {/if}
+    </dialog>
 
-<dialog bind:this={publishDialog} class="publish-now-dialog" aria-labelledby={instanceId+'-publish-now-title'}>
-    {#if publishProposal}
-        <h2 id={instanceId+'-publish-now-title'}>Publish this {contentLabel} now?</h2>
-        {#if publishProposal.message}<p role="status">{publishProposal.message}</p>{/if}
-        <p>Publishing now saves your latest draft, makes it live, and cancels the queued version.</p>
-        <p>
-            {#if publishProposal.schedule.title}<strong>{publishProposal.schedule.title}</strong> · {/if}
-            Saved version {publishProposal.schedule.version} ·
-            <time datetime={publishProposal.schedule.at}>{new Intl.DateTimeFormat(undefined,{timeZone:initial.publishingTimezone || 'UTC',dateStyle:'medium',timeStyle:'short'}).format(new Date(publishProposal.schedule.at))}</time>
-            · {initial.publishingTimezone || 'UTC'}
-        </p>
-        <div class="publish-now-actions">
-            <button type="button" class="button button-secondary button-small" onclick={()=>publishDialog.close()}>Keep schedule</button>
-            <button type="button" class="button button-small" disabled={locked} onclick={publishConfirmed}>Publish now and cancel schedule</button>
-        </div>
-    {/if}
-</dialog>
-
+    <dialog bind:this={publishDialog} class="publish-now-dialog" aria-labelledby={instanceId + '-publish-now-title'}>
+        {#if publishProposal}
+            <h2 id={instanceId + '-publish-now-title'}>Publish this {contentLabel} now?</h2>
+            {#if publishProposal.message}<p role="status">{publishProposal.message}</p>{/if}
+            <p>Publishing now saves your latest draft, makes it live, and cancels the queued version.</p>
+            <p>
+                {#if publishProposal.schedule.title}<strong>{publishProposal.schedule.title}</strong> ·
+                {/if}
+                Saved version {publishProposal.schedule.version} ·
+                <time datetime={publishProposal.schedule.at}
+                    >{new Intl.DateTimeFormat(undefined, {
+                        timeZone: initial.publishingTimezone || 'UTC',
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                    }).format(new Date(publishProposal.schedule.at))}</time
+                >
+                · {initial.publishingTimezone || 'UTC'}
+            </p>
+            <div class="publish-now-actions">
+                <button type="button" class="button button-secondary button-small" onclick={() => publishDialog.close()}
+                    >Keep schedule</button
+                >
+                <button type="button" class="button button-small" disabled={locked} onclick={publishConfirmed}
+                    >Publish now and cancel schedule</button
+                >
+            </div>
+        {/if}
+    </dialog>
 </div>
 
 <style>
@@ -894,9 +1523,30 @@
         margin-block: 0 16px;
         padding: 12px 16px;
     }
-    .editor-home-setup p { color: var(--muted); margin: 0; }
-    .publish-now-dialog{width:min(520px,calc(100vw - 32px));padding:24px;color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
-    .publish-now-dialog::backdrop{background:#102a2599}
-    .publish-now-dialog h2{margin:0 0 10px;font-size:1.3rem}
-    .publish-now-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+    .editor-home-setup p {
+        color: var(--muted);
+        margin: 0;
+    }
+    .publish-now-dialog {
+        width: min(520px, calc(100vw - 32px));
+        padding: 24px;
+        color: var(--ink);
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow-wrap: anywhere;
+    }
+    .publish-now-dialog::backdrop {
+        background: #102a2599;
+    }
+    .publish-now-dialog h2 {
+        margin: 0 0 10px;
+        font-size: 1.3rem;
+    }
+    .publish-now-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 20px;
+    }
 </style>

@@ -9,11 +9,15 @@ test('in-flight edits are serialized with the new server version', async () => {
     const sent = [];
     let release;
     const queue = new SaveQueue({
-        read: () => ({content}), version: 1,
-        send: async payload => {
+        read: () => ({ content }),
+        version: 1,
+        send: async (payload) => {
             sent.push(payload);
-            if (sent.length === 1) await new Promise(resolve => { release = resolve; });
-            return {version: payload.version + 1};
+            if (sent.length === 1)
+                await new Promise((resolve) => {
+                    release = resolve;
+                });
+            return { version: payload.version + 1 };
         },
     });
     content = 'first';
@@ -22,7 +26,13 @@ test('in-flight edits are serialized with the new server version', async () => {
     assert.equal(queue.flush(), first);
     release();
     await first;
-    assert.deepEqual(sent.map(row => [row.content, row.version]), [['first', 1], ['second', 2]]);
+    assert.deepEqual(
+        sent.map((row) => [row.content, row.version]),
+        [
+            ['first', 1],
+            ['second', 2],
+        ],
+    );
     assert.equal(queue.dirty, false);
 });
 
@@ -30,8 +40,12 @@ test('failed saves keep the dirty draft and are retryable', async () => {
     let content = 'initial';
     let fail = true;
     const queue = new SaveQueue({
-        read: () => ({content}), version: 1,
-        send: async () => { if (fail) throw new Error('Offline'); return {version: 2}; },
+        read: () => ({ content }),
+        version: 1,
+        send: async () => {
+            if (fail) throw new Error('Offline');
+            return { version: 2 };
+        },
     });
     content = 'unsaved';
     await assert.rejects(queue.flush(), /Offline/);
@@ -46,8 +60,12 @@ test('a stale version blocks further autosaves', async () => {
     let content = 'initial';
     let calls = 0;
     const queue = new SaveQueue({
-        read: () => ({content}), version: 1,
-        send: async () => { calls++; throw Object.assign(new Error('Conflict'), {status: 409}); },
+        read: () => ({ content }),
+        version: 1,
+        send: async () => {
+            calls++;
+            throw Object.assign(new Error('Conflict'), { status: 409 });
+        },
     });
     content = 'local';
     await assert.rejects(queue.flush(), /Conflict/);
@@ -58,7 +76,12 @@ test('a stale version blocks further autosaves', async () => {
 
 test('block discovery and safe URLs match the editor schema', () => {
     assert.equal(slugify('Écrire une belle page!'), 'ecrire-une-belle-page');
-    assert.deepEqual(matchingBlocks('heading').map(block => block.id), ['heading1', 'heading2', 'heading3']);
-    for (const link of ['https://example.com', 'http://example.com/a', '/about', '#intro', 'mailto:a@example.com']) assert.equal(safeLink(link), true);
-    for (const link of ['javascript:alert(1)', '//example.com', 'data:text/html,x', 'https://x\\y', ' https://x']) assert.equal(safeLink(link), false);
+    assert.deepEqual(
+        matchingBlocks('heading').map((block) => block.id),
+        ['heading1', 'heading2', 'heading3'],
+    );
+    for (const link of ['https://example.com', 'http://example.com/a', '/about', '#intro', 'mailto:a@example.com'])
+        assert.equal(safeLink(link), true);
+    for (const link of ['javascript:alert(1)', '//example.com', 'data:text/html,x', 'https://x\\y', ' https://x'])
+        assert.equal(safeLink(link), false);
 });

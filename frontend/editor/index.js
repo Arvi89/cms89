@@ -9,9 +9,15 @@ export * from './headless.js';
 // Explicit mounting keeps imports inert and allows several independent editors.
 export function mountEditor(target, options = {}) {
     let editor;
-    const component = mount(RichTextEditor,{
+    const component = mount(RichTextEditor, {
         target,
-        props:{...options,onReady:instance => { editor=instance; options.onReady?.(instance); }},
+        props: {
+            ...options,
+            onReady: (instance) => {
+                editor = instance;
+                options.onReady?.(instance);
+            },
+        },
     });
     flushSync();
     let destroyed = false;
@@ -21,13 +27,17 @@ export function mountEditor(target, options = {}) {
         return editor;
     };
     return {
-        getDocument:() => serializeDocument(active()),
-        setDocument:document => active().commands.setContent(document),
-        setEditable:editable => { active(); component.setEditable(editable); flushSync(); },
-        focus:() => active().commands.focus(),
-        destroy:() => {
+        getDocument: () => serializeDocument(active()),
+        setDocument: (document) => active().commands.setContent(document),
+        setEditable: (editable) => {
+            active();
+            component.setEditable(editable);
+            flushSync();
+        },
+        focus: () => active().commands.focus(),
+        destroy: () => {
             if (destroyed) return;
-            destroyed=true;
+            destroyed = true;
             return unmount(component);
         },
     };

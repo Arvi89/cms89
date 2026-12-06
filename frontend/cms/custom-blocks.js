@@ -5,14 +5,14 @@ export function createCustomBlocks(config = {}) {
     const blog = createBlogPostsBlock(config.taxonomyTerms || []);
     const catalog = Array.isArray(config.customBlocks) ? config.customBlocks : [blog];
     return catalog
-        .filter(block => config.contentType !== 'post' || block.name !== 'blog.posts')
-        .map(block => {
+        .filter((block) => config.contentType !== 'post' || block.name !== 'blog.posts')
+        .map((block) => {
             if (block.name === 'blog.posts') {
-                const fields = new Map(blog.fields.map(field => [field.key, field]));
+                const fields = new Map(blog.fields.map((field) => [field.key, field]));
                 for (const field of block.fields || []) fields.set(field.key, field);
                 return {
                     ...block,
-                    defaults: {...blog.defaults, ...block.defaults},
+                    defaults: { ...blog.defaults, ...block.defaults },
                     fields: [...fields.values()],
                     defaultsForDocument: blog.defaultsForDocument,
                     validateInstances: blog.validateInstances,
@@ -21,7 +21,7 @@ export function createCustomBlocks(config = {}) {
             }
             return {
                 ...block,
-                renderPreview: ({document}) => {
+                renderPreview: ({ document }) => {
                     const preview = document.createElement('div');
                     const description = document.createElement('p');
                     description.textContent = block.description || 'Live content supplied by an installed plugin.';

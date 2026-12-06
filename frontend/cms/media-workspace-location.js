@@ -2,7 +2,7 @@ import { MAX_MEDIA_OFFSET } from './media-picker.js';
 
 const assetId = /^[a-f0-9]{64}\.(jpg|png|webp|pdf|vid)$/;
 const collectionId = /^[a-f0-9]{32}$/;
-const options = (params, key, allowed, fallback) => allowed.includes(params.get(key)) ? params.get(key) : fallback;
+const options = (params, key, allowed, fallback) => (allowed.includes(params.get(key)) ? params.get(key) : fallback);
 
 export function readMediaLocation(url) {
     const params = url.searchParams;
@@ -15,7 +15,12 @@ export function readMediaLocation(url) {
         asset: assetId.test(params.get('asset') || '') ? params.get('asset') : null,
         tab: options(params, 'view', ['upload', 'video'], 'library'),
         search: (params.get('q') || '').slice(0, 200),
-        filter: folder === 'unfiled' ? {kind:'unfiled'} : collectionId.test(folder || '') ? {kind:'folder', id:folder} : {kind:'all'},
+        filter:
+            folder === 'unfiled'
+                ? { kind: 'unfiled' }
+                : collectionId.test(folder || '')
+                  ? { kind: 'folder', id: folder }
+                  : { kind: 'all' },
         kind: options(params, 'kind', ['image', 'document', 'video'], 'all'),
         status: options(params, 'status', ['archived'], 'active'),
         usage: options(params, 'usage', ['unused', 'live'], 'all'),
@@ -24,7 +29,7 @@ export function readMediaLocation(url) {
     };
 }
 
-function fileParameters({tab, asset, search, filter, kind, status, usage, sort, offset}) {
+function fileParameters({ tab, asset, search, filter, kind, status, usage, sort, offset }) {
     return {
         view: tab !== 'library' && tab,
         asset: tab === 'library' && asset,
@@ -42,7 +47,8 @@ export function editorFromMedia(url, location, base = window.location.href) {
     const destination = new URL(url, base);
     destination.searchParams.set('back[from]', 'media');
     for (const [key, value] of Object.entries(fileParameters(location))) {
-        if (value && key !== 'view') destination.searchParams.set('back['+(key === 'status' ? 'mediaStatus' : key)+']', value);
+        if (value && key !== 'view')
+            destination.searchParams.set('back[' + (key === 'status' ? 'mediaStatus' : key) + ']', value);
     }
     return destination.pathname + destination.search + destination.hash;
 }
@@ -51,11 +57,13 @@ export function writeMediaLocation(location) {
     try {
         const url = new URL(window.location.href);
         const params = url.searchParams;
-        const values = {...fileParameters(location),gallery:location.gallery};
+        const values = { ...fileParameters(location), gallery: location.gallery };
         for (const [key, value] of Object.entries(values)) {
             if (value) params.set(key, value);
             else params.delete(key);
         }
         if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
-    } catch { /* The library remains usable when the browser restricts history writes. */ }
+    } catch {
+        /* The library remains usable when the browser restricts history writes. */
+    }
 }

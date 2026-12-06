@@ -1,9 +1,11 @@
 /* Progressive enhancements only: Symfony forms remain the source of truth. */
 'use strict';
 
-document.querySelectorAll('.js-only').forEach(element => { element.hidden = false; });
+document.querySelectorAll('.js-only').forEach((element) => {
+    element.hidden = false;
+});
 
-document.querySelectorAll('[data-ai-model]').forEach(model => {
+document.querySelectorAll('[data-ai-model]').forEach((model) => {
     const form = model.form;
     const provider = form?.querySelector('[data-ai-provider]');
     if (!provider) return;
@@ -12,12 +14,12 @@ document.querySelectorAll('[data-ai-model]').forEach(model => {
     const removeKey = form.querySelector('[data-ai-remove-key]');
     const refresh = form.querySelector('[data-ai-model-refresh]');
     const status = form.querySelector('[data-ai-model-status]');
-    const groups = new Map(Array.from(model.querySelectorAll('optgroup'), group => [group.label, group]));
+    const groups = new Map(Array.from(model.querySelectorAll('optgroup'), (group) => [group.label, group]));
     const selectedModels = new Map([[provider.value, model.value]]);
     const savedSelection = { provider: provider.value, model: model.value };
     let activeRefresh;
 
-    const showStatus = message => {
+    const showStatus = (message) => {
         if (status && status.textContent !== message) status.textContent = message;
     };
 
@@ -65,82 +67,93 @@ document.querySelectorAll('[data-ai-model]').forEach(model => {
     apiKey?.addEventListener('change', resetPicker);
     removeKey?.addEventListener('change', resetPicker);
 
-    if (window.fetch) refresh?.addEventListener('click', async event => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        if (activeRefresh || refresh.hidden) return;
+    if (window.fetch)
+        refresh?.addEventListener('click', async (event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (activeRefresh || refresh.hidden) return;
 
-        const option = provider.options[provider.selectedIndex];
-        const label = option.textContent.trim();
-        const selectedProvider = provider.value;
-        const controller = new AbortController();
-        activeRefresh = controller;
-        refresh.setAttribute('aria-disabled', 'true');
-        showStatus('Refreshing models for ' + label + '…');
+            const option = provider.options[provider.selectedIndex];
+            const label = option.textContent.trim();
+            const selectedProvider = provider.value;
+            const controller = new AbortController();
+            activeRefresh = controller;
+            refresh.setAttribute('aria-disabled', 'true');
+            showStatus('Refreshing models for ' + label + '…');
 
-        try {
-            const response = await window.fetch(refresh.href, {
-                credentials: 'same-origin',
-                headers: { Accept: 'application/json' },
-                signal: controller.signal,
-            });
-            if (!response.ok || response.redirected) throw new Error();
-            const account = await response.json();
-            if (controller.signal.aborted) return;
-            if (!['ready', 'missing', 'denied'].includes(account?.status)
-                || !Array.isArray(account.models) || account.models.some(id => typeof id !== 'string' || !id)) {
-                throw new Error();
-            }
-
-            const ids = account.status === 'ready' ? account.models : [];
-            const previous = selectedModels.get(selectedProvider);
-            const missingSelection = previous && !ids.includes(previous);
-            const keepSavedSelection = missingSelection && selectedProvider === savedSelection.provider && previous === savedSelection.model;
-            if (missingSelection && !keepSavedSelection) selectedModels.delete(selectedProvider);
-
-            groups.delete(label);
-            if (ids.length || keepSavedSelection) {
-                const group = document.createElement('optgroup');
-                group.label = label;
-                const visibleModels = keepSavedSelection ? [...ids, previous] : ids;
-                for (const id of visibleModels) {
-                    const choice = document.createElement('option');
-                    choice.value = id;
-                    choice.textContent = keepSavedSelection && id === previous ? id + ' (saved)' : id;
-                    group.append(choice);
+            try {
+                const response = await window.fetch(refresh.href, {
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json' },
+                    signal: controller.signal,
+                });
+                if (!response.ok || response.redirected) throw new Error();
+                const account = await response.json();
+                if (controller.signal.aborted) return;
+                if (
+                    !['ready', 'missing', 'denied'].includes(account?.status) ||
+                    !Array.isArray(account.models) ||
+                    account.models.some((id) => typeof id !== 'string' || !id)
+                ) {
+                    throw new Error();
                 }
-                groups.set(label, group);
-            }
 
-            const guidance = {
-                ready: ids.length ? 'Choose from models available to the saved API key.' : 'This account lists no compatible models.',
-                missing: 'Save an API key for this provider to load its models.',
-                denied: 'The saved API key could not list models. Check its permissions or save a replacement key.',
-            }[account.status];
-            option.dataset.aiModelHelp = guidance;
-            let result = account.status === 'ready' && ids.length ? 'Models refreshed. ' + guidance : guidance;
-            if (keepSavedSelection && account.status === 'ready') {
-                result += ' The saved model ' + previous + ' is absent from the returned list.';
-            } else if (missingSelection && !keepSavedSelection && ids.length) {
-                result = 'Models refreshed. Choose a replacement for ' + previous + '.';
+                const ids = account.status === 'ready' ? account.models : [];
+                const previous = selectedModels.get(selectedProvider);
+                const missingSelection = previous && !ids.includes(previous);
+                const keepSavedSelection =
+                    missingSelection &&
+                    selectedProvider === savedSelection.provider &&
+                    previous === savedSelection.model;
+                if (missingSelection && !keepSavedSelection) selectedModels.delete(selectedProvider);
+
+                groups.delete(label);
+                if (ids.length || keepSavedSelection) {
+                    const group = document.createElement('optgroup');
+                    group.label = label;
+                    const visibleModels = keepSavedSelection ? [...ids, previous] : ids;
+                    for (const id of visibleModels) {
+                        const choice = document.createElement('option');
+                        choice.value = id;
+                        choice.textContent = keepSavedSelection && id === previous ? id + ' (saved)' : id;
+                        group.append(choice);
+                    }
+                    groups.set(label, group);
+                }
+
+                const guidance = {
+                    ready: ids.length
+                        ? 'Choose from models available to the saved API key.'
+                        : 'This account lists no compatible models.',
+                    missing: 'Save an API key for this provider to load its models.',
+                    denied: 'The saved API key could not list models. Check its permissions or save a replacement key.',
+                }[account.status];
+                option.dataset.aiModelHelp = guidance;
+                let result = account.status === 'ready' && ids.length ? 'Models refreshed. ' + guidance : guidance;
+                if (keepSavedSelection && account.status === 'ready') {
+                    result += ' The saved model ' + previous + ' is absent from the returned list.';
+                } else if (missingSelection && !keepSavedSelection && ids.length) {
+                    result = 'Models refreshed. Choose a replacement for ' + previous + '.';
+                }
+                filterModels(result);
+            } catch {
+                if (!controller.signal.aborted) {
+                    showStatus(
+                        'Models could not be refreshed. Your form edits are still here. Try Refresh models again.',
+                    );
+                }
+            } finally {
+                if (activeRefresh === controller) {
+                    activeRefresh = undefined;
+                    refresh.removeAttribute('aria-disabled');
+                }
             }
-            filterModels(result);
-        } catch {
-            if (!controller.signal.aborted) {
-                showStatus('Models could not be refreshed. Your form edits are still here. Try Refresh models again.');
-            }
-        } finally {
-            if (activeRefresh === controller) {
-                activeRefresh = undefined;
-                refresh.removeAttribute('aria-disabled');
-            }
-        }
-    });
+        });
     filterModels();
 });
 
 // Filter the user directory in place.
-document.querySelectorAll('[data-library]').forEach(library => {
+document.querySelectorAll('[data-library]').forEach((library) => {
     const rows = Array.from(library.querySelectorAll('[data-library-row]'));
     const search = library.querySelector('[data-library-search]');
     const filters = Array.from(library.querySelectorAll('[data-library-filter]'));
@@ -152,13 +165,14 @@ document.querySelectorAll('[data-library]').forEach(library => {
     const applyFilters = () => {
         const query = search?.value.trim().toLocaleLowerCase() ?? '';
         let visible = 0;
-        rows.forEach(row => {
-            const match = (status === 'all' || row.dataset.libraryStatus === status)
-                && row.dataset.librarySearchText.toLocaleLowerCase().includes(query);
+        rows.forEach((row) => {
+            const match =
+                (status === 'all' || row.dataset.libraryStatus === status) &&
+                row.dataset.librarySearchText.toLocaleLowerCase().includes(query);
             row.hidden = !match;
             if (match) visible++;
         });
-        filters.forEach(button => {
+        filters.forEach((button) => {
             const active = button.dataset.libraryFilter === status;
             button.classList.toggle('active', active);
             button.setAttribute('aria-pressed', String(active));
@@ -171,10 +185,12 @@ document.querySelectorAll('[data-library]').forEach(library => {
         }
     };
     search?.addEventListener('input', applyFilters);
-    filters.forEach(button => button.addEventListener('click', () => {
-        status = button.dataset.libraryFilter;
-        applyFilters();
-    }));
+    filters.forEach((button) =>
+        button.addEventListener('click', () => {
+            status = button.dataset.libraryFilter;
+            applyFilters();
+        }),
+    );
     library.querySelector('[data-clear-filters]')?.addEventListener('click', () => {
         if (search) search.value = '';
         status = 'all';
@@ -187,12 +203,12 @@ document.querySelectorAll('[data-library]').forEach(library => {
 
 // Warn before leaving a settings form with edits that have not been submitted.
 for (const form of document.querySelectorAll('form[data-admin-unsaved]')) {
-    const values = target => new window.URLSearchParams(new window.FormData(target)).toString();
+    const values = (target) => new window.URLSearchParams(new window.FormData(target)).toString();
     const original = form.cloneNode(true);
     original.reset();
     const saved = values(original);
     let submitting = false;
-    const warn = event => {
+    const warn = (event) => {
         event.preventDefault();
         event.returnValue = '';
     };
@@ -204,7 +220,7 @@ for (const form of document.querySelectorAll('form[data-admin-unsaved]')) {
     form.addEventListener('input', update);
     form.addEventListener('change', update);
     form.addEventListener('reset', () => window.setTimeout(update, 0));
-    window.addEventListener('submit', event => {
+    window.addEventListener('submit', (event) => {
         if (event.target !== form || event.defaultPrevented) return;
         submitting = true;
         update();
@@ -218,7 +234,7 @@ for (const form of document.querySelectorAll('form[data-admin-unsaved]')) {
 }
 
 // Search across the complete library while keeping the input and keyboard focus in place.
-document.querySelectorAll('[data-server-library]').forEach(library => {
+document.querySelectorAll('[data-server-library]').forEach((library) => {
     const form = library.querySelector('[data-library-query]');
     const search = form.querySelector('[data-library-search]');
     const filters = [...library.querySelectorAll('[data-library-status-links] a[data-library-filter]')];
@@ -238,15 +254,19 @@ document.querySelectorAll('[data-server-library]').forEach(library => {
             const response = await fetch(url, {
                 signal: controller.signal,
                 credentials: 'same-origin',
-                headers: {'X-Requested-With': 'XMLHttpRequest'},
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
             });
             if (!response.ok || response.redirected) throw new Error('Search needs a page refresh.');
-            const updated = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-server-library]');
+            const updated = new DOMParser()
+                .parseFromString(await response.text(), 'text/html')
+                .querySelector('[data-server-library]');
             if (controller.signal.aborted) return;
             const nextResults = updated?.querySelector('[data-library-results]');
             const nextPagination = updated?.querySelector('[data-library-pagination]');
             const nextCount = updated?.querySelector('[data-result-count]');
-            const nextFilters = [...(updated?.querySelectorAll('[data-library-status-links] a[data-library-filter]') ?? [])];
+            const nextFilters = [
+                ...(updated?.querySelectorAll('[data-library-status-links] a[data-library-filter]') ?? []),
+            ];
             if (!nextResults || !nextPagination || !nextCount || filters.length !== nextFilters.length) {
                 throw new Error('Search needs a page refresh.');
             }
@@ -264,14 +284,16 @@ document.querySelectorAll('[data-server-library]').forEach(library => {
             pagination.replaceChildren(...nextPagination.childNodes);
             pagination.hidden = nextPagination.hidden;
             count.textContent = nextCount.textContent;
-            if (create && updated.dataset.libraryCreateUrl) create.setAttribute('href', updated.dataset.libraryCreateUrl);
+            if (create && updated.dataset.libraryCreateUrl)
+                create.setAttribute('href', updated.dataset.libraryCreateUrl);
             const newBlogHref = updated.querySelector('[data-library-edit-blog]')?.getAttribute('href');
             if (editBlog && newBlogHref) editBlog.setAttribute('href', newBlogHref);
             const table = results.querySelector('.table-wrap');
             if (table) table.scrollLeft = scrollLeft;
             if (restoreFocus) {
-                const replacement = [...library.querySelectorAll('[data-library-focus]')]
-                    .find(element => element.dataset.libraryFocus === focusKey);
+                const replacement = [...library.querySelectorAll('[data-library-focus]')].find(
+                    (element) => element.dataset.libraryFocus === focusKey,
+                );
                 if (replacement) replacement.focus({ preventScroll: true });
                 else search.focus();
             }
@@ -285,7 +307,7 @@ document.querySelectorAll('[data-server-library]').forEach(library => {
         active?.abort();
         timer = setTimeout(refresh, 250);
     });
-    library.addEventListener('click', event => {
+    library.addEventListener('click', (event) => {
         const filter = event.target.closest('a[data-library-filter]');
         if (!filter) return;
         const destination = new URL(filter.href);
@@ -293,8 +315,14 @@ document.querySelectorAll('[data-server-library]').forEach(library => {
         else destination.searchParams.delete('q');
         filter.href = destination.href;
     });
-    form.addEventListener('submit', () => { clearTimeout(timer); active?.abort(); });
-    window.addEventListener('pagehide', () => { clearTimeout(timer); active?.abort(); });
+    form.addEventListener('submit', () => {
+        clearTimeout(timer);
+        active?.abort();
+    });
+    window.addEventListener('pagehide', () => {
+        clearTimeout(timer);
+        active?.abort();
+    });
 });
 
 const editor = document.querySelector('[data-page-editor]');
@@ -323,25 +351,36 @@ if (editor) {
     };
     title.addEventListener('input', () => {
         if (suggestSlug) {
-            slug.value = title.value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-                .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 160).replace(/-$/g, '');
+            slug.value = title.value
+                .normalize('NFKD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-|-$/g, '')
+                .slice(0, 160)
+                .replace(/-$/g, '');
         }
         update();
     });
-    slug.addEventListener('input', () => { suggestSlug = false; update(); });
+    slug.addEventListener('input', () => {
+        suggestSlug = false;
+        update();
+    });
     content.addEventListener('input', update);
     showTitle.addEventListener('change', update);
     showDate.addEventListener('change', update);
-    window.addEventListener('beforeunload', event => {
+    window.addEventListener('beforeunload', (event) => {
         if (!submitting && isDirty()) {
             event.preventDefault();
             event.returnValue = '';
         }
     });
-    editor.addEventListener('submit', () => { submitting = true; });
+    editor.addEventListener('submit', () => {
+        submitting = true;
+    });
     // Keep the leave-page warning for publish/unpublish while edits are unsaved.
-    document.querySelectorAll('[data-leave-editor]').forEach(form => {
-        form.addEventListener('submit', event => {
+    document.querySelectorAll('[data-leave-editor]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
             if (isDirty()) {
                 event.preventDefault();
                 saveState.textContent = 'Save your changes before changing publication status.';
@@ -359,20 +398,22 @@ if (editor) {
             dialog.querySelector('[data-preview-title]').hidden = !showTitle.checked;
             dialog.querySelector('[data-preview-date]').hidden = !showDate.checked;
             dialog.querySelector('[data-preview-title]').textContent = title.value.trim() || 'Untitled page';
-            dialog.querySelector('[data-preview-content]').textContent = content.value || 'Your story will appear here.';
+            dialog.querySelector('[data-preview-content]').textContent =
+                content.value || 'Your story will appear here.';
             dialog.showModal();
         });
         document.querySelector('[data-preview-close]').addEventListener('click', () => dialog.close());
-        dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) dialog.close();
+        });
     } else {
         openPreview.hidden = true;
     }
     update();
 }
 
-
 // Native disclosures remain usable without JavaScript.
-document.querySelectorAll('[data-review-menu], [data-workspace-account]').forEach(menu => {
+document.querySelectorAll('[data-review-menu], [data-workspace-account]').forEach((menu) => {
     const summary = menu.querySelector('summary');
     const panel = menu.querySelector('.attention-menu-panel');
     if (panel) {
@@ -388,12 +429,12 @@ document.querySelectorAll('[data-review-menu], [data-workspace-account]').forEac
         menu.addEventListener('toggle', fitPanel);
         window.addEventListener('resize', fitPanel);
     }
-    const dismissOutside = event => {
+    const dismissOutside = (event) => {
         if (menu.open && !menu.contains(event.target)) menu.open = false;
     };
     document.addEventListener('pointerdown', dismissOutside);
     document.addEventListener('focusin', dismissOutside);
-    menu.addEventListener('keydown', event => {
+    menu.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && !event.defaultPrevented && menu.open) {
             event.preventDefault();
             menu.open = false;
@@ -403,7 +444,7 @@ document.querySelectorAll('[data-review-menu], [data-workspace-account]').forEac
 });
 
 // Keep mobile navigation compact; the full navigation remains available without JavaScript.
-document.querySelectorAll('[data-sidebar-toggle]').forEach(toggle => {
+document.querySelectorAll('[data-sidebar-toggle]').forEach((toggle) => {
     const sidebar = document.getElementById(toggle.dataset.sidebarToggle);
     if (!sidebar) return;
     const mobile = window.matchMedia('(max-width: 800px)');
@@ -418,7 +459,7 @@ document.querySelectorAll('[data-sidebar-toggle]').forEach(toggle => {
         const available = window.innerHeight - header.getBoundingClientRect().bottom - 12;
         sidebar.style.setProperty('--sidebar-available', Math.max(80, available) + 'px');
     };
-    const setExpanded = expanded => {
+    const setExpanded = (expanded) => {
         sidebar.classList.toggle('is-expanded', expanded);
         toggle.setAttribute('aria-expanded', String(expanded));
         if (expanded) {
@@ -431,12 +472,12 @@ document.querySelectorAll('[data-sidebar-toggle]').forEach(toggle => {
     sidebar.classList.add('is-collapsible');
     toggle.hidden = false;
     toggle.addEventListener('click', () => setExpanded(!isExpanded()));
-    const dismissOutside = event => {
+    const dismissOutside = (event) => {
         if (isExpanded() && !sidebar.contains(event.target) && !toggle.contains(event.target)) setExpanded(false);
     };
     document.addEventListener('pointerdown', dismissOutside);
     document.addEventListener('focusin', dismissOutside);
-    document.addEventListener('keydown', event => {
+    document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape' || event.defaultPrevented || !isExpanded()) return;
         event.preventDefault();
         setExpanded(false);

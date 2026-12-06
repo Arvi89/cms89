@@ -1,3 +1,6 @@
-public/editor/*.js linguist-generated=true -whitespace
-public/editor/*.css linguist-generated=true -whitespace
-public/document.css linguist-generated=true
+# Built by `npm run build` and committed so PHP-only hosting needs no Node.
+# -diff keeps reviews readable: git shows "Binary files differ" instead of the bundle.
+public/editor/*.js linguist-generated=true -whitespace -diff
+public/editor/*.css linguist-generated=true -whitespace -diff
+public/document.css linguist-generated=true -diff
+frontend/editor/core/emoji-data.js linguist-generated=true -diff

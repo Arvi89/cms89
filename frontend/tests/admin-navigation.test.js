@@ -5,11 +5,12 @@ import { Window } from 'happy-dom';
 
 const source = readFileSync(new URL('../../public/cms.js', import.meta.url), 'utf8');
 
-test('settings warn about restored edits, allow their own save, and resume guarding on return', t => {
+test('settings warn about restored edits, allow their own save, and resume guarding on return', (t) => {
     const window = new Window({ url: 'https://cms.test/admin/plugins/contact-form' });
     t.after(() => window.close());
     const { document } = window;
-    document.body.innerHTML = '<form data-admin-unsaved><input name="heading" value="Contact"><button>Save</button></form><form id="another"><button>Test</button></form>';
+    document.body.innerHTML =
+        '<form data-admin-unsaved><input name="heading" value="Contact"><button>Save</button></form><form id="another"><button>Test</button></form>';
     const form = document.querySelector('[data-admin-unsaved]');
     const field = form.elements.heading;
     field.value = 'A browser-restored edit';
@@ -19,7 +20,7 @@ test('settings warn about restored edits, allow their own save, and resume guard
         window.dispatchEvent(event);
         return event.defaultPrevented;
     };
-    const submit = target => target.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+    const submit = (target) => target.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
 
     assert.equal(warnsBeforeLeaving(), true);
     submit(document.querySelector('#another'));
@@ -50,10 +51,15 @@ function setup(t) {
     new Function('window', 'document', source)(window, document);
     // Initialize Happy DOM's media-query change tracking for the starting viewport.
     window.dispatchEvent(new window.Event('resize'));
-    return { window, document, sidebar: document.querySelector('.sidebar'), toggle: document.querySelector('[data-sidebar-toggle]') };
+    return {
+        window,
+        document,
+        sidebar: document.querySelector('.sidebar'),
+        toggle: document.querySelector('[data-sidebar-toggle]'),
+    };
 }
 
-test('mobile menu opens and closes with accessible expanded state', t => {
+test('mobile menu opens and closes with accessible expanded state', (t) => {
     const ui = setup(t);
     assert.equal(ui.sidebar.classList.contains('is-collapsible'), true);
     assert.equal(ui.toggle.hidden, false);
@@ -66,7 +72,7 @@ test('mobile menu opens and closes with accessible expanded state', t => {
     assert.equal(ui.sidebar.classList.contains('is-expanded'), false);
 });
 
-test('Escape closes the mobile menu and returns focus to its toggle', t => {
+test('Escape closes the mobile menu and returns focus to its toggle', (t) => {
     const ui = setup(t);
     ui.toggle.click();
     const link = ui.document.querySelector('#workspace-navigation a');
@@ -81,7 +87,7 @@ test('Escape closes the mobile menu and returns focus to its toggle', t => {
     assert.equal(ui.document.activeElement, link);
 });
 
-test('changing between desktop and mobile resets the expanded menu', t => {
+test('changing between desktop and mobile resets the expanded menu', (t) => {
     const ui = setup(t);
     ui.toggle.click();
     ui.window.happyDOM.setViewport({ width: 1200, height: 844 });
@@ -89,7 +95,7 @@ test('changing between desktop and mobile resets the expanded menu', t => {
     assert.equal(ui.sidebar.classList.contains('is-expanded'), false);
 });
 
-test('Tabbing away and pressing outside dismisses the mobile menu without moving focus', t => {
+test('Tabbing away and pressing outside dismisses the mobile menu without moving focus', (t) => {
     const ui = setup(t);
     const create = ui.document.querySelector('main a');
     ui.toggle.focus();
@@ -105,7 +111,7 @@ test('Tabbing away and pressing outside dismisses the mobile menu without moving
     assert.equal(ui.toggle.getAttribute('aria-expanded'), 'false');
 });
 
-test('Escape dismisses account actions before dismissing the mobile menu', t => {
+test('Escape dismisses account actions before dismissing the mobile menu', (t) => {
     const ui = setup(t);
     const account = ui.document.querySelector('[data-workspace-account]');
     ui.toggle.click();
@@ -121,7 +127,7 @@ test('Escape dismisses account actions before dismissing the mobile menu', t => 
     assert.equal(ui.document.activeElement, ui.toggle);
 });
 
-test('Moving to the review control dismisses navigation and Escape restores the review summary', t => {
+test('Moving to the review control dismisses navigation and Escape restores the review summary', (t) => {
     const ui = setup(t);
     const review = ui.document.querySelector('[data-review-menu]');
     ui.toggle.click();

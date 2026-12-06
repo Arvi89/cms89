@@ -1,16 +1,96 @@
 /* Host-defined live blocks stay isolated within the reusable editor. */
-.rich-text-editor .dynamic-block-node { margin: 24px 0; padding: 20px; border: 1px solid #d8e1d5; border-radius: 9px; background: #f8faf5; color: #365443; white-space: normal; }
-.rich-text-editor .dynamic-block-node.ProseMirror-selectednode { outline: 2px solid #709980; outline-offset: 3px; }
-.rich-text-editor .dynamic-block-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: .85rem "Segoe UI",sans-serif; margin-bottom: 16px; }
-.rich-text-editor .dynamic-block-badge { font-size: .65rem; color: #73856c; border: 1px solid #dce5d6; border-radius: 4px; padding: 2px 6px; white-space: nowrap; }
-.rich-text-editor .dynamic-block-preview { font: .78rem/1.6 "Segoe UI",sans-serif; color: #7a8971; }
-.rich-text-editor .dynamic-block-preview>p { margin: 12px 0; }
-.rich-text-editor .dynamic-block-settings { border-top: 1px solid #dfe6d8; margin-top: 18px; padding-top: 11px; font: .73rem/1.5 "Segoe UI",sans-serif; }
-.rich-text-editor .dynamic-block-settings>summary { cursor: pointer; color: #4f7154; }
-.rich-text-editor .dynamic-block-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: 12px; padding-top: 14px; }
-.rich-text-editor .dynamic-block-fields label { margin: 0; display: flex; flex-direction: column; gap: 6px; font: inherit; }
-.rich-text-editor .dynamic-block-fields input, .rich-text-editor .dynamic-block-fields select, .rich-text-editor .dynamic-block-fields textarea { min-width: 0; width: 100%; min-height: 36px; padding: 7px 9px; font: inherit; color: #3a5b43; background: white; border: 1px solid #d5dfce; border-radius: 5px; }
-.rich-text-editor .dynamic-block-fields input[type=checkbox] { width: 17px; height: 17px; min-height: 17px; padding: 0; margin: 4px 0 0; accent-color: #4b7654; }
-.rich-text-editor .dynamic-block-fields :disabled { opacity: .6; cursor: not-allowed; }
+.rich-text-editor .dynamic-block-node {
+    margin: 24px 0;
+    padding: 20px;
+    border: 1px solid #d8e1d5;
+    border-radius: 9px;
+    background: #f8faf5;
+    color: #365443;
+    white-space: normal;
+}
+.rich-text-editor .dynamic-block-node.ProseMirror-selectednode {
+    outline: 2px solid #709980;
+    outline-offset: 3px;
+}
+.rich-text-editor .dynamic-block-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font:
+        0.85rem 'Segoe UI',
+        sans-serif;
+    margin-bottom: 16px;
+}
+.rich-text-editor .dynamic-block-badge {
+    font-size: 0.65rem;
+    color: #73856c;
+    border: 1px solid #dce5d6;
+    border-radius: 4px;
+    padding: 2px 6px;
+    white-space: nowrap;
+}
+.rich-text-editor .dynamic-block-preview {
+    font:
+        0.78rem/1.6 'Segoe UI',
+        sans-serif;
+    color: #7a8971;
+}
+.rich-text-editor .dynamic-block-preview > p {
+    margin: 12px 0;
+}
+.rich-text-editor .dynamic-block-settings {
+    border-top: 1px solid #dfe6d8;
+    margin-top: 18px;
+    padding-top: 11px;
+    font:
+        0.73rem/1.5 'Segoe UI',
+        sans-serif;
+}
+.rich-text-editor .dynamic-block-settings > summary {
+    cursor: pointer;
+    color: #4f7154;
+}
+.rich-text-editor .dynamic-block-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    padding-top: 14px;
+}
+.rich-text-editor .dynamic-block-fields label {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font: inherit;
+}
+.rich-text-editor .dynamic-block-fields input,
+.rich-text-editor .dynamic-block-fields select,
+.rich-text-editor .dynamic-block-fields textarea {
+    min-width: 0;
+    width: 100%;
+    min-height: 36px;
+    padding: 7px 9px;
+    font: inherit;
+    color: #3a5b43;
+    background: white;
+    border: 1px solid #d5dfce;
+    border-radius: 5px;
+}
+.rich-text-editor .dynamic-block-fields input[type='checkbox'] {
+    width: 17px;
+    height: 17px;
+    min-height: 17px;
+    padding: 0;
+    margin: 4px 0 0;
+    accent-color: #4b7654;
+}
+.rich-text-editor .dynamic-block-fields :disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
 
-.rich-text-editor .dynamic-block-fields textarea { resize: vertical; min-height: 80px; }
+.rich-text-editor .dynamic-block-fields textarea {
+    resize: vertical;
+    min-height: 80px;
+}

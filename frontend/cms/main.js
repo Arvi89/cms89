@@ -7,9 +7,9 @@ import './site-navigation.css';
 
 async function mountWidget(target, component, props) {
     try {
-        const {default: Widget} = await component;
+        const { default: Widget } = await component;
         target.replaceChildren();
-        mount(Widget, {target, props});
+        mount(Widget, { target, props });
     } catch (error) {
         const notice = document.createElement('p');
         notice.setAttribute('role', 'alert');
@@ -22,37 +22,37 @@ async function mountWidget(target, component, props) {
 const pageTarget = document.querySelector('[data-editor-config]');
 if (pageTarget) {
     const config = JSON.parse(pageTarget.dataset.editorConfig);
-    mountWidget(pageTarget, import('./PageEditor.svelte'), {config});
+    mountWidget(pageTarget, import('./PageEditor.svelte'), { config });
 }
 
 const mediaTarget = document.querySelector('[data-media-config]');
 if (mediaTarget) {
     const config = JSON.parse(mediaTarget.dataset.mediaConfig);
-    mountWidget(mediaTarget, import('./MediaWorkspace.svelte'), {config,media:createMediaClient(config)});
+    mountWidget(mediaTarget, import('./MediaWorkspace.svelte'), { config, media: createMediaClient(config) });
 }
 
 const navigationTarget = document.querySelector('[data-navigation-config]');
 if (navigationTarget) {
     const config = JSON.parse(navigationTarget.dataset.navigationConfig);
-    mountWidget(navigationTarget, import('./SiteNavigation.svelte'), {config});
+    mountWidget(navigationTarget, import('./SiteNavigation.svelte'), { config });
 }
 
 for (const target of document.querySelectorAll('[data-document-field]')) {
     const field = document.getElementById(target.dataset.documentField);
     if (!field) continue;
     const config = JSON.parse(target.dataset.documentConfig);
-    mountWidget(target, import('./InlineDocumentField.svelte'), {field,config});
+    mountWidget(target, import('./InlineDocumentField.svelte'), { field, config });
 }
 
 for (const target of document.querySelectorAll('[data-site-image-field]')) {
-    const field=document.getElementById(target.dataset.siteImageField);
+    const field = document.getElementById(target.dataset.siteImageField);
     if (!field) continue;
-    const config=JSON.parse(target.dataset.siteImageConfig);
-    const label=target.dataset.siteImageLabel;
-    mountWidget(target, import('./SiteImageField.svelte'), {field,config,label});
+    const config = JSON.parse(target.dataset.siteImageConfig);
+    const label = target.dataset.siteImageLabel;
+    mountWidget(target, import('./SiteImageField.svelte'), { field, config, label });
 }
 for (const target of document.querySelectorAll('[data-site-links-field]')) {
-    const field=document.getElementById(target.dataset.siteLinksField);
+    const field = document.getElementById(target.dataset.siteLinksField);
     if (!field) continue;
-    mountWidget(target, import('./SiteLinksField.svelte'), {field});
+    mountWidget(target, import('./SiteLinksField.svelte'), { field });
 }

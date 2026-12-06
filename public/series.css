@@ -1,1 +1,74 @@
-.series-editor{max-width:1100px}.series-editor .form-field{margin-bottom:14px}.series-editor h2{margin-top:0}.series-order{list-style:none;padding:0;margin:18px 0 0}.series-order>li{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.series-grip{cursor:grab;color:var(--muted);border:0;background:transparent;font-size:24px;min-width:36px;min-height:44px}.series-order>li>div:first-of-type{display:grid;gap:4px;min-width:0;flex:1}.series-order strong{overflow-wrap:anywhere}.series-order-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.series-order-actions button{min-width:36px;min-height:36px;color:var(--ink);border:1px solid var(--line);border-radius:5px;background:var(--white)}.series-order-actions button:disabled{opacity:.4}.series-order-actions a{font-size:13px;min-height:36px;display:inline-flex;align-items:center}.series-remove{margin-top:20px}@media(max-width:650px){.series-order>li{flex-wrap:wrap}.series-order-actions{margin-left:50px;flex-basis:100%}}
+.series-editor {
+    max-width: 1100px;
+}
+.series-editor .form-field {
+    margin-bottom: 14px;
+}
+.series-editor h2 {
+    margin-top: 0;
+}
+.series-order {
+    list-style: none;
+    padding: 0;
+    margin: 18px 0 0;
+}
+.series-order > li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+}
+.series-grip {
+    cursor: grab;
+    color: var(--muted);
+    border: 0;
+    background: transparent;
+    font-size: 24px;
+    min-width: 36px;
+    min-height: 44px;
+}
+.series-order > li > div:first-of-type {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    flex: 1;
+}
+.series-order strong {
+    overflow-wrap: anywhere;
+}
+.series-order-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.series-order-actions button {
+    min-width: 36px;
+    min-height: 36px;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--white);
+}
+.series-order-actions button:disabled {
+    opacity: 0.4;
+}
+.series-order-actions a {
+    font-size: 13px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+}
+.series-remove {
+    margin-top: 20px;
+}
+@media (max-width: 650px) {
+    .series-order > li {
+        flex-wrap: wrap;
+    }
+    .series-order-actions {
+        margin-left: 50px;
+        flex-basis: 100%;
+    }
+}

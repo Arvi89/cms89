@@ -17,7 +17,8 @@ if (workspaceSearchTrigger && typeof workspaceSearch?.showModal === 'function') 
     let request;
     let loading = false;
 
-    if (/mac/i.test(window.navigator.userAgentData?.platform ?? window.navigator.platform)) shortcut.textContent = '⌘ K';
+    if (/mac/i.test(window.navigator.userAgentData?.platform ?? window.navigator.platform))
+        shortcut.textContent = '⌘ K';
     workspaceSearchTrigger.hidden = false;
 
     function announce(message, quiet = false) {
@@ -89,9 +90,9 @@ if (workspaceSearchTrigger && typeof workspaceSearch?.showModal === 'function') 
         const query = input.value.trim();
         const terms = query.toLocaleLowerCase().split(/\s+/);
         commands.forEach((row, index) => {
-            row.hidden = query ? !terms.every(term => row.dataset.workspaceSearchAction.includes(term)) : index >= 7;
+            row.hidden = query ? !terms.every((term) => row.dataset.workspaceSearchAction.includes(term)) : index >= 7;
         });
-        actions.hidden = commands.every(row => row.hidden);
+        actions.hidden = commands.every((row) => row.hidden);
         if (!query) {
             announce('');
             return;
@@ -115,13 +116,27 @@ if (workspaceSearchTrigger && typeof workspaceSearch?.showModal === 'function') 
     }
 
     workspaceSearchTrigger.addEventListener('click', openSearch);
-    workspaceSearch.addEventListener('click', event => {
-        if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    workspaceSearch.addEventListener('click', (event) => {
+        if (
+            event.defaultPrevented ||
+            event.button !== 0 ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey
+        )
+            return;
         const link = event.target.closest?.('a[href]');
         if (!link || link.target || link.hasAttribute('download')) return;
         const destination = new window.URL(link.href);
         const current = window.location;
-        if (!destination.hash || destination.origin !== current.origin || destination.pathname !== current.pathname || destination.search !== current.search) return;
+        if (
+            !destination.hash ||
+            destination.origin !== current.origin ||
+            destination.pathname !== current.pathname ||
+            destination.search !== current.search
+        )
+            return;
         previousFocus = document.getElementById(destination.hash.slice(1)) ?? previousFocus;
         workspaceSearch.close();
     });
@@ -134,14 +149,25 @@ if (workspaceSearchTrigger && typeof workspaceSearch?.showModal === 'function') 
         workspaceSearchTrigger.focus();
     });
     input.addEventListener('input', update);
-    workspaceSearch.addEventListener('keydown', event => {
-        if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    workspaceSearch.addEventListener('keydown', (event) => {
+        if (
+            event.defaultPrevented ||
+            event.isComposing ||
+            event.keyCode === 229 ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey
+        )
+            return;
         if (event.key === 'Escape' && workspaceSearch.open) {
             event.preventDefault();
             workspaceSearch.close();
             return;
         }
-        const links = [...workspaceSearch.querySelectorAll('.workspace-search-result')].filter(link => !link.closest('[hidden]'));
+        const links = [...workspaceSearch.querySelectorAll('.workspace-search-result')].filter(
+            (link) => !link.closest('[hidden]'),
+        );
         if (event.key === 'Enter' && event.target === input) {
             event.preventDefault();
             if (!loading) links[0]?.click();
@@ -151,12 +177,21 @@ if (workspaceSearchTrigger && typeof workspaceSearch?.showModal === 'function') 
         if (event.target !== input && current < 0) return;
 
         event.preventDefault();
-        const next = event.key === 'ArrowDown' ? current + 1 : (current < 0 ? links.length - 1 : current - 1);
+        const next = event.key === 'ArrowDown' ? current + 1 : current < 0 ? links.length - 1 : current - 1;
         (links[next] ?? input).focus();
     });
-    document.addEventListener('keydown', event => {
-        if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.repeat || event.altKey || event.shiftKey
-            || (!event.ctrlKey && !event.metaKey) || event.key.toLowerCase() !== 'k') return;
+    document.addEventListener('keydown', (event) => {
+        if (
+            event.defaultPrevented ||
+            event.isComposing ||
+            event.keyCode === 229 ||
+            event.repeat ||
+            event.altKey ||
+            event.shiftKey ||
+            (!event.ctrlKey && !event.metaKey) ||
+            event.key.toLowerCase() !== 'k'
+        )
+            return;
         if (!workspaceSearch.open && document.querySelector('dialog[open]')) return;
 
         event.preventDefault();

@@ -6,6 +6,8 @@ if (visibilityButton) {
     visibilityButton.addEventListener('click', () => {
         const reveal = password.type === 'password';
         password.type = reveal ? 'text' : 'password';
-        label.textContent = reveal ? (visibilityButton.dataset.revealLabel || 'Hide') : (visibilityButton.dataset.maskLabel || 'Show');
+        label.textContent = reveal
+            ? visibilityButton.dataset.revealLabel || 'Hide'
+            : visibilityButton.dataset.maskLabel || 'Show';
     });
 }

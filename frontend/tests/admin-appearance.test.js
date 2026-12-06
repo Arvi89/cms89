@@ -12,14 +12,25 @@ function setup(t, { saved, dark = false, admin = true, blocked = false } = {}) {
     const { document } = window;
     if (admin) document.documentElement.setAttribute('data-admin-shell', '');
     if (saved !== undefined) window.localStorage.setItem(key, saved);
-    if (blocked) Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new Error('Storage disabled'); } });
+    if (blocked)
+        Object.defineProperty(window, 'localStorage', {
+            configurable: true,
+            get() {
+                throw new Error('Storage disabled');
+            },
+        });
     const changes = new Set();
     const system = {
         matches: dark,
-        addEventListener(name, listener) { if (name === 'change') changes.add(listener); },
-        change(value) { this.matches = value; for (const listener of changes) listener({ matches: value }); },
+        addEventListener(name, listener) {
+            if (name === 'change') changes.add(listener);
+        },
+        change(value) {
+            this.matches = value;
+            for (const listener of changes) listener({ matches: value });
+        },
     };
-    window.matchMedia = query => {
+    window.matchMedia = (query) => {
         assert.equal(query, '(prefers-color-scheme: dark)');
         return system;
     };
@@ -33,7 +44,7 @@ function setup(t, { saved, dark = false, admin = true, blocked = false } = {}) {
     return { window, document, system, ready, appearance: () => document.documentElement.dataset.adminAppearance };
 }
 
-test('the system appearance is applied in the head before the toggle exists', t => {
+test('the system appearance is applied in the head before the toggle exists', (t) => {
     const ui = setup(t, { dark: true });
     assert.equal(ui.document.querySelector('button'), null);
     assert.equal(ui.appearance(), 'dark');
@@ -43,7 +54,7 @@ test('the system appearance is applied in the head before the toggle exists', t 
     assert.equal(toggle.title, 'Switch to light mode');
 });
 
-test('the accessible toggle remembers an explicit choice across admin pages', t => {
+test('the accessible toggle remembers an explicit choice across admin pages', (t) => {
     const ui = setup(t);
     const toggle = ui.ready();
     assert.equal(toggle.getAttribute('aria-pressed'), 'false');
@@ -58,7 +69,7 @@ test('the accessible toggle remembers an explicit choice across admin pages', t 
     assert.equal(next.window.localStorage.getItem(key), 'light');
 });
 
-test('an explicit choice takes precedence over the operating system', t => {
+test('an explicit choice takes precedence over the operating system', (t) => {
     const ui = setup(t, { saved: 'light', dark: true });
     const toggle = ui.ready();
     assert.equal(ui.appearance(), 'light');
@@ -68,7 +79,7 @@ test('an explicit choice takes precedence over the operating system', t => {
     assert.equal(ui.appearance(), 'light');
 });
 
-test('system changes are followed until the user makes an explicit choice', t => {
+test('system changes are followed until the user makes an explicit choice', (t) => {
     const ui = setup(t);
     const toggle = ui.ready();
     ui.system.change(true);
@@ -80,7 +91,7 @@ test('system changes are followed until the user makes an explicit choice', t =>
     assert.equal(ui.appearance(), 'light');
 });
 
-test('disabled storage keeps the switch usable for the current page', t => {
+test('disabled storage keeps the switch usable for the current page', (t) => {
     const ui = setup(t, { blocked: true });
     const toggle = ui.ready();
     assert.doesNotThrow(() => toggle.click());
@@ -89,7 +100,7 @@ test('disabled storage keeps the switch usable for the current page', t => {
     assert.equal(ui.appearance(), 'light');
 });
 
-test('invalid stored values fall back to the system and cross-tab updates synchronize', t => {
+test('invalid stored values fall back to the system and cross-tab updates synchronize', (t) => {
     const ui = setup(t, { saved: 'invalid', dark: true });
     const toggle = ui.ready();
     assert.equal(ui.appearance(), 'dark');
@@ -105,7 +116,7 @@ test('invalid stored values fall back to the system and cross-tab updates synchr
     assert.equal(ui.appearance(), 'light');
 });
 
-test('the appearance enhancement does not change public or login pages', t => {
+test('the appearance enhancement does not change public or login pages', (t) => {
     const ui = setup(t, { admin: false, dark: true, saved: 'dark' });
     assert.equal(ui.appearance(), undefined);
     const toggle = ui.ready();

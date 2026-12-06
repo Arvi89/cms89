@@ -9,7 +9,9 @@
     try {
         const stored = window.localStorage.getItem(key);
         if (stored === 'light' || stored === 'dark') preference = stored;
-    } catch { /* Storage may be disabled; the switch still works for this page. */ }
+    } catch {
+        /* Storage may be disabled; the switch still works for this page. */
+    }
 
     const apply = () => {
         const dark = preference === 'dark' || (preference === null && !!system?.matches);
@@ -28,15 +30,21 @@
         if (!button) return;
         button.addEventListener('click', () => {
             preference = root.dataset.adminAppearance === 'dark' ? 'light' : 'dark';
-            try { window.localStorage.setItem(key, preference); } catch { /* Keep the in-page choice. */ }
+            try {
+                window.localStorage.setItem(key, preference);
+            } catch {
+                /* Keep the in-page choice. */
+            }
             apply();
         });
         apply();
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready, { once: true });
     else ready();
-    system?.addEventListener('change', () => { if (preference === null) apply(); });
-    window.addEventListener('storage', event => {
+    system?.addEventListener('change', () => {
+        if (preference === null) apply();
+    });
+    window.addEventListener('storage', (event) => {
         if (event.key !== key && event.key !== null) return;
         preference = event.newValue === 'light' || event.newValue === 'dark' ? event.newValue : null;
         apply();

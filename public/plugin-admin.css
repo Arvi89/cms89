@@ -63,13 +63,13 @@
 
 .plugin-library-description {
     max-width: 68ch;
-    font-size: .88rem;
+    font-size: 0.88rem;
 }
 
 .plugin-library-version,
 .plugin-library-requirements {
     color: var(--muted);
-    font-size: .78rem;
+    font-size: 0.78rem;
 }
 
 .plugin-library-warning {
@@ -81,7 +81,7 @@
     border-radius: 5px;
     background: var(--paper);
     color: var(--ink);
-    font-size: .81rem;
+    font-size: 0.81rem;
 }
 
 .plugin-library-entry :is(.plugin-review-links, .form-alert) {
@@ -123,7 +123,7 @@
     min-height: 48px;
     border-top: 1px solid var(--line);
     color: var(--muted);
-    font-size: .83rem;
+    font-size: 0.83rem;
 }
 
 .plugin-library-note {

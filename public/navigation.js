@@ -6,58 +6,87 @@ export function enhanceNavigation(nav) {
     const document = nav.ownerDocument;
     const selector = 'details.site-menu-disclosure';
     const window = document.defaultView;
-    const menuToggle = nav.hasAttribute('data-collapsible-navigation') && nav.id
-        ? [...document.querySelectorAll('button[data-navigation-toggle]')].find(button => button.getAttribute('aria-controls') === nav.id)
-        : null;
+    const menuToggle =
+        nav.hasAttribute('data-collapsible-navigation') && nav.id
+            ? [...document.querySelectorAll('button[data-navigation-toggle]')].find(
+                  (button) => button.getAttribute('aria-controls') === nav.id,
+              )
+            : null;
     const menuOpen = () => menuToggle?.getAttribute('aria-expanded') === 'true';
-    const setMenuOpen = open => {
+    const setMenuOpen = (open) => {
         if (!menuToggle) return;
         nav.dataset.navigationOpen = String(open);
         menuToggle.setAttribute('aria-expanded', String(open));
     };
     let disposed = false;
     const branches = () => [...nav.querySelectorAll(selector)];
-    const closeChildren = branch => {
+    const closeChildren = (branch) => {
         for (const child of branch.querySelectorAll(selector)) child.open = false;
     };
-    const close = branch => { closeChildren(branch); branch.open = false; };
-    const closeAll = () => { for (const branch of branches()) branch.open = false; };
-    const dismiss = () => { closeAll(); setMenuOpen(false); };
-    const withinNavigation = target => nav.contains(target) || menuToggle?.contains(target);
-    const menuClick = () => { if (menuOpen()) dismiss(); else setMenuOpen(true); };
+    const close = (branch) => {
+        closeChildren(branch);
+        branch.open = false;
+    };
+    const closeAll = () => {
+        for (const branch of branches()) branch.open = false;
+    };
+    const dismiss = () => {
+        closeAll();
+        setMenuOpen(false);
+    };
+    const withinNavigation = (target) => nav.contains(target) || menuToggle?.contains(target);
+    const menuClick = () => {
+        if (menuOpen()) dismiss();
+        else setMenuOpen(true);
+    };
     if (menuToggle) {
         nav.dataset.navigationEnhanced = 'true';
         setMenuOpen(false);
         menuToggle.hidden = false;
     }
-    const summary = branch => [...branch.children].find(child => child.tagName === 'SUMMARY');
+    const summary = (branch) => [...branch.children].find((child) => child.tagName === 'SUMMARY');
 
-    const position = branch => {
+    const position = (branch) => {
         if (branch.closest('.site-submenu')) return;
         branch.classList.remove('align-end');
-        const panel = [...branch.children].find(child => child.matches('.site-submenu'));
-        if (panel && window.getComputedStyle(panel).position !== 'static'
-            && panel.getBoundingClientRect().right > window.innerWidth - 16) branch.classList.add('align-end');
+        const panel = [...branch.children].find((child) => child.matches('.site-submenu'));
+        if (
+            panel &&
+            window.getComputedStyle(panel).position !== 'static' &&
+            panel.getBoundingClientRect().right > window.innerWidth - 16
+        )
+            branch.classList.add('align-end');
     };
-    const resize = () => { for (const branch of branches()) if (branch.open) position(branch); };
-    const toggle = event => {
+    const resize = () => {
+        for (const branch of branches()) if (branch.open) position(branch);
+    };
+    const toggle = (event) => {
         const branch = event.target;
         if (!branch.matches?.(selector)) return;
-        if (!branch.open) { closeChildren(branch); return; }
+        if (!branch.open) {
+            closeChildren(branch);
+            return;
+        }
         position(branch);
         const item = branch.parentElement;
         const list = item?.parentElement;
         if (!list) return;
         for (const sibling of list.children) {
             if (sibling === item) continue;
-            const disclosure = [...sibling.children].find(child => child.matches(selector));
+            const disclosure = [...sibling.children].find((child) => child.matches(selector));
             if (disclosure) close(disclosure);
         }
     };
-    const outside = event => { if (!withinNavigation(event.target)) dismiss(); };
-    const keyboard = event => {
+    const outside = (event) => {
+        if (!withinNavigation(event.target)) dismiss();
+    };
+    const keyboard = (event) => {
         if (event.key !== 'Escape' || event.isComposing || event.keyCode === 229) return;
-        const branch = event.target.closest?.(selector + '[open]') || branches().filter(item => item.open).at(-1);
+        const branch =
+            event.target.closest?.(selector + '[open]') ||
+            branches()
+                .filter((item) => item.open)
+                .at(-1);
         if (branch && nav.contains(branch)) {
             event.preventDefault();
             event.stopPropagation();
@@ -70,7 +99,7 @@ export function enhanceNavigation(nav) {
             menuToggle.focus();
         }
     };
-    const leave = event => {
+    const leave = (event) => {
         if (event.relatedTarget) {
             if (!withinNavigation(event.relatedTarget)) dismiss();
         } else {
@@ -79,7 +108,7 @@ export function enhanceNavigation(nav) {
             });
         }
     };
-    const destination = event => {
+    const destination = (event) => {
         const link = event.target.closest?.('a[href]');
         if (link && nav.contains(link)) dismiss();
     };

@@ -22,14 +22,22 @@ function setup(t) {
     ].join('');
     const timers = new Map();
     let id = 0;
-    window.setTimeout = callback => { timers.set(++id, callback); return id; };
-    window.clearTimeout = timer => timers.delete(timer);
+    window.setTimeout = (callback) => {
+        timers.set(++id, callback);
+        return id;
+    };
+    window.clearTimeout = (timer) => timers.delete(timer);
     new Function('window', 'document', source)(window, document);
     const input = document.querySelector('[data-workspace-search-query]');
     const trigger = document.querySelector('[data-workspace-search-open]');
     const dialog = document.querySelector('[data-workspace-search]');
     return {
-        window, document, input, trigger, dialog, title: document.querySelector('#editor-title'),
+        window,
+        document,
+        input,
+        trigger,
+        dialog,
+        title: document.querySelector('#editor-title'),
         key(target, key, options = {}) {
             const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options });
             target.dispatchEvent(event);
@@ -42,16 +50,16 @@ function setup(t) {
         async runSearch() {
             const callbacks = [...timers.values()];
             timers.clear();
-            await Promise.all(callbacks.map(callback => callback()));
+            await Promise.all(callbacks.map((callback) => callback()));
         },
     };
 }
 
-test('workspace shortcut honors handled editor events and returns focus when closed', t => {
+test('workspace shortcut honors handled editor events and returns focus when closed', (t) => {
     const ui = setup(t);
     assert.equal(ui.trigger.hidden, false);
     ui.title.focus();
-    ui.title.addEventListener('keydown', event => event.preventDefault(), { once: true });
+    ui.title.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
     ui.key(ui.title, 'k', { ctrlKey: true });
     assert.equal(ui.dialog.open, false);
 
@@ -78,10 +86,10 @@ test('workspace shortcut honors handled editor events and returns focus when clo
     assert.equal(ui.document.activeElement, ui.title);
 });
 
-test('search cancels stale responses and keeps literal titles and regular destination links', async t => {
+test('search cancels stale responses and keeps literal titles and regular destination links', async (t) => {
     const ui = setup(t);
     const pending = [];
-    ui.window.fetch = (url, options) => new Promise(resolve => pending.push({ url, options, resolve }));
+    ui.window.fetch = (url, options) => new Promise((resolve) => pending.push({ url, options, resolve }));
     ui.trigger.click();
     ui.type('old');
     const old = ui.runSearch();
@@ -92,14 +100,24 @@ test('search cancels stale responses and keeps literal titles and regular destin
     assert.equal(pending[1].url.searchParams.get('q'), 'new & fresh');
     assert.equal(pending[1].options.credentials, 'same-origin');
 
-    pending[1].resolve({ ok: true, json: async () => ({ items: [
-        { url: '/tenant/admin/editor/pages/01', label: '<img onerror=alert(1)>', detail: 'Page · Draft' },
-        { url: 'https://not-cms.test/anything', label: 'Outside the workspace', detail: 'Page · Draft' },
-    ], more: [] }) });
+    pending[1].resolve({
+        ok: true,
+        json: async () => ({
+            items: [
+                { url: '/tenant/admin/editor/pages/01', label: '<img onerror=alert(1)>', detail: 'Page · Draft' },
+                { url: 'https://not-cms.test/anything', label: 'Outside the workspace', detail: 'Page · Draft' },
+            ],
+            more: [],
+        }),
+    });
     await current;
-    pending[0].resolve({ ok: true, json: async () => ({ items: [
-        { url: '/tenant/admin/editor/pages/02', label: 'Stale result', detail: 'Page · Draft' },
-    ], more: [] }) });
+    pending[0].resolve({
+        ok: true,
+        json: async () => ({
+            items: [{ url: '/tenant/admin/editor/pages/02', label: 'Stale result', detail: 'Page · Draft' }],
+            more: [],
+        }),
+    });
     await old;
     const results = ui.dialog.querySelectorAll('[data-workspace-search-items] a');
     assert.equal(results.length, 1);
@@ -108,7 +126,7 @@ test('search cancels stale responses and keeps literal titles and regular destin
     assert.equal(results[0].pathname, '/tenant/admin/editor/pages/01');
 
     let followed = false;
-    results[0].addEventListener('click', event => {
+    results[0].addEventListener('click', (event) => {
         followed = true;
         event.preventDefault();
     });
@@ -117,7 +135,7 @@ test('search cancels stale responses and keeps literal titles and regular destin
     assert.equal(ui.dialog.open, true, 'The dialog stays open if ordinary link navigation is canceled.');
 });
 
-test('shortcuts remain usable when content search fails', async t => {
+test('shortcuts remain usable when content search fails', async (t) => {
     const ui = setup(t);
     ui.window.fetch = async () => ({ ok: false });
     ui.trigger.click();
@@ -128,7 +146,7 @@ test('shortcuts remain usable when content search fails', async t => {
     assert.equal(ui.document.activeElement.textContent, 'Create page');
 });
 
-test('a shortcut to a section on the current page dismisses search and focuses the section', t => {
+test('a shortcut to a section on the current page dismisses search and focuses the section', (t) => {
     const ui = setup(t);
     ui.document.body.insertAdjacentHTML('beforeend', '<h2 id="backup" tabindex="-1">Content archive</h2>');
     const shortcut = ui.dialog.querySelector('.workspace-search-result');

@@ -83,8 +83,14 @@ npm test
 npm run build
 ```
 
+`npm run check` runs svelte-check, ESLint and Prettier's format check over the frontend sources,
+the hand-written scripts and styles in `public/`, and plugin assets. Run `npm run format` to apply
+Prettier. Svelte markup is formatted with strict whitespace so formatting never changes rendering.
+
 The build outputs a shared entry point, stylesheet and on-demand JavaScript modules to `public/editor/`. Keep those
-generated assets and `package-lock.json` in version control alongside source changes.
+generated assets and `package-lock.json` in version control alongside source changes. The build strips
+whitespace from its output, so source formatting does not change what browsers download.
+`.gitattributes` marks the generated files so `git diff` and GitHub collapse them.
 The build caps initial JavaScript at 50,000 gzip bytes for site navigation and 45,000 for site settings.
 It measures the admin shell scripts, shared entry point, and each screen's widgets with their static imports.
 When adding a widget that mounts on either screen at page load, add it to that screen in `vite.config.js`.

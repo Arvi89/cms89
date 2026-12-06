@@ -1,4 +1,4 @@
-import { aj as E, M as o, q as _, a as i, r as y, aF as S, ag as b, aG as m, C as w, aH as M, a3 as T, u as x } from "./main-C9mseZiA.js";
+import { aj as E, M as o, q as _, a as i, r as y, aF as S, ag as b, aG as m, C as w, aH as M, a3 as T, u as x } from "./main-CpsOgflP.js";
 function B(a) {
   throw new Error("https://svelte.dev/e/lifecycle_outside_component");
 }
@@ -13,17 +13,10 @@ function G(a, e, t = e) {
         n === r && r === l && v > l ? (a.selectionStart = v, a.selectionEnd = v) : (a.selectionStart = n, a.selectionEnd = Math.min(r, v));
       }
     }
-  }), // If we are hydrating and the value has since changed,
-  // then use the updated value from the input instead.
-  // If defaultValue is set, then value == defaultValue
-  // TODO Svelte 6: remove input.value check and set to empty string?
-  i(e) == null && a.value && (t(d(a) ? h(a.value) : a.value), o !== null && s.add(o)), y(() => {
+  }), i(e) == null && a.value && (t(d(a) ? h(a.value) : a.value), o !== null && s.add(o)), y(() => {
     var f = e();
     if (a === document.activeElement) {
-      var c = (
-        /** @type {Batch} */
-        o
-      );
+      var c = o;
       if (s.has(c))
         return;
     }
@@ -34,10 +27,7 @@ function O(a, e, t = e) {
   E(a, "change", (s) => {
     var f = s ? a.defaultChecked : a.checked;
     t(f);
-  }), // If we are hydrating and the value has since changed,
-  // then use the update value from the input instead.
-  // If defaultChecked is set, then checked == defaultChecked
-  i(e) == null && t(a.checked), y(() => {
+  }), i(e) == null && t(a.checked), y(() => {
     var s = e();
     a.checked = !!s;
   });
@@ -53,13 +43,7 @@ function k(a, e) {
   return a === e || (a == null ? void 0 : a[T]) === e;
 }
 function Y(a = m(), e, t, s) {
-  var f = (
-    /** @type {ComponentContext} */
-    S.r
-  ), c = (
-    /** @type {Effect} */
-    w
-  );
+  var f = S.r, c = w;
   return b(() => {
     var n, r;
     return y(() => {
@@ -82,10 +66,7 @@ function Y(a = m(), e, t, s) {
 function j(a) {
   S === null && B(), x(() => {
     const e = i(a);
-    if (typeof e == "function") return (
-      /** @type {() => void} */
-      e
-    );
+    if (typeof e == "function") return e;
   });
 }
 export {

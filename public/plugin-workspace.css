@@ -2,16 +2,26 @@
     min-width: 0;
     overflow-wrap: anywhere;
 }
-.plugin-workspace .page-heading > div { min-width: 0; }
-.plugin-workspace .plugin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.plugin-workspace .plugin-actions > * { min-width: 0; }
+.plugin-workspace .page-heading > div {
+    min-width: 0;
+}
+.plugin-workspace .plugin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.plugin-workspace .plugin-actions > * {
+    min-width: 0;
+}
 .plugin-workspace-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
     align-items: start;
 }
-.plugin-workspace-grid > .panel, .plugin-workspace .plugin-form-panel {
+.plugin-workspace-grid > .panel,
+.plugin-workspace .plugin-form-panel {
     min-width: 0;
     margin: 0;
     padding: clamp(14px, 2vw, 22px);
@@ -19,10 +29,18 @@
     border-radius: 12px;
     background: var(--white);
 }
-.plugin-workspace .panel h2:first-child { margin-top: 0; }
-.plugin-workspace .panel .form-field + .form-field { margin-top: 11px; }
-.plugin-workspace .panel form > .button { margin-top: 12px; }
-.plugin-workspace :is(h1, h2) { text-wrap: pretty; }
+.plugin-workspace .panel h2:first-child {
+    margin-top: 0;
+}
+.plugin-workspace .panel .form-field + .form-field {
+    margin-top: 11px;
+}
+.plugin-workspace .panel form > .button {
+    margin-top: 12px;
+}
+.plugin-workspace :is(h1, h2) {
+    text-wrap: pretty;
+}
 .plugin-workspace .plugin-panel-heading {
     display: flex;
     flex-wrap: wrap;
@@ -31,8 +49,14 @@
     gap: 8px;
     margin-bottom: 12px;
 }
-.plugin-workspace .plugin-panel-heading h2 { margin: 0; }
-.plugin-workspace .plugin-records { padding: 0; margin: 0; list-style: none; }
+.plugin-workspace .plugin-panel-heading h2 {
+    margin: 0;
+}
+.plugin-workspace .plugin-records {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
 .plugin-workspace .plugin-records > li {
     display: flex;
     flex-wrap: wrap;
@@ -42,8 +66,17 @@
     border-top: 1px solid var(--line);
     padding-block: 12px;
 }
-.plugin-workspace .plugin-record-title { flex: 1 1 170px; min-width: 0; font-weight: 720; }
-.plugin-workspace .plugin-record-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; }
+.plugin-workspace .plugin-record-title {
+    flex: 1 1 170px;
+    min-width: 0;
+    font-weight: 720;
+}
+.plugin-workspace .plugin-record-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 10px;
+}
 .plugin-workspace .status-badge {
     display: inline-flex;
     align-items: center;
@@ -51,22 +84,58 @@
     background: var(--sage);
     color: var(--ink);
     padding: 3px 7px;
-    font-size: .79rem;
+    font-size: 0.79rem;
     font-weight: 680;
 }
-.plugin-workspace .plugin-filters { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
-.plugin-workspace .plugin-filters a { min-height: 36px; align-content: center; padding: 5px 10px; border-radius: 6px; text-decoration: none; }
-.plugin-workspace .plugin-filters a[aria-current] { color: var(--paper); background: var(--green); }
-.plugin-workspace .plugin-filters a:not([aria-current]):hover { background: var(--sage); }
-.plugin-workspace .form-field :is(input, select, textarea) { min-width: 0; max-width: 100%; }
-.plugin-workspace .plugin-form-panel { max-width: 920px; }
-.plugin-workspace .plugin-form-panel > :first-child { margin-top: 0; }
-.plugin-workspace .plugin-placeholder { margin: 0; padding-block: 14px; }
-.plugin-workspace .plugin-form-panel form { min-width: 0; }
-
-@media (min-width: 1120px) {
-    .plugin-workspace-grid { grid-template-columns: minmax(0, 1.65fr) minmax(270px, 1fr); }
+.plugin-workspace .plugin-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 12px;
+}
+.plugin-workspace .plugin-filters a {
+    min-height: 36px;
+    align-content: center;
+    padding: 5px 10px;
+    border-radius: 6px;
+    text-decoration: none;
+}
+.plugin-workspace .plugin-filters a[aria-current] {
+    color: var(--paper);
+    background: var(--green);
+}
+.plugin-workspace .plugin-filters a:not([aria-current]):hover {
+    background: var(--sage);
+}
+.plugin-workspace .form-field :is(input, select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+}
+.plugin-workspace .plugin-form-panel {
+    max-width: 920px;
+}
+.plugin-workspace .plugin-form-panel > :first-child {
+    margin-top: 0;
+}
+.plugin-workspace .plugin-placeholder {
+    margin: 0;
+    padding-block: 14px;
+}
+.plugin-workspace .plugin-form-panel form {
+    min-width: 0;
 }
 
-.plugin-placements { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px; }
-.plugin-placements h3 { margin: 0 0 8px; }
+@media (min-width: 1120px) {
+    .plugin-workspace-grid {
+        grid-template-columns: minmax(0, 1.65fr) minmax(270px, 1fr);
+    }
+}
+
+.plugin-placements {
+    margin-top: 20px;
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+}
+.plugin-placements h3 {
+    margin: 0 0 8px;
+}

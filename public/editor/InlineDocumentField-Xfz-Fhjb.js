@@ -1,9 +1,9 @@
-import { i as _, c as R, f as I } from "./disclose-version-it_X90gI.js";
-import { o as N, a as O } from "./index-client-DHwHkas3.js";
-import { a as f, j as v, m as T, i as j, p as z, v as V, f as i, g as t, k as l, c as H, s as D, b as Q, e as W, o as X } from "./main-C9mseZiA.js";
-import { p as Y } from "./props-uXCzl9lQ.js";
-import { R as Z, e as $, w as b, G as ee, P as te } from "./GalleryDialog-DdwJIkOB.js";
-import { M as re } from "./MediaLibrary-CoWEHwZF.js";
+import { i as _, c as R, f as I } from "./disclose-version-BR2w8X8R.js";
+import { o as N, a as O } from "./index-client-a6RhrZV5.js";
+import { a as f, j as v, m as T, i as j, p as z, v as V, f as i, g as t, k as l, c as H, s as D, b as Q, e as W, o as X } from "./main-CpsOgflP.js";
+import { p as Y } from "./props-D7WtJMxn.js";
+import { R as Z, e as $, w as b, G as ee, P as te } from "./GalleryDialog-BnCMCNck.js";
+import { M as re } from "./MediaLibrary-BN0eDCFf.js";
 import { a as ne, i as ae } from "./image-policy-dzrPpgfP.js";
 var ie = I('<p class="form-alert" role="alert"> </p>'), oe = I('<div class="inline-document-editor"><!> <!> <p class="microcopy">Use / for blocks or insert a saved pattern. Keep this area short and useful.</p> <!> <!></div>');
 function fe(K, o) {
@@ -32,11 +32,7 @@ function fe(K, o) {
       q = r;
     }
     const n = r === q ? L : r;
-    u().value !== n && (u().value = n, u().dispatchEvent(new Event("change", { bubbles: !0 }))), i(
-      c,
-      b(e) ? "" : "Keep sidebar content below 25 KB and use static blocks.",
-      !0
-    );
+    u().value !== n && (u().value = n, u().dispatchEvent(new Event("change", { bubbles: !0 }))), i(c, b(e) ? "" : "Keep sidebar content below 25 KB and use static blocks.", !0);
   }
   N(() => {
     const e = d.closest("form"), r = (n) => {
@@ -58,34 +54,23 @@ function fe(K, o) {
     } : null), r = l(() => o.config.mediaLibraryUrl ? (n) => {
       i(a, n);
     } : null);
-    Z(w, {
-      get resolveGallery() {
-        return M;
-      },
-      get initialDocument() {
-        return h.document;
-      },
-      ariaLabel: "Custom sidebar content",
-      get isImageSource() {
-        return ae;
-      },
-      get isFileSource() {
-        return ne;
-      },
-      get onRequestImage() {
-        return t(e);
-      },
-      get onRequestMedia() {
-        return t(r);
-      },
-      onReady: (n) => {
-        i(s, n);
-      },
-      onChange: U,
-      onRequestPatterns: (n) => {
-        i(g, { ...n, mode: "insert" });
-      }
-    });
+    Z(w, { get resolveGallery() {
+      return M;
+    }, get initialDocument() {
+      return h.document;
+    }, ariaLabel: "Custom sidebar content", get isImageSource() {
+      return ae;
+    }, get isFileSource() {
+      return ne;
+    }, get onRequestImage() {
+      return t(e);
+    }, get onRequestMedia() {
+      return t(r);
+    }, onReady: (n) => {
+      i(s, n);
+    }, onChange: U, onRequestPatterns: (n) => {
+      i(g, { ...n, mode: "insert" });
+    } });
   }
   var C = D(w, 2);
   {
@@ -102,65 +87,46 @@ function fe(K, o) {
     var G = (e) => {
       {
         let r = l(() => ({ ...o.config, mediaContentLabel: "content area" })), n = l(() => t(a).position ?? null);
-        ee(e, {
-          get editor() {
-            return t(s);
-          },
-          get media() {
-            return p;
-          },
-          get config() {
-            return t(r);
-          },
-          get index() {
-            return t(a).index;
-          },
-          get position() {
-            return t(n);
-          },
-          get range() {
-            return t(a).range;
-          },
-          get validateDocument() {
-            return b;
-          },
-          onclose: () => {
-            i(a, null);
-          }
-        });
+        ee(e, { get editor() {
+          return t(s);
+        }, get media() {
+          return p;
+        }, get config() {
+          return t(r);
+        }, get index() {
+          return t(a).index;
+        }, get position() {
+          return t(n);
+        }, get range() {
+          return t(a).range;
+        }, get validateDocument() {
+          return b;
+        }, onclose: () => {
+          i(a, null);
+        } });
       }
     }, F = (e) => {
       {
         let r = l(() => ({ ...o.config, mediaContentLabel: "content area" })), n = l(() => t(a).position ?? null), m = l(() => t(a).kind || "image"), J = l(() => t(a).sourceUrl || t(a).source || "");
-        re(e, {
-          get editor() {
-            return t(s);
-          },
-          get media() {
-            return p;
-          },
-          get config() {
-            return t(r);
-          },
-          get index() {
-            return t(a).index;
-          },
-          get position() {
-            return t(n);
-          },
-          get range() {
-            return t(a).range;
-          },
-          get kind() {
-            return t(m);
-          },
-          get initialSource() {
-            return t(J);
-          },
-          onclose: () => {
-            i(a, null);
-          }
-        });
+        re(e, { get editor() {
+          return t(s);
+        }, get media() {
+          return p;
+        }, get config() {
+          return t(r);
+        }, get index() {
+          return t(a).index;
+        }, get position() {
+          return t(n);
+        }, get range() {
+          return t(a).range;
+        }, get kind() {
+          return t(m);
+        }, get initialSource() {
+          return t(J);
+        }, onclose: () => {
+          i(a, null);
+        } });
       }
     };
     _(E, (e) => {
@@ -170,23 +136,17 @@ function fe(K, o) {
   var P = D(E, 2);
   {
     var B = (e) => {
-      te(e, {
-        get config() {
-          return o.config;
-        },
-        get editor() {
-          return t(s);
-        },
-        get request() {
-          return t(g);
-        },
-        get validateDocument() {
-          return b;
-        },
-        onclose: () => {
-          i(g, null);
-        }
-      });
+      te(e, { get config() {
+        return o.config;
+      }, get editor() {
+        return t(s);
+      }, get request() {
+        return t(g);
+      }, get validateDocument() {
+        return b;
+      }, onclose: () => {
+        i(g, null);
+      } });
     };
     _(P, (e) => {
       t(g) && t(s) && e(B);

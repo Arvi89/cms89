@@ -12,10 +12,16 @@
     function readReview(response, expectedVersion = null) {
         const value = response?.review;
         if (value === null && expectedVersion === null) return null;
-        if (!Number.isSafeInteger(value?.version) || value.version < 1
-            || (expectedVersion !== null && value.version !== expectedVersion)
-            || !Array.isArray(value.findings)
-            || !value.findings.every(finding => finding && ['quote', 'reason', 'suggestion'].every(key => typeof finding[key] === 'string'))) {
+        if (
+            !Number.isSafeInteger(value?.version) ||
+            value.version < 1 ||
+            (expectedVersion !== null && value.version !== expectedVersion) ||
+            !Array.isArray(value.findings) ||
+            !value.findings.every(
+                (finding) =>
+                    finding && ['quote', 'reason', 'suggestion'].every((key) => typeof finding[key] === 'string'),
+            )
+        ) {
             throw new Error('The review service returned unreadable feedback. Please retry.');
         }
         return value;
@@ -24,12 +30,16 @@
     $effect(() => {
         if (!hasSavedDraft || requested) return;
         let active = true;
-        request('GET').then(response => {
-            if (active && !requested) review = readReview(response);
-        }).catch(reason => {
-            if (active && !requested) reportError(reason);
-        });
-        return () => { active = false; };
+        request('GET')
+            .then((response) => {
+                if (active && !requested) review = readReview(response);
+            })
+            .catch((reason) => {
+                if (active && !requested) reportError(reason);
+            });
+        return () => {
+            active = false;
+        };
     });
 
     function reportError(reason) {
@@ -80,7 +90,9 @@
         {#if busy}<p role="status">Reviewing your saved draft…</p>{/if}
         {#if error}<p class="form-alert" role="alert">{error}</p>{/if}
         {#if review}
-            {#if outdated}<p>The draft has changed since this review. Choose <strong>Review draft</strong> for updated feedback.</p>{/if}
+            {#if outdated}<p
+                    >The draft has changed since this review. Choose <strong>Review draft</strong> for updated feedback.</p
+                >{/if}
             {#if review.findings.length}
                 <ol>
                     {#each review.findings as finding, index}
@@ -89,8 +101,12 @@
                             <p>{finding.reason}</p>
                             <p><strong>Suggestion</strong> {finding.suggestion}</p>
                             {#if !outdated && !busy && locate}
-                                <button type="button" class="text-link" onclick={() => findPassage(finding, index)}>Find passage</button>
-                                {#if passageNotice?.index === index}<p class="settings-note" role="status">{passageNotice.text}</p>{/if}
+                                <button type="button" class="text-link" onclick={() => findPassage(finding, index)}
+                                    >Find passage</button
+                                >
+                                {#if passageNotice?.index === index}<p class="settings-note" role="status"
+                                        >{passageNotice.text}</p
+                                    >{/if}
                             {/if}
                         </li>
                     {/each}
@@ -103,11 +119,37 @@
 {/if}
 
 <style>
-    .draft-review { margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); overflow-wrap: anywhere; }
-    summary { cursor: pointer; font-weight: 600; }
-    summary small { margin-inline-start: .5rem; color: var(--muted); font-weight: 400; }
-    ol { padding-inline-start: 1.5rem; }
-    li + li { margin-top: 1rem; }
-    blockquote { margin: .5rem 0; padding-inline-start: .75rem; border-inline-start: 3px solid var(--line); white-space: pre-line; }
-    p, button { margin: .5rem 0 0; }
+    .draft-review {
+        margin: 0 0 16px;
+        padding: 12px 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--paper);
+        overflow-wrap: anywhere;
+    }
+    summary {
+        cursor: pointer;
+        font-weight: 600;
+    }
+    summary small {
+        margin-inline-start: 0.5rem;
+        color: var(--muted);
+        font-weight: 400;
+    }
+    ol {
+        padding-inline-start: 1.5rem;
+    }
+    li + li {
+        margin-top: 1rem;
+    }
+    blockquote {
+        margin: 0.5rem 0;
+        padding-inline-start: 0.75rem;
+        border-inline-start: 3px solid var(--line);
+        white-space: pre-line;
+    }
+    p,
+    button {
+        margin: 0.5rem 0 0;
+    }
 </style>

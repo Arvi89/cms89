@@ -1,9 +1,9 @@
 .public-breadcrumbs {
     width: var(--breadcrumb-width, 100%);
     margin-inline: auto;
-    padding-block: .85rem .3rem;
+    padding-block: 0.85rem 0.3rem;
     color: var(--muted, #526467);
-    font-size: .83rem;
+    font-size: 0.83rem;
     line-height: 1.4;
 }
 
@@ -12,7 +12,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: .3rem .55rem;
+    gap: 0.3rem 0.55rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -24,7 +24,7 @@
     align-items: baseline;
     min-inline-size: 0;
     max-inline-size: 100%;
-    gap: .5rem;
+    gap: 0.5rem;
 }
 
 .public-breadcrumbs svg,
@@ -33,6 +33,15 @@
     align-self: center;
 }
 
-.public-breadcrumbs :is(a, span) { overflow-wrap: anywhere; }
-.public-breadcrumbs a { color: inherit; text-decoration-thickness: .075em; text-underline-offset: .22em; }
-.public-breadcrumbs [aria-current] { color: var(--ink, currentColor); font-weight: 650; }
+.public-breadcrumbs :is(a, span) {
+    overflow-wrap: anywhere;
+}
+.public-breadcrumbs a {
+    color: inherit;
+    text-decoration-thickness: 0.075em;
+    text-underline-offset: 0.22em;
+}
+.public-breadcrumbs [aria-current] {
+    color: var(--ink, currentColor);
+    font-weight: 650;
+}

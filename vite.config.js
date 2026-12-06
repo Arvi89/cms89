@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, transformWithEsbuild } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { copyFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
@@ -9,18 +9,35 @@ const adminScreens = [
     { name: 'Site settings', widgets: ['SiteImageField', 'SiteLinksField'], budget: 45_000 },
 ];
 
+// Library mode keeps whitespace in ES output, so source formatting would ship to browsers.
+// The bundle is the final application, not a dependency, so nothing downstream needs it.
+const minifyWhitespace = {
+    name: 'minify-es-whitespace',
+    enforce: 'post',
+    async renderChunk(code, chunk) {
+        const result = await transformWithEsbuild(code, chunk.fileName, {
+            minifyWhitespace: true,
+            legalComments: 'inline',
+        });
+
+        return { code: result.code, map: null };
+    },
+};
+
 const adminScriptBudget = {
     name: 'admin-script-budget',
     generateBundle(_options, bundle) {
-        const chunks = Object.values(bundle).filter(file => file.type === 'chunk');
-        const shellBytes = ['public/admin-appearance.js', 'public/cms.js', 'public/workspace-search.js']
-            .reduce((bytes, file) => bytes + gzipSync(readFileSync(file)).length, 0);
+        const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
+        const shellBytes = ['public/admin-appearance.js', 'public/cms.js', 'public/workspace-search.js'].reduce(
+            (bytes, file) => bytes + gzipSync(readFileSync(file)).length,
+            0,
+        );
 
         for (const { name, widgets, budget } of adminScreens) {
             const files = new Set(['editor.js']);
             for (const widget of widgets) {
                 const source = `/frontend/cms/${widget}.svelte`;
-                const chunk = chunks.find(chunk => chunk.moduleIds.some(id => id.endsWith(source)));
+                const chunk = chunks.find((chunk) => chunk.moduleIds.some((id) => id.endsWith(source)));
                 if (!chunk) this.error(`Cannot measure ${name}: missing ${widget} in the build.`);
                 files.add(chunk.fileName);
             }
@@ -43,12 +60,17 @@ const adminScriptBudget = {
 
 export default defineConfig({
     publicDir: false,
-    plugins: [svelte(), adminScriptBudget, {
-        name:'publish-document-styles',
-        async closeBundle() {
-            await copyFile('frontend/editor/styles/document.css','public/document.css');
+    plugins: [
+        svelte(),
+        minifyWhitespace,
+        adminScriptBudget,
+        {
+            name: 'publish-document-styles',
+            async closeBundle() {
+                await copyFile('frontend/editor/styles/document.css', 'public/document.css');
+            },
         },
-    }],
+    ],
     build: {
         outDir: 'public/editor',
         emptyOutDir: true,

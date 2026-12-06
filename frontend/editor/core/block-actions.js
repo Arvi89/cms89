@@ -3,18 +3,26 @@ import { closeHistory } from '@tiptap/pm/history';
 
 // Drop boundaries refer to the original document, including its end boundary.
 export function moveBlock(from, boundary) {
-    return ({state, tr, dispatch}) => {
+    return ({ state, tr, dispatch }) => {
         const count = state.doc.childCount;
-        if (!Number.isInteger(from) || !Number.isInteger(boundary) || from < 0 || from >= count || boundary < 0 || boundary > count) return false;
+        if (
+            !Number.isInteger(from) ||
+            !Number.isInteger(boundary) ||
+            from < 0 ||
+            from >= count ||
+            boundary < 0 ||
+            boundary > count
+        )
+            return false;
         const destination = boundary > from ? boundary - 1 : boundary;
         if (destination === from) return false;
         if (dispatch) {
             const nodes = [];
-            state.doc.forEach(node => nodes.push(node));
-            nodes.splice(destination,0,nodes.splice(from,1)[0]);
+            state.doc.forEach((node) => nodes.push(node));
+            nodes.splice(destination, 0, nodes.splice(from, 1)[0]);
             let offset = 0;
             for (let i = 0; i < destination; i++) offset += nodes[i].nodeSize;
-            tr.replaceWith(0,state.doc.content.size,nodes);
+            tr.replaceWith(0, state.doc.content.size, nodes);
             tr.setSelection(TextSelection.near(tr.doc.resolve(offset + 1))).scrollIntoView();
             dispatch(closeHistory(tr));
         }
@@ -25,10 +33,10 @@ export function moveBlock(from, boundary) {
 // Operate on the containing top-level block: a whole list, callout, or table.
 // One transaction keeps the operation atomic and undoable.
 export function changeBlock(action, blockIndex = null) {
-    return ({state, tr, dispatch}) => {
+    return ({ state, tr, dispatch }) => {
         const index = blockIndex ?? state.selection.$from.index(0);
         const nodes = [];
-        state.doc.forEach(node => nodes.push(node));
+        state.doc.forEach((node) => nodes.push(node));
         if (!nodes[index]) return false;
         let destination = index;
         if (action === 'up' || action === 'down') {
@@ -56,4 +64,3 @@ export function changeBlock(action, blockIndex = null) {
         return true;
     };
 }
-

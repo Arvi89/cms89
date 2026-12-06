@@ -1,22 +1,76 @@
 /* Site identity fields follow the shared administration form rhythm. */
-.site-settings-form { max-width: 1100px; }
-.site-settings-card { padding: var(--panel-padding,18px); border: 1px solid var(--line); border-radius: 12px; background: var(--white); margin: 0 0 var(--panel-gap,16px); }
-.site-settings-card h2 { font-size: 1.05rem; margin: 0 0 9px; }
-.site-settings-card > .muted { margin: 0 0 14px; }
-.site-settings-card .form-field { margin-bottom: var(--field-gap,14px); }
-.site-settings-card .form-field:last-child { margin-bottom: 0; }
-.site-settings-card .form-row { max-width: 760px; }
-.site-identity-images { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 16px; }
-.site-identity-image { min-width: 0; }
-.site-identity-image h3 { font-size: 1rem; margin: 0 0 10px; }
-.site-identity-image > .microcopy { min-height: 50px; margin: 0 0 12px; }
+.site-settings-form {
+    max-width: 1100px;
+}
+.site-settings-card {
+    padding: var(--panel-padding, 18px);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--white);
+    margin: 0 0 var(--panel-gap, 16px);
+}
+.site-settings-card h2 {
+    font-size: 1.05rem;
+    margin: 0 0 9px;
+}
+.site-settings-card > .muted {
+    margin: 0 0 14px;
+}
+.site-settings-card .form-field {
+    margin-bottom: var(--field-gap, 14px);
+}
+.site-settings-card .form-field:last-child {
+    margin-bottom: 0;
+}
+.site-settings-card .form-row {
+    max-width: 760px;
+}
+.site-identity-images {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 16px;
+}
+.site-identity-image {
+    min-width: 0;
+}
+.site-identity-image h3 {
+    font-size: 1rem;
+    margin: 0 0 10px;
+}
+.site-identity-image > .microcopy {
+    min-height: 50px;
+    margin: 0 0 12px;
+}
 .site-identity-image .site-image-preview,
-.site-identity-image .site-image-empty { display: grid; place-items: center; height: 160px; min-height: 160px; padding: 16px; }
-.site-identity-image .site-image-preview img { max-height: 128px; }
-.site-settings-save { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 18px 0; }
-.site-settings-save > .microcopy { max-width: 650px; margin: 0; }
-@media(max-width:850px) {
-    .site-identity-images { grid-template-columns: minmax(0,1fr); }
-    .site-identity-image > .microcopy { min-height: 0; }
-    .site-settings-card { padding: 16px; }
+.site-identity-image .site-image-empty {
+    display: grid;
+    place-items: center;
+    height: 160px;
+    min-height: 160px;
+    padding: 16px;
+}
+.site-identity-image .site-image-preview img {
+    max-height: 128px;
+}
+.site-settings-save {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 18px 0;
+}
+.site-settings-save > .microcopy {
+    max-width: 650px;
+    margin: 0;
+}
+@media (max-width: 850px) {
+    .site-identity-images {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .site-identity-image > .microcopy {
+        min-height: 0;
+    }
+    .site-settings-card {
+        padding: 16px;
+    }
 }

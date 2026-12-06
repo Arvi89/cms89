@@ -5,47 +5,88 @@ import { contentExtensions } from '../editor/core/extensions.js';
 import { createCustomBlocks } from './custom-blocks.js';
 import { insertDynamicBlock, canInsertDynamicBlock } from '../editor/core/dynamic-block.js';
 
-const contact={name:'contact.form',plugin:'contact-form',label:'Contact form',description:'Send a message',defaults:{},fields:[],maxInstances:1};
-function session(t,config,nodes=[{type:'paragraph'}]) {
-    const editor=new Editor({element:null,extensions:contentExtensions({customBlocks:createCustomBlocks(config)}),content:{type:'doc',content:nodes}});
-    t.after(()=>editor.destroy());
+const contact = {
+    name: 'contact.form',
+    plugin: 'contact-form',
+    label: 'Contact form',
+    description: 'Send a message',
+    defaults: {},
+    fields: [],
+    maxInstances: 1,
+};
+function session(t, config, nodes = [{ type: 'paragraph' }]) {
+    const editor = new Editor({
+        element: null,
+        extensions: contentExtensions({ customBlocks: createCustomBlocks(config) }),
+        content: { type: 'doc', content: nodes },
+    });
+    t.after(() => editor.destroy());
     return editor;
 }
 
-test('the server catalog controls availability, including an explicitly empty catalog',t=>{
-    const enabled=session(t,{customBlocks:[contact]});
-    assert.equal(canInsertDynamicBlock(enabled,'contact.form'),true);
-    assert.equal(enabled.commands.command(insertDynamicBlock('contact.form')),true);
-    assert.equal(canInsertDynamicBlock(enabled,'contact.form'),false);
-    assert.deepEqual({...enabled.getJSON().content[0].attrs},{name:'contact.form',settings:{}});
-    const disabled=session(t,{customBlocks:[]});
-    assert.equal(canInsertDynamicBlock(disabled,'contact.form'),false);
-    assert.equal(canInsertDynamicBlock(disabled,'blog.posts'),false);
-    assert.equal(disabled.commands.command(insertDynamicBlock('contact.form')),false);
+test('the server catalog controls availability, including an explicitly empty catalog', (t) => {
+    const enabled = session(t, { customBlocks: [contact] });
+    assert.equal(canInsertDynamicBlock(enabled, 'contact.form'), true);
+    assert.equal(enabled.commands.command(insertDynamicBlock('contact.form')), true);
+    assert.equal(canInsertDynamicBlock(enabled, 'contact.form'), false);
+    assert.deepEqual({ ...enabled.getJSON().content[0].attrs }, { name: 'contact.form', settings: {} });
+    const disabled = session(t, { customBlocks: [] });
+    assert.equal(canInsertDynamicBlock(disabled, 'contact.form'), false);
+    assert.equal(canInsertDynamicBlock(disabled, 'blog.posts'), false);
+    assert.equal(disabled.commands.command(insertDynamicBlock('contact.form')), false);
 });
 
-test('posts accept installed plugin blocks while excluding recursive blog feeds',t=>{
-    const definitions=createCustomBlocks({contentType:'post',customBlocks:[{name:'blog.posts',label:'Posts'},contact]});
-    assert.deepEqual(definitions.map(block=>block.name),['contact.form']);
-    const editor=session(t,{contentType:'post',customBlocks:[contact]});
-    assert.equal(editor.commands.command(insertDynamicBlock('contact.form')),true);
+test('posts accept installed plugin blocks while excluding recursive blog feeds', (t) => {
+    const definitions = createCustomBlocks({
+        contentType: 'post',
+        customBlocks: [{ name: 'blog.posts', label: 'Posts' }, contact],
+    });
+    assert.deepEqual(
+        definitions.map((block) => block.name),
+        ['contact.form'],
+    );
+    const editor = session(t, { contentType: 'post', customBlocks: [contact] });
+    assert.equal(editor.commands.command(insertDynamicBlock('contact.form')), true);
 });
 
-test('registered blog metadata retains taxonomy selectors and pagination behavior',t=>{
-    const category='a'.repeat(32);
-    const config={taxonomyTerms:[{id:category,type:'category',name:'Tech'}],customBlocks:[{name:'blog.posts',label:'Latest writing',maxInstances:10,defaults:{pageSize:3},fields:[{key:'pageSize',label:'Count',type:'number',min:1,max:24}]}]};
-    const [definition]=createCustomBlocks(config);
-    assert.equal(definition.label,'Latest writing');
-    assert.equal(definition.fields.find(field=>field.key==='pageSize').label,'Count');
-    assert.deepEqual(definition.fields.find(field=>field.key==='categoryId').options,[{value:null,label:'All categories'},{value:category,label:'Tech'}]);
-    assert.equal(typeof definition.renderPreview,'function');
-    const editor=session(t,config);
-    assert.equal(editor.commands.command(insertDynamicBlock('blog.posts')),true);
-    editor.commands.setTextSelection(editor.state.doc.content.size-1);
-    assert.equal(editor.commands.command(insertDynamicBlock('blog.posts')),true);
-    assert.deepEqual(editor.getJSON().content.filter(node=>node.type==='dynamicBlock').map(node=>node.attrs.settings.showPagination),[true,false]);
+test('registered blog metadata retains taxonomy selectors and pagination behavior', (t) => {
+    const category = 'a'.repeat(32);
+    const config = {
+        taxonomyTerms: [{ id: category, type: 'category', name: 'Tech' }],
+        customBlocks: [
+            {
+                name: 'blog.posts',
+                label: 'Latest writing',
+                maxInstances: 10,
+                defaults: { pageSize: 3 },
+                fields: [{ key: 'pageSize', label: 'Count', type: 'number', min: 1, max: 24 }],
+            },
+        ],
+    };
+    const [definition] = createCustomBlocks(config);
+    assert.equal(definition.label, 'Latest writing');
+    assert.equal(definition.fields.find((field) => field.key === 'pageSize').label, 'Count');
+    assert.deepEqual(definition.fields.find((field) => field.key === 'categoryId').options, [
+        { value: null, label: 'All categories' },
+        { value: category, label: 'Tech' },
+    ]);
+    assert.equal(typeof definition.renderPreview, 'function');
+    const editor = session(t, config);
+    assert.equal(editor.commands.command(insertDynamicBlock('blog.posts')), true);
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    assert.equal(editor.commands.command(insertDynamicBlock('blog.posts')), true);
+    assert.deepEqual(
+        editor
+            .getJSON()
+            .content.filter((node) => node.type === 'dynamicBlock')
+            .map((node) => node.attrs.settings.showPagination),
+        [true, false],
+    );
 });
 
-test('older CMS configurations keep the existing blog block registration',()=>{
-    assert.deepEqual(createCustomBlocks().map(block=>block.name),['blog.posts']);
+test('older CMS configurations keep the existing blog block registration', () => {
+    assert.deepEqual(
+        createCustomBlocks().map((block) => block.name),
+        ['blog.posts'],
+    );
 });
