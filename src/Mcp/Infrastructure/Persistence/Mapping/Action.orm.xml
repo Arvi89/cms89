@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Mcp\Domain\Action" table="mcp_actions">
+        <indexes>
+            <index name="mcp_action_connection" columns="connection_id,created_at"/>
+        </indexes>
+        <unique-constraints>
+            <unique-constraint name="mcp_action_request" columns="connection_id,request_id"/>
+        </unique-constraints>
+        <id name="id" type="string" length="32"/>
+        <field name="connectionId" type="string" length="32" column="connection_id"/>
+        <field name="actorId" type="string" length="32" column="actor_id"/>
+        <field name="requestId" type="string" length="80" column="request_id"/>
+        <field name="inputHash" type="string" length="64" column="input_hash"/>
+        <field name="tool" type="string" length="50"/>
+        <field name="result" type="json"/>
+        <field name="createdAt" type="datetime_immutable" column="created_at"/>
+    </entity>
+</doctrine-mapping>

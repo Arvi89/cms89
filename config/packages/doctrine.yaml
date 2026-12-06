@@ -7,15 +7,15 @@ doctrine:
         naming_strategy: doctrine.orm.naming_strategy.underscore
         mappings:
             Mcp:
-                type: attribute
+                type: xml
                 is_bundle: false
-                dir: "%kernel.project_dir%/src/Mcp/Domain"
+                dir: '%kernel.project_dir%/src/Mcp/Infrastructure/Persistence/Mapping'
                 prefix: 'App\Mcp\Domain'
             Publishing:
-                type: attribute
+                type: xml
                 is_bundle: false
-                dir: "%kernel.project_dir%/src/Publishing/Domain"
-                prefix: "App\\Publishing\\Domain"
+                dir: '%kernel.project_dir%/src/Publishing/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Publishing\Domain'
             Content:
                 type: xml
                 is_bundle: false
@@ -51,7 +51,6 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Patterns/Infrastructure/Persistence/Mapping'
                 prefix: 'App\Patterns\Domain'
-
             Themes:
                 type: xml
                 is_bundle: false
@@ -62,3 +61,27 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Plugins/Infrastructure/Persistence/Mapping'
                 prefix: 'App\Plugins\Domain'
+
+when@test:
+    doctrine:
+        dbal:
+            # SQLite tests use var/data_test.db; PostgreSQL and MySQL tests use a separate "<name>_test" database.
+            dbname_suffix: '_test'
+
+when@prod:
+    doctrine:
+        orm:
+            query_cache_driver:
+                type: pool
+                pool: doctrine.system_cache_pool
+            result_cache_driver:
+                type: pool
+                pool: doctrine.result_cache_pool
+
+    framework:
+        cache:
+            pools:
+                doctrine.result_cache_pool:
+                    adapter: cache.app
+                doctrine.system_cache_pool:
+                    adapter: cache.system
