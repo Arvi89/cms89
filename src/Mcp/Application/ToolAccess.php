@@ -27,10 +27,10 @@ final readonly class ToolAccess
         $this->store->reset();
         $id = $this->context->id();
         $connection = $this->connections->valid(null === $id ? null : $this->store->byId($id));
-        if ($this->identity->id() !== $connection->ownerId || !in_array($scope, $connection->scopes, true)) {
+        if ($this->identity->id() !== $connection->ownerId || !$connection->allows($scope)) {
             throw new UserFacingError('This AI connection does not have '.$scope.' access.');
         }
-        $connection->lastUsedAt = $this->clock->now();
+        $connection->markUsed($this->clock->now());
         $this->store->save($connection);
 
         return $connection;

@@ -20,6 +20,7 @@ use App\Media\Contracts\MediaLibrary;
 use App\Plugins\Contracts\PluginManager;
 use App\Publishing\Contracts\PublicationWorkflow;
 use App\Publishing\Domain\PublicationRepository;
+use App\Publishing\Domain\PublicationStatus;
 use App\Shared\Error\UserFacingError;
 use App\Tests\Support\TestDatabase;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
@@ -120,7 +121,7 @@ final class BackupWorkflowTest extends WebTestCase
         self::assertSame($action->id, $receipts->action($connection->id, 'fixture-request')?->id);
         self::assertSame($connection->id, $receipts->byTokenHash($connection->tokenHash)?->id);
         self::assertSame($pluginBefore, $em->getConnection()->fetchAllAssociative('SELECT * FROM plugin_states ORDER BY id'));
-        self::assertSame('paused', self::getContainer()->get(PublicationRepository::class)->schedule('post', $post->id)->status);
+        self::assertSame(PublicationStatus::Paused, self::getContainer()->get(PublicationRepository::class)->schedule('post', $post->id)->status);
         self::assertNull($workflow->state('page', $page->id)['preview']);
         self::assertSame($series['id'], $posts->get($post->id)->reading['seriesId']);
         $recoveryReview = $backups->review($recovery);

@@ -13,6 +13,7 @@ use App\Publishing\Contracts\PublicationQueue;
 use App\Publishing\Domain\PublicationRepository;
 use App\Publishing\Domain\ScheduledPublication;
 use App\Tests\Support\TestDatabase;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Clock;
@@ -43,12 +44,12 @@ final class PublicationQueueTest extends WebTestCase
             $records = $container->get(PublicationRepository::class);
             $records->saveSchedule(new ScheduledPublication('page', $page->id, 'Due page snapshot', $page->version, ['document' => $document], $clock->now()));
             $failed = new ScheduledPublication('post', $post->id, 'Failed post snapshot', $post->version, ['document' => $document], $clock->now()->modify('+3 hours'));
-            $failed->status = 'failed';
-            $failed->error = 'This address is already in use.';
+            $failed->fail('This address is already in use.');
             $records->saveSchedule($failed);
             $paused = new ScheduledPublication('post', bin2hex(random_bytes(16)), 'Paused after restore', 1, ['document' => $document], $clock->now()->modify('+4 hours'));
-            $paused->status = 'paused';
             $records->saveSchedule($paused);
+            // Only a backup restore pauses schedules, by rewriting the stored rows.
+            $container->get(Connection::class)->update('publishing_schedules', ['status' => 'paused'], ['id' => $paused->id]);
 
             for ($index = 1; $index <= 18; ++$index) {
                 $item = $posts->save(bin2hex(random_bytes(16)), 0, 'Upcoming '.$index, 'upcoming-'.$index, $document);

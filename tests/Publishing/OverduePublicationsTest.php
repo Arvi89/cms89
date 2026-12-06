@@ -35,7 +35,7 @@ final class OverduePublicationsTest extends WebTestCase
 
             $records->saveSchedule($this->schedule('page', $clock->now()->modify('-2 minutes')));
             $failed = $this->schedule('post', $clock->now()->modify('-1 hour'));
-            $failed->status = 'failed';
+            $failed->fail('The address is in use.');
             $records->saveSchedule($failed);
             $browser->request('GET', '/admin');
             self::assertResponseIsSuccessful();

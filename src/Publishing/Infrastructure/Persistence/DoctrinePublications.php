@@ -6,6 +6,7 @@ namespace App\Publishing\Infrastructure\Persistence;
 
 use App\Publishing\Domain\DraftPreview;
 use App\Publishing\Domain\PublicationRepository;
+use App\Publishing\Domain\PublicationStatus;
 use App\Publishing\Domain\ScheduledPublication;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
@@ -66,7 +67,7 @@ final readonly class DoctrinePublications implements PublicationRepository
     public function due(\DateTimeImmutable $now): array
     {
         return $this->em->createQueryBuilder()->select('s.contentType,s.contentId')->from(ScheduledPublication::class, 's')
-            ->where('s.status = :status AND s.scheduledAt <= :now')->setParameter('status', 'scheduled')->setParameter('now', $now, Types::DATETIME_UTC_IMMUTABLE)
+            ->where('s.status = :status AND s.scheduledAt <= :now')->setParameter('status', PublicationStatus::Scheduled)->setParameter('now', $now, Types::DATETIME_UTC_IMMUTABLE)
             ->orderBy('s.scheduledAt', 'ASC')->setMaxResults(100)->getQuery()->getArrayResult();
     }
 
@@ -75,16 +76,22 @@ final readonly class DoctrinePublications implements PublicationRepository
         return $this->em->getConnection()->transactional($action);
     }
 
-    public function failed(string $type, string $id, string $message): void
+    public function discardUnsavedChanges(): void
     {
         if ($this->em->isOpen()) {
             $this->em->clear();
         } else {
+            // The manager service is lazy, so resetting it also refreshes $this->em.
             $this->doctrine->resetManager();
         }
+    }
+
+    public function saveFailure(ScheduledPublication $schedule): void
+    {
         $this->em->getConnection()->executeStatement(
-            'UPDATE publishing_schedules SET status = :status, error = :error, version = version + 1 WHERE content_type = :type AND content_id = :id',
-            ['status' => 'failed', 'error' => mb_substr($message, 0, 1000), 'type' => $type, 'id' => $id],
+            'UPDATE publishing_schedules SET status = :status, error = :error, version = version + 1 WHERE id = :id',
+            ['status' => $schedule->status->value, 'error' => $schedule->error, 'id' => $schedule->id],
         );
+        $this->em->detach($schedule);
     }
 }

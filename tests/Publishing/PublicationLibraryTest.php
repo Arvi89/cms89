@@ -13,6 +13,7 @@ use App\Publishing\Domain\PublicationRepository;
 use App\Publishing\Domain\ScheduledPublication;
 use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -62,8 +63,14 @@ final class PublicationLibraryTest extends WebTestCase
             foreach (['scheduled' => 'Due', 'failed' => 'Schedule failed', 'paused' => 'Schedule paused'] as $status => $label) {
                 $item = $editor->save(bin2hex(random_bytes(16)), 0, $label.' draft', $status.'-draft', $document);
                 $schedule = new ScheduledPublication($type, $item->id, 'Private snapshot title', $item->version, [], $clock->now());
-                $schedule->status = $status;
+                if ('failed' === $status) {
+                    $schedule->fail('The address is in use.');
+                }
                 $records->saveSchedule($schedule);
+                if ('paused' === $status) {
+                    // Only a backup restore pauses schedules, by rewriting the stored rows.
+                    $container->get(Connection::class)->update('publishing_schedules', ['status' => 'paused'], ['id' => $schedule->id]);
+                }
                 $scheduledDrafts[$item->id] = $label;
             }
             $records->saveSchedule(new ScheduledPublication('page' === $type ? 'post' : 'page', $draft->id, 'Other content type', $draft->version, [], $future));

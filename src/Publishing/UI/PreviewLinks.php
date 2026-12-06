@@ -41,6 +41,6 @@ final readonly class PreviewLinks implements PreviewUrls
         }
         $preview = $this->records->previewById($id);
 
-        return null !== $preview && $preview->expiresAt > $this->clock->now() ? $preview : null;
+        return null !== $preview && $preview->isActive($this->clock->now()) ? $preview : null;
     }
 }

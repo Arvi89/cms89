@@ -38,7 +38,7 @@ final class ManagePublications implements PublicationWorkflow
 
         return [
             'schedule' => self::scheduleState($schedule),
-            'preview' => null === $preview || $preview->expiresAt <= $this->clock->now() ? null : [
+            'preview' => null === $preview || !$preview->isActive($this->clock->now()) ? null : [
                 'id' => $preview->id,
                 'expiresAt' => $preview->expiresAt->format(DATE_ATOM),
                 'version' => $preview->sourceVersion,
@@ -52,7 +52,7 @@ final class ManagePublications implements PublicationWorkflow
     {
         return null === $schedule ? null : [
             'at' => $schedule->scheduledAt->format(DATE_ATOM),
-            'status' => $schedule->status,
+            'status' => $schedule->status->value,
             'version' => $schedule->sourceVersion,
             'revision' => $schedule->revision(),
             'title' => $schedule->title,
@@ -93,13 +93,11 @@ final class ManagePublications implements PublicationWorkflow
                 throw new UserFacingError('Choose a publication time in the future.');
             }
             $draft = $this->draft($type, $id, $version);
-            $item ??= new ScheduledPublication($type, $id, $draft->title, $draft->version, $draft->snapshot, $at);
-            $item->title = $draft->title;
-            $item->sourceVersion = $draft->version;
-            $item->snapshot = $draft->snapshot;
-            $item->scheduledAt = $at;
-            $item->status = 'scheduled';
-            $item->error = null;
+            if (null === $item) {
+                $item = new ScheduledPublication($type, $id, $draft->title, $draft->version, $draft->snapshot, $at);
+            } else {
+                $item->reschedule($draft->title, $draft->version, $draft->snapshot, $at);
+            }
             $this->records->saveSchedule($item);
         });
 
@@ -175,10 +173,10 @@ final class ManagePublications implements PublicationWorkflow
             try {
                 $published = $this->records->transaction(function () use ($type, $id): bool {
                     $schedule = $this->records->schedule($type, $id);
-                    if (null === $schedule || 'scheduled' !== $schedule->status || $schedule->scheduledAt > $this->clock->now()) {
+                    if (null === $schedule || !$schedule->isDue($this->clock->now())) {
                         return false;
                     }
-                    $schedule->status = 'processing';
+                    $schedule->startPublishing($this->clock->now());
                     $this->records->saveSchedule($schedule);
                     $this->executing = $type.':'.$id;
                     try {
@@ -198,7 +196,7 @@ final class ManagePublications implements PublicationWorkflow
                 }
             } catch (\Throwable $error) {
                 $this->logger->error('Scheduled publication failed.', ['type' => $type, 'id' => $id, 'exception' => $error]);
-                $this->records->failed($type, $id, $error instanceof UserFacingError ? $error->getMessage() : 'Publication could not finish. Check the saved content and schedule it again.');
+                $this->recordFailure($type, $id, $error instanceof UserFacingError ? $error->getMessage() : 'Publication could not finish. Check the saved content and schedule it again.');
                 ++$result['failed'];
             } finally {
                 $lock->release();
@@ -206,6 +204,16 @@ final class ManagePublications implements PublicationWorkflow
         }
 
         return $result;
+    }
+
+    /** Runs after the publishing transaction rolled back, so it starts from the stored schedule. */
+    private function recordFailure(string $type, string $id, string $reason): void
+    {
+        $this->records->discardUnsavedChanges();
+        if ($schedule = $this->records->schedule($type, $id)) {
+            $schedule->fail($reason);
+            $this->records->saveFailure($schedule);
+        }
     }
 
     /**

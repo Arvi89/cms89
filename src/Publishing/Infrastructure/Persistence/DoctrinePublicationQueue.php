@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Publishing\Infrastructure\Persistence;
 
 use App\Publishing\Contracts\PublicationQueue;
+use App\Publishing\Domain\PublicationStatus;
 use App\Publishing\Domain\ScheduledPublication;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
@@ -71,8 +72,8 @@ final readonly class DoctrinePublicationQueue implements PublicationQueue
         return $schedules;
     }
 
-    private static function status(string $status, \DateTimeImmutable $scheduledAt, \DateTimeImmutable $now): string
+    private static function status(PublicationStatus $status, \DateTimeImmutable $scheduledAt, \DateTimeImmutable $now): string
     {
-        return 'scheduled' === $status && $scheduledAt <= $now ? 'due' : $status;
+        return PublicationStatus::Scheduled === $status && $scheduledAt <= $now ? 'due' : $status->value;
     }
 }

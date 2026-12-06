@@ -11,7 +11,7 @@
         </unique-constraints>
         <id name="id" type="string" length="32"/>
         <field name="version" type="integer" version="true"/>
-        <field name="status" type="string" length="20"/>
+        <field name="status" type="string" length="20" enum-type="App\Publishing\Domain\PublicationStatus"/>
         <field name="error" type="text" nullable="true"/>
         <field name="contentType" type="string" length="20" column="content_type"/>
         <field name="contentId" type="string" length="32" column="content_id"/>

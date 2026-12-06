@@ -32,5 +32,9 @@ interface PublicationRepository
      */
     public function transaction(callable $action): mixed;
 
-    public function failed(string $type, string $id, string $message): void;
+    /** Forgets changes that were not saved, for example after a failed transaction closed the unit of work. */
+    public function discardUnsavedChanges(): void;
+
+    /** Stores a failed schedule without flushing, because flushing may be what failed. */
+    public function saveFailure(ScheduledPublication $schedule): void;
 }

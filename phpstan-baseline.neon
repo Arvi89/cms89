@@ -2893,30 +2893,6 @@ parameters:
 			path: src/Mcp/Application/ToolRunner.php
 
 		-
-			message: '#^Method App\\Mcp\\Domain\\Action\:\:__construct\(\) has parameter \$result with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Mcp/Domain/Action.php
-
-		-
-			message: '#^Property App\\Mcp\\Domain\\Action\:\:\$result type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Mcp/Domain/Action.php
-
-		-
-			message: '#^Method App\\Mcp\\Domain\\Connection\:\:__construct\(\) has parameter \$scopes with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Mcp/Domain/Connection.php
-
-		-
-			message: '#^Property App\\Mcp\\Domain\\Connection\:\:\$scopes type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Mcp/Domain/Connection.php
-
-		-
 			message: '#^Unable to resolve the template type T in call to method Doctrine\\DBAL\\Connection\:\:transactional\(\)$#'
 			identifier: argument.templateType
 			count: 1
@@ -3455,12 +3431,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: src/Publishing/Domain/DraftPreview.php
-
-		-
-			message: '#^Method App\\Publishing\\Domain\\ScheduledPublication\:\:__construct\(\) has parameter \$snapshot with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Publishing/Domain/ScheduledPublication.php
 
 		-
 			message: '#^Unable to resolve the template type T in call to method Doctrine\\DBAL\\Connection\:\:transactional\(\)$#'

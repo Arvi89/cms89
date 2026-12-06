@@ -40,7 +40,7 @@ final readonly class Connections
         if ($days < 1 || $days > 90) {
             throw new UserFacingError('Connections can last from one to ninety days.');
         }
-        if (count(array_filter($this->store->owned($ownerId), fn (Connection $c): bool => null === $c->revokedAt && $c->expiresAt > $this->clock->now() && $c->ownerVersion === $account['version'])) >= 100) {
+        if (count(array_filter($this->store->owned($ownerId), fn (Connection $c): bool => $c->isActiveFor($account['version'], $this->clock->now()))) >= 100) {
             throw new UserFacingError('You have reached the connection limit.');
         }
         $url = parse_url($siteUrl);
@@ -68,7 +68,7 @@ final readonly class Connections
     public function valid(?Connection $connection): Connection
     {
         $account = null === $connection ? null : $this->accounts->editor($connection->ownerId);
-        if (null === $connection || null !== $connection->revokedAt || $connection->expiresAt <= $this->clock->now() || null === $account || $account['version'] !== $connection->ownerVersion) {
+        if (null === $connection || null === $account || !$connection->isActiveFor($account['version'], $this->clock->now())) {
             throw new UserFacingError('This AI connection is invalid, expired or revoked.');
         }
 
@@ -91,7 +91,7 @@ final readonly class Connections
         if (null === $connection || $connection->ownerId !== $ownerId) {
             throw new UserFacingError('This connection is unavailable.');
         }
-        $connection->revokedAt = $this->clock->now();
+        $connection->revoke($this->clock->now());
         $this->store->save($connection);
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Publishing\Domain;
 
-final class DraftPreview
+final readonly class DraftPreview
 {
     public string $id;
 
@@ -17,5 +17,10 @@ final class DraftPreview
         public \DateTimeImmutable $expiresAt,
     ) {
         $this->id = bin2hex(random_bytes(16));
+    }
+
+    public function isActive(\DateTimeImmutable $now): bool
+    {
+        return $this->expiresAt > $now;
     }
 }
