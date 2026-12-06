@@ -1,3 +1,7 @@
+import { normalizeSeo, normalizeTaxonomyIds } from './document-metadata.js';
+import { isCmsImageSource } from './image-policy.js';
+import { normalizeSidebar } from './sidebar-selection.js';
+
 // Keys identify immutable snapshots. Cleaning up a snapshot cannot erase a newer
 // write by its owner, even across tabs. Each editor retains one live checkpoint.
 const copyPrefix = (scope) => scope + ':copy:';
@@ -64,4 +68,51 @@ export function createDraftRecovery() {
             return null;
         },
     };
+}
+
+/**
+ * Validates a stored browser copy before it is offered for restore and fills in fields that
+ * older copies did not record. Returns null for copies of another saved document or that
+ * fail validation.
+ *
+ * @param {{ pageId: string, savedVersion: number, isPost: boolean, page: Record<string, any> }} context
+ */
+export function recoverableCopy(copy, { pageId, savedVersion, isPost, page }) {
+    const { draft } = copy;
+    if (
+        typeof copy.id !== 'string' ||
+        !/^[a-f0-9]{32}$/.test(copy.id) ||
+        (savedVersion > 0 && copy.id !== pageId) ||
+        draft?.document?.version !== 1 ||
+        typeof draft.title !== 'string' ||
+        typeof draft.slug !== 'string' ||
+        (draft.showTitle !== undefined && typeof draft.showTitle !== 'boolean') ||
+        (draft.showDate !== undefined && typeof draft.showDate !== 'boolean') ||
+        (isPost && draft.excerpt !== undefined && typeof draft.excerpt !== 'string') ||
+        (isPost &&
+            draft.featuredImage != null &&
+            (typeof draft.featuredImage !== 'object' ||
+                Array.isArray(draft.featuredImage) ||
+                !isCmsImageSource(draft.featuredImage.src) ||
+                typeof draft.featuredImage.alt !== 'string'))
+    ) {
+        return null;
+    }
+    const normalized = {
+        title: draft.title,
+        slug: draft.slug,
+        document: draft.document,
+        showTitle: draft.showTitle ?? true,
+        showDate: draft.showDate ?? true,
+        seo: normalizeSeo(draft.seo ?? page.seo),
+        ...(isPost
+            ? {
+                  excerpt: draft.excerpt ?? '',
+                  featuredImage: draft.featuredImage ?? null,
+                  taxonomyIds: normalizeTaxonomyIds(draft.taxonomyIds ?? page.taxonomyIds),
+                  reading: draft.reading ?? page.reading ?? { seriesId: null, showToc: false },
+              }
+            : { sidebar: normalizeSidebar(draft.sidebar ?? page.sidebar) }),
+    };
+    return { ...copy, draft: normalized };
 }

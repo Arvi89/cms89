@@ -2,6 +2,8 @@
     import { onMount, untrack, tick } from 'svelte';
     import PublicationPanel from './PublicationPanel.svelte';
     import DraftReviewPanel from './DraftReviewPanel.svelte';
+    import DraftRecoveryBanner from './DraftRecoveryBanner.svelte';
+    import PublishNowDialog from './PublishNowDialog.svelte';
     import { findReviewPassage } from './review-passage.js';
     import PostReadingSettings from './PostReadingSettings.svelte';
     import RichTextEditor from '../editor/components/RichTextEditor.svelte';
@@ -19,7 +21,8 @@
     import GalleryDialog from './GalleryDialog.svelte';
     import { createCustomBlocks } from './custom-blocks.js';
     import { SaveQueue } from './save-queue.js';
-    import { createDraftRecovery } from './draft-recovery.js';
+    import { createDraftRecovery, recoverableCopy as validRecoveryCopy } from './draft-recovery.js';
+    import { createEditorRequests } from './editor-requests.js';
     import { readEditorSettings, rememberEditorSettings } from './editor-preferences.js';
     let { config } = $props();
     const initial = untrack(() => config);
@@ -57,7 +60,7 @@
     let publicationRefresh = $state(0);
     let publicationActionPending = $state(false);
     let publishProposal = $state.raw(null);
-    let publishDialog;
+    let publishDialog = $state();
     let publishButton = $state(null);
     let liveLink = $state(null);
     let reviewPanel = $state.raw(null);
@@ -165,63 +168,10 @@
         title;
         requestAnimationFrame(resizeTitle);
     });
-    async function requestJson(url, method, data, fallback = 'Could not save. Check your connection and try again.') {
-        const response = await fetch(url, {
-            method,
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': initial.csrf },
-            body: data === undefined ? undefined : JSON.stringify(data),
-        }).catch(() => {
-            throw new Error(
-                'Could not reach the server. Your writing is still in this tab. Check your connection and retry.',
-            );
-        });
-        const json = await response.json().catch(() => null);
-        if (!response.ok || response.redirected) {
-            const message =
-                response.redirected || response.status === 401 || response.status === 403
-                    ? 'Your session may have expired. Keep this tab open and sign in again in another tab.'
-                    : json?.message || json?.detail || fallback;
-            throw Object.assign(new Error(message), {
-                status: response.status,
-                draftChanged: json?.draftChanged === true,
-                scheduleConflict: json?.code === 'schedule_conflict',
-                schedule: json?.schedule ?? null,
-            });
-        }
-        return json;
-    }
-
-    async function requestMetadata(url, method, data) {
-        const json = await requestJson(url, method, data);
-        if (!json || typeof json !== 'object' || Array.isArray(json)) {
-            throw new Error('The server returned unreadable settings. Please retry.');
-        }
-        return json;
-    }
-
-    async function request(url, method, data) {
-        const json = await requestJson(url, method, data);
-        if (
-            !json ||
-            Array.isArray(json) ||
-            json.id !== pageId ||
-            !Number.isSafeInteger(json.version) ||
-            json.version < 1 ||
-            typeof json.title !== 'string' ||
-            typeof json.slug !== 'string' ||
-            !['draft', 'published'].includes(json.status) ||
-            typeof json.hasUnpublishedChanges !== 'boolean' ||
-            (json.publishedSlug !== null && typeof json.publishedSlug !== 'string')
-        ) {
-            throw new Error(
-                'The server returned an unreadable ' +
-                    contentLabel +
-                    ' response. Your writing is still in this tab. Please retry.',
-            );
-        }
-        return json;
-    }
+    const requests = createEditorRequests({ csrf: initial.csrf, contentLabel, pageId: () => pageId });
+    const requestJson = requests.json;
+    const requestMetadata = requests.metadata;
+    const request = requests.draft;
 
     function keepLocal() {
         const draft = payload();
@@ -559,43 +509,7 @@
     }
 
     function recoverableCopy(copy) {
-        const { draft } = copy;
-        if (
-            typeof copy.id !== 'string' ||
-            !/^[a-f0-9]{32}$/.test(copy.id) ||
-            (savedVersion > 0 && copy.id !== pageId) ||
-            draft?.document?.version !== 1 ||
-            typeof draft.title !== 'string' ||
-            typeof draft.slug !== 'string' ||
-            (draft.showTitle !== undefined && typeof draft.showTitle !== 'boolean') ||
-            (draft.showDate !== undefined && typeof draft.showDate !== 'boolean') ||
-            (isPost && draft.excerpt !== undefined && typeof draft.excerpt !== 'string') ||
-            (isPost &&
-                draft.featuredImage != null &&
-                (typeof draft.featuredImage !== 'object' ||
-                    Array.isArray(draft.featuredImage) ||
-                    !isCmsImageSource(draft.featuredImage.src) ||
-                    typeof draft.featuredImage.alt !== 'string'))
-        ) {
-            return null;
-        }
-        const normalized = {
-            title: draft.title,
-            slug: draft.slug,
-            document: draft.document,
-            showTitle: draft.showTitle ?? true,
-            showDate: draft.showDate ?? true,
-            seo: normalizeSeo(draft.seo ?? initial.page.seo),
-            ...(isPost
-                ? {
-                      excerpt: draft.excerpt ?? '',
-                      featuredImage: draft.featuredImage ?? null,
-                      taxonomyIds: normalizeTaxonomyIds(draft.taxonomyIds ?? initial.page.taxonomyIds),
-                      reading: draft.reading ?? initial.page.reading ?? { seriesId: null, showToc: false },
-                  }
-                : { sidebar: normalizeSidebar(draft.sidebar ?? initial.page.sidebar) }),
-        };
-        return { ...copy, draft: normalized };
+        return validRecoveryCopy(copy, { pageId, savedVersion, isPost, page: initial.page });
     }
 
     function refreshRecoveryCopies() {
@@ -638,12 +552,6 @@
     function continueEditing() {
         selectRecovery(null);
         void focusRecovery();
-    }
-
-    function copyLabel(copy) {
-        const time = Date.parse(copy.time);
-        const title = copy.draft.title.trim() || 'Untitled ' + contentLabel;
-        return Number.isFinite(time) ? title + ' · ' + new Date(time).toLocaleString() : title;
     }
 
     async function restore() {
@@ -945,79 +853,27 @@
         </section>
     {/if}
 
-    {#if recovery}
-        <section class="recovery-banner" aria-label="Local draft recovery">
-            <strong
-                >{recoveryCopies.length > 1
-                    ? 'There are unsaved drafts on this browser.'
-                    : 'There is an unsaved draft on this browser.'}</strong
-            >
-            <p
-                >{#if savedVersion}The editor shows the saved {contentLabel}.
-                {/if}Restore a browser copy to review it before saving.</p
-            >
-            {#if recoveryCopies.length > 1}
-                <label for={instanceId + '-recovery-copy'}>Browser draft</label>
-                <select
-                    id={instanceId + '-recovery-copy'}
-                    value={recovery}
-                    disabled={restoring}
-                    onchange={(event) => selectRecovery(recoveryCopies[event.currentTarget.selectedIndex])}
-                >
-                    {#each recoveryCopies as copy (copy.key)}<option value={copy}>{copyLabel(copy)}</option>{/each}
-                </select>
-            {/if}
-            {#if recovery.version !== savedVersion}<p>The saved {contentLabel} has a different version.</p>{/if}
-            <div>
-                <button class="button button-small" type="button" disabled={restoring} onclick={restore}
-                    >Restore local draft</button
-                >
-                <button
-                    class="button button-secondary button-small"
-                    type="button"
-                    disabled={restoring}
-                    onclick={download}>Download local copy</button
-                >
-                <button
-                    class="button button-secondary button-small"
-                    type="button"
-                    disabled={restoring}
-                    onclick={discardRecovery}>Discard local copy</button
-                >
-                <button class="text-link" type="button" disabled={restoring} onclick={continueEditing}
-                    >Continue editing</button
-                >
-            </div>
-        </section>
-    {:else if recoveryReview}
-        <section class="recovery-banner" aria-label="Review recovered draft">
-            <strong>Reviewing your browser copy</strong>
-            <p
-                >Autosave resumes when you save this draft.{#if savedVersion && recoveryReview.version !== savedVersion}
-                    Saving replaces server version {savedVersion} with the contents shown here.{/if}</p
-            >
-            <div
-                ><button
-                    class="button button-small"
-                    type="button"
-                    disabled={saving || conflict}
-                    onclick={() => save().catch(() => {})}>Save recovered draft</button
-                ><button
-                    class="button button-secondary button-small"
-                    type="button"
-                    disabled={saving || conflict}
-                    onclick={reviewSavedVersion}>Review saved version</button
-                ></div
-            >
-        </section>
-    {:else if recoveryCopies.length && !dirty && !saving && !conflict}
-        <button
-            class="button button-secondary button-small"
-            type="button"
-            disabled={locked}
-            onclick={() => showBrowserCopies(true)}>Review browser drafts</button
-        >
-    {/if}
+    <DraftRecoveryBanner
+        idPrefix={instanceId}
+        {contentLabel}
+        {savedVersion}
+        {recovery}
+        {recoveryCopies}
+        {recoveryReview}
+        {restoring}
+        {saving}
+        {conflict}
+        {dirty}
+        {locked}
+        onselect={selectRecovery}
+        onrestore={restore}
+        ondownload={download}
+        ondiscard={discardRecovery}
+        oncontinue={continueEditing}
+        onsave={() => save().catch(() => {})}
+        onreviewsaved={reviewSavedVersion}
+        onshowcopies={() => showBrowserCopies(true)}
+    />
     {#if errorMessage}
         <div class="editor-error" role="alert"
             ><strong>{conflict ? 'Your work is still here.' : 'Something needs your attention.'}</strong><p
@@ -1480,34 +1336,15 @@
         {/if}
     </dialog>
 
-    <dialog bind:this={publishDialog} class="publish-now-dialog" aria-labelledby={instanceId + '-publish-now-title'}>
-        {#if publishProposal}
-            <h2 id={instanceId + '-publish-now-title'}>Publish this {contentLabel} now?</h2>
-            {#if publishProposal.message}<p role="status">{publishProposal.message}</p>{/if}
-            <p>Publishing now saves your latest draft, makes it live, and cancels the queued version.</p>
-            <p>
-                {#if publishProposal.schedule.title}<strong>{publishProposal.schedule.title}</strong> ·
-                {/if}
-                Saved version {publishProposal.schedule.version} ·
-                <time datetime={publishProposal.schedule.at}
-                    >{new Intl.DateTimeFormat(undefined, {
-                        timeZone: initial.publishingTimezone || 'UTC',
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                    }).format(new Date(publishProposal.schedule.at))}</time
-                >
-                · {initial.publishingTimezone || 'UTC'}
-            </p>
-            <div class="publish-now-actions">
-                <button type="button" class="button button-secondary button-small" onclick={() => publishDialog.close()}
-                    >Keep schedule</button
-                >
-                <button type="button" class="button button-small" disabled={locked} onclick={publishConfirmed}
-                    >Publish now and cancel schedule</button
-                >
-            </div>
-        {/if}
-    </dialog>
+    <PublishNowDialog
+        bind:dialog={publishDialog}
+        idPrefix={instanceId}
+        {contentLabel}
+        proposal={publishProposal}
+        timezone={initial.publishingTimezone || 'UTC'}
+        {locked}
+        onconfirm={publishConfirmed}
+    />
 </div>
 
 <style>
@@ -1526,27 +1363,5 @@
     .editor-home-setup p {
         color: var(--muted);
         margin: 0;
-    }
-    .publish-now-dialog {
-        width: min(520px, calc(100vw - 32px));
-        padding: 24px;
-        color: var(--ink);
-        background: var(--white);
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        overflow-wrap: anywhere;
-    }
-    .publish-now-dialog::backdrop {
-        background: #102a2599;
-    }
-    .publish-now-dialog h2 {
-        margin: 0 0 10px;
-        font-size: 1.3rem;
-    }
-    .publish-now-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-top: 20px;
     }
 </style>

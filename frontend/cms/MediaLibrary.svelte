@@ -3,6 +3,8 @@
     import { insertImage, updateImage, updateImageAt } from '../editor/core/image-block.js';
     import { insertMedia, updateMedia, updateMediaAt } from '../editor/core/media-block.js';
     import MediaUpload from './MediaUpload.svelte';
+    import MediaBulkPanel from './MediaBulkPanel.svelte';
+    import MediaUsageList from './MediaUsageList.svelte';
     import MediaVideoLink from './MediaVideoLink.svelte';
     import { MediaUploadQueue } from './upload-queue.js';
     import MediaItems from './MediaItems.svelte';
@@ -1576,87 +1578,27 @@
                 {/if}
             </div>
             {#if tab === 'library' && standalone && bulkMode}
-                <aside
-                    class="media-placement media-bulk-panel"
+                <MediaBulkPanel
+                    bind:panel={bulkPanel}
+                    bind:folder={bulkFolder}
                     id={instanceId + '-selected-files'}
-                    bind:this={bulkPanel}
-                    tabindex="-1"
-                    aria-label="Selected files"
-                >
-                    <button type="button" class="media-text-button media-back-to-library" onclick={backToLibrary}
-                        >← Back to files</button
-                    >
-                    <h3>{bulkItems.length} {bulkItems.length === 1 ? 'file' : 'files'} selected</h3>
-                    <div class="media-bulk-selection"
-                        ><button
-                            type="button"
-                            class="media-text-button"
-                            disabled={busy || !items.length}
-                            onclick={selectVisible}
-                            >Select visible{items.length > bulkLimit ? ' (up to ' + bulkLimit + ')' : ''}</button
-                        ><button
-                            type="button"
-                            class="media-text-button"
-                            disabled={busy || !bulkItems.length}
-                            onclick={clearBulk}>Clear selection</button
-                        ></div
-                    >
-                    <p class="media-bulk-note"
-                        >Choose files in the results. Load more to include additional visible files.</p
-                    >
-                    {#if bulkItems.length}
-                        <ul class="media-bulk-names"
-                            >{#each bulkItems.slice(0, 5) as item}<li>{item.name}</li
-                                >{/each}{#if bulkItems.length > 5}<li>+{bulkItems.length - 5} more</li>{/if}</ul
-                        >
-                        <label
-                            >Collection<select
-                                aria-label="Collection for selected files"
-                                bind:value={bulkFolder}
-                                disabled={busy}
-                                ><option value="__choose__" disabled>Choose collection</option><option value=""
-                                    >No collection</option
-                                >{#each folders as folder}<option value={folder.id}>{folder.name}</option
-                                    >{/each}</select
-                            ></label
-                        >
-                        <button
-                            type="button"
-                            class="media-outline-button"
-                            disabled={busy || bulkConflict || bulkFolder === '__choose__'}
-                            onclick={() => runBatch('move')}>Move selected</button
-                        >
-                        {#if status === 'archived'}<button
-                                type="button"
-                                class="media-outline-button"
-                                disabled={busy || bulkConflict}
-                                onclick={() => runBatch('restore')}>Restore selected</button
-                            >
-                        {:else}<button
-                                type="button"
-                                class="media-outline-button"
-                                disabled={busy || bulkConflict}
-                                onclick={() => runBatch('archive')}>Archive selected</button
-                            ><p class="media-bulk-note"
-                                >Archiving hides files from new selections. Existing content keeps working.</p
-                            >{/if}
-                        {#if onCreateGallery}<button
-                                type="button"
-                                class="button button-small"
-                                disabled={busy || !canCreateGallery}
-                                onclick={createGallery}>Create gallery</button
-                            >{#if !canCreateGallery}<p class="media-bulk-note"
-                                    >Select 1–20 active images to create a gallery.</p
-                                >{/if}{/if}
-                    {/if}
-                    {#if bulkError}<div class="media-metadata-error" role="alert"
-                            ><p>{bulkError}</p>{#if bulkConflict}<button
-                                    type="button"
-                                    class="media-outline-button"
-                                    onclick={reloadBulk}>Reload library</button
-                                >{/if}</div
-                        >{/if}
-                </aside>
+                    selected={bulkItems}
+                    visibleCount={items.length}
+                    limit={bulkLimit}
+                    {folders}
+                    {busy}
+                    conflict={bulkConflict}
+                    error={bulkError}
+                    archived={status === 'archived'}
+                    galleryAvailable={!!onCreateGallery}
+                    {canCreateGallery}
+                    onback={backToLibrary}
+                    onselectvisible={selectVisible}
+                    onclear={clearBulk}
+                    onbatch={runBatch}
+                    oncreategallery={createGallery}
+                    onreload={reloadBulk}
+                />
             {:else if tab === 'library' && (!standalone || source)}
                 <aside
                     class="media-placement"
@@ -1910,34 +1852,7 @@
                                     onclick={moveImage}>{moving ? 'Saving…' : 'Update collection'}</button
                                 ></details
                             >
-                            <div class="media-usage"
-                                ><span class="media-section-label">Used in</span>{#if selected.usages?.length}<ul
-                                        >{#each selected.usages as usage}{@const editUrl = standalone
-                                                ? usageEditUrl(usage)
-                                                : null}<li
-                                                >{#if editUrl}<a href={editUrl}>{usage.title}</a>{:else}<strong
-                                                        >{usage.title}</strong
-                                                    >{/if}<small
-                                                    >{usage.type === 'page'
-                                                        ? 'Page'
-                                                        : usage.type === 'post'
-                                                          ? 'Post'
-                                                          : usage.type === 'gallery'
-                                                            ? 'Gallery'
-                                                            : usage.type === 'pattern'
-                                                              ? 'Pattern'
-                                                              : usage.type === 'theme'
-                                                                ? 'Theme area'
-                                                                : usage.type}{#if usage.draft || usage.published}
-                                                        · {usage.draft && usage.published
-                                                            ? 'Draft and live'
-                                                            : usage.published
-                                                              ? 'Live'
-                                                              : 'Draft'}{/if}</small
-                                                ></li
-                                            >{/each}</ul
-                                    >{:else}<p>Not used in saved content yet.</p>{/if}</div
-                            >
+                            <MediaUsageList usages={selected.usages} editUrl={standalone ? usageEditUrl : null} />
                         {/if}
                     {:else}
                         <div class="media-placement-empty"
