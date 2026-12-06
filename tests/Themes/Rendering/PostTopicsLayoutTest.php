@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Rendering;
 
-use App\Blog\Application\Comments\ModerateComment;
-use App\Blog\Application\Comments\SubmitComment;
 use App\Blog\Application\ManageTaxonomy;
 use App\Blog\Contracts\PostEditor;
+use App\Comments\Application\ModerateComment;
+use App\Comments\Application\SubmitComment;
 use App\Identity\Application\CreateAdministrator;
 use App\Tests\Support\TestDatabase;
 use App\Themes\Application\ThemeManager;

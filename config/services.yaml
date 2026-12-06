@@ -16,7 +16,7 @@ services:
             - '../src/*/UI/Http/*Query.php'
             - '../src/*/UI/Form/*Input.php'
             - '../src/*/Application/**/*View.php'
-            - '../src/Blog/Application/Comments/CommentPage.php'
+            - '../src/Comments/Application/CommentPage.php'
             - '../src/Blog/Application/PublishedPost.php'
             - '../src/Blog/Application/PublishedPosts.php'
             - '../src/Content/Application/PageInput.php'

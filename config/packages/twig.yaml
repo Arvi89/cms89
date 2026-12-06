@@ -10,6 +10,7 @@ twig:
         '%kernel.project_dir%/src/Editor/UI/Templates': editor
         '%kernel.project_dir%/src/Site/UI/Templates': site
         '%kernel.project_dir%/src/Blog/UI/Templates': blog
+        '%kernel.project_dir%/src/Comments/UI/Templates': comments
         '%kernel.project_dir%/src/Search/UI/Templates': search
 
         '%kernel.project_dir%/src/History/UI/Templates': history

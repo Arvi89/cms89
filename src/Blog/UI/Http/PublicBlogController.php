@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Blog\UI\Http;
 
-use App\Blog\Application\PostQueries;
 use App\Blog\Contracts\PostMissing;
-use App\Blog\Contracts\TaxonomyCatalog;
 use App\Blog\UI\Presentation\BlogPagePresentationProvider;
 use App\Content\Contracts\PageMissing;
 use App\Content\Contracts\PublishedPages;
 use App\Site\Contracts\SiteNavigation;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
@@ -44,23 +43,14 @@ final class PublicBlogController extends AbstractController
     #[Route('/blog/{slug}', name: 'blog_post', methods: ['GET'], requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])]
     public function show(
         string $slug,
-        PostQueries $posts,
-        CommentSection $comments,
-        TaxonomyCatalog $terms,
-        #[MapQueryString] CommentQuery $query = new CommentQuery(),
+        Request $request,
+        PostPage $page,
         #[MapQueryString] BlogQuery $feedQuery = new BlogQuery(),
     ): Response {
         try {
-            $post = $posts->publishedBySlug($slug);
+            return $page->render($slug, $request, feedPage: $feedQuery->page);
         } catch (PostMissing) {
             throw $this->createNotFoundException();
         }
-
-        return $this->render('@blog/public/post.html.twig', [
-            'post' => $post,
-            'post_terms' => array_values(array_filter($terms->list(), static fn ($term) => in_array($term->id, $post->taxonomyIds, true))),
-            'feed_page' => $feedQuery->page,
-            ...$comments->values($post, $query->commentPage),
-        ]);
     }
 }

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Blog\Application\Comments\ModerateComment;
-use App\Blog\Application\Comments\SubmitComment;
-use App\Blog\Contracts\CommentModeration;
 use App\Blog\Contracts\PostEditor;
+use App\Comments\Application\ModerateComment;
+use App\Comments\Application\SubmitComment;
+use App\Comments\Contracts\CommentModeration;
 use App\Identity\Application\ManageUsers;
 use App\Plugins\Contracts\PluginManager;
 use App\Tests\Support\UsesIsolatedAiDatabase;

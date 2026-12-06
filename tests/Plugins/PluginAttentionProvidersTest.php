@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Blog\Contracts\CommentReviewAvailability;
+use App\Comments\Contracts\CommentReviewAvailability;
 use App\Plugins\Contracts\PluginManager;
 use Cms89\AiModeration\Application\ReviewQueue;
 use Cms89\AiModeration\Domain\Assessment;

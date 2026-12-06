@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Blog\Application\Comments\CommentQueries;
-use App\Blog\Application\Comments\ManageCommentSettings;
 use App\Blog\Contracts\PostEditor;
+use App\Comments\Application\CommentQueries;
+use App\Comments\Application\ManageCommentSettings;
 use App\Identity\Application\ManageUsers;
 use App\Plugins\Contracts\PluginManager;
 use App\Tests\Support\CommentSubmissionCounter;

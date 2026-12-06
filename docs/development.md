@@ -3,7 +3,10 @@
 ## Module boundaries
 
 - **Identity** owns visitor and staff accounts, roles, activation, password hashing, and authentication.
-- **Blog** owns posts, excerpts, publication snapshots, moderated comments, its archive presentation, and post media/menu providers.
+- **Blog** owns posts, excerpts, publication snapshots, its archive presentation, and post media/menu providers.
+- **Comments** owns moderated comments on blog posts, their settings and the review inbox. It reads posts through
+  Blog's PostReferences contract and shows its section below each post through PostDiscussion; Blog does not know
+  comments exist.
 - **Content** owns document validation, page drafts, persistence, publishing, and public rendering.
 - **Editor** owns the editing HTTP interface and Svelte UI.
 - **Media** owns reusable images, PDF documents, external video records, optional collections, private file storage, and usage-provider contracts.

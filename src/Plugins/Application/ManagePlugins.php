@@ -21,6 +21,9 @@ use Symfony\Component\Lock\LockFactory;
 #[AsAlias(PluginManager::class)]
 final readonly class ManagePlugins implements PluginManager
 {
+    /** The plugin API this installation provides; composer.json provides the matching cms89/plugin-api version. */
+    public const API_VERSION = 2;
+
     /** @var array<string, PluginProvider> */
     private array $providers;
     /** @var array<string, PluginDefinition> */
@@ -59,7 +62,7 @@ final readonly class ManagePlugins implements PluginManager
         return new PluginView(
             $id, $definition->name, $definition->version, $definition->description,
             $state?->isEnabled() ?? false, $state?->getVersion() ?? 0,
-            1 === $definition->apiVersion ? $this->providers[$id]->normalizeSettings($state?->getSettings() ?? []) : ($state?->getSettings() ?? []),
+            self::API_VERSION === $definition->apiVersion ? $this->providers[$id]->normalizeSettings($state?->getSettings() ?? []) : ($state?->getSettings() ?? []),
             $definition->settingsRoute, null === $reason, $reason, $definition->requires, $definition->stylesheets,
         );
     }
@@ -71,7 +74,7 @@ final readonly class ManagePlugins implements PluginManager
 
     public function settings(string $id): array
     {
-        if (1 !== $this->definition($id)->apiVersion) {
+        if (self::API_VERSION !== $this->definition($id)->apiVersion) {
             throw new UserFacingError('This plugin uses an unsupported plugin API.');
         }
 
@@ -80,7 +83,7 @@ final readonly class ManagePlugins implements PluginManager
 
     public function configure(string $id, int $version, array $settings): PluginView
     {
-        if (1 !== $this->definition($id)->apiVersion) {
+        if (self::API_VERSION !== $this->definition($id)->apiVersion) {
             throw new UserFacingError('This plugin uses an unsupported plugin API.');
         }
         $normalized = $this->providers[$id]->normalizeSettings($settings);
@@ -148,7 +151,7 @@ final readonly class ManagePlugins implements PluginManager
     private function enabled(string $id, array $seen): bool
     {
         if (in_array($id, $seen, true) || !isset($this->definitions[$id])
-            || 1 !== $this->definitions[$id]->apiVersion || !$this->states->find($id)?->isEnabled()) {
+            || self::API_VERSION !== $this->definitions[$id]->apiVersion || !$this->states->find($id)?->isEnabled()) {
             return false;
         }
         foreach ($this->definitions[$id]->requires as $dependency) {
@@ -163,8 +166,8 @@ final readonly class ManagePlugins implements PluginManager
     private function enableProblem(string $id): ?string
     {
         $definition = $this->definition($id);
-        if (1 !== $definition->apiVersion) {
-            return 'This plugin requires CMS89 plugin API '.$definition->apiVersion.'. This installation supports API 1.';
+        if (self::API_VERSION !== $definition->apiVersion) {
+            return 'This plugin requires CMS89 plugin API '.$definition->apiVersion.'. This installation supports API '.self::API_VERSION.'.';
         }
         foreach ($definition->requires as $dependency) {
             if (!isset($this->definitions[$dependency])) {

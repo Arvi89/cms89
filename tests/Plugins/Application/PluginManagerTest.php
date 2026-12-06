@@ -118,7 +118,7 @@ final class PluginManagerTest extends KernelTestCase
     {
         $manager = $this->manager(
             $this->provider('missing', ['absent']),
-            $this->provider('future', [], 2),
+            $this->provider('future', [], 3),
             $this->provider('cycle-a', ['cycle-b']),
             $this->provider('cycle-b', ['cycle-a']),
         );
@@ -154,7 +154,7 @@ final class PluginManagerTest extends KernelTestCase
         $provider = new class implements PluginProvider {
             public function definition(): PluginDefinition
             {
-                return new PluginDefinition('future', 'Future plugin', '2.0.0', 'Uses a future API.', apiVersion: 2);
+                return new PluginDefinition('future', 'Future plugin', '3.0.0', 'Uses a future API.', apiVersion: 3);
             }
 
             public function normalizeSettings(array $settings): array
@@ -168,6 +168,16 @@ final class PluginManagerTest extends KernelTestCase
         self::assertSame([], $manager->get('future')->settings);
         $this->expectException(UserFacingError::class);
         $manager->configure('future', 0, []);
+    }
+
+    public function testPluginsBuiltForPluginApi1AreListedButCannotBeEnabled(): void
+    {
+        $manager = $this->manager($this->provider('legacy', api: 1));
+        $plugin = $manager->get('legacy');
+        self::assertFalse($plugin->compatible);
+        self::assertSame('This plugin requires CMS89 plugin API 1. This installation supports API 2.', $plugin->reason);
+        $this->expectException(UserFacingError::class);
+        $manager->enable('legacy', 0);
     }
 
     public function testStylesheetMetadataIsOptionalAndPassedToTheHost(): void
@@ -210,7 +220,7 @@ final class PluginManagerTest extends KernelTestCase
         $provider = new class implements PluginProvider, PluginActivationCheck {
             public function definition(): PluginDefinition
             {
-                return new PluginDefinition('needs-setup', 'Needs setup', '1.0.0', 'A configured integration.');
+                return new PluginDefinition('needs-setup', 'Needs setup', '1.0.0', 'A configured integration.', apiVersion: 2);
             }
 
             public function normalizeSettings(array $settings): array
@@ -253,7 +263,7 @@ final class PluginManagerTest extends KernelTestCase
         return new ManagePlugins($providers, new DoctrinePluginStateRepository($this->em), self::getContainer()->get(LockFactory::class));
     }
 
-    private function provider(string $id, array $requires = [], int $api = 1, array $stylesheets = []): PluginProvider
+    private function provider(string $id, array $requires = [], int $api = 2, array $stylesheets = []): PluginProvider
     {
         return new class($id, $requires, $api, $stylesheets) implements PluginProvider {
             public function __construct(private readonly string $id, private readonly array $requires, private readonly int $api, private readonly array $stylesheets)

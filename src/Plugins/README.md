@@ -1,4 +1,4 @@
-# CMS89 plugin API 1
+# CMS89 plugin API 2
 
 Plugins are Composer-installed Symfony bundles. Installing supplies code, routes,
 schema and assets; enabling switches the feature on. Bundles remain registered
@@ -29,6 +29,24 @@ missing/disabled dependencies. Disable enabled dependents before their required
 plugin. There is no uninstall or data-deletion UI: package removal is a separate
 deployment change requiring a content/data migration plan.
 
+## Upgrading from plugin API 1
+
+Plugin API 2 moves comments out of Blog into their own Comments module. The
+classes, methods and events are unchanged; only their namespaces and two
+service tags are new. Comment data stays in the same tables.
+
+1. Require **cms89/plugin-api:^2.0** and pass `apiVersion: 2` to
+   PluginDefinition. A definition without it counts as API 1: the plugin is
+   listed with the reason and cannot be enabled.
+2. Rename what the plugin uses:
+
+| Plugin API 1 | Plugin API 2 |
+| --- | --- |
+| `App\Blog\Contracts\` CommentFormExtension, CommentModeration, CommentReviewActions, CommentReviewAvailability, CommentReviewProvider, CommentReviewQueueProvider, CommentReviewSummary, CommentSnapshot | the same names in `App\Comments\Contracts\` |
+| `App\Blog\Contracts\Event\` CommentSubmitted, CommentModerated, CommentReviewConfirmed | the same names in `App\Comments\Contracts\Event\` |
+| Service tag `blog.comment_form_extension` | `comments.form_extension` |
+| Service tag `app.comment_review_queue_provider` | `comments.review_queue_provider` |
+
 ## Deployment and package structure
 
 Install/update with Composer and let Symfony Flex register the bundle. Apply
@@ -41,11 +59,11 @@ php bin/console assets:install public
 php bin/console cache:clear
 ~~~
 
-The example package is required as **cms89/contact-form:^1.0** from the existing
+The example package is required as **cms89/contact-form:^2.0** from the existing
 Composer path repository, which discovers packages/* directories. Published
 packages use the usual Composer require workflow.
 
-Use type **symfony-bundle**, require **cms89/plugin-api:^1.0**, and use PSR-4
+Use type **symfony-bundle**, require **cms89/plugin-api:^2.0**, and use PSR-4
 autoloading and a normal AbstractBundle. The CMS provides that Composer API
 capability, so incompatible hosts are rejected before installation.
 Import autowired/autoconfigured services in loadExtension. The bundle implements
@@ -83,7 +101,7 @@ Twig sandbox does not sandbox their PHP.
 
 Implement PluginProvider, tagged **cms89.plugin**. Its definition() returns a
 PluginDefinition with a unique stable ID, name, version, description and
-apiVersion:1. Optional requires lists required plugin IDs; settingsRoute names
+apiVersion: 2. Optional requires lists required plugin IDs; settingsRoute names
 an administrator route; stylesheets lists installed relative CSS paths.
 
 normalizeSettings() supplies defaults and validates the complete settings object.
@@ -101,12 +119,12 @@ publish page content.
 
 ## Messages shown to users
 
-Throw App\Shared\Error\UserFacingError (plugin API 1.6) when a message is written
+Throw App\Shared\Error\UserFacingError when a message is written
 for the editor, member or visitor, such as a validation or conflict explanation.
 The CMS shows only those messages. Any other exception, including a plain
 \DomainException from a library, is logged and replaced with a generic error, so its
 text never reaches the page. UserFacingError extends \DomainException, so existing
-catch blocks keep working; packages that throw it require cms89/plugin-api ^1.6.
+catch blocks keep working.
 
 ## Editor blocks and availability
 
@@ -170,8 +188,8 @@ that snapshot. Counts refresh on navigation. The header counts nonempty queues.
 
 For comment moderation tools, contribute to the existing Comments inbox instead
 of adding another AttentionProvider. Implement
-App\Blog\Contracts\CommentReviewQueueProvider, tag it with
-app.comment_review_queue_provider, and yield the IDs of comments with unresolved
+App\Comments\Contracts\CommentReviewQueueProvider, tag it with
+comments.review_queue_provider, and yield the IDs of comments with unresolved
 concerns. The host combines those IDs with pending comments, counts each comment
 once, and excludes Spam, Trash and missing comments. Saved concerns can remain
 available while the plugin is disabled. Use CommentReviewProvider summaries to
@@ -187,7 +205,7 @@ an unavailable-count notice rather than an incorrect all-clear message.
 See the [public event catalog](EVENTS.md) for supported events, immutable payloads,
 transaction timing and version guarantees. Subscribe with Symfony attributes.
 The [AI moderation plugin](../../packages/ai-moderation/README.md) is a working
-example of durable event-driven background work and public Blog review contracts.
+example of durable event-driven background work and public Comments review contracts.
 
 ## Signed-in account data
 
@@ -243,7 +261,7 @@ this lifecycle, including persisted settings and submissions.
 The public CommentFormExtension contract uses Symfony Form to add unmapped
 fields and validate them after the core flood/duplicate gate, before a comment
 is saved or CommentSubmitted is dispatched. Mark implementations with the Symfony AutoconfigureTag attribute for
-blog.comment_form_extension, matching the CAPTCHA adapter example. Keep provider calls out of ordinary
+comments.form_extension, matching the CAPTCHA adapter example. Keep provider calls out of ordinary
 Form constraints so rejected flood attempts never call remote services. The
 optional CAPTCHA package demonstrates a server-verified challenge and preserves
 the form's writing on errors.
@@ -255,11 +273,9 @@ configuration while active. Disabled plugins remain configurable and retain data
 Runtime integrations must handle external failures themselves; an active CAPTCHA
 fails closed if its secret becomes unavailable, until repaired or disabled.
 
-The CAPTCHA package requires cms89/plugin-api ^1.1 for the comment form and activation-readiness contracts.
-
 ## Editorial draft reviews
 
-Plugin API 1.2 adds Editor's DraftReviewProvider and Publishing's ReviewDrafts.
+Editor's DraftReviewProvider and Publishing's ReviewDrafts support draft reviews.
 The [Editorial review package](../../packages/editorial-review) contributes an optional
 review URL to the page and post editor. ReviewDrafts reads saved editorial text and
 its version. Publishing and scheduling run independently of this integration.

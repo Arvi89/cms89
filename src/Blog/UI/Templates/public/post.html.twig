@@ -30,7 +30,7 @@
 {% set toc %}{{ reading_ui.toc(reading_view.outline) }}{% endset %}
 {% set series_navigation %}{{ reading_ui.series(reading_view.series) }}{% endset %}
 {% set content %}{{ toc }}{{ document_content }}{{ series_navigation }}{% endset %}
-{% set discussion %}{% include "@blog/public/_comments.html.twig" %}{% endset %}
+{% set discussion %}{{ discussion_html|raw }}{% endset %}
 {% set body %}{{ article.body(featured, content, topics) }}{% endset %}
 {% set fallback %}<article class="reading blog-reading">{{ back_link }}{{ heading }}{{ body }}{{ discussion }}</article>{% endset %}
 {{ theme_render('post', {mediaPreview:force_public_layout|default(false),post:{title:post.title,url:path('blog_post',{slug:post.slug}),excerpt:post.excerpt,showTitle:post.showTitle,showDate:post.showDate,publishedAt:post.publishedAt|date('c'),publishedDate:post.publishedAt|date('F j, Y'),categories:post_categories,tags:post_tags,topicsPosition:'after-content'},urls:{home:path('app_home'),blog:path('blog_index')}}, {backLink:back_link,header:heading,topics:topics,categories:categories,tags:tags,body:body,featuredImage:featured,content:content,document:document_content,tableOfContents:toc,seriesNavigation:series_navigation,comments:discussion}, fallback) }}

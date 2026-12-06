@@ -865,18 +865,6 @@ parameters:
 			path: src/Blog/Application/SeriesQueries.php
 
 		-
-			message: '#^Method App\\Blog\\Contracts\\CommentFormExtension\:\:buildForm\(\) has parameter \$builder with generic interface Symfony\\Component\\Form\\FormBuilderInterface but does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: src/Blog/Contracts/CommentFormExtension.php
-
-		-
-			message: '#^Method App\\Blog\\Contracts\\CommentFormExtension\:\:validate\(\) has parameter \$form with generic interface Symfony\\Component\\Form\\FormInterface but does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: src/Blog/Contracts/CommentFormExtension.php
-
-		-
 			message: '#^Method App\\Blog\\Contracts\\EditorPost\:\:__construct\(\) has parameter \$document with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -1393,24 +1381,6 @@ parameters:
 			path: src/Blog/Infrastructure/Sidebar/SidebarSettings.php
 
 		-
-			message: '#^Class App\\Blog\\UI\\Form\\CommentSettingsType extends generic class Symfony\\Component\\Form\\AbstractType but does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: src/Blog/UI/Form/CommentSettingsType.php
-
-		-
-			message: '#^Class App\\Blog\\UI\\Form\\CommentType extends generic class Symfony\\Component\\Form\\AbstractType but does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: src/Blog/UI/Form/CommentType.php
-
-		-
-			message: '#^Class App\\Blog\\UI\\Form\\ModerationType extends generic class Symfony\\Component\\Form\\AbstractType but does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: src/Blog/UI/Form/ModerationType.php
-
-		-
 			message: '#^Class App\\Blog\\UI\\Form\\SeriesType extends generic class Symfony\\Component\\Form\\AbstractType but does not specify its types\: TData$#'
 			identifier: missingType.generics
 			count: 1
@@ -1427,36 +1397,6 @@ parameters:
 			identifier: missingType.generics
 			count: 1
 			path: src/Blog/UI/Http/AdminTaxonomyController.php
-
-		-
-			message: '#^Method App\\Blog\\UI\\Http\\CommentFormExtensions\:\:buildForm\(\) has parameter \$builder with generic interface Symfony\\Component\\Form\\FormBuilderInterface but does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: src/Blog/UI/Http/CommentFormExtensions.php
-
-		-
-			message: '#^Method App\\Blog\\UI\\Http\\CommentFormExtensions\:\:validate\(\) has parameter \$form with generic interface Symfony\\Component\\Form\\FormInterface but does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: src/Blog/UI/Http/CommentFormExtensions.php
-
-		-
-			message: '#^Method App\\Blog\\UI\\Http\\CommentSection\:\:form\(\) return type with generic interface Symfony\\Component\\Form\\FormInterface does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: src/Blog/UI/Http/CommentSection.php
-
-		-
-			message: '#^Method App\\Blog\\UI\\Http\\CommentSection\:\:values\(\) has parameter \$form with generic interface Symfony\\Component\\Form\\FormInterface but does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: src/Blog/UI/Http/CommentSection.php
-
-		-
-			message: '#^Method App\\Blog\\UI\\Http\\CommentSection\:\:values\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Blog/UI/Http/CommentSection.php
 
 		-
 			message: '#^Method App\\Blog\\UI\\Presentation\\BlogPostsBlockRenderer\:\:present\(\) has parameter \$context with no value type specified in iterable type array\.$#'

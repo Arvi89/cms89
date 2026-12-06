@@ -185,6 +185,21 @@ deptrac:
         - name: BlogUI
           collectors:
               - { type: classLike, value: '^App\\Blog\\UI\\.*' }
+        - name: CommentsContracts
+          collectors:
+              - { type: classLike, value: '^App\\Comments\\Contracts\\.*' }
+        - name: CommentsDomain
+          collectors:
+              - { type: classLike, value: '^App\\Comments\\Domain\\.*' }
+        - name: CommentsApplication
+          collectors:
+              - { type: classLike, value: '^App\\Comments\\Application\\.*' }
+        - name: CommentsInfrastructure
+          collectors:
+              - { type: classLike, value: '^App\\Comments\\Infrastructure\\.*' }
+        - name: CommentsUI
+          collectors:
+              - { type: classLike, value: '^App\\Comments\\UI\\.*' }
         - name: HistoryContracts
           collectors:
               - { type: classLike, value: '^App\\History\\Contracts\\.*' }
@@ -286,12 +301,12 @@ deptrac:
         AdminUI: [AdminContracts, BlogContracts, ContentContracts, MediaContracts, PatternsContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SymfonyValidatorString, Twig, PsrLog, SharedErrors]
         PluginsContracts: [Symfony, SymfonyValidatorString, SharedErrors]
         PluginBundle: [PluginDefinition, PluginsContracts, Symfony, SharedErrors]
-        PluginDefinition: [PluginApplication, AdminContracts, BackupsContracts, BlogContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SharedErrors]
-        PluginContracts: [PluginDefinition, AdminContracts, BackupsContracts, BlogContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, SharedErrors]
+        PluginDefinition: [PluginApplication, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SharedErrors]
+        PluginContracts: [PluginDefinition, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, SharedErrors]
         PluginDomain: [PluginContracts, PluginDefinition, SymfonyValidatorString, DoctrineCollections, SharedErrors]
-        PluginApplication: [PluginDefinition, PluginDomain, PluginContracts, AdminContracts, BackupsContracts, BlogContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SymfonyValidatorString, PsrLog, SharedErrors]
-        PluginInfrastructure: [PluginDefinition, PluginDomain, PluginApplication, PluginContracts, AdminContracts, BackupsContracts, BlogContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, Twig, PsrLog, PhpRuntime, SharedErrors]
-        PluginUI: [PluginDefinition, PluginApplication, PluginDomain, PluginContracts, AdminContracts, BackupsContracts, BlogContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SymfonyValidatorString, Twig, PsrLog, SharedErrors]
+        PluginApplication: [PluginDefinition, PluginDomain, PluginContracts, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SymfonyValidatorString, PsrLog, SharedErrors]
+        PluginInfrastructure: [PluginDefinition, PluginDomain, PluginApplication, PluginContracts, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, Twig, PsrLog, PhpRuntime, SharedErrors]
+        PluginUI: [PluginDefinition, PluginApplication, PluginDomain, PluginContracts, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SymfonyValidatorString, Twig, PsrLog, SharedErrors]
         PluginsDomain: [SharedErrors]
         PluginsApplication: [PluginsContracts, PluginsDomain, Symfony, SymfonyValidatorString, SharedErrors]
         PluginsInfrastructure: [PluginsContracts, PluginsDomain, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, SharedErrors]
@@ -319,12 +334,19 @@ deptrac:
         SiteApplication: [SiteContracts, SiteDomain, Symfony, SymfonyValidatorString, SharedErrors]
         SiteInfrastructure: [SiteContracts, SiteApplication, SiteDomain, MediaContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, SharedErrors]
         SiteUI: [SharedHttp, SiteContracts, SiteApplication, Symfony, SymfonyValidatorString, Twig, SharedErrors]
-        # Public comment-form extensions intentionally use Symfony, SymfonyValidatorString Form; business contracts remain plain PHP.
+        # PostDiscussion and PostPages take HTTP requests; business contracts remain plain PHP.
         BlogContracts: [Symfony, SymfonyValidatorString, SharedErrors]
         BlogDomain: [SharedErrors]
         BlogApplication: [BlogDomain, BlogContracts, ContentContracts, IdentityContracts, Symfony, SymfonyValidatorString, SharedErrors]
         BlogInfrastructure: [SharedPersistence, McpContracts, PublishingContracts, AdminContracts, BlogDomain, BlogApplication, BlogContracts, ContentContracts, MediaContracts, SiteContracts, HistoryContracts, IdentityContracts, ThemesContracts, SearchContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, PsrLog, SharedErrors]
         BlogUI: [SharedHttp, Twig, BlogApplication, BlogContracts, ContentContracts, PublishingContracts, SiteContracts, IdentityContracts, Symfony, SymfonyValidatorString, SharedErrors]
+        # Comments belong to blog posts and reach them through Blog's contracts only; Blog does not know comments exist.
+        # Public comment-form extensions intentionally use Symfony Form; business contracts remain plain PHP.
+        CommentsContracts: [Symfony, SymfonyValidatorString, SharedErrors]
+        CommentsDomain: [SharedErrors]
+        CommentsApplication: [CommentsDomain, CommentsContracts, BlogContracts, IdentityContracts, Symfony, SymfonyValidatorString, SharedErrors]
+        CommentsInfrastructure: [CommentsDomain, CommentsApplication, CommentsContracts, AdminContracts, BlogContracts, IdentityContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, PsrLog, SharedErrors]
+        CommentsUI: [SharedHttp, Twig, CommentsApplication, CommentsContracts, BlogContracts, IdentityContracts, Symfony, SymfonyValidatorString, SharedErrors]
 
         HistoryContracts: [SharedErrors]
         HistoryDomain: [SharedErrors]

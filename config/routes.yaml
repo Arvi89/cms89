@@ -28,6 +28,12 @@ blog:
         namespace: App\Blog\UI\Http
     type: attribute
 
+comments:
+    resource:
+        path: ../src/Comments/UI/Http/
+        namespace: App\Comments\UI\Http
+    type: attribute
+
 media:
     resource:
         path: ../src/Media/UI/Http/

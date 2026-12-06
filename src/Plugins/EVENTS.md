@@ -14,9 +14,9 @@ events for individual setters or draft autosaves.
 | App\Blog\Contracts\Event | PostPublished | First publication, republishing, or updating the live snapshot | postId, version, slug |
 | App\Blog\Contracts\Event | PostUnpublished | A live post becomes a draft | postId, version, previousSlug |
 | App\Blog\Contracts\Event | PostDeleted | A version-checked post deletion succeeds | postId, version, previousSlug |
-| App\Blog\Contracts\Event | CommentSubmitted | A new comment is persisted, pending or published | commentId, version |
-| App\Blog\Contracts\Event | CommentModerated | A comment's moderation status actually changes | commentId, version, previousStatus, status, automatic |
-| App\Blog\Contracts\Event | CommentReviewConfirmed | An administrator explicitly keeps a reviewed comment published | commentId, version |
+| App\Comments\Contracts\Event | CommentSubmitted | A new comment is persisted, pending or published | commentId, version |
+| App\Comments\Contracts\Event | CommentModerated | A comment's moderation status actually changes | commentId, version, previousStatus, status, automatic |
+| App\Comments\Contracts\Event | CommentReviewConfirmed | An administrator explicitly keeps a reviewed comment published | commentId, version |
 | App\Media\Contracts\Event | MediaCreated | A media-library record is first created, including uploads, imports, PDFs and external videos | mediaId, mimeType |
 | App\Media\Contracts\Event | MediaMoved | An existing asset moves to a different collection or to Unsorted | mediaId, previousFolderId, folderId |
 | App\Identity\Contracts\Event | UserRegistered | An account is first saved, including administrator-created accounts | userId, version, username |
@@ -120,7 +120,7 @@ must be handled as unavailable rather than reconstructed from an old event.
 
 Events report facts; they are not authorization tokens or a mutable decision bus.
 Use an explicit policy contract when a plugin must participate before publication,
-and use public action contracts for moderation instead of modifying Blog entities.
+and use public action contracts for moderation instead of modifying Comments entities.
 
 The event classes and documented fields are the public plugin API. Prefer
 optional additive fields; changing meanings or removing fields needs a documented

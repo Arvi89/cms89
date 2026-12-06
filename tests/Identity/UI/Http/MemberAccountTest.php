@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Identity\UI\Http;
 
-use App\Blog\Application\Comments\SubmitComment;
 use App\Blog\Contracts\PostEditor;
+use App\Comments\Application\SubmitComment;
 use App\Identity\Application\ManageUsers;
 use App\Identity\Application\RegistrationSettings;
 use App\Identity\Domain\UserRepository;

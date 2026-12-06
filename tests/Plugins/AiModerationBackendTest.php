@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Blog\Contracts\CommentModeration;
-use App\Blog\Contracts\CommentReviewActions;
-use App\Blog\Contracts\CommentSnapshot;
-use App\Blog\Contracts\Event\CommentModerated;
-use App\Blog\Contracts\Event\CommentSubmitted;
+use App\Comments\Contracts\CommentModeration;
+use App\Comments\Contracts\CommentReviewActions;
+use App\Comments\Contracts\CommentSnapshot;
+use App\Comments\Contracts\Event\CommentModerated;
+use App\Comments\Contracts\Event\CommentSubmitted;
 use App\Plugins\Contracts\PluginManager;
 use App\Plugins\Contracts\PluginSecrets;
 use App\Plugins\Contracts\PluginView;

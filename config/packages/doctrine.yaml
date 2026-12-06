@@ -41,6 +41,11 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Blog/Infrastructure/Persistence/Mapping'
                 prefix: 'App\Blog\Domain'
+            Comments:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Comments/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Comments\Domain'
             History:
                 type: xml
                 is_bundle: false

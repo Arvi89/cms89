@@ -16,13 +16,13 @@
         "ext-mbstring": "*",
         "ext-pdo_sqlite": "*",
         "ext-zip": "*",
-        "cms89/ai-moderation": "^1.1",
-        "cms89/captcha": "^1.1",
-        "cms89/classifieds": "^1.5.0",
-        "cms89/contact-form": "^1.1.0",
-        "cms89/directory": "^1.5.0",
-        "cms89/editorial-review": "^1.1",
-        "cms89/events": "^1.6.0",
+        "cms89/ai-moderation": "^2.0",
+        "cms89/captcha": "^2.0",
+        "cms89/classifieds": "^2.0",
+        "cms89/contact-form": "^2.0",
+        "cms89/directory": "^2.0",
+        "cms89/editorial-review": "^2.0",
+        "cms89/events": "^2.0",
         "doctrine/doctrine-bundle": "^3.3",
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "doctrine/orm": "^3.7",
@@ -152,6 +152,6 @@
         }
     },
     "provide": {
-        "cms89/plugin-api": "1.6.0"
+        "cms89/plugin-api": "2.0.0"
     }
 }
