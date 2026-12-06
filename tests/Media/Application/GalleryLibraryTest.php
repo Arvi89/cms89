@@ -16,7 +16,7 @@ use App\Media\Infrastructure\Persistence\DoctrineMediaRepository;
 use App\Media\Infrastructure\Usage\GalleryMediaUsageProvider;
 use App\Media\Infrastructure\Usage\TaggedMediaUsageLookup;
 use App\Shared\Error\UserFacingError;
-use Doctrine\DBAL\DriverManager;
+use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
 use Doctrine\ORM\ORMSetup;
@@ -41,7 +41,7 @@ final class GalleryLibraryTest extends KernelTestCase
             dirname(__DIR__, 3).'/src/Media/Infrastructure/Persistence/Mapping' => 'App\Media\Domain',
         ]));
         $config->enableNativeLazyObjects(true);
-        $this->em = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $this->database]), $config);
+        $this->em = new EntityManager(TestDatabase::isolatedSqlite($this->database), $config);
         (new SchemaTool($this->em))->createSchema([
             $this->em->getClassMetadata(Asset::class), $this->em->getClassMetadata(Folder::class), $this->em->getClassMetadata(Gallery::class),
         ]);
@@ -203,7 +203,7 @@ final class GalleryLibraryTest extends KernelTestCase
     public function testAnApparentlyUnchangedAvailabilityCommandStillRejectsAConcurrentDecision(): void
     {
         $gallery = $this->library->create('Original', $this->images);
-        $other = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $this->database]), $this->em->getConfiguration());
+        $other = new EntityManager(TestDatabase::isolatedSqlite($this->database), $this->em->getConfiguration());
         try {
             $changed = $other->find(Gallery::class, $gallery->id);
             $changed->setArchived(true);
@@ -224,7 +224,7 @@ final class GalleryLibraryTest extends KernelTestCase
     public function testActualConcurrentWritesRejectStaleEditsInsteadOfOverwritingThem(): void
     {
         $gallery = $this->library->create('Original', $this->images);
-        $other = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $this->database]), $this->em->getConfiguration());
+        $other = new EntityManager(TestDatabase::isolatedSqlite($this->database), $this->em->getConfiguration());
         try {
             $changed = $other->find(Gallery::class, $gallery->id);
             $changed->replace('Another editor saved', $this->images, 'grid', 3, true);

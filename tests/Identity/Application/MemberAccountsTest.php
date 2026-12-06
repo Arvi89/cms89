@@ -16,7 +16,7 @@ use App\Identity\Infrastructure\Persistence\DoctrineUserRepository;
 use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Identity\Infrastructure\Security\UserProvider;
 use App\Shared\Error\UserFacingError;
-use Doctrine\DBAL\DriverManager;
+use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -42,7 +42,7 @@ final class MemberAccountsTest extends KernelTestCase
             throw new \RuntimeException('Cannot create an isolated test database.');
         }
         $this->database = $database;
-        $this->em = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $database]), self::getContainer()->get(EntityManagerInterface::class)->getConfiguration());
+        $this->em = new EntityManager(TestDatabase::isolatedSqlite($database), self::getContainer()->get(EntityManagerInterface::class)->getConfiguration());
         (new SchemaTool($this->em))->createSchema($this->em->getMetadataFactory()->getAllMetadata());
         $this->users = new DoctrineUserRepository($this->em);
         $this->settings = new RegistrationSettings(new DoctrineAccountSettingsRepository($this->em));

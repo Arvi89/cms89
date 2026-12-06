@@ -10,7 +10,7 @@ use App\Blog\Application\TaxonomyConflict;
 use App\Blog\Domain\TaxonomyTerm;
 use App\Blog\Infrastructure\Persistence\DoctrineTaxonomyRepository;
 use App\Shared\Error\UserFacingError;
-use Doctrine\DBAL\DriverManager;
+use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -37,7 +37,7 @@ final class InlineTagsTest extends KernelTestCase
             throw new \RuntimeException('Cannot create an isolated taxonomy database.');
         }
         $this->database = $database;
-        $this->em = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $database]), self::getContainer()->get(EntityManagerInterface::class)->getConfiguration());
+        $this->em = new EntityManager(TestDatabase::isolatedSqlite($database), self::getContainer()->get(EntityManagerInterface::class)->getConfiguration());
         (new SchemaTool($this->em))->createSchema($this->em->getMetadataFactory()->getAllMetadata());
         $this->repository = new DoctrineTaxonomyRepository($this->em);
         $this->locks = new LockFactory(new InMemoryStore());

@@ -25,7 +25,7 @@ use App\Content\Infrastructure\Documents\PublishedPageSource;
 use App\Content\Infrastructure\Media\PageMediaReferences;
 use App\Content\Infrastructure\Persistence\DoctrinePageRepository;
 use App\Shared\Error\UserFacingError;
-use Doctrine\DBAL\DriverManager;
+use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -75,7 +75,7 @@ final class PostManagementTest extends KernelTestCase
     private function entityManager(): EntityManager
     {
         return new EntityManager(
-            DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $this->database]),
+            TestDatabase::isolatedSqlite($this->database),
             self::getContainer()->get(EntityManagerInterface::class)->getConfiguration(),
         );
     }

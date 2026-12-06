@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Infrastructure\Migrations;
 
+use App\Tests\Support\TestDatabase;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DriverManager;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Process\Process;
 
@@ -23,7 +23,7 @@ final class MigrationTest extends KernelTestCase
             throw new \RuntimeException('Unable to create an isolated migration database.');
         }
         $this->database = $database;
-        $this->connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $database]);
+        $this->connection = TestDatabase::isolatedSqlite($database);
     }
 
     protected function tearDown(): void

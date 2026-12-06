@@ -15,7 +15,7 @@ use App\Media\Infrastructure\Persistence\DoctrineMediaRepository;
 use App\Media\Infrastructure\Storage\LocalDocumentStorage;
 use App\Media\Infrastructure\Storage\LocalImageStorage;
 use App\Shared\Error\UserFacingError;
-use Doctrine\DBAL\DriverManager;
+use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
 use Doctrine\ORM\ORMSetup;
@@ -46,7 +46,7 @@ final class MediaManagementTest extends KernelTestCase
             dirname(__DIR__, 3).'/src/Media/Infrastructure/Persistence/Mapping' => 'App\Media\Domain',
         ]));
         $config->enableNativeLazyObjects(true);
-        $this->em = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $this->directory.'/media.db']), $config);
+        $this->em = new EntityManager(TestDatabase::isolatedSqlite($this->directory.'/media.db'), $config);
         (new SchemaTool($this->em))->createSchema([$this->em->getClassMetadata(Asset::class), $this->em->getClassMetadata(Folder::class)]);
         $usage = $this->createStub(MediaUsageLookup::class);
         $usage->method('all')->willReturnCallback(fn (): array => $this->uses);
@@ -226,7 +226,7 @@ final class MediaManagementTest extends KernelTestCase
         $image = $this->library->upload($this->image, 'Original.png');
         // This manager keeps the original version in its identity map.
         self::assertSame(1, $this->library->find($image->id)?->version);
-        $other = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $this->directory.'/media.db']), $this->em->getConfiguration());
+        $other = new EntityManager(TestDatabase::isolatedSqlite($this->directory.'/media.db'), $this->em->getConfiguration());
         try {
             $asset = $other->find(Asset::class, $image->id);
             self::assertNotNull($asset);

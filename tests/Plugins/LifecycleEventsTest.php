@@ -30,7 +30,7 @@ use App\Media\Contracts\ExternalVideo;
 use App\Media\Domain\Asset;
 use App\Media\Domain\Folder;
 use App\Media\Infrastructure\Persistence\DoctrineMediaRepository;
-use Doctrine\DBAL\DriverManager;
+use App\Tests\Support\TestDatabase;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -56,7 +56,7 @@ final class LifecycleEventsTest extends KernelTestCase
         }
         $this->database = $database;
         $this->em = new EntityManager(
-            DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $database]),
+            TestDatabase::isolatedSqlite($database),
             self::getContainer()->get(EntityManagerInterface::class)->getConfiguration(),
         );
         (new SchemaTool($this->em))->createSchema($this->em->getMetadataFactory()->getAllMetadata());
@@ -170,7 +170,7 @@ final class LifecycleEventsTest extends KernelTestCase
         $pages = $this->pages();
         $page = new Page('Rollback', 'rollback', 'Public body.');
         $pages->save($page);
-        $reader = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $this->database]);
+        $reader = TestDatabase::isolatedSqlite($this->database);
         $this->dispatcher->addListener(PagePublished::class, function () use ($reader): void {
             self::assertSame('published', $this->em->getConnection()->fetchOne('SELECT status FROM content_pages'));
             self::assertSame('draft', $reader->fetchOne('SELECT status FROM content_pages'));

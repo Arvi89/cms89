@@ -35,7 +35,7 @@ use App\History\Infrastructure\Persistence\DoctrineRevisionRepository;
 use App\History\Infrastructure\Sources\RegisteredRevisionSources;
 use App\Identity\Contracts\CurrentIdentity;
 use App\Shared\Error\UserFacingError;
-use Doctrine\DBAL\DriverManager;
+use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -66,7 +66,7 @@ final class RevisionHistoryTest extends KernelTestCase
         }
         $this->database = $database;
         $this->em = new EntityManager(
-            DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $database]),
+            TestDatabase::isolatedSqlite($database),
             self::getContainer()->get(EntityManagerInterface::class)->getConfiguration(),
         );
         (new SchemaTool($this->em))->createSchema($this->em->getMetadataFactory()->getAllMetadata());

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use Doctrine\DBAL\Configuration;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -34,5 +37,14 @@ final class TestDatabase
         $metadata = $em->getMetadataFactory()->getAllMetadata();
         $schema->dropSchema($metadata);
         $schema->createSchema($metadata);
+    }
+
+    /** Opens a throwaway SQLite file without disk syncs, like the shared test database. */
+    public static function isolatedSqlite(string $path): Connection
+    {
+        return DriverManager::getConnection(
+            ['driver' => 'pdo_sqlite', 'path' => $path],
+            (new Configuration())->setMiddlewares([new UnsyncedSqliteMiddleware()]),
+        );
     }
 }

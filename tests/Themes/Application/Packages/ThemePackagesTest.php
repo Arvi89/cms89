@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Application\Packages;
 
+use App\Tests\Support\TestDatabase;
 use App\Themes\Application\ManageThemes;
 use App\Themes\Application\RegisteredSidebarBlockTypes;
 use App\Themes\Application\ThemeAreaConfiguration;
@@ -19,7 +20,6 @@ use App\Themes\Infrastructure\Packages\ThemeDirectories;
 use App\Themes\Infrastructure\Packages\ThemeManifest;
 use App\Themes\Infrastructure\Packages\ZipThemePackages;
 use App\Themes\Infrastructure\Persistence\DoctrineThemeSettingsRepository;
-use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
@@ -587,7 +587,7 @@ final class ThemePackagesTest extends KernelTestCase
         $config->enableNativeLazyObjects(true);
         $config->setMetadataDriverImpl(new SimplifiedXmlDriver([dirname(__DIR__, 4).'/src/Themes/Infrastructure/Persistence/Mapping' => 'App\Themes\Domain']));
 
-        return new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $this->directory.'/data.db']), $config);
+        return new EntityManager(TestDatabase::isolatedSqlite($this->directory.'/data.db'), $config);
     }
 
     private function manager(EntityManager $em): ManageThemes

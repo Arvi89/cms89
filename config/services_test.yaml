@@ -1,3 +1,6 @@
 services:
     App\Tests\Support\CommentSubmissionCounter:
         autoconfigure: true
+
+    App\Tests\Support\UnsyncedSqliteMiddleware:
+        autoconfigure: true

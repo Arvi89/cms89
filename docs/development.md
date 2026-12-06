@@ -53,9 +53,15 @@ linting, container validation, and Doctrine schema validation. Run PHPStan alone
 `symfony composer analyse`. It warms the development container first.
 `phpstan-baseline.neon` lists the existing level 6 findings, mostly missing array value
 types. New code must pass without adding to it; remove entries as you fix them.
+Run only the PHP tests with `symfony composer test`. It sets `XDEBUG_MODE=off`, which
+about halves the run when Xdebug is installed; do the same when calling
+`vendor/bin/phpunit` directly, and choose another mode only to debug or measure
+coverage.
 Functional tests share the disposable `var/data_test.db` database through
 tests/Support/TestDatabase.php, which verifies its resolved project path before
-resetting it. With a PostgreSQL or MySQL `DATABASE_URL`, the test environment uses
+resetting it. The test environment turns off SQLite's disk syncs and keeps its
+journal in memory (tests/Support/UnsyncedSqliteMiddleware.php): the file is
+rebuilt for every test, and waiting for the disk took about half of the run. With a PostgreSQL or MySQL `DATABASE_URL`, the test environment uses
 a database named after it with a `_test` suffix (create it once with
 `php bin/console doctrine:database:create --env=test`), and TestDatabase refuses
 any other name. Run PHP suites serially; separate PHP test processes must not reset

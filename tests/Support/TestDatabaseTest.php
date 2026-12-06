@@ -5,12 +5,25 @@ declare(strict_types=1);
 namespace App\Tests\Support;
 
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class TestDatabaseTest extends KernelTestCase
 {
+    public function testTheSqliteTestDatabaseDoesNotWaitForTheDisk(): void
+    {
+        self::bootKernel();
+        $connection = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        if (!$connection->getDatabasePlatform() instanceof SQLitePlatform) {
+            self::markTestSkipped('Only the SQLite test database skips disk syncs.');
+        }
+
+        self::assertSame(0, (int) $connection->fetchOne('PRAGMA synchronous'));
+        self::assertSame('memory', $connection->fetchOne('PRAGMA journal_mode'));
+    }
+
     public function testAFileNamedLikeTheTestDatabaseOutsideTheProjectIsNeverReset(): void
     {
         self::bootKernel();

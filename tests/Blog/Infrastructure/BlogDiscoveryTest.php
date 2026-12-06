@@ -14,7 +14,7 @@ use App\Blog\Infrastructure\Persistence\DoctrineTaxonomyRepository;
 use App\Blog\Infrastructure\Persistence\PostTaxonomyReferences;
 use App\Blog\Infrastructure\Persistence\TaxonomyDirectory;
 use App\Content\Contracts\DocumentFormat;
-use Doctrine\DBAL\DriverManager;
+use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -39,7 +39,7 @@ final class BlogDiscoveryTest extends KernelTestCase
         }
         $this->database = $database;
         $this->em = new EntityManager(
-            DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $database]),
+            TestDatabase::isolatedSqlite($database),
             self::getContainer()->get(EntityManagerInterface::class)->getConfiguration(),
         );
         (new SchemaTool($this->em))->createSchema($this->em->getMetadataFactory()->getAllMetadata());

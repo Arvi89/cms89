@@ -12,7 +12,7 @@ use App\Plugins\Contracts\PluginProvider;
 use App\Plugins\Domain\PluginState;
 use App\Plugins\Infrastructure\Persistence\DoctrinePluginStateRepository;
 use App\Shared\Error\UserFacingError;
-use Doctrine\DBAL\DriverManager;
+use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -34,7 +34,7 @@ final class PluginManagerTest extends KernelTestCase
         }
         $this->database = $database;
         $this->em = new EntityManager(
-            DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $database]),
+            TestDatabase::isolatedSqlite($database),
             self::getContainer()->get(EntityManagerInterface::class)->getConfiguration(),
         );
         (new SchemaTool($this->em))->createSchema([$this->em->getClassMetadata(PluginState::class)]);

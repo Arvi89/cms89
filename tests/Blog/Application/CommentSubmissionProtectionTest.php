@@ -16,7 +16,7 @@ use App\Blog\Domain\Post;
 use App\Blog\Infrastructure\Persistence\DoctrineCommentRepository;
 use App\Blog\Infrastructure\Persistence\DoctrineCommentSettingsRepository;
 use App\Shared\Error\UserFacingError;
-use Doctrine\DBAL\DriverManager;
+use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
 use Doctrine\ORM\ORMSetup;
@@ -50,7 +50,7 @@ final class CommentSubmissionProtectionTest extends KernelTestCase
             dirname(__DIR__, 3).'/src/Blog/Infrastructure/Persistence/Mapping' => 'App\Blog\Domain',
         ]));
         $config->enableNativeLazyObjects(true);
-        $this->em = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $this->directory.'/comments.db']), $config);
+        $this->em = new EntityManager(TestDatabase::isolatedSqlite($this->directory.'/comments.db'), $config);
         (new SchemaTool($this->em))->createSchema(array_map($this->em->getClassMetadata(...), [Comment::class, CommentSettings::class, Post::class]));
         $this->settings = new ManageCommentSettings(new DoctrineCommentSettingsRepository($this->em));
         $dispatcher = new EventDispatcher();
@@ -237,7 +237,7 @@ final class CommentSubmissionProtectionTest extends KernelTestCase
     public function testConcurrentSubmissionRejectsBeforeCaptchaAndOnlyOneSubmissionEventIsEmitted(): void
     {
         $this->configure(['cooldownSeconds' => 0]);
-        $otherEm = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $this->directory.'/comments.db']), $this->em->getConfiguration());
+        $otherEm = new EntityManager(TestDatabase::isolatedSqlite($this->directory.'/comments.db'), $this->em->getConfiguration());
         try {
             $other = new CommentSubmissionProtection(
                 new ManageCommentSettings(new DoctrineCommentSettingsRepository($otherEm)),

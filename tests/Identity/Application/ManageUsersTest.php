@@ -12,7 +12,7 @@ use App\Identity\Domain\User;
 use App\Identity\Domain\UserRepository;
 use App\Identity\Infrastructure\Persistence\DoctrineUserRepository;
 use App\Shared\Error\UserFacingError;
-use Doctrine\DBAL\DriverManager;
+use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -39,7 +39,7 @@ final class ManageUsersTest extends KernelTestCase
         }
         $this->database = $database;
         $this->em = new EntityManager(
-            DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $database]),
+            TestDatabase::isolatedSqlite($database),
             self::getContainer()->get(EntityManagerInterface::class)->getConfiguration(),
         );
         (new SchemaTool($this->em))->createSchema($this->em->getMetadataFactory()->getAllMetadata());
@@ -252,7 +252,7 @@ final class ManageUsersTest extends KernelTestCase
         // The first entity manager already holds the old administrator snapshot.
         self::assertSame('admin', $this->repository->find($other->id)?->getRole());
         $second = new EntityManager(
-            DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $this->database]),
+            TestDatabase::isolatedSqlite($this->database),
             $this->em->getConfiguration(),
         );
         try {

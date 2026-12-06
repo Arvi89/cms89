@@ -87,6 +87,7 @@
     "scripts": {
         "test": [
             "Composer\\Config::disableProcessTimeout",
+            "@putenv XDEBUG_MODE=off",
             "@php vendor/bin/phpunit"
         ],
         "architecture": "@php vendor/bin/deptrac analyse --no-progress --fail-on-uncovered",
