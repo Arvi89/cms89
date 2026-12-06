@@ -6,21 +6,28 @@ namespace App\Editor\UI\Http;
 
 use App\Identity\Contracts\CurrentIdentity;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 final readonly class MediaConfiguration
 {
-    public function __construct(private UrlGeneratorInterface $urls, private CsrfTokenManagerInterface $csrf, private CurrentIdentity $identity)
-    {
+    public function __construct(
+        private UrlGeneratorInterface $urls,
+        private CsrfTokenManagerInterface $csrf,
+        private CurrentIdentity $identity,
+        private AuthorizationCheckerInterface $authorization,
+    ) {
     }
 
     public function values(): array
     {
+        $administrator = $this->authorization->isGranted('ROLE_ADMIN');
+
         return [
-            'siteSettingsUrl' => $this->urls->generate('admin_site_settings'),
+            'siteSettingsUrl' => $administrator ? $this->urls->generate('admin_site_settings') : null,
             'patternsUrl' => $this->urls->generate('admin_patterns_api'),
             'patternEditUrl' => str_replace(str_repeat('0', 32), '{id}', $this->urls->generate('admin_pattern_edit', ['id' => str_repeat('0', 32)])),
-            'themeAreasUrl' => str_replace('evergreen', '{id}', $this->urls->generate('admin_theme_areas', ['id' => 'evergreen'])),
+            'themeAreasUrl' => $administrator ? str_replace('evergreen', '{id}', $this->urls->generate('admin_theme_areas', ['id' => 'evergreen'])) : null,
             'patternsAdminUrl' => $this->urls->generate('admin_patterns'),
             'csrf' => $this->csrf->getToken('page_editor')->getValue(),
             'mediaSessionUrl' => $this->urls->generate('admin_editor_session'),

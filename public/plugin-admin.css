@@ -1,0 +1,156 @@
+.plugin-library-entry {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 14px;
+    padding: 18px clamp(12px, 2.5cqi, 22px);
+    scroll-margin-top: 80px;
+}
+
+.plugin-library-entry + .plugin-library-entry {
+    border-top: 1px solid var(--line);
+}
+
+.plugin-library-entry:target {
+    background: color-mix(in srgb, var(--sage) 55%, var(--white));
+    box-shadow: inset 3px 0 var(--green);
+}
+
+.plugin-library-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--sage);
+    color: var(--green-dark);
+}
+
+.plugin-library-details {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.plugin-library-title,
+.plugin-library-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+}
+
+.plugin-library-title h2 {
+    margin: 0;
+    font-size: 1.04rem;
+    line-height: 1.4;
+}
+
+.plugin-library-title .status-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 5px;
+    background: currentColor;
+}
+
+.plugin-library-details p {
+    margin: 0;
+}
+
+.plugin-library-description {
+    max-width: 68ch;
+    font-size: .88rem;
+}
+
+.plugin-library-version,
+.plugin-library-requirements {
+    color: var(--muted);
+    font-size: .78rem;
+}
+
+.plugin-library-warning {
+    display: grid;
+    gap: 4px;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-inline-start: 3px solid var(--muted);
+    border-radius: 5px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: .81rem;
+}
+
+.plugin-library-entry :is(.plugin-review-links, .form-alert) {
+    margin: 4px 0 0;
+}
+
+.plugin-library-entry .plugin-review-link {
+    min-height: 40px;
+}
+
+.plugin-library-entry .form-alert ul {
+    margin: 0;
+    padding-inline-start: 18px;
+}
+
+.plugin-library-entry .form-alert p {
+    margin-top: 4px;
+}
+
+.plugin-library-actions {
+    justify-content: flex-end;
+}
+
+.plugin-library-actions .button {
+    min-height: 40px;
+}
+
+.plugin-library-actions button {
+    min-width: 84px;
+}
+
+.plugin-library-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 8px clamp(12px, 2.5cqi, 22px);
+    min-height: 48px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: .83rem;
+}
+
+.plugin-library-note {
+    margin: 12px 0 0;
+}
+
+@media (pointer: coarse) {
+    .plugin-library :is(.filter, .plugin-review-link, .button) {
+        min-height: 44px;
+    }
+}
+
+@container content-library (max-width: 610px) {
+    .plugin-library-entry {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 10px 12px;
+    }
+
+    .plugin-library-actions {
+        grid-column: 2;
+        justify-content: flex-start;
+    }
+}
+
+@container content-library (max-width: 340px) {
+    .plugin-library-icon {
+        width: 34px;
+        height: 34px;
+    }
+}

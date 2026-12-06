@@ -4,6 +4,10 @@ deptrac:
         - ./packages/contact-form/src
         - ./packages/ai-moderation/src
         - ./packages/captcha/src
+        - ./packages/editorial-review/src
+        - ./packages/directory/src
+        - ./packages/events/src
+        - ./packages/classifieds/src
     exclude_files:
         - '#src/Kernel.php$#'
         - '#src/Migrations/.*#'
@@ -83,12 +87,27 @@ deptrac:
         - name: AiModerationPlugin
           collectors:
               - { type: classLike, value: '^Cms89\\AiModeration\\.*' }
+        - name: EditorialReviewPlugin
+          collectors:
+              - { type: classLike, value: '^Cms89\\EditorialReview\\.*' }
+        - name: EditorContracts
+          collectors:
+              - { type: classLike, value: '^App\\Editor\\Contracts\\.*' }
         - name: CaptchaPlugin
           collectors:
               - { type: classLike, value: '^Cms89\\Captcha\\.*' }
         - name: ContactFormPlugin
           collectors:
               - { type: classLike, value: '^Cms89\\ContactForm\\.*' }
+        - name: DirectoryPlugin
+          collectors:
+              - { type: classLike, value: '^Cms89\\Directory\\.*' }
+        - name: EventsPlugin
+          collectors:
+              - { type: classLike, value: '^Cms89\\Events\\.*' }
+        - name: ClassifiedsPlugin
+          collectors:
+              - { type: classLike, value: '^Cms89\\Classifieds\\.*' }
         - name: ContentContracts
           collectors:
               - { type: classLike, value: '^App\\Content\\Contracts\\.*' }
@@ -224,6 +243,9 @@ deptrac:
         - name: SearchUI
           collectors:
               - { type: classLike, value: '^App\\Search\\UI\\.*' }
+        - name: PhpRuntime
+          collectors:
+              - { type: classLike, value: '^SortDirection$' }
         - name: PsrLog
           collectors:
               - { type: classLike, value: '^Psr\\Log\\.*' }
@@ -245,34 +267,39 @@ deptrac:
         McpInfrastructure: [McpDomain, McpApplication, IdentityContracts, Doctrine, Symfony]
         McpUI: [McpApplication, McpDomain, SiteContracts, ContentContracts, BlogContracts, MediaContracts, ThemesContracts, PatternsContracts, PublishingContracts, PublishingUI, IdentityContracts, Symfony, McpSdk]
         BackupsContracts: [Symfony]
-        BackupsApplication: [BackupsContracts, Symfony]
+        BackupsApplication: [BackupsContracts, Symfony, PsrLog]
         BackupsInfrastructure: [BackupsContracts, Symfony, Doctrine]
-        BackupsUI: [BackupsApplication, Symfony]
+        BackupsUI: [BackupsApplication, BackupsContracts, Symfony, PsrLog]
         PublishingContracts: []
         PublishingDomain: [Doctrine]
         PublishingApplication: [PublishingContracts, PublishingDomain, Symfony, PsrLog]
         PublishingInfrastructure: [PublishingContracts, PublishingDomain, Doctrine, Symfony]
         PublishingUI: [PublishingContracts, PublishingApplication, PublishingDomain, ContentContracts, MediaContracts, SiteContracts, Symfony, Twig]
         AdminContracts: []
-        AdminUI: [AdminContracts, Symfony, Twig, PsrLog]
-        PluginsContracts: []
+        AdminUI: [AdminContracts, BlogContracts, ContentContracts, MediaContracts, PatternsContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, Twig, PsrLog]
+        PluginsContracts: [Symfony]
         PluginsDomain: []
         PluginsApplication: [PluginsContracts, PluginsDomain, Symfony]
         PluginsInfrastructure: [PluginsContracts, PluginsDomain, Doctrine, Symfony]
         PluginsUI: [PluginsContracts, Symfony, Twig]
         AiModerationPlugin: [AdminContracts, PluginsContracts, BlogContracts, Symfony, Doctrine, Twig]
         ContactFormPlugin: [AdminContracts, PluginsContracts, ContentContracts, ThemesContracts, IdentityContracts, Symfony, Doctrine, Twig]
+        EventsPlugin: [BackupsContracts, ContentContracts, DirectoryPlugin, IdentityContracts, MediaContracts, PluginsContracts, SiteContracts, Symfony, Doctrine, PhpRuntime]
+        DirectoryPlugin: [AdminContracts, BackupsContracts, PluginsContracts, ContentContracts, ThemesContracts, IdentityContracts, MediaContracts, SiteContracts, Symfony, Doctrine, Twig, PhpRuntime]
+        ClassifiedsPlugin: [AdminContracts, PluginsContracts, ContentContracts, ThemesContracts, IdentityContracts, MediaContracts, SiteContracts, Symfony, Doctrine, Twig, PsrLog]
+        EditorContracts: []
+        EditorialReviewPlugin: [EditorContracts, ContentContracts, BlogContracts, PluginsContracts, PublishingContracts, Symfony, Doctrine, Twig]
         CaptchaPlugin: [PluginsContracts, BlogContracts, Symfony, Twig, PsrLog]
         ContentContracts: []
         # The CMS adapter reads current account identity to resume uploads safely after sign-in.
-        EditorUI: [ContentContracts, BlogContracts, MediaContracts, ThemesContracts, SiteContracts, IdentityContracts, Symfony, Twig]
+        EditorUI: [SharedHttp, EditorContracts, ContentContracts, BlogContracts, PublishingContracts, MediaContracts, ThemesContracts, SiteContracts, IdentityContracts, Symfony, Twig]
         ContentDomain: [MediaContracts]
         ContentApplication: [ContentDomain, ContentContracts, MediaContracts]
         ContentInfrastructure: [SharedPersistence, McpContracts, PublishingContracts, PluginsContracts, ContentDomain, ContentApplication, ContentContracts, MediaContracts, SiteContracts, HistoryContracts, IdentityContracts, ThemesContracts, SearchContracts, Doctrine, Symfony]
-        ContentUI: [SharedHttp, ContentApplication, ContentContracts, MediaContracts, SiteContracts, Symfony, Twig]
+        ContentUI: [SharedHttp, ContentApplication, ContentContracts, PublishingContracts, MediaContracts, SiteContracts, Symfony, Twig]
         IdentityContracts: []
         IdentityDomain: []
-        IdentityApplication: [IdentityDomain, Symfony]
+        IdentityApplication: [IdentityContracts, IdentityDomain, Symfony]
         IdentityInfrastructure: [IdentityContracts, IdentityDomain, IdentityApplication, Doctrine, Symfony, PsrLog]
         IdentityUI: [IdentityApplication, IdentityContracts, Symfony, Twig]
         MediaContracts: []
@@ -284,19 +311,19 @@ deptrac:
         SiteDomain: [SiteContracts]
         SiteApplication: [SiteContracts, SiteDomain, Symfony]
         SiteInfrastructure: [SiteContracts, SiteDomain, MediaContracts, Doctrine, Symfony]
-        SiteUI: [SiteContracts, SiteApplication, Symfony, Twig]
+        SiteUI: [SharedHttp, SiteContracts, SiteApplication, Symfony, Twig]
         # Public comment-form extensions intentionally use Symfony Form; business contracts remain plain PHP.
         BlogContracts: [Symfony]
         BlogDomain: []
         BlogApplication: [BlogDomain, BlogContracts, ContentContracts, IdentityContracts, Symfony]
         BlogInfrastructure: [SharedPersistence, McpContracts, PublishingContracts, AdminContracts, BlogDomain, BlogApplication, BlogContracts, ContentContracts, MediaContracts, SiteContracts, HistoryContracts, IdentityContracts, ThemesContracts, SearchContracts, Doctrine, Symfony, PsrLog]
-        BlogUI: [SharedHttp, Twig, BlogApplication, BlogContracts, ContentContracts, SiteContracts, IdentityContracts, Symfony]
+        BlogUI: [SharedHttp, Twig, BlogApplication, BlogContracts, ContentContracts, PublishingContracts, SiteContracts, IdentityContracts, Symfony]
 
         HistoryContracts: []
         HistoryDomain: []
         HistoryApplication: [HistoryDomain, HistoryContracts, ContentContracts]
-        HistoryInfrastructure: [HistoryDomain, HistoryApplication, HistoryContracts, Doctrine, Symfony]
-        HistoryUI: [HistoryApplication, HistoryContracts, Symfony]
+        HistoryInfrastructure: [HistoryDomain, HistoryApplication, HistoryContracts, ContentContracts, BlogContracts, Doctrine, Symfony]
+        HistoryUI: [SharedHttp, HistoryApplication, HistoryContracts, Symfony]
         PatternsContracts: []
         PatternsDomain: []
         PatternsApplication: [PatternsContracts, PatternsDomain, ContentContracts, Symfony]

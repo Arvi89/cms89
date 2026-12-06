@@ -5,18 +5,22 @@ declare(strict_types=1);
 namespace App\Tests\Themes\Application\Packages;
 
 use App\Themes\Application\ManageThemes;
+use App\Themes\Application\RegisteredSidebarBlockTypes;
+use App\Themes\Application\ThemeAreaConfiguration;
 use App\Themes\Contracts\Theme;
 use App\Themes\Contracts\ThemeConflict;
 use App\Themes\Contracts\ThemeDesign;
 use App\Themes\Contracts\ThemeInvalid;
 use App\Themes\Contracts\ThemeMissing;
 use App\Themes\Contracts\ThemeTemplateValidator;
+use App\Themes\Domain\ThemeSettings;
 use App\Themes\Infrastructure\Packages\DirectoryThemeCatalog;
 use App\Themes\Infrastructure\Packages\ThemeDirectories;
 use App\Themes\Infrastructure\Packages\ThemeManifest;
 use App\Themes\Infrastructure\Packages\ZipThemePackages;
 use App\Themes\Infrastructure\Persistence\DoctrineThemeSettingsRepository;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
 use Doctrine\ORM\ORMSetup;
@@ -248,6 +252,61 @@ final class ThemePackagesTest extends KernelTestCase
         }
     }
 
+    public function testFailedPackageStagingPreservesSavedDesignAndSidebars(): void
+    {
+        $theme = $this->manager->install($this->zip($this->package('custom-theme')));
+        $saved = $this->saveCustomThemePreferences($theme);
+        $directory = $this->paths->installed.'/'.$theme->id;
+        $unavailable = $this->directory.'/unavailable';
+        self::assertTrue(rename($directory, $unavailable));
+
+        try {
+            $this->manager->remove($theme->id, $saved->getVersion());
+            self::fail('Removing an unavailable package must fail.');
+        } catch (ThemeInvalid $error) {
+            self::assertSame('The theme installation path is invalid.', $error->getMessage());
+        } finally {
+            self::assertTrue(rename($unavailable, $directory));
+        }
+
+        $this->em->clear();
+        $state = $this->manager->state();
+        self::assertSame($saved->getVersion(), $state->version);
+        self::assertSame($saved->getSettingsById(), $state->settingsById);
+        self::assertSame($saved->getAreasById(), $state->areasById);
+        self::assertFileExists($theme->directory.'/theme.json');
+    }
+
+    public function testFailedSettingsCommitRestoresTheThemePackage(): void
+    {
+        $theme = $this->manager->install($this->zip($this->package('custom-theme')));
+        $saved = $this->saveCustomThemePreferences($theme);
+        $savedAreas = $saved->getAreasById();
+        $savedDesign = $saved->getSettingsById();
+        $savedVersion = $saved->getVersion();
+        $connection = $this->em->getConnection();
+        $connection->insert('theme_area_media_references', ['theme_id' => $theme->id, 'asset_id' => str_repeat('a', 64).'.png', 'draft' => 1, 'published' => 0]);
+        // Fail after the settings flush so stale ORM state would also be exposed.
+        $connection->executeStatement("CREATE TRIGGER fail_theme_removal BEFORE DELETE ON theme_area_media_references BEGIN SELECT RAISE(ABORT, 'Settings storage unavailable'); END");
+        $areas = new ThemeAreaConfiguration(new RegisteredSidebarBlockTypes([]));
+        $manager = new ManageThemes(new DoctrineThemeSettingsRepository($this->em, $areas), $this->catalog, $this->packages, $this->validator, $this->locks, $areas);
+
+        try {
+            $manager->remove($theme->id, $savedVersion);
+            self::fail('The settings commit must fail.');
+        } catch (DriverException $error) {
+            self::assertStringContainsString('Settings storage unavailable', $error->getMessage());
+        }
+
+        self::assertSame($theme->id, $this->catalog->get($theme->id)->id);
+        self::assertFileExists($theme->directory.'/theme.json');
+        self::assertSame([], glob($this->paths->installed.'/.removing-*'));
+        $state = $manager->state();
+        self::assertSame($savedDesign, $state->settingsById);
+        self::assertSame($savedAreas, $state->areasById);
+        self::assertSame($savedVersion, $state->version);
+    }
+
     public function testOnlyInactiveUploadedThemesCanBeRemovedAndTheirPreferencesAreCleared(): void
     {
         $this->manager->install($this->zip($this->package('custom-theme')));
@@ -467,7 +526,7 @@ final class ThemePackagesTest extends KernelTestCase
         $manifest['defaults'] = ['font' => 'sans', 'postTopicsPosition' => 'right'];
         $files['theme.json'] = json_encode($manifest, JSON_THROW_ON_ERROR);
         $theme = $this->manager->install($this->zip($files));
-        $legacy = new \App\Themes\Domain\ThemeSettings();
+        $legacy = new ThemeSettings();
         $legacy->saveDesign($theme->id, ['font' => 'serif', 'accent' => '#ffffff', 'postTopicsPosition' => 'left']);
         $legacy->activate($theme->id, $legacy->getSettingsById()[$theme->id]);
         (new DoctrineThemeSettingsRepository($this->em))->save($legacy);
@@ -509,6 +568,17 @@ final class ThemePackagesTest extends KernelTestCase
         yield 'text max too large' => [['heading' => ['type' => 'text', 'label' => 'Heading', 'maxLength' => 201]], ['heading' => '']];
         yield 'nontext max' => [['enabled' => ['type' => 'boolean', 'label' => 'Enabled', 'maxLength' => 10]], ['enabled' => true]];
         yield 'undeclared custom default' => [[], ['sidebarHeading' => 'Hello']];
+    }
+
+    private function saveCustomThemePreferences(Theme $theme): ThemeSettings
+    {
+        $repository = new DoctrineThemeSettingsRepository($this->em);
+        $saved = new ThemeSettings();
+        $saved->saveDesign($theme->id, ['radius' => 'round']);
+        $saved->saveAreas($theme->id, ['mainSidebar' => [['type' => 'test.widget']]]);
+        $repository->save($saved);
+
+        return $saved;
     }
 
     private function entityManager(): EntityManager

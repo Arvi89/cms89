@@ -11,13 +11,14 @@ use App\Content\Contracts\BlockPresentation;
 use App\Content\Contracts\DocumentFormat;
 use App\Content\Contracts\DynamicBlockRenderer;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 #[AutoconfigureTag('app.document_block_renderer')]
 final readonly class BlogPostsBlockRenderer implements DynamicBlockRenderer
 {
-    public function __construct(private PostQueries $posts, private UrlGeneratorInterface $urls, private TaxonomyCatalog $taxonomy, private DocumentFormat $documents)
+    public function __construct(private PostQueries $posts, private UrlGeneratorInterface $urls, private TaxonomyCatalog $taxonomy, private DocumentFormat $documents, private RequestStack $requests)
     {
     }
 
@@ -34,21 +35,52 @@ final readonly class BlogPostsBlockRenderer implements DynamicBlockRenderer
             throw new NotFoundHttpException();
         }
         $page = $settings['showPagination'] ? $page : 1;
-        $archive = $this->posts->published($page, $settings['pageSize'], $settings['categoryId'], $settings['tagId']);
+        $base = $context['paginationUrl'] ?? $this->urls->generate('blog_index');
+        $url = static function (int $number = 1, ?string $category = null) use ($base): string {
+            $parameters = array_filter(['category' => $category, 'page' => $number > 1 ? $number : null], static fn ($value) => null !== $value);
+
+            return [] === $parameters ? $base : $base.(str_contains($base, '?') ? '&' : '?').http_build_query($parameters);
+        };
+
+        $tabs = [];
+        $categoryUrls = [];
+        $active = null;
+        $terms = null;
+        $preview = (bool) ($context['mediaPreview'] ?? false);
+        if ($settings['categoryTabs'] && $settings['showPagination'] && null === $settings['categoryId']) {
+            $eligible = array_fill_keys($this->posts->publishedCategoryIds($settings['tagId']), true);
+            $requested = $preview ? null : ($this->requests->getCurrentRequest()?->query->all()['category'] ?? null);
+            $terms = $this->taxonomy->list();
+            foreach ($terms as $term) {
+                if (!isset($eligible[$term->id])) {
+                    continue;
+                }
+                $categoryUrl = $url(category: $term->slug);
+                $tabs[] = ['label' => $term->name, 'url' => $categoryUrl, 'current' => $requested === $term->slug];
+                if (!$preview) {
+                    $categoryUrls[$term->id] = $categoryUrl;
+                }
+                if ($requested === $term->slug) {
+                    $active = $term;
+                }
+            }
+            if ([] !== $tabs) {
+                array_unshift($tabs, ['label' => '' !== $settings['allCategoriesLabel'] ? $settings['allCategoriesLabel'] : 'All categories', 'url' => $url(), 'current' => null === $active]);
+            }
+        }
+
+        $archive = $this->posts->published($page, $settings['pageSize'], $active->id ?? $settings['categoryId'], $settings['tagId']);
         if ($page > 1 && [] === $archive->items) {
             throw new NotFoundHttpException();
         }
         $totalPages = $settings['showPagination'] ? max(1, (int) ceil($archive->total / $archive->perPage)) : 1;
-        $base = $context['paginationUrl'] ?? $this->urls->generate('blog_index');
-        $url = static fn (int $number): string => $number <= 1 ? $base : $base.(str_contains($base, '?') ? '&' : '?').'page='.$number;
-
-        $terms = [];
+        $termViews = [];
         if ([] !== $archive->items) {
-            foreach ($this->taxonomy->list() as $term) {
+            foreach ($terms ??= $this->taxonomy->list() as $term) {
                 $route = 'category' === $term->type ? 'blog_category' : 'blog_tag';
-                $terms[$term->id] = [
+                $termViews[$term->id] = [
                     'type' => $term->type, 'name' => $term->name, 'slug' => $term->slug,
-                    'url' => $this->urls->generate($route, ['slug' => $term->slug]),
+                    'url' => $categoryUrls[$term->id] ?? $this->urls->generate($route, ['slug' => $term->slug]),
                 ];
             }
         }
@@ -56,10 +88,10 @@ final readonly class BlogPostsBlockRenderer implements DynamicBlockRenderer
         foreach ($archive->items as $post) {
             $categories = $tags = [];
             foreach ($post->taxonomyIds as $id) {
-                if (!isset($terms[$id])) {
+                if (!isset($termViews[$id])) {
                     continue;
                 }
-                $term = $terms[$id];
+                $term = $termViews[$id];
                 $item = ['name' => $term['name'], 'slug' => $term['slug'], 'url' => $term['url']];
                 if ('category' === $term['type']) {
                     $categories[] = $item;
@@ -79,8 +111,10 @@ final readonly class BlogPostsBlockRenderer implements DynamicBlockRenderer
             'settings' => $settings,
             'post_metadata' => $metadata,
             'total_pages' => $totalPages,
-            'previous_url' => $page > 1 ? $url($page - 1) : null,
-            'next_url' => $page < $totalPages ? $url($page + 1) : null,
+            'previous_url' => $page > 1 ? $url($page - 1, $active?->slug) : null,
+            'next_url' => $page < $totalPages ? $url($page + 1, $active?->slug) : null,
+            'category_tabs' => $tabs,
+            'category_tabs_preview' => $preview,
         ]);
     }
 }

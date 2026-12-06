@@ -1,0 +1,18 @@
+<section class="plugin-placements" aria-label="{{ 'Published pages'|trans({}, 'plugin_workspace', language) }}">
+    <h3>{{ 'Published pages'|trans({}, 'plugin_workspace', language) }}</h3>
+    {% if placements %}
+        <ul class="plugin-records">
+            {% for placement in placements %}
+                <li>
+                    <div class="plugin-record-title">
+                        <a href="{{ path('admin_editor_edit', {id: placement.page.id}) }}">{{ placement.page.title }}</a>
+                    </div>
+                    <a href="{{ placement.url }}">{{ placement.url }}</a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="muted">{{ 'Add the plugin block to a page and publish it to choose its address.'|trans({}, 'plugin_workspace', language) }}</p>
+        <a href="{{ path('admin_pages') }}">{{ 'Open Pages'|trans({}, 'plugin_workspace', language) }}</a>
+    {% endif %}
+</section>

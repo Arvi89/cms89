@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Backups\Application;
 
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
+use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 
 final readonly class ArchiveReader
@@ -12,7 +15,7 @@ final readonly class ArchiveReader
     public const MAX_EXPANDED_BYTES = 1073741824;
     private const MAX_JSON_BYTES = 52428800;
 
-    public function __construct(private Filesystem $files)
+    public function __construct(private Filesystem $files, private LoggerInterface $logger = new NullLogger())
     {
     }
 
@@ -30,12 +33,12 @@ final readonly class ArchiveReader
             throw new \DomainException('This is not a readable ZIP archive.');
         }
         $staging = sys_get_temp_dir().'/cms89-restore-'.bin2hex(random_bytes(16));
-        $this->files->mkdir($staging, 0o700);
         $paths = [];
         $total = 0;
         $tableBytes = 0;
         $names = [];
         try {
+            $this->files->mkdir($staging, 0o700);
             if ($zip->numFiles < 2 || $uploaded && $zip->numFiles > 20000) {
                 throw new \DomainException('The archive has an unsupported number of files.');
             }
@@ -142,7 +145,11 @@ final readonly class ArchiveReader
             return $reader($manifest, $data, $paths);
         } finally {
             $zip->close();
-            $this->files->remove($staging);
+            try {
+                $this->files->remove($staging);
+            } catch (IOException $error) {
+                $this->logger->warning('Could not remove unpacked backup files.', ['exception' => $error]);
+            }
         }
     }
 }

@@ -20,12 +20,16 @@ interface PublicationRepository
 
     public function removePreview(DraftPreview $preview): void;
 
-    /** @return list<ScheduledPublication> */
-    public function all(): array;
-
     /** @return list<array{contentType:string,contentId:string}> */
     public function due(\DateTimeImmutable $now): array;
 
+    /**
+     * @template T
+     *
+     * @param callable(): T $action
+     *
+     * @return T
+     */
     public function transaction(callable $action): mixed;
 
     public function failed(string $type, string $id, string $message): void;

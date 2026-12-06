@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace App\Publishing\Application;
 
 use App\Publishing\Contracts\PublicationSource;
+use App\Publishing\Contracts\ReviewDraft;
+use App\Publishing\Contracts\ReviewDrafts;
+use App\Publishing\Contracts\ReviewDraftSource;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
-final readonly class PublicationSources
+#[AsAlias(ReviewDrafts::class)]
+final readonly class PublicationSources implements ReviewDrafts
 {
     private array $sources;
 
@@ -27,5 +32,12 @@ final readonly class PublicationSources
     public function get(string $type): PublicationSource
     {
         return $this->sources[$type] ?? throw new \DomainException('This content cannot be scheduled or shared.');
+    }
+
+    public function find(string $type, string $id): ?ReviewDraft
+    {
+        $source = $this->sources[$type] ?? null;
+
+        return $source instanceof ReviewDraftSource ? $source->reviewDraft($id) : null;
     }
 }

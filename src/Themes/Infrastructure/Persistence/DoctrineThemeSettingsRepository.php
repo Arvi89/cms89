@@ -36,8 +36,10 @@ final readonly class DoctrineThemeSettingsRepository implements ThemeSettingsRep
                     $this->rebuildMediaReferences($settings);
                 }
             });
-        } catch (OptimisticLockException|UniqueConstraintViolationException) {
-            throw new ThemeConflict();
+        } catch (\Throwable $error) {
+            $this->em->clear();
+
+            throw $error instanceof OptimisticLockException || $error instanceof UniqueConstraintViolationException ? new ThemeConflict() : $error;
         }
     }
 

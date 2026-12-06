@@ -6,20 +6,23 @@ namespace App\Tests\Plugins;
 
 use App\Identity\Application\ManageUsers;
 use App\Plugins\Contracts\PluginManager;
-use App\Tests\Support\TestDatabase;
+use App\Tests\Support\UsesIsolatedAiDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class AiModerationPolicyUiTest extends WebTestCase
 {
+    use UsesIsolatedAiDatabase;
+
     private KernelBrowser $browser;
 
     protected function setUp(): void
     {
+        $this->useIsolatedAiDatabase();
         $this->browser = self::createClient();
         $this->browser->disableReboot();
-        TestDatabase::reset(self::getContainer()->get(EntityManagerInterface::class));
+        $this->createIsolatedAiSchema(self::getContainer()->get(EntityManagerInterface::class));
         self::getContainer()->get(ManageUsers::class)->create('policy-admin@example.test', 'test-password-123', 'admin');
         $this->browser->request('GET', '/login');
         $this->browser->submitForm('Sign in', ['_username' => 'policy-admin@example.test', '_password' => 'test-password-123']);

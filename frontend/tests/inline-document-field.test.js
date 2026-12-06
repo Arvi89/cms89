@@ -62,12 +62,15 @@ after(async()=>{
 test('editing keeps the named hidden form field current and submits substantial valid documents',async()=>{
     const handle=create();
     const instance=editor(handle);
+    let changes=0;
+    handle.form.addEventListener('change',()=>changes++);
     assert.equal(instance.getText(),'Existing content');
     instance.commands.setContent(documentWith('Updated sidebar content'));
     await settle();
     const submitted=JSON.parse(new window.FormData(handle.form).get('sidebar[document]'));
     assert.equal(submitted.version,1);
     assert.equal(submitted.content[0].content[0].text,'Updated sidebar content');
+    assert.equal(changes,1);
     assert.equal(submit(handle).defaultPrevented,false);
     instance.commands.setContent(documentWith('x'.repeat(18000)));
     await settle();

@@ -3,27 +3,13 @@
 {% set route = app.request.attributes.get('_route')|default('') %}
 {% set is_admin = route starts with 'admin_' and not (force_public_layout|default(false)) %}
 {% set is_auth = route in ['app_login', 'member_register', 'member_verify', 'member_verification_resend', 'member_forgot_password', 'member_reset_password'] %}
-{% set is_overview = route == 'admin_home' %}
-{% set admin_review = is_admin and is_granted('ROLE_ADMIN') ? admin_attention() : {items: [], queues: 0, navigation: {}, plugins: {}, unavailable: 0} %}
-{% set is_media = route starts with 'admin_media_' %}
-{% set is_site = route starts with 'admin_site_' %}
 {% set identity = site_identity() %}
-{% set is_users = route starts with 'admin_user' %}
-{% set is_blog = route starts with 'admin_post' %}
-{% set is_taxonomy = route starts with 'admin_taxonomy' %}
-{% set is_publishing = route starts with 'admin_publishing' %}
-{% set is_series = route starts with 'admin_series' %}
-{% set is_backups = route starts with 'admin_backup' %}
-{% set is_mcp = route starts with 'admin_mcp_' %}
-{% set is_patterns = route starts with 'admin_pattern' %}
-{% set is_accounts = route starts with 'admin_account' %}
-{% set is_themes = route starts with 'admin_theme' %}
-{% set is_history = route starts with 'admin_history' %}
-{% set is_comments = route starts with 'admin_comment' %}
-{% set plugin_links = is_admin and is_granted('ROLE_ADMIN') ? plugin_admin_links() : [] %}
-{% set is_extensions = route starts with 'admin_plugin' or plugin_links|filter(link => route starts with link.route)|length > 0 %}
+{% set public_locale = is_admin ? 'en' : identity.language %}
+{% set screen_title = breadcrumb_title(block('title')) %}
+{% set crumbs = is_admin or force_public_layout|default(false) ? [] : site_breadcrumbs(breadcrumb_label ?? screen_title, public_locale, breadcrumb_parents|default([])) %}
+{% set admin_review = is_admin and is_granted('ROLE_ADMIN') ? admin_attention() : {items: [], queues: 0, navigation: {}, plugins: {}, unavailable: 0} %}
 <!DOCTYPE html>
-<html lang="en"{% if is_admin %} data-admin-shell{% endif %}>
+<html lang="{{ public_locale }}"{% if is_admin %} data-admin-shell{% endif %}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -33,85 +19,47 @@
     {% if identity.icon %}<link rel="icon" href="{{ path('content_image',{id:identity.icon.src|split('/')|last}) }}">{% endif %}
     {% block page_meta %}{% endblock %}
     <link rel="stylesheet" href="{{ app.request.basePath }}/foundation.css?v=3">
-    <link rel="stylesheet" href="{{ app.request.basePath }}/cms.css?v=19">
+    <link rel="stylesheet" href="{{ app.request.basePath }}/cms.css?v=23">
     <link rel="stylesheet" href="{{ app.request.basePath }}/document.css?v=11">
+    <link rel="stylesheet" href="{{ app.request.basePath }}/breadcrumbs.css?v=1">
     {% if is_admin %}{% for stylesheet in plugin_styles(true) %}<link rel="stylesheet" href="{{ app.request.basePath }}/{{ stylesheet.path }}?v={{ stylesheet.version|url_encode }}">{% endfor %}{% endif %}
     {% block page_styles %}{% endblock %}
     <link rel="stylesheet" href="{{ app.request.basePath }}/controls.css?v=3">
-    {% if is_admin %}<link rel="stylesheet" href="{{ app.request.basePath }}/admin-appearance.css?v=2">{% endif %}
-    {% if is_admin %}<script src="{{ app.request.basePath }}/cms.js?v=9" defer></script>{% endif %}
+    {% if is_admin %}<link rel="stylesheet" href="{{ app.request.basePath }}/admin-appearance.css?v=4">{% endif %}
+    {% if is_admin %}
+        <link rel="stylesheet" href="{{ app.request.basePath }}/workspace-search.css?v=2">
+        <link rel="stylesheet" href="{{ app.request.basePath }}/workspace-shell.css?v=3">
+        <script src="{{ app.request.basePath }}/cms.js?v=18" defer></script>
+        <script src="{{ app.request.basePath }}/workspace-search.js?v=6" defer></script>
+    {% endif %}
 </head>
 <body class="{{ is_admin ? 'admin-layout' : (is_auth ? 'auth-layout' : 'public-layout') }}">
-<a class="skip-link" href="#main">Skip to content</a>
+<a class="skip-link" href="#main">{{ 'Skip to content'|trans({}, 'site_navigation', public_locale) }}</a>
 {% if is_admin %}
-    <aside class="sidebar">
-        <a class="brand" href="{{ path('admin_home') }}"><span class="brand-mark">89</span><span>CMS89<small>Your publishing space</small></span></a>
-        <button type="button" class="sidebar-toggle js-only" data-sidebar-toggle hidden aria-expanded="false" aria-controls="workspace-navigation{% if is_granted('ROLE_ADMIN') %} extension-navigation{% endif %} workspace-account">{{ icons.icon('menu', 18) }} <span>Menu</span></button>
-        <div class="sidebar-section">Workspace</div>
-        <nav id="workspace-navigation" aria-label="Workspace">
-            <a class="sidebar-link{{ is_overview ? ' active' : '' }}" href="{{ path('admin_home') }}"{% if is_overview %} aria-current="page"{% endif %}>{{ icons.icon('grid') }} Overview</a>
-            <a class="sidebar-link{{ not is_overview and not is_media and not is_site and not is_users and not is_blog and not is_comments and not is_taxonomy and not is_patterns and not is_accounts and not is_history and not is_themes and not is_extensions and not is_publishing and not is_series and not is_backups and not is_mcp ? ' active' : '' }}" href="{{ path('admin_pages') }}"{% if not is_overview and not is_media and not is_site and not is_users and not is_blog and not is_comments and not is_taxonomy and not is_patterns and not is_accounts and not is_history and not is_themes and not is_extensions and not is_publishing and not is_series and not is_backups and not is_mcp %} aria-current="page"{% endif %}>{{ icons.icon('page') }} Pages</a>
-            <a class="sidebar-link{{ is_blog ? ' active' : '' }}" href="{{ path('admin_posts') }}"{% if is_blog %} aria-current="page"{% endif %}>{{ icons.icon('blog') }} Posts</a>
-            <a class="sidebar-link{{ is_publishing ? ' active' : '' }}" href="{{ path('admin_publishing') }}">{{ icons.icon('blog') }} Publishing</a>
-            <a class="sidebar-link{{ is_media ? ' active' : '' }}" href="{{ path('admin_media_index') }}"{% if is_media %} aria-current="page"{% endif %}>{{ icons.icon('image') }} Media</a>
-            <a class="sidebar-link{{ is_series ? ' active' : '' }}" href="{{ path('admin_series') }}">{{ icons.icon('blog') }} Series</a>
-            <a class="sidebar-link{{ is_taxonomy ? ' active' : '' }}" href="{{ path('admin_taxonomy_index') }}"{% if is_taxonomy %} aria-current="page"{% endif %}>{{ icons.icon('blog') }} Categories &amp; tags</a>
-            <a class="sidebar-link{{ is_mcp ? ' active' : '' }}" href="{{ path('admin_mcp_connections') }}"{% if is_mcp %} aria-current="page"{% endif %}>{{ icons.icon('external') }} AI connections</a>
-            <a class="sidebar-link{{ is_patterns ? ' active' : '' }}" href="{{ path('admin_patterns') }}"{% if is_patterns %} aria-current="page"{% endif %}>{{ icons.icon('page') }} Patterns</a>
-            {% if is_granted('ROLE_ADMIN') %}
-            <a class="sidebar-link{{ is_backups ? ' active' : '' }}" href="{{ path('admin_backups') }}"{% if is_backups %} aria-current="page"{% endif %}>{{ icons.icon('page') }} Backups</a>
-            <a class="sidebar-link{{ is_themes ? ' active' : '' }}" href="{{ path('admin_themes') }}"{% if is_themes %} aria-current="page"{% endif %}>{{ icons.icon('page') }} Appearance</a>
-            <a class="sidebar-link{{ is_comments ? ' active' : '' }}" href="{{ path('admin_comments') }}"{% if is_comments %} aria-current="page"{% endif %}>{{ icons.icon('comments') }} Comments{% if admin_review.navigation.admin_comments|default(0) %}<span class="sidebar-count" aria-label="{{ admin_review.navigation.admin_comments }} awaiting approval">{{ admin_review.navigation.admin_comments }}</span>{% endif %}</a>
-            <a class="sidebar-link{{ route == 'admin_site_settings' ? ' active' : '' }}" href="{{ path('admin_site_settings') }}"{% if route == 'admin_site_settings' %} aria-current="page"{% endif %}>{{ icons.icon('page') }} Site settings</a>
-            <a class="sidebar-link{{ route == 'admin_site_navigation' ? ' active' : '' }}" href="{{ path('admin_site_navigation') }}"{% if route == 'admin_site_navigation' %} aria-current="page"{% endif %}>{{ icons.icon('menu') }} Navigation</a>
-            <a class="sidebar-link{{ is_users ? ' active' : '' }}" href="{{ path('admin_users') }}"{% if is_users %} aria-current="page"{% endif %}>{{ icons.icon('users') }} Users</a>
-            {% endif %}
-            {% if is_granted('ROLE_ADMIN') %}<a class="sidebar-link{{ is_accounts ? ' active' : '' }}" href="{{ path('admin_account_settings') }}"{% if is_accounts %} aria-current="page"{% endif %}>{{ icons.icon('users') }} Account settings</a>{% endif %}
-        </nav>
-        {% if is_granted('ROLE_ADMIN') %}
-        <div class="sidebar-section">Extensions</div>
-        <nav id="extension-navigation" aria-label="Extensions">
-            <a class="sidebar-link{{ route starts with 'admin_plugin' ? ' active' : '' }}" href="{{ path('admin_plugins') }}"{% if route starts with 'admin_plugin' %} aria-current="page"{% endif %}>{{ icons.icon('page') }} Plugins</a>
-            {% for link in plugin_links %}
-            {% set plugin_review = admin_review.plugins[link.id]|default([]) %}
-            {% set plugin_count = admin_review.navigation[link.route]|default(0) %}
-            <a class="sidebar-link{{ route starts with link.route ? ' active' : '' }}" href="{{ plugin_review ? plugin_review[0].url : link.url }}"{% if route starts with link.route %} aria-current="page"{% endif %}>{{ icons.icon('comments') }} <span>{{ link.name }}</span>{% if plugin_count %}<span class="sidebar-count" aria-label="{{ plugin_count }} need attention">{{ plugin_count }}</span>{% endif %}</a>
-            {% endfor %}
-        </nav>
-        {% endif %}
-        <div id="workspace-account" class="sidebar-bottom"><a class="sidebar-link" href="{{ path('member_account') }}">{{ icons.icon('users') }} My account</a>
-            <a class="sidebar-link" href="{{ path('app_home') }}">{{ icons.icon('external') }} Visit website</a>
-            <div class="account"><span class="avatar">{{ app.user.userIdentifier|first|upper }}</span><div><strong>{{ is_granted('ROLE_ADMIN') ? 'Administrator' : 'Editor' }}</strong><small>{{ app.user.userIdentifier }}</small></div></div>
-            <form action="{{ path('app_logout') }}" method="post">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
-                <button class="sidebar-link signout" type="submit">{{ icons.icon('logout', 18) }} Sign out</button>
-            </form>
-        </div>
-    </aside>
-    <div class="workspace">
-        <header class="workspace-header"><div class="breadcrumbs">Workspace <span>/</span> {% if is_overview %}Overview{% elseif is_mcp %}AI connections{% elseif is_publishing %}Publishing{% elseif is_series %}<a href="{{ path('admin_series') }}">Series</a>{% elseif is_backups %}Backups{% elseif is_extensions %}<a href="{{ path('admin_plugins') }}">Plugins</a>{% for link in plugin_links %}{% if route starts with link.route %}<span>/</span> <a href="{{ link.url }}">{{ link.name }}</a>{% endif %}{% endfor %}{% elseif is_themes %}<a href="{{ path('admin_themes') }}">Appearance</a>{% elseif is_accounts %}<a href="{{ path('admin_account_settings') }}">Account settings</a>{% elseif is_taxonomy %}<a href="{{ path('admin_taxonomy_index') }}">Categories &amp; tags</a>{% elseif is_patterns %}<a href="{{ path('admin_patterns') }}">Patterns</a>{% elseif is_history %}Revision history{% elseif is_comments %}<a href="{{ path('admin_comments') }}">Comments</a>{% elseif is_users %}<a href="{{ path('admin_users') }}">Users</a>{% if route != 'admin_users' %}<span>/</span> {{ route == 'admin_user_new' ? 'Add user' : 'Edit user' }}{% endif %}{% elseif is_blog %}<a href="{{ path('admin_posts') }}">Posts</a>{% if route != 'admin_posts' %}<span>/</span> {{ route == 'admin_post_editor_new' ? 'New post' : (route == 'admin_post_delete_confirmation' ? 'Delete post' : 'Edit post') }}{% endif %}{% elseif is_site %}<a href="{{ path(route == 'admin_site_settings' ? 'admin_site_settings' : 'admin_site_navigation') }}">{{ route == 'admin_site_settings' ? 'Site settings' : 'Site navigation' }}</a>{% elseif is_media %}<a href="{{ path('admin_media_index') }}">Media</a>{% else %}<a href="{{ path('admin_pages') }}">Pages</a>{% if route != 'admin_pages' %}<span>/</span> {{ route in ['admin_page_new', 'admin_editor_new'] ? 'New page' : (route == 'admin_page_delete_confirmation' ? 'Delete page' : 'Edit page') }}{% endif %}{% endif %}</div><div class="workspace-header-actions"><button type="button" class="admin-appearance-toggle" data-admin-appearance-toggle hidden aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13A9 9 0 0 1 11 3.2 9 9 0 1 0 20.8 13Z"></path></svg><span>Dark mode</span></button>{% if is_granted('ROLE_ADMIN') %}{% include 'admin/_attention_menu.html.twig' %}{% endif %}<a class="text-link" href="{{ path('app_home') }}">View website {{ icons.icon('external', 16) }}</a></div></header>
+    {% include 'admin/_workspace_shell.html.twig' %}
 {% else %}
-    {% if not is_auth %}{% set public_menu = site_menu() %}{% endif %}
+    {% if not is_auth %}{% set public_menu = site_menu(crumbs) %}{% endif %}
     <header class="site-header">
-        <a class="brand" href="{{ path('app_home') }}">{% if identity.logo %}<img class="site-brand-logo" src="{{ path('content_image',{id:identity.logo.src|split('/')|last}) }}" alt="{{ identity.logo.alt }}">{% else %}<span class="brand-mark">{{ identity.name == 'CMS89' ? '89' : identity.name|slice(0,2)|upper }}</span>{% endif %}<span>{{ identity.name }}</span></a>
+        <a class="brand" href="{{ path('app_home') }}">{% if identity.logo %}<img class="site-brand-logo" src="{{ path('content_image',{id:identity.logo.src|split('/')|last}) }}" alt="{{ identity.logo.alt }}">{% else %}<span class="brand-mark" aria-hidden="true">{{ identity.name == 'CMS89' ? '89' : identity.name|slice(0,2)|upper }}</span>{% endif %}<span title="{{ identity.name }}">{{ identity.name }}</span></a>
         {% if is_auth %}
-            <a class="text-link auth-home-link" href="{{ path('app_home') }}">Back to website {{ icons.icon('arrow', 16) }}</a>
+            <a class="text-link auth-home-link" href="{{ path('app_home') }}">{{ 'Back to website'|trans({}, 'site_navigation', public_locale) }} {{ icons.icon('arrow', 16) }}</a>
         {% else %}
-        <nav aria-label="Main navigation" class="site-navigation" data-site-navigation>
-            {{ navigation.items(public_menu) }}
+        <nav aria-label="{{ 'Main navigation'|trans({}, 'site_navigation', public_locale) }}" class="site-navigation" data-site-navigation>
+            {{ navigation.items(public_menu, locale: public_locale) }}
             {% if is_granted('ROLE_EDITOR') %}
-                <a class="button button-small site-workspace-link" href="{{ path('admin_pages') }}">Workspace {{ icons.icon('arrow', 16) }}</a>
+                <a class="button button-small site-workspace-link" href="{{ path('admin_home') }}">{{ 'Workspace'|trans({}, 'site_navigation', public_locale) }} {{ icons.icon('arrow', 16) }}</a>
             {% elseif app.user %}
-                <a href="{{ path('member_account') }}">My account</a>
-                <form action="{{ path('app_logout') }}" method="post" class="inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button class="site-signout" type="submit">Sign out</button></form>
+                <a href="{{ path('member_account') }}">{{ 'My account'|trans({}, 'site_navigation', public_locale) }}</a>
+                <form action="{{ path('app_logout') }}" method="post" class="inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button class="site-signout" type="submit">{{ 'Sign out'|trans({}, 'site_navigation', public_locale) }}</button></form>
             {% elseif registration_enabled() %}
-                <a href="{{ path('app_login') }}">Sign in</a><a class="button button-small" href="{{ path('member_register') }}">Join</a>
+                <a href="{{ path('app_login') }}">{{ 'Sign in'|trans({}, 'site_navigation', public_locale) }}</a><a class="button button-small" href="{{ path('member_register') }}">{{ 'Join'|trans({}, 'site_navigation', public_locale) }}</a>
             {% endif %}
         </nav>
         {% endif %}
     </header>
 {% endif %}
-<main id="main" class="{{ is_admin ? 'workspace-main' : 'site-main' }}">
+<main id="main" tabindex="-1" class="{{ is_admin ? 'workspace-main' : 'site-main' }}">
+    {% if not is_admin %}{% include '_breadcrumbs.html.twig' with {crumbs: crumbs, breadcrumb_locale: public_locale} only %}{% endif %}
     {% for message in app.flashes('success') %}
         <div class="notice" role="status">{{ icons.icon('check', 18) }}{{ message }}</div>
     {% endfor %}
@@ -122,8 +70,8 @@
 {% if is_admin %}
     </div>
 {% elseif not is_auth %}
-    {% if identity.contactEmail or identity.socialLinks %}<nav class="site-contact-links" aria-label="Contact and social links">{% if identity.contactEmail %}<a href="mailto:{{ identity.contactEmail }}">Contact</a>{% endif %}{% for link in identity.socialLinks %}<a href="{{ link.url }}" rel="me noopener">{{ link.label }}</a>{% endfor %}</nav>{% endif %}
-    <footer class="site-footer"><a class="brand-word" href="{{ path('app_home') }}">{{ identity.name }}<span class="status-dot"></span></a>{% if identity.tagline|trim %}<span>{{ identity.tagline }}</span>{% endif %}{% if is_granted('ROLE_EDITOR') %}<a href="{{ path('admin_pages') }}">Workspace {{ icons.icon('arrow', 14) }}</a>{% elseif not app.user %}<a href="{{ path('app_login') }}">Sign in {{ icons.icon('arrow', 14) }}</a>{% endif %}</footer>
+    {% if identity.contactEmail or identity.socialLinks %}<nav class="site-contact-links" aria-label="{{ 'Contact and social links'|trans({}, 'site_navigation', public_locale) }}">{% if identity.contactEmail %}<a href="mailto:{{ identity.contactEmail }}">Contact</a>{% endif %}{% for link in identity.socialLinks %}<a href="{{ link.url }}" rel="me noopener">{{ link.label }}</a>{% endfor %}</nav>{% endif %}
+    <footer class="site-footer"><a class="brand-word" href="{{ path('app_home') }}">{{ identity.name }}<span class="status-dot"></span></a>{% if identity.tagline|trim %}<span>{{ identity.tagline }}</span>{% endif %}{% if is_granted('ROLE_EDITOR') %}<a href="{{ path('admin_home') }}">{{ 'Workspace'|trans({}, 'site_navigation', public_locale) }} {{ icons.icon('arrow', 14) }}</a>{% elseif not app.user %}<a href="{{ path('app_login') }}">{{ 'Sign in'|trans({}, 'site_navigation', public_locale) }} {{ icons.icon('arrow', 14) }}</a>{% endif %}</footer>
 {% endif %}
 {% if public_menu is defined and public_menu|filter(item => item.children is not empty)|length > 0 and not (force_public_layout|default(false)) %}
     <script type="module" src="{{ app.request.basePath }}/navigation.js?v=2"></script>

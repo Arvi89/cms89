@@ -6,10 +6,10 @@ namespace App\Tests\Plugins;
 
 use App\Blog\Application\Comments\CommentQueries;
 use App\Blog\Application\Comments\ManageCommentSettings;
-use App\Blog\Contracts\Event\CommentSubmitted;
 use App\Blog\Contracts\PostEditor;
 use App\Identity\Application\ManageUsers;
 use App\Plugins\Contracts\PluginManager;
+use App\Tests\Support\CommentSubmissionCounter;
 use App\Tests\Support\TestDatabase;
 use Cms89\Captcha\Application\CaptchaSecret;
 use Doctrine\ORM\EntityManagerInterface;
@@ -113,7 +113,7 @@ final class CaptchaHttpTest extends WebTestCase
     {
         $this->login('admin@example.test');
         $crawler = $this->browser->request('GET', '/admin/plugins/captcha');
-        self::assertSelectorTextContains('[role="status"]', 'Setup needed');
+        self::assertSelectorTextContains('main [role="status"]', 'Setup needed');
         self::assertSelectorNotExists('script[src*="challenges.cloudflare.com"]');
         $old = $crawler->selectButton('Save CAPTCHA settings')->form();
         $this->browser->enableProfiler();
@@ -179,24 +179,22 @@ final class CaptchaHttpTest extends WebTestCase
     {
         $this->configure();
         $this->login();
-        $events = new \stdClass();
-        $events->count = 0;
-        self::getContainer()->get('event_dispatcher')->addListener(CommentSubmitted::class, static function () use ($events): void { ++$events->count; });
+        $events = self::getContainer()->get(CommentSubmissionCounter::class);
         $settings = self::getContainer()->get(ManageCommentSettings::class);
         $settings->configure(true, $settings->get()->version, ['minuteLimit' => 1]);
         $this->submit('The original comment.');
         self::assertResponseRedirects();
         self::assertSame(1, $this->http->getRequestsCount());
-        self::assertSame(1, $events->count);
+        self::assertSame(1, $events->count());
         $this->submit('The original comment.');
         self::assertResponseStatusCodeSame(429);
         self::assertSame(1, $this->http->getRequestsCount());
-        self::assertSame(1, $events->count);
+        self::assertSame(1, $events->count());
         self::assertGreaterThan(60, (int) $this->browser->getResponse()->headers->get('Retry-After'), 'Duplicate rejection reports its actual longer window.');
         $this->submit('The account quota rejects this.');
         self::assertResponseStatusCodeSame(429);
         self::assertSame(1, $this->http->getRequestsCount());
-        self::assertSame(1, $events->count);
+        self::assertSame(1, $events->count());
         self::assertCount(1, $this->pending());
     }
 
@@ -244,7 +242,7 @@ final class CaptchaHttpTest extends WebTestCase
         $this->browser->submit($crawler->selectButton('Test saved configuration')->form(), ['captcha_test[captcha]' => 'valid-test-token']);
         self::assertResponseRedirects('/admin/plugins/captcha/test', 303);
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('[role="status"]', 'CAPTCHA test passed');
+        self::assertSelectorTextContains('main > .notice[role="status"]', 'CAPTCHA test passed');
         self::assertFalse(self::getContainer()->get(PluginManager::class)->isEnabled('captcha'));
         self::assertCount(0, $this->pending());
         self::assertSame(1, $this->http->getRequestsCount());

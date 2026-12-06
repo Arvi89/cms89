@@ -110,10 +110,10 @@ final class SeriesWorkflowTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Reload it before saving');
         $browser->jsonRequest('POST', '/admin/editor/series-options', ['title' => 'Unprotected']);
         self::assertResponseStatusCodeSame(403);
-        $browser->request('GET','/admin/editor/posts/'.$one->id);
+        $browser->request('GET', '/admin/editor/posts/'.$one->id);
         $crawler = $browser->getCrawler();
-        $config = json_decode($crawler->filter('[data-editor-config]')->attr('data-editor-config'),true,flags: JSON_THROW_ON_ERROR);
-        $browser->jsonRequest('POST','/admin/editor/series-options',['title' => 'Inline series'],['HTTP_X_CSRF_TOKEN' => $config['csrf']]);
+        $config = json_decode($crawler->filter('[data-editor-config]')->attr('data-editor-config'), true, flags: JSON_THROW_ON_ERROR);
+        $browser->jsonRequest('POST', '/admin/editor/series-options', ['title' => 'Inline series'], ['HTTP_X_CSRF_TOKEN' => $config['csrf']]);
         self::assertResponseStatusCodeSame(201);
     }
 }

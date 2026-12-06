@@ -17,7 +17,12 @@
 {% endmacro %}
 {% macro node(node, context = {}) %}
     {%- if node.type == 'text' -%}{{ _self.marked(node.text, node.marks|default([])) }}
-    {%- elseif node.type == 'dynamicBlock' -%}{{ document_block(node.attrs.name, node.attrs.settings, context) }}
+    {%- elseif node.type == 'dynamicBlock' -%}
+        {%- if context.embedded.name|default(null) == node.attrs.name -%}
+            <div class="embedded-block">{{ include(context.embedded.view.template, context.embedded.view.parameters, with_context = false) }}</div>
+        {%- else -%}
+            {{ document_block(node.attrs.name, node.attrs.settings, context) }}
+        {%- endif -%}
     {%- elseif node.type == 'section' -%}
         <section class="composer-section" data-tone="{{ node.attrs.tone }}" data-width="{{ node.attrs.width }}" data-spacing="{{ node.attrs.spacing }}"><div class="composer-section-inner">{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</div></section>
     {%- elseif node.type == 'columns' -%}

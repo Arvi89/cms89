@@ -120,7 +120,7 @@ final class PatternLibraryTest extends WebTestCase
         self::assertResponseRedirects('/admin/patterns/'.$saved['id'], 303);
         $this->browser->followRedirect();
         self::assertInputValueSame('pattern_metadata[name]', 'New pattern name');
-        self::assertSelectorTextContains('[role="status"]', 'Pattern renamed.');
+        self::assertSelectorTextContains('main > .notice[role="status"]', 'Pattern renamed.');
     }
 
     public function testRenameAndDeleteRejectStaleVersionsAndDeleteRequiresCsrf(): void
@@ -144,7 +144,7 @@ final class PatternLibraryTest extends WebTestCase
         $this->browser->submitForm('Remove saved pattern');
         self::assertResponseRedirects('/admin/patterns', 303);
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('[role="status"]', 'Pattern removed.');
+        self::assertSelectorTextContains('main > .notice[role="status"]', 'Pattern removed.');
         self::assertSelectorTextContains('.empty-state', 'Keep a good idea close.');
         $this->browser->request('GET', '/admin/editor/patterns/'.$saved['id']);
         self::assertResponseStatusCodeSame(404);

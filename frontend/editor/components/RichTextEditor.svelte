@@ -305,7 +305,7 @@
         <div class="editor-toolbars">
             <EditorToolbar {editor} {transaction} {locked} {findOpen} imageEnabled={!!(onRequestImage || onRequestMedia)} mediaEnabled={!!onRequestMedia} patternsEnabled={!!onRequestPatterns}
                 onaction={id=>chooseAction(id,createActionContext(editor.state))}
-                onsymbols={event=>openActions(event,'symbols')}>
+                oninsert={openBlocks} ontools={event=>openActions(event,'toolbar')} onsymbols={event=>openActions(event,'symbols')}>
                 {@render toolbarActions?.()}
             </EditorToolbar>
             {#if findOpen && editor}<SearchPanel {editor} {locked} onclose={() => { findOpen = false; editor.commands.focus(); }} />{/if}

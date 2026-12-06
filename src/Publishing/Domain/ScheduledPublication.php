@@ -32,4 +32,9 @@ final class ScheduledPublication
     ) {
         $this->id = bin2hex(random_bytes(16));
     }
+
+    public function revision(): string
+    {
+        return $this->id.':'.$this->version;
+    }
 }

@@ -172,6 +172,18 @@ fields for signed-in users. Submitted replacements are ignored on the server;
 guests keep editable identity fields. Rendered forms must remain private to the
 requesting user and must not enter a shared HTML cache.
 
+For owner-managed features, store the scalar account ID. The
+`App\Identity\Contracts\ActiveAccounts` contract resolves an active, verified
+account by email for staff assignment and looks up a current delivery address
+by ID for private mail relay. Authorization stays with the plugin. Never expose
+delivery addresses on public listings.
+
+A plugin can link to its member tools from **Your account** by implementing
+`App\Identity\Contracts\MemberNavigationProvider` and tagging the provider
+`app.member_navigation`. Return route names and labels for links the current
+member can use. As with all route integrations, omit the links when disabled
+and check authorization again on the destination.
+
 ## Presentation and verification
 
 Provide semantic markup and scoped default styles using theme tokens such as
@@ -184,6 +196,13 @@ public/bundles/<bundle-name>/. Declare those relative CSS paths in stylesheets.
 Public pages load enabled plugin styles; administrator screens retain plugin
 styles while disabled so settings/inboxes stay usable. Bump the package version
 when shipping changed assets.
+
+When a plugin stores references to CMS media in its own records, implement
+`App\Backups\Contracts\RetainedMediaAssets` and tag it
+`app.backup_retained_media`. Return the referenced asset IDs even while the
+plugin is disabled. A content archive restore keeps the metadata of those
+assets if the archive lacks it. This contract does not add plugin tables to
+content archives.
 
 Test actual routes and service contracts: activation/dependencies, version
 conflicts, permissions, invalid input and disabled public writes. For content
@@ -208,4 +227,15 @@ configuration while active. Disabled plugins remain configurable and retain data
 Runtime integrations must handle external failures themselves; an active CAPTCHA
 fails closed if its secret becomes unavailable, until repaired or disabled.
 
-The host advertises cms89/plugin-api 1.1 for the comment form and activation-readiness contracts. The CAPTCHA package requires ^1.1; the runtime API major remains 1, so existing ^1.0 plugins remain compatible.
+The CAPTCHA package requires cms89/plugin-api ^1.1 for the comment form and activation-readiness contracts.
+
+## Editorial draft reviews
+
+Plugin API 1.2 adds Editor's DraftReviewProvider and Publishing's ReviewDrafts.
+The [Editorial review package](../../packages/editorial-review) contributes an optional
+review URL to the page and post editor. ReviewDrafts reads saved editorial text and
+its version. Publishing and scheduling run independently of this integration.
+
+Plugins can keep provider keys in an environment-specific encrypted vault through
+App\Plugins\Contracts\PluginSecrets. Use a stable plugin ID and an uppercase secret
+name. Store only public configuration in PluginManager settings.

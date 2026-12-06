@@ -102,6 +102,28 @@ test('homepage selection uses published pages while destination picker also expo
     assert.equal(button(target,'Add destination').disabled,true);
 });
 
+test('a homepage suggestion is preselected and takes effect only after Save navigation', async () => {
+    const config = configuration({homepageId: null});
+    config.homepageCandidate = secondId;
+    window.history.replaceState({}, '', '/admin/site/navigation?homepageCandidate=' + secondId + '#homepage');
+    try {
+        const {target, requests} = create(config);
+        await settle();
+        const homepage = target.querySelector('#homepage select');
+        assert.equal(homepage.value, secondId);
+        assert.equal(window.document.activeElement, homepage);
+        assert.match(target.querySelector('#homepage').textContent, /Save navigation to make Documentation your homepage/);
+        assert.deepEqual(requests, []);
+        button(target, 'Save navigation').click();
+        await settle();
+        assert.deepEqual(requests.map(request => request.payload), [{version: 2, homepageId: secondId, items: []}]);
+        assert.equal(button(target, 'Save navigation').disabled, true);
+        assert.doesNotMatch(target.querySelector('#homepage').textContent, /Save navigation to make/);
+    } finally {
+        window.history.replaceState({}, '', '/admin/site/navigation');
+    }
+});
+
 test('adding, nesting and reordering through mounted controls saves one versioned tree with CSRF',async()=>{
     const {target,requests}=create();
     const destination=target.querySelector('.navigation-add-section select');
@@ -232,4 +254,50 @@ test('saving removed menu items submits the remaining tree and ends local undo',
     assert.deepEqual(requests[0].payload.items.map(item=>item.label),['Contact']);
     assert.equal([...target.querySelectorAll('button')].some(button=>button.textContent === 'Undo removal'),false);
     assert.match(target.querySelector('.navigation-notice').textContent,/Saved/);
+});
+
+test('a proposed menu entry uses a valid editable label and is staged until navigation is saved',async()=>{
+    const config=configuration();
+    const longTitle='Workshop '+('🔧'.repeat(100));
+    config.targets[1].label=longTitle;
+    config.menuCandidate=secondId;
+    config.menuCandidateEditUrl='/admin/editor/pages/'+secondId+'?back%5Bstatus%5D=published';
+    const {target,requests}=create(config);
+    await settle();
+    const destination=target.querySelector('#add-to-menu select');
+    assert.equal(destination.value,'page:'+secondId);
+    assert.equal(button(target,'Save navigation').disabled,true);
+    button(target,'Add destination').click();
+    await settle();
+    assert.equal(requests.length,0);
+    const label=target.querySelector('.navigation-item-fields input').value;
+    assert.equal(Array.from(label).length,100);
+    assert.ok(longTitle.startsWith(label));
+    assert.equal(destination.value,'');
+    button(target,'Save navigation').click();
+    await settle();
+    assert.equal(requests[0].payload.items[0].label,label);
+    assert.match(target.querySelector('#add-to-menu .navigation-candidate a').textContent,/Find Workshop/);
+});
+
+test('an unconfirmed successful response leaves the edited menu and focuses the save error',async()=>{
+    let attempts = 0;
+    const {target,requests}=create(configuration({items:removableMenu()}),async()=>({
+        ok:true,status:200,redirected:false,json:async()=>{
+            if (++attempts === 1) throw new SyntaxError('Unexpected HTML');
+            return {version:3,homepageId:null,items:[{...removableMenu()[0],children:[null]}]};
+        },
+    }));
+    await settle();
+    await input(target.querySelector('.navigation-item-fields input'),'Reading room');
+    for (const attempt of [1,2]) {
+        button(target,'Save navigation').click();
+        await settle();
+        assert.equal(requests.length,attempt);
+        assert.equal(target.querySelector('.navigation-item-fields input').value,'Reading room');
+        const alert=target.querySelector('.navigation-alert');
+        assert.match(alert.textContent,/could not confirm the save/);
+        assert.equal(window.document.activeElement,alert);
+        assert.equal(button(target,'Save navigation').disabled,false);
+    }
 });

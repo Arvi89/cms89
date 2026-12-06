@@ -97,32 +97,30 @@ final class SidebarAreaTest extends WebTestCase
         self::assertSame(7, $state->areasById[$id]['postSidebar'][0]['settings']['count']);
         self::assertSame('Keep this block', $state->areasById[$id]['footer'][0]['settings']['title']);
         $this->browser->request('GET', '/admin/appearance/'.$id.'/design');
-        $this->browser->submitForm('Apply saved design');
+        $this->browser->submitForm('Activate theme');
         self::assertResponseRedirects('/admin/appearance', 303);
         $state = self::getContainer()->get(ThemeManager::class)->state();
         self::assertSame($id, $state->activeId);
         self::assertSame($state->areasById[$id], $state->activeAreas);
         $this->browser->request('GET', '/admin/appearance/'.$id.'/design');
-        self::assertSelectorNotExists('.theme-design-note');
+        self::assertSelectorNotExists('.theme-publishbar form');
 
         $this->browser->request('GET', '/admin/appearance/'.$id.'/areas/postSidebar/'.$block.'/edit');
         $this->browser->submitForm('Save block', ['sidebar_block_settings[title]' => 'An area-only change']);
         self::assertResponseRedirects('/admin/appearance/'.$id.'/areas', 303);
         $this->browser->request('GET', '/admin/appearance/'.$id.'/design');
-        self::assertSelectorTextContains('.theme-design-note', 'changes ready to apply');
+        self::assertSelectorTextContains('.theme-publishbar', 'Saved changes ready to apply');
         $this->browser->request('GET', '/admin/appearance');
-        self::assertSelectorTextContains('[data-theme-card="'.$id.'"]', 'saved design ready to apply');
-        self::assertSelectorExists('[data-theme-card="'.$id.'"] button:not([disabled])');
-        self::assertSelectorNotExists('[data-theme-card="'.$id.'"] button:disabled');
+        self::assertSelectorTextContains('[data-theme-card="'.$id.'"] .theme-card-status', 'Saved changes ready to apply');
+        self::assertSelectorNotExists('[data-theme-card="'.$id.'"] form');
 
         $this->browser->request('GET', '/admin/appearance/'.$id.'/design');
         $this->browser->submitForm('Apply saved design');
         self::assertResponseRedirects('/admin/appearance', 303);
         $this->browser->followRedirect();
-        self::assertSelectorExists('[data-theme-card="'.$id.'"] button:disabled');
-        self::assertSelectorTextNotContains('[data-theme-card="'.$id.'"]', 'saved design ready to apply');
+        self::assertSelectorNotExists('[data-theme-card="'.$id.'"] .theme-card-status');
         $this->browser->request('GET', '/admin/appearance/'.$id.'/design');
-        self::assertSelectorNotExists('.theme-design-note');
+        self::assertSelectorNotExists('.theme-publishbar form');
     }
 
     public function testBlocksCanBeMovedRemovedAndReorderedWithoutLosingSettings(): void

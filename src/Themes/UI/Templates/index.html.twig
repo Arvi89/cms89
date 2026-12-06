@@ -1,40 +1,44 @@
 {% extends 'base.html.twig' %}
+{% import '_icons.html.twig' as ui %}
 {% block title %}Appearance · CMS89{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{{ app.request.basePath }}/theme-admin.css?v=20261108d">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ app.request.basePath }}/theme-admin.css?v=20261130b">{% endblock %}
 {% block body %}
-<div class="page-heading appearance-heading"><div class="appearance-intro"><p class="eyebrow">Make it feel like you</p><h1>Appearance<span class="heading-dot">.</span></h1><p class="muted">Explore different layouts, navigation styles and editable areas. Preview each design with your own content before applying it.</p></div><a class="button button-secondary" href="#upload-theme">Upload a theme</a></div>
-<section class="theme-grid" aria-label="Installed themes">
-{% for theme in themes %}
-    {% set active = state.activeId == theme.id %}
-    {% set saved = saved_designs[theme.id] %}
-    {% set saved_changes = pending_designs[theme.id] %}
-    <article class="theme-card{{ active ? ' is-active' : '' }}" data-theme-card="{{ theme.id }}">
-        {% include '@themes/_cover.html.twig' %}
-        <div class="theme-card-copy">
-            <div class="theme-card-heading"><h2>{{ theme.name }}</h2>{% if active %}<span class="theme-active-label">Live theme</span>{% endif %}</div>
-            <p class="theme-card-description">{{ theme.description }}</p>
-            {% if theme.areas %}
-                <div class="theme-card-areas"><span>Editable areas</span><ul>{% for area in theme.areas %}<li>{{ area.label }}</li>{% endfor %}</ul></div>
-            {% else %}
-                <p class="theme-card-fixed">A focused layout with no editable areas.</p>
-            {% endif %}
-            <div class="theme-card-meta"><span>Version {{ theme.version }}</span><span>By {{ theme.author }}</span><span>{{ theme.bundled ? 'Included with CMS89' : 'Uploaded theme' }}</span></div>
-            {% if saved_changes %}<p class="microcopy">You have a saved design ready to apply.</p>{% endif %}
-            <div class="theme-card-actions">
-                <a class="button button-secondary button-small" href="{{ path('admin_theme_design', {id:theme.id}) }}">Customize</a>
-                {% if theme.areas %}<a class="text-link" href="{{ path('admin_theme_areas', {id:theme.id}) }}">Theme areas</a>{% endif %}
-                {% if theme.pageSidebar or theme.sidebars %}<a class="text-link" href="{{ path('admin_theme_variations', {id:theme.id}) }}">Sidebars</a>{% endif %}
-                <a class="text-link" href="{{ path('app_home', {theme_preview:theme.id}) }}" target="_blank" rel="noopener noreferrer">Preview ↗</a>
-                {{ form_start(activate_forms[theme.id]) }}{{ form_widget(activate_forms[theme.id]) }}<button class="button button-small" type="submit"{% if active and not saved_changes %} disabled{% endif %}>{{ active ? (saved_changes ? 'Apply design' : 'Active') : 'Activate' }}</button>{{ form_end(activate_forms[theme.id]) }}
-                {% if remove_forms[theme.id] is defined %}{{ form_start(remove_forms[theme.id], {attr:{class:'theme-remove'}}) }}{{ form_widget(remove_forms[theme.id]) }}<button class="text-link danger-text" type="submit">Remove</button>{{ form_end(remove_forms[theme.id]) }}{% endif %}
-            </div>
+<div class="page-heading appearance-heading">
+    <div class="appearance-intro">
+        <h1>Appearance</h1>
+        <p class="muted">Manage your live theme and preview installed designs with your published content.</p>
+    </div>
+    <a class="button button-secondary" href="#upload-theme">{{ ui.icon('plus', 16) }} Upload a theme</a>
+</div>
+{% set upload_panel %}
+    <section id="upload-theme" class="theme-upload-card" aria-labelledby="upload-theme-heading">
+        <div>
+            <h2 id="upload-theme-heading">Upload a theme</h2>
+            <p>Install a CMS89 theme ZIP from an author you trust. You can preview and customize the theme after installation.</p>
         </div>
-    </article>
-{% else %}<div class="empty-state"><h2>No themes are available.</h2><p>Check the bundled theme files or upload a theme below.</p></div>
-{% endfor %}
+        {{ form_start(upload_form, {attr:{class:'theme-upload-form'}}) }}
+            {{ form_errors(upload_form) }}
+            {{ form_rest(upload_form) }}
+            <button class="button" type="submit">Install theme</button>
+        {{ form_end(upload_form) }}
+    </section>
+{% endset %}
+{% if upload_form.vars.submitted %}{{ upload_panel }}{% endif %}
+
+{% if live_theme %}
+    {% include '@themes/_card.html.twig' with {theme:live_theme, live:true} %}
+{% endif %}
+
+<section class="theme-library" aria-labelledby="installed-themes-heading">
+    <h2 id="installed-themes-heading">{{ live_theme ? 'Other installed themes' : 'Installed themes' }}</h2>
+    <div class="theme-grid">
+        {% for theme in themes %}
+            {% include '@themes/_card.html.twig' with {theme:theme, live:false} %}
+        {% else %}
+            <div class="empty-state"><p>{{ live_theme ? 'Your live theme is the only theme installed.' : 'No themes are available.' }}</p></div>
+        {% endfor %}
+    </div>
 </section>
-<section id="upload-theme" class="theme-upload-card" aria-labelledby="upload-theme-heading">
-    <div><p class="eyebrow">A different perspective</p><h2 id="upload-theme-heading">Bring your own design.</h2><p>Upload a CMS89 theme ZIP, then customize and preview it before making it live.</p><p class="microcopy">Install themes from authors you trust. Packages contain presentation templates and static assets. The administration interface keeps its own design.</p></div>
-    {{ form_start(upload_form, {attr:{class:'theme-upload-form'}}) }}{{ form_errors(upload_form) }}{{ form_rest(upload_form) }}<button class="button" type="submit">Install theme</button>{{ form_end(upload_form) }}
-</section>
+
+{% if not upload_form.vars.submitted %}{{ upload_panel }}{% endif %}
 {% endblock %}

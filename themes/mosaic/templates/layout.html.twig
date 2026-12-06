@@ -9,7 +9,7 @@
     <header class="mosaic-masthead">
         <div class="mosaic-topline"><p>{{ site.tagline }}</p><div class="mosaic-account">{{ slots.account }}</div></div>
         <div class="mosaic-brandline"><a class="mosaic-wordmark" href="{{ site.homeUrl }}">{% if site.logo|default(null) %}<img class="theme-brand-logo" src="{{ site.logo.src }}" alt="{{ site.logo.alt ?: site.name }}">{% else %}{{ site.name }}{% endif %}</a><span class="mosaic-stamp" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
-        {% if slots.navigation|trim %}<nav class="mosaic-navigation" aria-label="Main navigation" data-site-navigation>{{ slots.navigation }}</nav>{% endif %}
+        {% if slots.navigation|trim %}<nav class="mosaic-navigation" aria-label="{{ site.navigationLabel|default('Main navigation') }}" data-site-navigation>{{ slots.navigation }}</nav>{% endif %}
     </header>
     <main id="main" class="mosaic-main{{ has_navigation ? ' has-navigation' : '' }}{{ has_rail ? ' has-discovery' : '' }}">
         <div class="mosaic-main-column">{{ slots.content }}</div>

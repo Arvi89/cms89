@@ -74,7 +74,7 @@ final class StdioWorkflowTest extends KernelTestCase
         $process = new \Symfony\Component\Process\Process([PHP_BINARY, 'bin/console', 'mcp:server', 'cms', '--env=test', '--no-debug', '--no-ansi'], dirname(__DIR__, 2), ['CMS_MCP_TOKEN' => '', 'APP_ENV' => 'test', 'APP_DEBUG' => '0']);
         $process->setTimeout(10);
         $process->run();
-        self::assertNotSame(0,$process->getExitCode());
-        self::assertStringContainsString('Set CMS_MCP_TOKEN',$process->getOutput().$process->getErrorOutput());
+        self::assertNotSame(0, $process->getExitCode());
+        self::assertStringContainsString('Set CMS_MCP_TOKEN', $process->getOutput().$process->getErrorOutput());
     }
 }

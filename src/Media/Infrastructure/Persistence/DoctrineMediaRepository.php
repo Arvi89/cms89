@@ -21,6 +21,13 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 #[AsAlias(MediaRepository::class)]
 final readonly class DoctrineMediaRepository implements MediaRepository
 {
+    private const ORDERS = [
+        'newest' => ['createdAt' => 'DESC', 'id' => 'DESC'],
+        'oldest' => ['createdAt' => 'ASC', 'id' => 'ASC'],
+        'name' => ['searchName' => 'ASC', 'id' => 'ASC'],
+        'size' => ['bytes' => 'DESC', 'createdAt' => 'DESC', 'id' => 'DESC'],
+    ];
+
     public function __construct(private EntityManagerInterface $em, private ?EventDispatcherInterface $events = null)
     {
     }
@@ -100,14 +107,35 @@ final readonly class DoctrineMediaRepository implements MediaRepository
     public function search(?string $folderId, string $search, int $offset, int $limit, ?array $assetIds = null, ?string $kind = null, string $sort = 'newest', ?bool $archived = false, array $excludedIds = []): array
     {
         $query = $this->query($folderId, $search, $assetIds, $kind, $archived, $excludedIds)->select('a');
-        match ($sort) {
-            'oldest' => $query->orderBy('a.createdAt', 'ASC')->addOrderBy('a.id', 'ASC'),
-            'name' => $query->orderBy('a.searchName', 'ASC')->addOrderBy('a.id', 'ASC'),
-            'size' => $query->orderBy('a.bytes', 'DESC')->addOrderBy('a.createdAt', 'DESC')->addOrderBy('a.id', 'DESC'),
-            default => $query->orderBy('a.createdAt', 'DESC')->addOrderBy('a.id', 'DESC'),
-        };
+        foreach (self::ORDERS[$sort] ?? self::ORDERS['newest'] as $field => $direction) {
+            $query->addOrderBy('a.'.$field, $direction);
+        }
 
         return $query->setFirstResult($offset)->setMaxResults($limit)->getQuery()->getResult();
+    }
+
+    public function position(string $id, ?string $folderId, string $search, ?array $assetIds, ?string $kind, string $sort, ?bool $archived, array $excludedIds): ?int
+    {
+        $order = self::ORDERS[$sort] ?? self::ORDERS['newest'];
+        $query = $this->query($folderId, $search, $assetIds, $kind, $archived, $excludedIds);
+        $target = (clone $query)
+            ->select(...array_map(static fn (string $field): string => 'a.'.$field.' AS '.$field, array_keys($order)))
+            ->andWhere('a.id = :target')->setParameter('target', $id)->getQuery()->getOneOrNullResult();
+        if (null === $target) {
+            return null;
+        }
+
+        // Count preceding files with the same sort keys and tie breaks as search().
+        $before = $query->expr()->orX();
+        $ties = [];
+        foreach ($order as $field => $direction) {
+            $comparison = 'ASC' === $direction ? '<' : '>';
+            $before->add($query->expr()->andX(...[...$ties, 'a.'.$field.' '.$comparison.' :'.$field]));
+            $ties[] = 'a.'.$field.' = :'.$field;
+            $query->setParameter($field, $target[$field]);
+        }
+
+        return (int) $query->select('COUNT(a.id)')->andWhere($before)->getQuery()->getSingleScalarResult();
     }
 
     public function count(?string $folderId = null, string $search = '', ?array $assetIds = null, ?string $kind = null, ?bool $archived = false, array $excludedIds = []): int

@@ -1,13 +1,20 @@
 /* CMS content workflow: publishing, recovery, settings and media dialogs. */
 .block-editor-shell { margin: 0; }
 .editor-topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.editor-context { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
 .editor-topbar .back-link { margin: 0; }
-.editor-save-status { display: inline-flex; align-items: center; gap: 7px; color: #5d7759; font-size: .72rem; }
+.editor-save-status { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: .79rem; }
 .editor-save-status.needs-attention { color: #8c6730; }
-.editor-top-actions { margin-left: auto; display: flex; flex-wrap: wrap; min-width: 0; max-width: 100%; gap: 8px; align-items: center; }
-.editor-top-actions .button { min-height: 36px; padding: 7px 11px; white-space: nowrap; }
-.editor-icon-action { display: inline-flex; align-items: center; min-height: 36px; border: 0; color: #586e59; background: transparent; padding: 6px 9px; font-size: .76rem; border-radius: 5px; }
-.editor-icon-action[aria-pressed=true] { background: #dfe8d7; }
+.editor-menu-link { font-size: .77rem; }
+.editor-top-actions { display: flex; flex-wrap: wrap; min-width: 0; max-width: 100%; gap: 8px; align-items: center; margin-inline-start: auto; }
+.editor-top-actions .button, .editor-actions-menu > summary { min-height: 36px; padding: 7px 11px; white-space: nowrap; }
+.editor-actions-menu { position: relative; }
+.editor-actions-menu > summary { list-style: none; cursor: pointer; }
+.editor-actions-menu > summary::-webkit-details-marker { display: none; }
+.editor-actions-menu-items { position: absolute; z-index: 20; inset: calc(100% + 5px) 0 auto auto; display: grid; min-width: 10rem; padding: 4px; background: var(--white); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px #173c3626; }
+.editor-actions-menu-items :is(a, button) { display: flex; align-items: center; width: 100%; min-height: 38px; border: 0; border-radius: 5px; padding: 7px 10px; background: transparent; color: var(--ink); font: inherit; font-size: .78rem; text-align: start; text-decoration: none; white-space: nowrap; }
+.editor-actions-menu-items :is(a, button):hover { background: var(--sage); }
+.editor-actions-menu-items button:disabled { opacity: .5; }
 .writing-layout { display: grid; grid-template-columns: minmax(0, 1fr) 235px; align-items: start; gap: 18px; }
 .writing-layout.settings-hidden { grid-template-columns: minmax(0, 1fr); }
 .document-kicker { display: flex; gap: 8px; align-items: center; font-size: .63rem; color: #718267; text-transform: uppercase; letter-spacing: .12em; margin-bottom: 20px; }
@@ -21,6 +28,7 @@
 .writing-settings { padding-top: 0; position: sticky; top: 16px; }
 .settings-section { border-bottom: 1px solid #dce4d4; padding-bottom: 16px; margin-bottom: 16px; }
 .settings-section .eyebrow { color: #7a8a6d; font-size: .62rem; margin-bottom: 8px; }
+.writing-settings-heading button { display: none; }
 .settings-section h2 { font-family: Georgia, serif; font-weight: 400; font-size: 1.1rem; margin-bottom: 10px; }
 .settings-section label { font-size: .72rem; margin-top: 12px; }
 .settings-section .page-display-option { display: flex; align-items: center; gap: 9px; min-height: 30px; margin: 6px 0 0; cursor: pointer; line-height: 1.5; }
@@ -44,8 +52,14 @@
 .editor-error p, .recovery-banner p { margin: 6px 0 10px; }
 .editor-error>div, .recovery-banner>div { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .editor-error a { font-size: .77rem; }
-.focus-mode { position: fixed; inset: 0; z-index: 30; padding: 20px max(20px, calc((100vw - 1050px)/2)); overflow: auto; background: #f5f7f0; margin: 0; }
-.focus-mode .editor-topbar { max-width: 1050px; margin: 0 auto 16px; }
+/* Focus mode removes the workspace chrome so it also leaves the tab order. */
+.admin-layout:has(.block-editor-shell.focus-mode) > .sidebar,
+.admin-layout:has(.block-editor-shell.focus-mode) .workspace-header .breadcrumbs,
+.admin-layout:has(.block-editor-shell.focus-mode) .workspace-header-actions > :not(dialog),
+.admin-layout:has(.block-editor-shell.focus-mode) .workspace-main > :is(.notice, .form-alert) { display: none; }
+.admin-layout:has(.block-editor-shell.focus-mode) :is(.workspace-header, .workspace-header-actions) { display: contents; }
+.admin-layout:has(.block-editor-shell.focus-mode) .workspace { margin: 0; }
+.admin-layout:has(.block-editor-shell.focus-mode) .workspace-main { max-width: 1050px; }
 .rich-preview-dialog { width: min(1200px, calc(100vw - 32px)); height: 90dvh; border: 1px solid #d9e1d2; padding: 0; border-radius: 10px; color: #284631; background: #edf1e7; }
 .rich-preview-dialog::backdrop { background: #112f29b0; backdrop-filter: blur(3px); }
 .rich-preview-toolbar { display: flex; align-items: center; gap: 20px; padding: 15px 22px; border-bottom: 1px solid #dbe3d2; background: #fff; }
@@ -66,22 +80,24 @@
 @media(max-width:950px) {
     .writing-layout { grid-template-columns: minmax(0, 1fr); }
     .writing-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; position: static; }
+    .writing-settings .writing-settings-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: space-between; margin-bottom: 12px; }
+    .writing-settings .writing-settings-heading h2 { margin: 0; }
+    .writing-settings .writing-settings-heading button { display: inline-flex; margin-inline-start: auto; }
     .writing-shortcuts { display: none; }
     .editor-topbar { gap: 12px; }
-    .editor-top-actions { margin-left: 0; flex: 1; justify-content: flex-end; }
 }
 @media(max-width:720px) {
     .block-editor-shell { margin: 0; }
     .editor-topbar { margin-bottom: 14px; gap: 10px; }
     .editor-topbar .back-link { font-size: .74rem; }
-    .editor-save-status { font-size: .65rem; margin-left: auto; max-width: 245px; }
-    .editor-top-actions { flex-basis: 100%; justify-content: space-between; }
-    .editor-top-actions .button { min-height: 44px; }
+    .editor-save-status { font-size: .74rem; }
+    .editor-top-actions { position: relative; flex-basis: 100%; margin-inline-start: 0; gap: 6px; }
+    .editor-actions-menu { position: static; }
+    .editor-top-actions .button { min-height: 44px; padding-inline: 8px; font-size: .75rem; }
     .writing-footer { padding: 8px 12px; font-size: .61rem; }
     .writing-settings { grid-template-columns: 1fr; gap: 0; padding: 12px 0; }
     .writing-settings .settings-section { margin-bottom: 14px; }
     .document-title { font-size: 2rem; }
-    .focus-mode { padding: 16px 12px; }
     .rich-preview-toolbar { padding: 12px; gap: 10px; flex-wrap: wrap; }
     .rich-preview-toolbar small { font-size: .58rem; }
     .preview-size-controls { margin: 0 0 0 auto; }
@@ -186,7 +202,10 @@
 
 /* Compact publishing controls keep a full touch target on coarse pointers. */
 @media (hover: none), (pointer: coarse) {
-    .editor-top-actions :is(.button, .editor-icon-action),
+    .editor-top-actions .button,
+    .editor-context :is(.back-link, .editor-menu-link),
+    .editor-actions-menu > summary,
+    .editor-actions-menu-items :is(a, button),
     .writing-footer button,
     .writing-settings :is(button, select, .page-display-option),
     .tag-input-control input,

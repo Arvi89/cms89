@@ -23,6 +23,31 @@ published content remain live while you edit, including after changing the draft
 URL. Publishing switches to the new URL and preserves previous links with an automatic redirect to the latest published address.
 Unpublish removes the public snapshot while keeping the draft.
 
+Use **Save draft** in the editor toolbar to save immediately. The toolbar shows
+whether the draft is saved or the live version is up to date. **View live** opens
+the published page or post. When there are newer changes in the draft, look for
+that link under **More**.
+
+The editor's back link returns to the same library search, status and results
+page, or to the Overview or Publishing queue you came from. It saves pending
+changes before returning. If the save fails, your work stays in the editor so
+you can retry. Revision history keeps the same return link after comparisons
+and restores.
+
+The Publication panel shows the saved version due to go live and its time in the
+site's timezone. Use **Replace schedule** to include later edits. In the Pages
+and Posts lists, **Manage schedule** opens that panel. **Publish now** asks for
+confirmation before publishing the current draft and cancelling the schedule.
+Use **Copy link** to share a read-only snapshot of a saved draft.
+
+When the Editorial review plugin is enabled, **Review draft** beside **Preview**
+saves pending edits and requests feedback on that version. Each suggestion quotes
+a passage and explains the proposed change. **Find passage** selects matching
+text, including quotes across paragraphs. A quoted caption or label selects the
+relevant block. Later edits mark the feedback out of date.
+You can publish or schedule a page or post even if you skip the review or the
+provider is unavailable.
+
 The document format is versioned JSON. The server validates allowed nodes, marks,
 nesting, size, and link protocols; Twig renders text with escaping. Preview runs
 inside a sandboxed iframe and is never a public preview link.
@@ -368,6 +393,13 @@ Later pages and list feeds retain equal cards. Each Blog posts block also offers
 **Card layout: Theme default / Equal cards**. Choose a category or tag filter and
 Equal cards for a regular selection while another page uses the theme’s lead
 layout. This overrides only that block, without changing the theme default.
+
+Enable **Show category tabs on the paginated feed** to let visitors switch among
+categories in the same page. This setting applies to the paginated feed when
+it has no fixed category. Tabs show categories with published posts that also
+match the feed's tag filter. Use **All categories tab label** to supply a site-specific
+label. Category and page are kept in the address, so links can be shared and still
+work with JavaScript disabled.
 Automatic category and tag archives continue to use the theme default.
 
 Posts now have **Featured image** in Post settings. Choose/upload from the same
@@ -438,11 +470,12 @@ toolbar or slash menu and choose **Save selected blocks**. Selection saves whole
 root blocks, preserving tables, lists and inline formatting. Search the library
 and insert a pattern at the cursor; slash insertion is a single undoable action.
 
-Patterns are shared among site editors. Each insertion makes independent content:
-renaming or removing the saved pattern does not alter existing pages. Manage names,
-preview content and remove patterns from **Patterns** in the workspace. Save
-revised blocks as a new pattern from the editor. Custom block limits still apply,
-so a pattern cannot add a second paginated feed or exceed the page’s block limits.
+Patterns are shared among site editors. Each insertion creates an independent
+copy. To revise a pattern, select the updated blocks and choose **Save selected
+blocks**, then **Replace a saved pattern**. Confirm the updated blocks for future
+insertions. Manage names, preview content and remove patterns from **Patterns**
+in the workspace. Custom block limits still apply, so a pattern cannot add
+a second paginated feed or exceed the page’s block limits.
 
 The Patterns module persists normalized document JSON and private media usage.
 A pattern alone never grants public access to an image. The reusable editor

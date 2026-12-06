@@ -21,6 +21,7 @@ use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PostUpdateEventArgs;
 use Doctrine\ORM\Events;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Clock;
@@ -180,7 +181,7 @@ final class PublicationWorkflowTest extends WebTestCase
         self::assertSame('draft', $pages->get($page->id)->status);
         self::assertSame('Corrected version', $pages->get($page->id)->title);
         self::assertSame('Another page', self::getContainer()->get(PublishedPages::class)->bySlug('reserved-later')->title);
-        $this->workflow()->schedule('page', $page->id, $current->version, $this->clock->now()->modify('+1 hour'));
+        $this->workflow()->schedule('page', $page->id, $current->version, $this->clock->now()->modify('+1 hour'), $state['schedule']['revision']);
         $this->clock->sleep(3601);
         self::assertSame(['published' => 1, 'failed' => 0], self::getContainer()->get(ManagePublications::class)->publishDue());
         self::assertSame('Corrected version', self::getContainer()->get(PublishedPages::class)->bySlug('corrected-version')->title);
@@ -277,7 +278,8 @@ final class PublicationWorkflowTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
         $this->browser->request('GET', $second);
         self::assertResponseIsSuccessful();
-        $pages->publish($page->id, $page->version);
+        // Publish through the kernel that handled the latest browser request.
+        self::getContainer()->get(PageEditor::class)->publish($page->id, $page->version);
         $this->browser->request('GET', $second);
         self::assertResponseStatusCodeSame(404);
     }
@@ -300,14 +302,96 @@ final class PublicationWorkflowTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $state = json_decode($this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame('2030-06-01T08:00:00+00:00', $state['schedule']['at']);
-        $this->browser->jsonRequest('POST', $endpoint, ['action' => 'schedule', 'version' => $page->version + 1, 'at' => '2030-06-01T11:00'], ['HTTP_X_CSRF_TOKEN' => $config['csrf']]);
+        $this->browser->jsonRequest('POST', $endpoint, ['action' => 'schedule', 'version' => $page->version + 1, 'at' => '2030-06-01T11:00', 'scheduleRevision' => $state['schedule']['revision']], ['HTTP_X_CSRF_TOKEN' => $config['csrf']]);
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('saved draft changed', $this->browser->getResponse()->getContent());
-        $this->browser->jsonRequest('POST', $endpoint, ['action' => 'cancel', 'version' => $page->version], ['HTTP_X_CSRF_TOKEN' => $config['csrf']]);
+        $this->browser->jsonRequest('POST', $endpoint, ['action' => 'cancel', 'version' => $page->version, 'scheduleRevision' => $state['schedule']['revision']], ['HTTP_X_CSRF_TOKEN' => $config['csrf']]);
         self::assertResponseIsSuccessful();
         self::assertNull(json_decode($this->browser->getResponse()->getContent(), true)['schedule']);
         $this->browser->restart();
         $this->browser->request('GET', $endpoint);
         self::assertResponseRedirects('http://localhost/login');
+    }
+
+    public static function contentTypes(): iterable
+    {
+        yield 'page' => ['page', PageEditor::class];
+        yield 'post' => ['post', PostEditor::class];
+    }
+
+    #[DataProvider('contentTypes')]
+    public function testUnconfirmedAndStalePublicationRequestsPreserveTheDraftAndSchedule(string $type, string $editor): void
+    {
+        (self::getContainer()->get(CreateAdministrator::class))('publisher@example.test', 'test-password-123');
+        $draft = self::getContainer()->get($editor)->save(bin2hex(random_bytes(16)), 0, 'Scheduled original', 'publish-safely', $this->doc('Original draft.'));
+        $id = $draft->id;
+        $path = '/admin/editor/'.$type.'s/'.$id;
+
+        $this->browser->request('GET', '/login');
+        $this->browser->submitForm('Sign in', ['_username' => 'publisher@example.test', '_password' => 'test-password-123']);
+        $library = $this->browser->request('GET', '/admin/'.$type.'s');
+        $staleForm = $library->filter('form[action$="/'.$id.'/publish"]')->form();
+        $blockEditor = $this->browser->request('GET', $path);
+        $config = json_decode($blockEditor->filter('[data-editor-config]')->attr('data-editor-config'), true, flags: JSON_THROW_ON_ERROR);
+        $headers = ['HTTP_X_CSRF_TOKEN' => $config['csrf']];
+        $schedule = ['action' => 'schedule', 'at' => '2030-06-01T10:00', 'version' => $draft->version];
+        $this->browser->jsonRequest('POST', $config['publicationUrl'], $schedule, $headers);
+        self::assertResponseIsSuccessful();
+        $first = $this->response()['schedule'];
+        $this->browser->jsonRequest('POST', $config['publicationUrl'], ['action' => 'share', 'version' => $draft->version], $headers);
+        self::assertResponseIsSuccessful();
+        $preview = $this->response()['preview'];
+
+        $this->browser->submit($staleForm);
+        self::assertResponseRedirects($path.'#publication', 303);
+        $this->browser->jsonRequest('POST', $config['publishUrl'], ['version' => $draft->version], $headers);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('schedule_conflict', $this->response()['code']);
+        self::assertSame($first, $this->response()['schedule']);
+        self::assertSame('draft', self::getContainer()->get($editor)->get($id)->status);
+        $this->browser->request('GET', $config['publicationUrl']);
+        self::assertSame($preview, $this->response()['preview']);
+
+        $this->browser->jsonRequest('POST', $config['publicationUrl'], [...$schedule, 'at' => '2030-06-01T11:00', 'scheduleRevision' => $first['revision']], $headers);
+        self::assertResponseIsSuccessful();
+        $updated = $this->response()['schedule'];
+        self::assertNotSame($first['revision'], $updated['revision']);
+        self::assertSame($first['version'], $updated['version']);
+        $cancel = ['action' => 'cancel', 'version' => $draft->version];
+        $this->browser->jsonRequest('POST', $config['publicationUrl'], [...$cancel, 'scheduleRevision' => $first['revision']], $headers);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame($updated, $this->response()['schedule']);
+        $this->browser->jsonRequest('POST', $config['publicationUrl'], [...$cancel, 'scheduleRevision' => $updated['revision']], $headers);
+        self::assertResponseIsSuccessful();
+        self::assertNull($this->response()['schedule']);
+
+        $this->browser->jsonRequest('POST', $config['publishUrl'], ['version' => $draft->version, 'scheduleRevision' => $updated['revision']], $headers);
+        self::assertResponseStatusCodeSame(409);
+        self::assertNull($this->response()['schedule']);
+        $this->browser->jsonRequest('POST', $config['publicationUrl'], $schedule, $headers);
+        self::assertResponseIsSuccessful();
+        $replacement = $this->response()['schedule'];
+        self::assertNotSame($first['revision'], $replacement['revision']);
+        $this->browser->jsonRequest('POST', $config['publishUrl'], ['version' => $draft->version, 'scheduleRevision' => $first['revision']], $headers);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame($replacement, $this->response()['schedule']);
+
+        $latest = self::getContainer()->get($editor)->save($id, $draft->version, 'Latest saved title', $draft->slug, $this->doc('Latest saved content.'));
+        $publish = ['version' => $draft->version, 'scheduleRevision' => $replacement['revision']];
+        $this->browser->jsonRequest('POST', $config['publishUrl'], $publish, $headers);
+        self::assertResponseStatusCodeSame(409);
+        self::assertArrayNotHasKey('code', $this->response());
+
+        $this->browser->jsonRequest('POST', $config['publishUrl'], [...$publish, 'version' => $latest->version], $headers);
+        self::assertResponseIsSuccessful();
+        self::assertSame('published', $this->response()['status']);
+        self::assertSame('Latest saved title', $this->response()['title']);
+        $this->browser->request('GET', $config['publicationUrl']);
+        self::assertSame(['schedule' => null, 'preview' => null], $this->response());
+    }
+
+    private function response(): array
+    {
+        return json_decode($this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
     }
 }

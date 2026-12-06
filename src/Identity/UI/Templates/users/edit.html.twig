@@ -6,7 +6,7 @@
 <div class="page-heading editor-heading"><div><p class="eyebrow">People and access</p><h1>{{ account ? 'Edit user' : 'Add user' }}<span class="heading-dot">.</span></h1></div></div>
 <div class="editor-grid user-editor">
     <section class="editor-card">
-        {{ form_start(form, {attr: {class: 'user-form'}}) }}
+        {{ form_start(form, {attr: {class: 'user-form', 'data-admin-unsaved': form.vars.submitted ? 'true' : 'false'}}) }}
             <div class="editor-fields">
                 {% if not form.vars.valid %}<div class="form-alert" role="alert">This user could not be saved.{{ form_errors(form) }}</div>{% endif %}
                 {{ form_row(form.username) }}

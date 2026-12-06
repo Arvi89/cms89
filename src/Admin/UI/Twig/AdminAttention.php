@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Admin\UI\Twig;
 
+use App\Admin\Contracts\AttentionItem;
 use App\Admin\Contracts\AttentionProvider;
+use App\Plugins\Contracts\PluginListContext;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -23,6 +26,7 @@ final readonly class AdminAttention
         private UrlGeneratorInterface $urls,
         private RequestStack $requests,
         private LoggerInterface $logger,
+        private ?PluginListContext $pluginList = null,
     ) {
     }
 
@@ -38,6 +42,7 @@ final readonly class AdminAttention
             return $request->attributes->get(self::REQUEST_CACHE);
         }
         $seen = [];
+        $pluginContext = $this->pluginList?->parameters() ?? [];
         foreach ($this->providers as $provider) {
             try {
                 $items = [];
@@ -50,10 +55,12 @@ final readonly class AdminAttention
                         throw new \LogicException('Duplicate administration attention item.');
                     }
                     $providerIds[$item->id] = true;
+                    $parameters = null === $item->pluginId ? $item->parameters : $item->parameters + $pluginContext;
                     $items[] = [
                         'id' => $item->id, 'label' => $item->label, 'count' => $item->count,
-                        'description' => $item->description, 'url' => $this->urls->generate($item->route, $item->parameters),
+                        'description' => $item->description, 'url' => $this->urls->generate($item->route, $parameters),
                         'navigationRoute' => $item->navigationRoute ?? $item->route, 'pluginId' => $item->pluginId,
+                        'routeMatch' => $this->routeMatch($item, $request),
                     ];
                 }
                 foreach ($items as $item) {
@@ -75,5 +82,26 @@ final readonly class AdminAttention
         $request?->attributes->set(self::REQUEST_CACHE, $view);
 
         return $view;
+    }
+
+    /** Prefer the most specific matching queue when several filters share a route. */
+    private function routeMatch(AttentionItem $item, ?Request $request): int
+    {
+        if (null === $request || $request->attributes->get('_route') !== $item->route) {
+            return 0;
+        }
+        $path = $request->attributes->all('_route_params');
+        $expected = $item->parameters;
+        if (!array_key_exists('page', $path)) {
+            unset($expected['page']);
+        }
+        $actual = $path + $request->query->all();
+        foreach ($expected as $name => $value) {
+            if (!is_scalar($actual[$name] ?? null) || (string) $actual[$name] !== (string) $value) {
+                return 0;
+            }
+        }
+
+        return 1 + count($expected);
     }
 }

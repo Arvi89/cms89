@@ -10,7 +10,7 @@ use App\Blog\Contracts\CommentModeration;
 use App\Blog\Contracts\PostEditor;
 use App\Identity\Application\ManageUsers;
 use App\Plugins\Contracts\PluginManager;
-use App\Tests\Support\TestDatabase;
+use App\Tests\Support\UsesIsolatedAiDatabase;
 use Cms89\AiModeration\Application\AssessmentResult;
 use Cms89\AiModeration\Application\CommentClassifier;
 use Cms89\AiModeration\Application\ProviderCredentials;
@@ -28,6 +28,8 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 final class AiModerationRequestTest extends WebTestCase
 {
+    use UsesIsolatedAiDatabase;
+
     private const KEY = 'private-request-test-provider-key';
     private const BODY = 'A promotional link unrelated to the article.';
 
@@ -42,12 +44,13 @@ final class AiModerationRequestTest extends WebTestCase
 
     protected function setUp(): void
     {
+        $this->useIsolatedAiDatabase();
         $this->browser = self::createClient();
         $this->browser->disableReboot();
         $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8::'.bin2hex(random_bytes(2)));
         $container = self::getContainer();
         $this->em = $container->get(EntityManagerInterface::class);
-        TestDatabase::reset($this->em);
+        $this->createIsolatedAiSchema($this->em);
 
         $credentials = $this->createStub(ProviderCredentials::class);
         $credentials->method('get')->willReturn(self::KEY);

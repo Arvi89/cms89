@@ -32,6 +32,8 @@ final class RememberMeTest extends WebTestCase
     public function testRememberMeIsOptionalAndOrdinaryLoginEndsWithTheBrowserSession(): void
     {
         $this->browser->request('GET', '/login');
+        self::assertSelectorExists('#password[type="password"][autocomplete="current-password"]');
+        self::assertSelectorExists('button[type="button"][aria-controls="password"][hidden]');
         self::assertSelectorExists('input[type="checkbox"][name="_remember_me"]');
         self::assertSelectorNotExists('input[name="_remember_me"][checked]');
         $this->browser->submitForm('Sign in', [

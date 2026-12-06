@@ -10,7 +10,11 @@ use App\Blog\Contracts\PostEditor;
 use App\Blog\Contracts\PostLibrary;
 use App\Blog\Contracts\PostMissing;
 use App\Content\Contracts\PageLibrary;
+use App\Publishing\Contracts\PublicationQueue;
+use App\Publishing\Contracts\PublicationWorkflow;
+use App\Publishing\Contracts\ScheduleConflict;
 use App\Shared\Http\LibraryQuery;
+use App\Site\Contracts\SiteConfiguration;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,11 +27,21 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class AdminPostController extends AbstractController
 {
     #[Route('', name: 'admin_posts', methods: ['GET'])]
-    public function index(Request $request, PostLibrary $posts, PageLibrary $pages, #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery()): Response
-    {
+    public function index(
+        Request $request,
+        PostLibrary $posts,
+        PageLibrary $pages,
+        PublicationQueue $queue,
+        SiteConfiguration $site,
+        #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery(),
+    ): Response {
+        $library = $posts->list($query->q, $query->status, $query->page);
         $parameters = [
-            'library' => $posts->list($query->q, $query->status, $query->page), 'query' => $query,
+            'library' => $library,
+            'query' => $query,
             'blog_page' => $pages->feature('blog.index'),
+            'schedules' => $queue->forContent('post', array_column($library['items'], 'id')),
+            'timezone' => $site->get()->identity['timezone'] ?? 'UTC',
         ];
         $response = new Response(headers: ['Cache-Control' => 'private, no-store', 'Vary' => 'X-Requested-With']);
 
@@ -49,7 +63,7 @@ final class AdminPostController extends AbstractController
     }
 
     #[Route('/{id}/{action}', name: 'admin_post_action', methods: ['POST'], requirements: ['id' => '[a-f0-9]{32}', 'action' => 'publish|unpublish|delete'])]
-    public function action(string $id, string $action, Request $request, PostEditor $posts, DeletePost $delete, #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery()): Response
+    public function action(string $id, string $action, Request $request, PostEditor $posts, DeletePost $delete, PublicationWorkflow $workflow, #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery()): Response
     {
         if (!$this->isCsrfTokenValid('post_'.$action.'_'.$id, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
@@ -60,7 +74,7 @@ final class AdminPostController extends AbstractController
         }
         try {
             match ($action) {
-                'publish' => $posts->publish($id, (int) $version),
+                'publish' => $workflow->publishNow('post', $id, null, fn () => $posts->publish($id, (int) $version)),
                 'unpublish' => $posts->unpublish($id, (int) $version),
                 'delete' => $delete($id, (int) $version),
                 default => throw $this->createNotFoundException(),
@@ -69,6 +83,12 @@ final class AdminPostController extends AbstractController
             return $this->render('@blog/admin/conflict.html.twig', ['message' => $e->getMessage()], new Response(status: Response::HTTP_CONFLICT, headers: ['Cache-Control' => 'no-store']));
         } catch (PostMissing) {
             throw $this->createNotFoundException();
+        } catch (ScheduleConflict) {
+            $this->addFlash('error', 'This post has a publication schedule. Review it in the editor before publishing now.');
+
+            $parameters = $query->parameters();
+
+            return $this->redirectToRoute('admin_post_editor_edit', ['id' => $id, '_fragment' => 'publication', ...([] === $parameters ? [] : ['back' => $parameters])], Response::HTTP_SEE_OTHER);
         } catch (\DomainException $e) {
             $this->addFlash('error', $e->getMessage());
 

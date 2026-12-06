@@ -4,15 +4,46 @@ declare(strict_types=1);
 
 namespace App\Plugins\UI\Twig;
 
+use App\Plugins\Contracts\PluginListContext;
 use App\Plugins\Contracts\PluginManager;
+use App\Plugins\UI\Http\PluginQuery;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Attribute\AsTwigFunction;
 
-final readonly class PluginNavigation
+#[AsAlias(PluginListContext::class)]
+final readonly class PluginNavigation implements PluginListContext
 {
-    public function __construct(private PluginManager $plugins, private UrlGeneratorInterface $urls)
+    public function __construct(private PluginManager $plugins, private UrlGeneratorInterface $urls, private RequestStack $requests)
     {
+    }
+
+    public function parameters(): array
+    {
+        $request = $this->requests->getCurrentRequest();
+        $queryParams = $request?->query->all() ?? [];
+        $context = in_array($request?->attributes->get('_route'), ['admin_plugins', 'admin_plugin_switch'], true)
+            ? $queryParams
+            : ($queryParams['plugins'] ?? null);
+        if (!is_array($context)) {
+            return [];
+        }
+        $q = $context['q'] ?? '';
+        $status = $context['status'] ?? 'all';
+        $query = new PluginQuery(
+            is_string($q) && mb_check_encoding($q, 'UTF-8') && mb_strlen($q) <= 200 ? $q : '',
+            in_array($status, PluginQuery::STATUSES, true) ? $status : 'all',
+        );
+
+        return $query->context();
+    }
+
+    #[AsTwigFunction('plugin_list_url')]
+    public function listUrl(string $id): string
+    {
+        return $this->urls->generate('admin_plugins', [...($this->parameters()['plugins'] ?? []), '_fragment' => 'plugin-'.$id]);
     }
 
     /** @return list<array{path: string, version: string}> */
@@ -36,10 +67,11 @@ final readonly class PluginNavigation
     public function links(): array
     {
         $links = [];
+        $context = $this->parameters();
         foreach ($this->plugins->all() as $plugin) {
             if (null !== $plugin->settingsRoute) {
                 try {
-                    $url = $this->urls->generate($plugin->settingsRoute);
+                    $url = $this->urls->generate($plugin->settingsRoute, $context);
                 } catch (RouteNotFoundException) {
                     continue;
                 }

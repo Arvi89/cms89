@@ -1,19 +1,31 @@
 {% extends 'base.html.twig' %}
-{% block title %}Your account · {{ site_identity().name }}{% endblock %}
+{% import '_icons.html.twig' as icons %}
+{% set account_locale = site_identity().language %}
+{% block title %}{{ 'My account'|trans({}, 'site_navigation', account_locale) }} · {{ site_identity().name }}{% endblock %}
 {% block body %}
-<section class="member-area">
-    <div class="page-heading"><div><p class="eyebrow">Your account</p><h1>Hello, {{ account.displayName }}.</h1><p class="muted">@{{ account.username }} · {{ account.email }}</p></div></div>
-    <p><a class="text-link" href="{{ path('member_comments') }}">My comments</a></p>
-    <p class="microcopy">Your email stays private. Contact an administrator if you need to change it.</p>
-    <div class="editor-card">
-    {{ form_start(form, {attr: {class: 'member-form'}}) }}
+<section class="member-area member-dashboard">
+    <header class="page-heading"><div><h1>{{ 'Hello, %name%.'|trans({'%name%': account.displayName}, 'site_member', account_locale) }}</h1><p class="muted">@{{ account.username }} · {{ account.email }}</p></div></header>
+    <nav aria-labelledby="account-activity-title">
+        <h2 id="account-activity-title">{{ 'My activity'|trans({}, 'site_member', account_locale) }}</h2>
+        <ul class="member-activity-links">
+            {% set actions = [{label: 'My comments'|trans({}, 'site_member', account_locale), route: 'member_comments'}]|merge(member_links) %}
+            {% for action in actions %}
+                {% set icon = {member_comments: 'comments', directory_mine: 'grid', events_mine: 'calendar', cms89_classifieds_mine: 'tag'}[action.route]|default('link') %}
+                <li><a href="{{ path(action.route) }}">{{ icons.icon(icon, 19) }}<span>{{ action.label }}</span>{{ icons.icon('arrow', 15) }}</a></li>
+            {% endfor %}
+        </ul>
+    </nav>
+    <section class="editor-card" aria-labelledby="account-profile-title">
+        {{ form_start(form, {attr: {class: 'member-form'}}) }}
         <div class="editor-fields">
+            <h2 id="account-profile-title">{{ 'Profile and password'|trans({}, 'site_member', account_locale) }}</h2>
+            <p class="microcopy">{{ 'Your email stays private. Contact an administrator if you need to change it.'|trans({}, 'site_member', account_locale) }}</p>
             {% if not form.vars.valid %}<div class="form-alert" role="alert">{{ form_errors(form) }}</div>{% endif %}
             {{ form_rest(form) }}
-            <p class="microcopy">Saving account changes signs out existing sessions. Sign in again after saving.</p>
+            <p class="microcopy">{{ 'Saving account changes signs out existing sessions. Sign in again after saving.'|trans({}, 'site_member', account_locale) }}</p>
         </div>
-        <div class="editor-savebar"><a class="text-link" href="{{ path('app_home') }}">Back to website</a><button class="button" type="submit">Save profile</button></div>
-    {{ form_end(form) }}
-    </div>
+        <div class="editor-savebar"><button class="button" type="submit">{{ 'Save profile'|trans({}, 'site_member', account_locale) }}</button></div>
+        {{ form_end(form) }}
+    </section>
 </section>
 {% endblock %}

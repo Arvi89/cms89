@@ -5,20 +5,20 @@ declare(strict_types=1);
 namespace App\Blog\Infrastructure\Navigation;
 
 use App\Blog\Domain\Post;
-use App\Blog\Domain\PostRepository;
 use App\Blog\Domain\PostStatus;
 use App\Content\Contracts\PageEditor;
 use App\Content\Contracts\PageMissing;
 use App\Content\Contracts\PublishedPages;
 use App\Site\Contracts\NavigationTarget;
 use App\Site\Contracts\NavigationTargetProvider;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 #[AutoconfigureTag('app.navigation_target_provider')]
 final readonly class BlogNavigationTargetProvider implements NavigationTargetProvider
 {
-    public function __construct(private PostRepository $posts, private UrlGeneratorInterface $urls, private PublishedPages $pages, private PageEditor $editor)
+    public function __construct(private EntityManagerInterface $em, private UrlGeneratorInterface $urls, private PublishedPages $pages, private PageEditor $editor)
     {
     }
 
@@ -29,7 +29,15 @@ final readonly class BlogNavigationTargetProvider implements NavigationTargetPro
 
     public function all(): array
     {
-        return [$this->index(), ...array_map($this->target(...), $this->posts->all())];
+        $targets = [$this->index()];
+        $rows = $this->em->getConnection()->iterateAssociative(
+            'SELECT id, title, published_title, published_slug, status FROM blog_posts ORDER BY updated_at DESC, id DESC',
+        );
+        foreach ($rows as $row) {
+            $targets[] = $this->target($row['id'], $row['title'], $row['published_title'], $row['published_slug'], PostStatus::from($row['status']));
+        }
+
+        return $targets;
     }
 
     public function find(string $id): ?NavigationTarget
@@ -37,9 +45,11 @@ final readonly class BlogNavigationTargetProvider implements NavigationTargetPro
         if ('index' === $id) {
             return $this->index();
         }
-        $post = $this->posts->find($id);
+        $post = $this->em->find(Post::class, $id);
 
-        return null === $post ? null : $this->target($post);
+        return null === $post ? null : $this->target(
+            $post->getId(), $post->getTitle(), $post->getPublishedTitle(), $post->getPublishedSlug(), $post->getStatus(),
+        );
     }
 
     private function index(): NavigationTarget
@@ -59,15 +69,15 @@ final readonly class BlogNavigationTargetProvider implements NavigationTargetPro
         }
     }
 
-    private function target(Post $post): NavigationTarget
+    private function target(string $id, string $title, ?string $publishedTitle, ?string $publishedSlug, PostStatus $status): NavigationTarget
     {
-        $published = PostStatus::Published === $post->getStatus();
+        $published = PostStatus::Published === $status;
 
         return new NavigationTarget(
-            'blog', $post->getId(), $published ? $post->getPublishedTitle() : $post->getTitle(),
-            $published ? $this->urls->generate('blog_post', ['slug' => $post->getPublishedSlug()]) : null,
-            $this->urls->generate('admin_post_editor_edit', ['id' => $post->getId()]),
-            $published ? 'published' : 'draft',
+            'blog', $id, $published ? $publishedTitle ?? 'Untitled post' : $title,
+            $published && null !== $publishedTitle && null !== $publishedSlug ? $this->urls->generate('blog_post', ['slug' => $publishedSlug]) : null,
+            $this->urls->generate('admin_post_editor_edit', ['id' => $id]),
+            $status->value,
         );
     }
 }

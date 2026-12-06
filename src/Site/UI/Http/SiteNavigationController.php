@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Site\UI\Http;
 
+use App\Shared\Http\EditorOriginQuery;
+use App\Site\Contracts\NavigationTarget;
 use App\Site\Contracts\NavigationTargets;
 use App\Site\Contracts\SettingsConflict;
 use App\Site\Contracts\SiteConfiguration;
@@ -11,6 +13,8 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
@@ -28,12 +32,44 @@ final class SiteNavigationController extends AbstractController
     }
 
     #[Route('', name: 'admin_site_navigation', methods: ['GET'])]
-    public function index(): Response
-    {
+    public function index(
+        Request $request,
+        #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE, options: ['regexp' => '/\A[a-f0-9]{32}\z/'])]
+        ?string $homepageCandidate = null,
+        #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE, options: ['regexp' => '/\A[a-f0-9]{32}\z/'])]
+        ?string $menuCandidate = null,
+        #[MapQueryString(key: 'back', validationFailedStatusCode: 400)]
+        EditorOriginQuery $back = new EditorOriginQuery(),
+    ): Response {
+        $site = $this->configuration->get();
+        $targets = $this->targets->all();
+        $publishedPages = array_filter($targets, static fn (NavigationTarget $target): bool => 'page' === $target->type && 'published' === $target->status && null !== $target->url);
+        $homepageCandidateMessage = null;
+        if ($request->query->has('homepageCandidate')) {
+            $publishedIds = array_column($publishedPages, 'id');
+            if (!in_array($homepageCandidate, $publishedIds, true)) {
+                $homepageCandidate = null;
+                $homepageCandidateMessage = 'That page is unavailable as a homepage. Choose a published page.';
+            } elseif (in_array($site->homepageId, $publishedIds, true)) {
+                if ($homepageCandidate !== $site->homepageId) {
+                    $homepageCandidateMessage = 'The site already has a homepage. The saved homepage is still selected.';
+                }
+                $homepageCandidate = null;
+            }
+        }
+        $menuPage = $request->query->has('menuCandidate')
+            ? array_find($publishedPages, static fn (NavigationTarget $target): bool => $target->id === $menuCandidate && $target->selectable)
+            : null;
+
         return $this->render('@site/navigation.html.twig', [
             'navigation_config' => [
-                'site' => $this->configuration->get(),
-                'targets' => $this->targets->all(),
+                'site' => $site,
+                'targets' => $targets,
+                'homepageCandidate' => $homepageCandidate,
+                'homepageCandidateMessage' => $homepageCandidateMessage,
+                'menuCandidate' => $menuPage?->id,
+                'menuCandidateMessage' => $request->query->has('menuCandidate') && null === $menuPage ? 'That page is unavailable. Choose a published page to add to the live menu.' : null,
+                'menuCandidateEditUrl' => null === $menuPage ? null : $this->generateUrl('admin_editor_edit', ['id' => $menuPage->id, ...$back->parameters()]),
                 'csrf' => $this->csrf->getToken('site_navigation')->getValue(),
                 'saveUrl' => $this->generateUrl('admin_site_navigation_save'),
                 'createPageUrl' => $this->generateUrl('admin_editor_new'),

@@ -86,6 +86,6 @@ final class ConnectionsHttpTest extends WebTestCase
         $browser->submitForm('Sign in', ['_username' => $owner->email, '_password' => 'test-password-123']);
         $browser->request('GET', '/admin/connections');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[aria-label="Your AI connections"]','Account changed');
+        self::assertSelectorTextContains('[aria-label="Your AI connections"]', 'Account changed');
     }
 }

@@ -1,35 +1,98 @@
 {% extends 'base.html.twig' %}
 {% import '_icons.html.twig' as icons %}
 {% block title %}Plugins · CMS89{% endblock %}
+{% block page_styles %}
+    <link rel="stylesheet" href="{{ app.request.basePath }}/content-library.css?v=1">
+    <link rel="stylesheet" href="{{ app.request.basePath }}/plugin-admin.css?v=1">
+{% endblock %}
 {% block body %}
-<div class="page-heading">
-    <div><p class="eyebrow">Extensions</p><h1>Plugins</h1><p class="muted">Add features to your site. Disabling a plugin keeps its content, settings and saved data.</p></div>
-</div>
-<div class="plugin-list">
-{% for card in cards %}
-    {% set plugin = card.plugin %}
-    <section class="card plugin-card" data-plugin-id="{{ plugin.id }}" aria-labelledby="plugin-title-{{ plugin.id }}">
-        <div class="section-heading">
-            <div><h2 id="plugin-title-{{ plugin.id }}">{{ plugin.name }}</h2><p class="muted">Version {{ plugin.pluginVersion }}</p></div>
-            <span class="badge plugin-status {{ plugin.enabled ? 'badge-published' : 'badge-draft' }}">{{ plugin.enabled ? 'Enabled' : 'Disabled' }}</span>
-        </div>
-        <p>{{ plugin.description }}</p>
-        {% if plugin.reason %}<p class="form-alert" role="status">{{ plugin.reason }}</p>{% endif %}
-        {% if plugin.requires %}<p class="microcopy">Requires: {{ plugin.requires|join(', ') }}</p>{% endif %}
-        {% set review_items = admin_review.plugins[plugin.id]|default([]) %}
-        {% if review_items %}<div class="plugin-review-links" aria-label="Needs review">{% for item in review_items %}<a class="plugin-review-link" href="{{ item.url }}"><span class="review-count">{{ item.count }}</span>{{ item.label }} {{ icons.icon('arrow', 16) }}</a>{% endfor %}</div>{% endif %}
-        {{ form_start(card.form) }}
-            {{ form_errors(card.form) }}
-            {{ form_widget(card.form.version) }}
-            <div class="form-actions">
-                <button class="button {{ plugin.enabled ? 'button-secondary' : 'button-primary' }}" type="submit"{% if not plugin.enabled and not plugin.compatible %} disabled{% endif %}>{{ plugin.enabled ? 'Disable' : 'Enable' }}</button>
-                {% if card.settings_url %}<a class="button button-secondary" href="{{ card.settings_url }}">Settings {{ icons.icon('arrow', 16) }}</a>{% endif %}
+    <div class="page-heading content-library-heading">
+        <div><h1>Plugins</h1><p class="muted">Disabling a plugin keeps its settings and saved content.</p></div>
+    </div>
+    <section class="library content-library plugin-library" aria-label="Installed plugins">
+        {% if installed_count %}
+            <div class="library-toolbar content-library-toolbar">
+                <nav class="filters" aria-label="Filter plugins by status">
+                    {% for status, label in {all: 'All', enabled: 'Enabled', disabled: 'Disabled'} %}
+                        <a class="filter" href="{{ path('admin_plugins', query.parameters(status)) }}"{% if status == query.status %} aria-current="page"{% endif %}>{{ label }} <span>{{ counts[status] }}</span></a>
+                    {% endfor %}
+                </nav>
+                <form role="search" method="get" action="{{ path('admin_plugins') }}" data-library-query>
+                    {% if query.status != 'all' %}<input type="hidden" name="status" value="{{ query.status }}">{% endif %}
+                    <label class="search-field">{{ icons.icon('search', 17) }}<span class="sr-only">Search plugins</span><input type="search" name="q" value="{{ search }}" maxlength="200" placeholder="Search plugins…" autocomplete="off"></label>
+                    <button class="button button-secondary button-small" type="submit">Search</button>
+                </form>
             </div>
-        {{ form_end(card.form) }}
+        {% endif %}
+        {% if cards %}
+            <div class="plugin-list">
+                {% for card in cards %}
+                    {% set plugin = card.plugin %}
+                    {% set row_id = 'plugin-' ~ plugin.id %}
+                    {% set blocked = plugin.enabled ? card.dependents is not empty : not plugin.compatible %}
+                    <article id="{{ row_id }}" class="plugin-library-entry" data-plugin-id="{{ plugin.id }}" aria-labelledby="{{ row_id }}-title" tabindex="-1">
+                        <span class="plugin-library-icon">{{ icons.icon('plug', 22) }}</span>
+                        <div class="plugin-library-details">
+                            <div class="plugin-library-title">
+                                <h2 id="{{ row_id }}-title">{{ plugin.name }}</h2>
+                                <span class="badge plugin-status {{ plugin.enabled ? 'badge-published' : 'badge-draft' }}"><span class="status-dot"></span>{{ plugin.enabled ? 'Enabled' : 'Disabled' }}</span>
+                            </div>
+                            <p class="plugin-library-description">{{ plugin.description }}</p>
+                            <p class="plugin-library-version">Version {{ plugin.pluginVersion }}</p>
+                            {% if card.requirements %}
+                                <p class="plugin-library-requirements">Requires {% for id, name in card.requirements %}{% if name %}<a href="{{ path('admin_plugins', {_fragment: 'plugin-' ~ id}) }}">{{ name }}</a>{% else %}{{ id }} (missing){% endif %}{{ not loop.last ? ', ' }}{% endfor %}</p>
+                            {% endif %}
+                            {% if plugin.reason or (plugin.enabled and card.dependents) %}
+                                <div class="plugin-library-warning" id="{{ row_id }}-requirements">
+                                    {% if plugin.reason %}<p>{{ plugin.reason }}</p>{% endif %}
+                                    {% if plugin.enabled and card.dependents %}
+                                        <p>Disable {% for id, name in card.dependents %}<a href="{{ path('admin_plugins', {_fragment: 'plugin-' ~ id}) }}">{{ name }}</a>{{ not loop.last ? ', ' }}{% endfor %} first.</p>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                            {% set review_items = admin_review.plugins[plugin.id]|default([]) %}
+                            {% if review_items %}
+                                <div class="plugin-review-links" role="group" aria-label="{{ plugin.name }} items that need review">
+                                    {% for item in review_items %}<a class="plugin-review-link" href="{{ item.url }}"><span class="review-count">{{ item.count }}</span>{{ item.label }} {{ icons.icon('arrow', 16) }}</a>{% endfor %}
+                                </div>
+                            {% endif %}
+                            {% if card.errors %}
+                                <div class="form-alert" role="alert">
+                                    {{ form_errors(card.errors) }}
+                                    {{ form_errors(card.errors.version) }}
+                                    {% if not card.matches_filter %}<p>{{ plugin.name }} now falls outside your current filters.</p>{% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="plugin-library-actions">
+                            {% if card.settings_url %}<a class="button button-secondary button-small" href="{{ card.settings_url }}" aria-label="Settings for {{ plugin.name }}">{{ icons.icon('settings', 16) }} Settings</a>{% endif %}
+                            {{ form_start(card.form) }}
+                                {{ form_widget(card.form.version) }}
+                                <button class="button {{ plugin.enabled or blocked ? 'button-secondary' : 'button-primary' }} button-small" type="submit" aria-label="{{ plugin.enabled ? 'Disable' : 'Enable' }} {{ plugin.name }}"{% if blocked %} disabled aria-describedby="{{ row_id }}-requirements"{% endif %}>{{ plugin.enabled ? 'Disable' : 'Enable' }}</button>
+                            {{ form_end(card.form) }}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="content-library-empty">
+                <span class="content-library-empty-icon">{{ icons.icon(installed_count ? 'search' : 'plug', 24) }}</span>
+                {% if installed_count %}
+                    <h2>No matching plugins</h2><p>Try a different search or status filter.</p>
+                    <a class="button button-secondary" href="{{ path('admin_plugins') }}">Clear filters</a>
+                {% else %}
+                    <h2>No plugins installed yet</h2><p>Install a CMS89 plugin through Composer during deployment, then return here to enable it.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+        {% if cards %}
+            <footer class="plugin-library-footer">
+                <span>{{ counts[query.status] }} of {{ installed_count }} installed</span>
+                {% if search != '' or query.status != 'all' %}<a class="text-link" href="{{ path('admin_plugins') }}">Clear filters</a>{% endif %}
+            </footer>
+        {% endif %}
     </section>
-{% else %}
-    <div class="card empty-state"><h2>No plugins installed yet</h2><p>Install a CMS89 plugin package with Composer, deploy its migrations, then return here to enable it.</p></div>
-{% endfor %}
-</div>
-<p class="microcopy">Plugin packages are installed and updated through Composer during deployment. Enabling and disabling their features happens here; disabling never uninstalls a package or deletes its data.</p>
+    {% if installed_count %}
+        <p class="microcopy plugin-library-note">Plugins are installed and updated through Composer during deployment.</p>
+    {% endif %}
 {% endblock %}

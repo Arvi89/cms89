@@ -27,6 +27,8 @@ final readonly class BlogEditorBlockProvider implements EditorBlockProvider
                 ['key' => 'showPagination', 'label' => 'Show pagination', 'type' => 'checkbox'],
                 ['key' => 'showImage', 'label' => 'Show featured images', 'type' => 'checkbox'],
                 ['key' => 'showExcerpt', 'label' => 'Show excerpts', 'type' => 'checkbox'],
+                ['key' => 'categoryTabs', 'label' => 'Show category tabs on the paginated feed', 'type' => 'checkbox'],
+                ['key' => 'allCategoriesLabel', 'label' => 'All categories tab label', 'type' => 'text', 'maxLength' => 80],
                 ['key' => 'showDate', 'label' => 'Show publication dates', 'type' => 'checkbox'],
             ],
         ]];

@@ -67,7 +67,7 @@ final class SidebarVariationTest extends WebTestCase
         self::assertSelectorNotExists('[data-sidebar-variation] team');
         self::assertSelectorTextContains('[data-sidebar-variation="'.$id.'"]', 'Draft');
         $this->browser->request('GET', '/admin/appearance/editorial/design');
-        self::assertSelectorTextContains('.theme-design-note', 'changes ready to apply');
+        self::assertSelectorTextContains('.theme-publishbar', 'Saved changes ready to apply');
         $this->browser->submitForm('Apply saved design');
         self::assertResponseRedirects('/admin/appearance', 303);
         $choices = self::getContainer()->get(PageSidebarChoices::class)->options();

@@ -79,7 +79,6 @@ final class ThemeAdminController extends AbstractController
         $state = $this->manager->state();
         $controls = ThemeDesign::controls($theme);
         $settings = ThemeDesign::resolve($theme, $state->settingsById[$id] ?? []);
-        $appliedSettings = ThemeDesign::resolve($theme, $state->activeSettings);
         $form = $this->createForm(ThemeDesignType::class, [...array_intersect_key($settings, $controls), 'version' => $state->version], ['controls' => $controls]);
         $form->handleRequest($request);
         $status = $form->isSubmitted() ? 422 : 200;
@@ -89,7 +88,7 @@ final class ThemeAdminController extends AbstractController
             unset($data['version']);
             try {
                 $this->manager->saveSettings($id, $data, $version);
-                $this->addFlash('success', 'Design saved for preview. Apply it when you are ready to update the website.');
+                $this->addFlash('success', 'Design saved for preview.');
 
                 return $this->redirectToRoute('admin_theme_design', ['id' => $id], 303);
             } catch (ThemeConflict $error) {
@@ -105,10 +104,7 @@ final class ThemeAdminController extends AbstractController
         return $this->render('@themes/design.html.twig', [
             'theme' => $theme, 'state' => $state, 'form' => $form,
             'controls' => $controls, 'control_groups' => $this->controlGroups($controls),
-            'has_saved_changes' => $state->activeId === $id && ($appliedSettings !== $settings
-                || $this->areas->resolve($theme, $state->areasById[$id] ?? []) !== $this->areas->resolve($theme, $state->activeAreas)
-                || $this->sidebars->resolve($theme, $state->variationsById[$id] ?? []) !== $this->sidebars->resolve($theme, $state->activeVariations)
-                || $this->assignmentsChanged($theme, $state)),
+            'has_saved_changes' => $this->hasSavedChanges($theme, $state),
             'preview_targets' => array_map(static function ($target) use ($id): array {
                 $parts = explode('#', $target->url, 2);
                 $url = $parts[0].(str_contains($parts[0], '?') ? '&' : '?').'theme_preview='.rawurlencode($id).(isset($parts[1]) ? '#'.$parts[1] : '');
@@ -123,6 +119,25 @@ final class ThemeAdminController extends AbstractController
     public function activate(string $id, Request $request): Response
     {
         return $this->action($id, $request, false);
+    }
+
+    #[Route('/{id}/remove', name: 'admin_theme_remove_confirm', methods: ['GET'], requirements: ['id' => '[a-z][a-z0-9]*(?:-[a-z0-9]+)*'])]
+    public function confirmRemoval(string $id): Response
+    {
+        try {
+            $theme = $this->themes->get($id);
+        } catch (ThemeMissing) {
+            throw $this->createNotFoundException();
+        }
+        $state = $this->manager->state();
+        if ($theme->bundled || $state->activeId === $id) {
+            throw $this->createNotFoundException();
+        }
+
+        return $this->render('@themes/remove.html.twig', [
+            'theme' => $theme,
+            'remove_form' => $this->actionForm('theme_remove', 'admin_theme_remove', $id, $state->version),
+        ], new Response(headers: ['Cache-Control' => 'private, no-store']));
     }
 
     #[Route('/{id}/remove', name: 'admin_theme_remove', methods: ['POST'], requirements: ['id' => '[a-z][a-z0-9]*(?:-[a-z0-9]+)*'])]
@@ -161,34 +176,37 @@ final class ThemeAdminController extends AbstractController
     private function listing(?FormInterface $upload = null, int $status = 200): Response
     {
         $state = $this->manager->state();
-        $themes = $this->themes->installed();
-        $activateForms = $removeForms = $savedDesigns = $pendingDesigns = [];
-        foreach ($themes as $theme) {
-            $savedDesigns[$theme->id] = ThemeDesign::resolve($theme, $state->settingsById[$theme->id] ?? []);
-            $pendingDesigns[$theme->id] = $state->activeId === $theme->id && ($savedDesigns[$theme->id] !== ThemeDesign::resolve($theme, $state->activeSettings)
-                || $this->areas->resolve($theme, $state->areasById[$theme->id] ?? []) !== $this->areas->resolve($theme, $state->activeAreas)
-                || $this->sidebars->resolve($theme, $state->variationsById[$theme->id] ?? []) !== $this->sidebars->resolve($theme, $state->activeVariations)
-                || $this->assignmentsChanged($theme, $state));
-            $activateForms[$theme->id] = $this->actionForm('theme_activate', 'admin_theme_activate', $theme->id, $state->version)->createView();
-            if (!$theme->bundled && $theme->id !== $state->activeId) {
-                $removeForms[$theme->id] = $this->actionForm('theme_remove', 'admin_theme_remove', $theme->id, $state->version)->createView();
-            }
+        $themes = [];
+        foreach ($this->themes->installed() as $theme) {
+            $themes[$theme->id] = $theme;
+        }
+        $liveTheme = $themes[$state->activeId] ?? $themes['evergreen'] ?? null;
+        if (null !== $liveTheme) {
+            unset($themes[$liveTheme->id]);
         }
 
         return $this->render('@themes/index.html.twig', [
-            'themes' => $themes, 'state' => $state, 'upload_form' => $upload ?? $this->uploadForm(),
-            'activate_forms' => $activateForms, 'remove_forms' => $removeForms,
-            'saved_designs' => $savedDesigns, 'pending_designs' => $pendingDesigns,
+            'live_theme' => $liveTheme, 'themes' => $themes,
+            'live_fallback' => null !== $liveTheme && $liveTheme->id !== $state->activeId,
+            'has_saved_changes' => null !== $liveTheme && $this->hasSavedChanges($liveTheme, $state),
+            'upload_form' => $upload ?? $this->uploadForm(),
         ], new Response(status: $status, headers: ['Cache-Control' => 'private, no-store']));
     }
 
-    private function assignmentsChanged(Theme $theme, ThemeState $state): bool
+    private function hasSavedChanges(Theme $theme, ThemeState $state): bool
     {
-        $draftVariations = $this->sidebars->resolve($theme, $state->variationsById[$theme->id] ?? []);
+        $id = $theme->id;
+        if ($state->activeId !== $id) {
+            return false;
+        }
+        $draftVariations = $this->sidebars->resolve($theme, $state->variationsById[$id] ?? []);
         $liveVariations = $this->sidebars->resolve($theme, $state->activeVariations);
 
-        return $this->assignments->resolve($theme, $state->sidebarAssignmentsById[$theme->id] ?? [], $draftVariations)
-            !== $this->assignments->resolve($theme, $state->activeSidebarAssignments, $liveVariations);
+        return ThemeDesign::resolve($theme, $state->settingsById[$id] ?? []) !== ThemeDesign::resolve($theme, $state->activeSettings)
+            || $this->areas->resolve($theme, $state->areasById[$id] ?? []) !== $this->areas->resolve($theme, $state->activeAreas)
+            || $draftVariations !== $liveVariations
+            || $this->assignments->resolve($theme, $state->sidebarAssignmentsById[$id] ?? [], $draftVariations)
+                !== $this->assignments->resolve($theme, $state->activeSidebarAssignments, $liveVariations);
     }
 
     private function controlGroups(array $controls): array

@@ -1,0 +1,81 @@
+{% import '_icons.html.twig' as ui %}
+{% set actions = [
+    {label: 'Create page', route: 'admin_editor_new', icon: 'plus'},
+    {label: 'Write a post', route: 'admin_post_editor_new', icon: 'plus'},
+    {label: 'Add media', route: 'admin_media_index', icon: 'plus', url: path('admin_media_index', {view: 'upload'}), keywords: 'upload image photo pdf file'},
+    {label: 'Media galleries', route: 'admin_media_index', icon: 'image', url: path('admin_media_index', {view: 'galleries'}), keywords: 'gallery photo album'},
+]|merge(links) %}
+{% set actions = actions|merge([
+    {label: 'Add a video link', route: 'admin_media_index', icon: 'plus', url: path('admin_media_index', {view: 'video'}), keywords: 'media youtube vimeo embed'},
+    {label: 'Browse archived files', route: 'admin_media_index', icon: 'archive', url: path('admin_media_index', {status: 'archived'}), keywords: 'restore media archive'},
+    {label: 'Create a series', route: 'admin_series_new', icon: 'plus', keywords: 'group related posts'},
+    {label: 'Create a category', route: 'admin_taxonomy_new', icon: 'tag', url: path('admin_taxonomy_new', {type: 'category'}), keywords: 'add category taxonomy'},
+    {label: 'Create a tag', route: 'admin_taxonomy_new', icon: 'tag', url: path('admin_taxonomy_new', {type: 'tag'}), keywords: 'add tag taxonomy'},
+]) %}
+{% if administrator %}
+    {% set actions = actions|merge([
+        {label: 'Choose the homepage', route: 'admin_site_navigation', icon: 'page', url: path('admin_site_navigation', {_fragment: 'homepage'}), keywords: 'set front page change home'},
+        {label: 'Add a link to the site menu', route: 'admin_site_navigation', icon: 'menu', url: path('admin_site_navigation', {_fragment: 'add-to-menu'}), keywords: 'edit navigation menu add page'},
+        {label: 'Upload a theme', route: 'admin_themes', icon: 'palette', url: path('admin_themes', {_fragment: 'upload-theme'}), keywords: 'install theme zip'},
+        {label: 'Add a user', route: 'admin_user_new', icon: 'users', keywords: 'create account invite editor member'},
+        {label: 'Review pending comments', route: 'admin_comments', icon: 'comments', url: path('admin_comments', {status: 'pending'}), keywords: 'moderate approve queue'},
+        {label: 'Download a content backup', route: 'admin_backups', icon: 'archive', url: path('admin_backups', {_fragment: 'download-backup'}), keywords: 'create export backup archive'},
+        {label: 'Restore from a backup', route: 'admin_backups', icon: 'archive', url: path('admin_backups', {_fragment: 'restore-backup'}), keywords: 'upload inspect recovery archive'},
+    ]) %}
+{% endif %}
+{% set keywords = {
+    admin_editor_new: 'new page',
+    admin_post_editor_new: 'new create blog post',
+    admin_home: 'dashboard workbench',
+    admin_pages: 'content library',
+    admin_posts: 'blog articles',
+    admin_publishing: 'schedule calendar',
+    admin_media_index: 'media library photos images files videos',
+    admin_patterns: 'reusable blocks',
+    admin_series: 'collection',
+    admin_taxonomy_index: 'taxonomy categories and tags',
+    admin_mcp_connections: 'mcp',
+    admin_themes: 'themes customize change design appearance preview upload install',
+    admin_site_navigation: 'menu homepage',
+    admin_site_settings: 'identity timezone',
+    admin_comments: 'moderation review inbox',
+    admin_users: 'members editors',
+    admin_plugins: 'installed extensions activate enable disable settings',
+    admin_backups: 'export restore',
+    admin_account_settings: 'registration sign in',
+} %}
+<button type="button" class="workspace-search-trigger workspace-control" data-workspace-search-open aria-haspopup="dialog" aria-controls="workspace-search" aria-keyshortcuts="Control+K Meta+K" title="Search workspace" hidden>
+    {{ ui.icon('search', 18) }} <span class="workspace-control-label">Search workspace</span> <kbd data-workspace-search-shortcut aria-hidden="true">Ctrl K</kbd>
+</button>
+<dialog class="workspace-search" id="workspace-search" aria-labelledby="workspace-search-title" data-workspace-search data-url="{{ path('admin_workspace_search') }}">
+    <div class="workspace-search-header">
+        <h2 id="workspace-search-title">Search workspace</h2>
+        <form method="dialog">
+            <button type="submit" class="icon-button" aria-label="Close workspace search">{{ ui.icon('close', 20) }}</button>
+        </form>
+    </div>
+    <div class="workspace-search-query">
+        {{ ui.icon('search', 20) }}
+        <label class="sr-only" for="workspace-search-query">Search content and workspace tasks</label>
+        <input type="search" id="workspace-search-query" autocomplete="off" spellcheck="false" maxlength="200" placeholder="Search content and workspace tasks" aria-controls="workspace-search-results" autofocus data-workspace-search-query>
+    </div>
+    <div id="workspace-search-results" class="workspace-search-results">
+        <section aria-labelledby="workspace-search-content-title" data-workspace-search-content hidden>
+            <h3 id="workspace-search-content-title">Matches</h3>
+            <ul data-workspace-search-items></ul>
+        </section>
+        <p class="workspace-search-status" data-workspace-search-status role="status"></p>
+        <section aria-labelledby="workspace-search-actions-title" data-workspace-search-actions>
+            <h3 id="workspace-search-actions-title">Shortcuts</h3>
+            <ul>
+                {% for action in actions %}
+                    <li data-workspace-search-action="{{ action.label|lower }} {{ action.keywords ?? keywords[action.route]|default('') }}"{{ loop.index > 7 ? ' hidden' : '' }}>
+                        <a class="workspace-search-result" href="{{ action.url ?? path(action.route) }}">
+                            {{ ui.icon(action.icon, 17) }} <span>{{ action.label }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+</dialog>

@@ -8,19 +8,22 @@
     import MediaItems from './MediaItems.svelte';
     import MediaAssetDetails from './MediaAssetDetails.svelte';
     import ImageAdjustmentControls from '../editor/components/ImageAdjustmentControls.svelte';
-    import { mediaItemUrl, assetIdFromSource, mergeMediaPage, formatImageSize, LatestMediaRequest, mediaKind, mediaKindLabel } from './media-picker.js';
+    import { mediaItemUrl, assetIdFromSource, mergeMediaPage, formatImageSize, LatestMediaRequest, mediaKind, mediaKindLabel, MEDIA_PAGE_SIZE, MAX_MEDIA_OFFSET } from './media-picker.js';
+    import { editorFromMedia } from './media-workspace-location.js';
 
-    let {editor = null,media,config,index = null,position = null,range = null,onclose = () => {},standalone = false,onSelectImage = null,onSelectImages = null,maxSelection = 20,excludedIds = [],selectionLabel = 'Use featured image',initialImage = null,kind = 'image',initialSource = '',onCreateGallery = null} = $props();
+    let {editor = null,media,config,index = null,position = null,range = null,onclose = () => {},standalone = false,onSelectImage = null,onSelectImages = null,maxSelection = 20,excludedIds = [],selectionLabel = 'Use featured image',initialImage = null,kind = 'image',initialSource = '',onCreateGallery = null,initialLocation = null,onlocationchange = null,oninspectorbusychange = null} = $props();
     const instanceId = $props.id();
     const contentLabel = $derived(config.mediaContentLabel || (config.mediaContentType === 'post' ? 'post' : 'page'));
-    const usageEditUrl = usage => usage.type === 'site' ? config.siteSettingsUrl : usage.type === 'page' ? config.pageEditUrl : usage.type === 'post' ? config.postEditUrl : usage.type === 'gallery' ? config.galleryEditUrl : usage.type === 'pattern' ? config.patternEditUrl : usage.type === 'theme' ? config.themeAreasUrl : null;
     let dialog = $state();
     let browserPanel=$state();
     let placementPanel=$state();
     let bulkPanel=$state();
-    let tab = $state('library');
+    const location = untrack(()=>initialLocation);
+    let tab = $state(location?.tab || 'library');
+    let linkedAsset = $state(location?.tab==='library' ? location.asset : null);
+    let linkedError = $state('');
     const requestedKind=$derived(standalone ? 'all' : (typeof onSelectImage === 'function' || typeof onSelectImages === 'function') ? 'image' : kind === 'file' ? 'document' : kind);
-    let kindFilter=$state(untrack(()=>standalone ? 'all' : (typeof onSelectImage === 'function' || typeof onSelectImages === 'function') ? 'image' : kind === 'file' ? 'document' : kind));
+    let kindFilter=$state(untrack(()=>standalone ? location?.kind || 'all' : (typeof onSelectImage === 'function' || typeof onSelectImages === 'function') ? 'image' : kind === 'file' ? 'document' : kind));
     let source = $state('');
     let displayTitle=$state('');
     let originalName=$state('');
@@ -46,10 +49,13 @@
     let naturalHeight = $state(null);
     let selected = $state.raw(null);
     let folders = $state.raw([]);
+    let foldersExpanded=$state(false);
+    let filtersExpanded=$state(!!location && (location.status==='archived' || location.usage!=='all' || location.sort!=='newest'));
     let items = $state.raw([]);
-    let filter = $state.raw({kind:'all'});
-    let search = $state('');
+    let filter = $state.raw(location?.filter || {kind:'all'});
+    let search = $state(location?.search || '');
     let total = $state(0);
+    let firstOffset = $state(location?.offset || 0);
     let nextOffset = $state(0);
     let loading = $state(false);
     let libraryError = $state('');
@@ -73,9 +79,9 @@
     const selecting = $derived(typeof onSelectImage === 'function' || multiple);
     const selectionLimit = $derived(Math.max(1,Math.min(20,Number.isInteger(maxSelection) ? maxSelection : 20)));
     let selectedImages = $state.raw([]);
-    let sort=$state('newest');
-    let usage=$state('all');
-    let status=$state('active');
+    let sort=$state(location?.sort || 'newest');
+    let usage=$state(location?.usage || 'all');
+    let status=$state(location?.status || 'active');
     const viewKey='cms89.media.view';
     function readView(){try{return localStorage.getItem(viewKey)==='list'?'list':'grid';}catch{return 'grid';}}
     let view=$state(untrack(readView));
@@ -87,6 +93,7 @@
     let bulkConflict=$state(false);
     let metadataDirty=$state(false);
     let assetDetails=$state();
+    let inspectorBusy=$state(false);
     let archivedCandidate=$state.raw(null);
     const bulkLimit=60;
     const canCreateGallery=$derived(!!onCreateGallery && bulkItems.length>0 && bulkItems.length<=20 && bulkItems.every(item=>mediaKind(item)==='image' && !item.archived));
@@ -120,28 +127,105 @@
         rememberDimensions(attrs.naturalWidth,attrs.naturalHeight);
     }
 
-    const busy = $derived(uploading || checkingUploadSession || folderBusy || moving || applying || bulkBusy);
+    const busy = $derived(uploading || checkingUploadSession || folderBusy || moving || applying || bulkBusy || inspectorBusy);
+    function inspectorSaving(value) {
+        inspectorBusy=value;
+        oninspectorbusychange?.(value);
+    }
     const activeFolder = $derived(filter.kind === 'folder' ? folders.find(folder=>folder.id === filter.id) : null);
     const allLabel=$derived(requestedKind === 'image' ? 'All images' : requestedKind === 'document' ? 'All PDFs' : requestedKind === 'video' ? 'All videos' : 'All media');
     const filterLabel = $derived(filter.kind === 'page' ? 'Used in this ' + contentLabel : filter.kind === 'unfiled' ? 'No collection' : activeFolder?.name || allLabel);
     const selectedKind=$derived(selected ? mediaKind(selected) : requestedKind);
     const tabs=$derived(['library',...(requestedKind !== 'video' ? ['upload'] : []),...(['all','video'].includes(requestedKind) ? ['video'] : [])]);
     const insertLabel=$derived(selectedKind === 'video' ? 'video' : selectedKind === 'document' ? 'PDF' : 'image');
+    const filtered=$derived(!!search.trim() || filter.kind!=='all' || kindFilter!==requestedKind || usage!=='all' || status!=='active');
+    const selectedIndex=$derived(standalone && selected ? items.findIndex(item=>item.id===selected.id) : -1);
+    const selectedOffset=$derived(firstOffset + Math.floor(Math.max(0,selectedIndex)/MEDIA_PAGE_SIZE)*MEDIA_PAGE_SIZE);
+    const currentLocation=$derived({tab,asset:bulkMode ? null : selected?.id || linkedAsset,search,filter,kind:kindFilter,status,usage,sort,offset:selectedOffset});
+    const hasEarlier=$derived(firstOffset>0 && firstOffset-MEDIA_PAGE_SIZE<=MAX_MEDIA_OFFSET);
+    const hasMore=$derived(nextOffset<total && nextOffset<=MAX_MEDIA_OFFSET);
+    const hasNext=$derived(selectedIndex>=0 && (selectedIndex+1<items.length || hasMore));
+    $effect(()=>{onlocationchange?.(currentLocation);});
 
-    async function loadImages(reset = true) {
+    function usageEditUrl(usage) {
+        const template = {
+            site:config.siteSettingsUrl, page:config.pageEditUrl, post:config.postEditUrl,
+            gallery:config.galleryEditUrl, pattern:config.patternEditUrl, theme:config.themeAreasUrl,
+        }[usage.type];
+        if (typeof template!=='string') return null;
+        const url=mediaItemUrl(template,usage.id);
+        return ['page','post'].includes(usage.type) ? editorFromMedia(url,currentLocation) : url;
+    }
+
+    async function stepFile(direction) {
+        const id=selected?.id;
+        if (busy || loading || !id || selectedIndex<0) return;
+        if (direction===1 && selectedIndex+1===items.length && hasMore) await loadImages(false);
+        if (direction===-1 && selectedIndex===0 && hasEarlier) await loadEarlier();
+        if (selected?.id!==id || selectedIndex<0 || libraryError) return;
+        const next=items[selectedIndex+direction];
+        if (next) chooseImage(next,false,true);
+    }
+
+    async function openLinkedAsset() {
+        linkedError='';
+        try {
+            const response=await detailRequest.run(signal=>media.item(linkedAsset,{signal}));
+            if(response.stale || destroyed)return;
+            const item=response.value;
+            selectImage(item,false,true);
+            const itemStatus=item.archived ? 'archived' : 'active';
+            if(status!==itemStatus){status=itemStatus;loadImages(true,0,item.id);}
+        } catch(reason) {
+            if(!destroyed)linkedError=reason.status===404 ? 'This file is no longer in the library.' : 'The file details could not be loaded.';
+        }
+    }
+    function clearLinkedAsset() {
+        detailRequest.cancel();
+        linkedAsset=null;
+        linkedError='';
+    }
+
+    function closeDetails() {
+        const close=()=>{
+            const previous=selected?.id;
+            selected=null;source='';metadataDirty=false;savedNotice='';
+            clearLinkedAsset();
+            tick().then(()=>{
+                const trigger=Array.from(browserPanel?.querySelectorAll('[data-media-id]') || []).find(button=>button.dataset.mediaId===previous);
+                (trigger || browserPanel)?.focus();
+            });
+        };
+        if(assetDetails)assetDetails.requestLeave(close);
+        else close();
+    }
+    function clearFilters(){
+        clearBulk();
+        search='';filter={kind:'all'};kindFilter=requestedKind;usage='all';status='active';renameFolderName='';
+        loadImages(true);
+        tick().then(()=>browserPanel?.querySelector('input[type=search]')?.focus());
+    }
+
+    function loadEarlier() {
+        return loadImages(false,Math.max(0,firstOffset-MEDIA_PAGE_SIZE));
+    }
+
+    async function loadImages(reset = true, offset = reset ? 0 : nextOffset, focus = null) {
         clearTimeout(searchTimer);
         loading = true;
         libraryError = '';
-        if (reset) {items=[];total=0;nextOffset=0;}
-        const offset = reset ? 0 : nextOffset;
+        const earlier=!reset && offset<firstOffset;
+        if (reset) {items=[];total=0;firstOffset=offset;nextOffset=offset;}
         try {
-            const response = await libraryRequest.run(signal=>media.list({filter,search,offset,pageId:config.page?.id,contentType:config.mediaContentType || 'page',kind:kindFilter === 'all' ? null : kindFilter,sort,usage,status},{signal}));
+            const response = await libraryRequest.run(signal=>media.list({filter,search,offset:Math.min(offset,MAX_MEDIA_OFFSET),pageId:config.page?.id,contentType:config.mediaContentType || 'page',kind:kindFilter === 'all' ? null : kindFilter,sort,usage,status,focus},{signal}));
             if (response.stale || destroyed) return;
             const page = response.value;
+            if (reset && offset>0 && !page.items.length) return loadImages(true);
             const compatible=page.items.filter(item=>kindFilter === 'all' || mediaKind(item) === kindFilter);
-            items = reset ? compatible : mergeMediaPage(items,compatible);
+            items = reset ? compatible : earlier ? mergeMediaPage(compatible,items) : mergeMediaPage(items,compatible);
             total = page.total;
-            nextOffset = page.offset + page.items.length;
+            if (reset || earlier) firstOffset = page.offset;
+            if (!earlier) nextOffset = page.offset + page.items.length;
             if (selected && !metadataDirty) {
                 const updated = page.items.find(item=>item.id === selected.id);
                 if (updated && (!Number.isInteger(selected.version) || (Number.isInteger(updated.version) && updated.version>=selected.version))) selected = updated;
@@ -180,9 +264,12 @@
 
     function chooseFilter(value) {
         clearBulk();
+        const closeMobileFolders=foldersExpanded && window.innerWidth<=720;
+        foldersExpanded=false;
         filter = value;
         renameFolderName = value.kind === 'folder' ? folders.find(folder=>folder.id === value.id)?.name || '' : '';
         loadImages(true);
+        if(closeMobileFolders)tick().then(()=>browserPanel?.focus());
     }
 
     function searchChanged(event) {
@@ -194,15 +281,16 @@
         searchTimer = setTimeout(()=>loadImages(true),300);
     }
 
-    function chooseImage(item,addOnly = false) {
+    function chooseImage(item,addOnly = false,focusDetails = false) {
         if(standalone && bulkMode){toggleBulkItem(item);return true;}
+        if(standalone && selected?.id===item.id && metadataDirty)return true;
         if(standalone && item.src!==source && assetDetails){
-            assetDetails.requestLeave(()=>selectImage(item,addOnly));
+            assetDetails.requestLeave(()=>selectImage(item,addOnly,focusDetails));
             return true;
         }
-        return selectImage(item,addOnly);
+        return selectImage(item,addOnly,focusDetails);
     }
-    function selectImage(item,addOnly = false) {
+    function selectImage(item,addOnly = false,focusDetails = false) {
         if(item.archived && !standalone && !(editing && source===item.src) && !(selecting && initialImage?.src===item.src)){
             archivedCandidate=item;
             error='This item is archived. Restore it before adding it to new content.';
@@ -216,7 +304,7 @@
             if (!exists && selectedImages.length >= selectionLimit) {error='Choose up to '+selectionLimit+' images. Remove a selection to add another.';return;}
             selectedImages=exists ? (addOnly ? selectedImages : selectedImages.filter(image=>image.id !== item.id)) : [...selectedImages,item];
         }
-        detailRequest.cancel();
+        clearLinkedAsset();
         const changedSource = source !== item.src;
         if (changedSource) {
             alt=item.alt || '';
@@ -237,7 +325,12 @@
         savedNotice = '';
         archivedCandidate=null;
         metadataDirty=false;
-        if(!multiple)tick().then(()=>{if(window.innerWidth<=720){placementPanel?.scrollIntoView({behavior:'smooth',block:'start'});placementPanel?.focus({preventScroll:true});}});
+        if(!multiple)tick().then(()=>{
+            if(window.innerWidth<=720 || focusDetails){
+                placementPanel?.scrollIntoView({block:'nearest'});
+                placementPanel?.focus({preventScroll:true});
+            }
+        });
         return true;
     }
 
@@ -253,7 +346,7 @@
         loadImages(true);
     }
     function toggleBulk(){
-        const apply=()=>{metadataDirty=false;bulkMode=!bulkMode;clearBulk();};
+        const apply=()=>{clearLinkedAsset();metadataDirty=false;bulkMode=!bulkMode;clearBulk();};
         if(assetDetails)assetDetails.requestLeave(apply);else apply();
     }
     function toggleBulkItem(item){
@@ -292,7 +385,7 @@
         items=items.map(existing=>existing.id===item.id?item:existing);
         metadataDirty=false;
         savedNotice=item.archived ? 'Media archived. Existing content keeps working.' : wasArchived ? 'Media restored.' : 'Library details saved.';
-        loadImages(true);loadFolders();
+        loadImages(true,selectedOffset,item.id);loadFolders();
     }
     async function reloadSelected(){
         if(!selected)return;
@@ -365,7 +458,7 @@
             selected = await media.move(selected.id,moveFolder || null,selected.version);
             savedNotice = 'Collection updated. Existing placements keep working.';
             loadFolders();
-            loadImages(true);
+            loadImages(true,selectedOffset,selected.id);
         } catch (reason) { error = reason.message; }
         finally { moving = false; }
     }
@@ -471,10 +564,13 @@
 
     async function showTab(value) {
         const apply=async()=>{
+            if(linkedAsset && value!==tab)clearLinkedAsset();
             metadataDirty=false;tab=value;
             if(value!=='library'){bulkMode=false;clearBulk();}
             await tick();
             if(value==='video')videoPanel?.focus();
+            else if(standalone && value==='upload')dialog?.querySelector('.media-upload-dropzone button')?.focus();
+            else if(standalone && value==='library')browserPanel?.focus();
         };
         if(value!==tab && assetDetails)assetDetails.requestLeave(apply);
         else await apply();
@@ -558,14 +654,14 @@
                 loadDetails(source,mediaId || assetIdFromSource(source));
             }
         }
-        filter={kind:'all'};
+        if(linkedAsset)openLinkedAsset();
         if (initialSource && ['all','video'].includes(requestedKind)) {
             videoSource=initialSource;
             showTab('video');
         }
         if (!standalone) dialog.showModal();
         loadFolders();
-        loadImages(true);
+        loadImages(true,firstOffset,linkedAsset);
         return () => {
             destroyed = true;
             clearTimeout(searchTimer);
@@ -584,21 +680,24 @@
             <button type="button" class="icon-button" aria-label={uploading ? "Stop upload and close media dialog" : "Close media dialog"} disabled={folderBusy || moving || applying} onclick={close}>×</button>
         </div>
         {/if}
+        {#if !standalone || tab!=='library'}
         <div class="media-library-tabs" role="tablist" tabindex="-1" aria-label="Media source" onkeydown={tabKey}>
             {#each tabs as value}
                 <button type="button" id={instanceId+'-media-tab-'+value} data-media-tab={value} role="tab" disabled={busy} aria-selected={tab === value} aria-controls={instanceId+'-media-panel-'+value} tabindex={tab === value ? 0 : -1} onclick={()=>showTab(value)}>{value === 'library' ? 'Library' : value === 'upload' ? 'Upload files' : 'Video link'}</button>
             {/each}
         </div>
-        <div class="media-library-body" class:without-placement={tab!=='library'}>
+        {/if}
+        <div class="media-library-body" class:without-placement={tab!=='library' || (standalone && !source && !bulkMode)}>
             <div class="media-library-main">
                 {#if tab === 'library'}
-                    <div id={instanceId+'-media-panel-library'} class="media-library-panel" role="tabpanel" aria-labelledby={instanceId+'-media-tab-library'}>
-                        <aside class="media-folder-sidebar" aria-label="Browse media">
+                    <div id={instanceId+'-media-panel-library'} class="media-library-panel" role={standalone ? 'region' : 'tabpanel'} aria-label={standalone ? 'Browse files' : undefined} aria-labelledby={standalone ? undefined : instanceId+'-media-tab-library'}>
+                        <aside class="media-folder-sidebar" aria-label="Browse media" class:collapsed={standalone && !foldersExpanded}>
+                            {#if standalone}<button type="button" class="media-mobile-folders" aria-expanded={foldersExpanded} onclick={()=>{foldersExpanded=!foldersExpanded;}}>Browse collections <span aria-hidden="true">{foldersExpanded ? '−' : '+'}</span></button>{/if}
                             <span class="media-section-label">Library</span>
                             <button type="button" class:active={filter.kind === 'all'} aria-pressed={filter.kind === 'all'} disabled={busy} onclick={()=>chooseFilter({kind:'all'})}>{allLabel}</button>
                             {#if !standalone && config.page?.version > 0}<button type="button" class:active={filter.kind === 'page'} aria-pressed={filter.kind === 'page'} disabled={busy} onclick={()=>chooseFilter({kind:'page'})}>{'Used in this ' + contentLabel}</button>{/if}
                             <button type="button" class:active={filter.kind === 'unfiled'} aria-pressed={filter.kind === 'unfiled'} disabled={busy} onclick={()=>chooseFilter({kind:'unfiled'})}>No collection</button>
-                            <span class="media-section-label">Collections <small>Optional</small></span>
+                            <span class="media-section-label">Collections</span>
                             {#each folders as folder}
                                 <button type="button" class:active={filter.kind === 'folder' && filter.id === folder.id} aria-pressed={filter.kind === 'folder' && filter.id === folder.id} disabled={busy} onclick={()=>chooseFilter({kind:'folder',id:folder.id})}><span>{folder.name}</span><small title={status==='archived' ? 'Archived media in this collection' : 'Active media in this collection'}>{status==='archived' ? folder.archivedCount ?? 0 : folder.count ?? 0}</small></button>
                             {/each}
@@ -622,29 +721,50 @@
                             {#if folderError}<p class="media-inline-error" role="alert">{folderError}</p><button type="button" class="media-text-button" onclick={loadFolders}>Reload collections</button>{/if}
                         </aside>
                         <section class="media-image-browser" bind:this={browserPanel} tabindex="-1" aria-label={filterLabel}>
-                            <div class="media-browser-heading"><h3>{filterLabel}</h3><label class="sr-only" for={instanceId+'-media-image-search'}>Search media</label><input id={instanceId+'-media-image-search'} type="search" placeholder="Search media names" value={search} oninput={searchChanged} onkeydown={event=>{if(event.key === 'Enter'){event.preventDefault();loadImages(true);}}}></div>
+                            <div class="media-browser-heading"><h3>{filterLabel}</h3><label class="sr-only" for={instanceId+'-media-image-search'}>Search media</label><input id={instanceId+'-media-image-search'} type="search" maxlength="200" placeholder="Search media" value={search} oninput={searchChanged} onkeydown={event=>{if(event.key === 'Enter'){event.preventDefault();loadImages(true);}}}></div>
                             {#if requestedKind === 'all'}
                             <div class="media-kind-filters" role="group" aria-label="Media type">
                                 {#each [['all','All'],['image','Images'],['video','Videos'],['document','PDFs']] as entry}<button type="button" aria-pressed={kindFilter === entry[0]} disabled={busy} onclick={()=>chooseKind(entry[0])}>{entry[1]}</button>{/each}
                             </div>
                             {/if}
                             <div class="media-results-toolbar">
-                                <div class="media-browse-controls">
+                                {#if standalone}
+                                    <div class="media-browser-actions">
+                                        <button type="button" class="media-outline-button" aria-controls={instanceId+'-filters'} aria-expanded={filtersExpanded} onclick={()=>{filtersExpanded=!filtersExpanded;}}>Filters{status==='archived' || usage!=='all' || sort!=='newest' ? ' •' : ''}</button>
+                                        <button type="button" class="media-outline-button" disabled={busy} aria-pressed={bulkMode} onclick={toggleBulk}>{bulkMode ? 'Finish selection' : 'Select files'}</button>
+                                    </div>
+                                {/if}
+                                {#snippet browseControls()}
                                     <label>Usage<select aria-label="Filter by usage" value={usage} disabled={busy} onchange={event=>changeQuery('usage',event.currentTarget.value)}><option value="all">Any usage</option><option value="unused">Unused</option><option value="live">Used in live content</option></select></label>
                                     <label>Sort<select aria-label="Sort media" value={sort} disabled={busy} onchange={event=>changeQuery('sort',event.currentTarget.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option><option value="size">Largest files</option></select></label>
-                                </div>
+                                {/snippet}
+                                {#if !standalone}<div class="media-browse-controls">{@render browseControls()}</div>{/if}
                                 <div class="media-view-controls" role="group" aria-label="Media view"><button type="button" aria-label="Grid view" aria-pressed={view==='grid'} onclick={()=>changeView('grid')}>▦ <span>Grid</span></button><button type="button" aria-label="List view" aria-pressed={view==='list'} onclick={()=>changeView('list')}>☷ <span>List</span></button></div>
+                                {#if standalone}
+                                    <div id={instanceId+'-filters'} class="media-browse-controls media-extra-filters" hidden={!filtersExpanded}>
+                                        {@render browseControls()}
+                                        <label>Status<select aria-label="Filter by status" value={status} disabled={busy} onchange={event=>changeQuery('status',event.currentTarget.value)}><option value="active">Active</option><option value="archived">Archived</option></select></label>
+                                    </div>
+                                {/if}
                             </div>
-                            {#if standalone}<div class="media-manage-toolbar"><div role="group" aria-label="Media status"><button type="button" aria-pressed={status==='active'} disabled={busy} onclick={()=>changeQuery('status','active')}>Active</button><button type="button" aria-pressed={status==='archived'} disabled={busy} onclick={()=>changeQuery('status','archived')}>Archived</button></div><button type="button" class="media-outline-button" disabled={busy} aria-pressed={bulkMode} onclick={toggleBulk}>{bulkMode ? 'Finish selection' : 'Select files'}</button></div>{/if}
                             {#if standalone && bulkMode}<div class="media-mobile-selection"><span role="status">{bulkItems.length} selected</span><button type="button" class="media-outline-button" aria-controls={instanceId+'-selected-files'} onclick={showBulkActions}>Actions ↓</button></div>{/if}
+                            {#if linkedError}
+                                <div class="media-library-error" role="alert"><p>{linkedError}</p><button type="button" class="media-outline-button" onclick={openLinkedAsset}>Retry file details</button> <button type="button" class="media-text-button" onclick={clearLinkedAsset}>Dismiss</button></div>
+                            {:else if linkedAsset}<p class="media-loading" role="status">Opening file details…</p>{/if}
                             {#if filter.kind === 'page'}<p class="media-browser-note">Media used in the saved draft or live version of this {contentLabel}. New placements appear here after saving.</p>{/if}
-                            {#if libraryError}<div class="media-library-error" role="alert"><p>{libraryError}</p><button type="button" class="media-outline-button" onclick={()=>loadImages(true)}>Retry loading media</button></div>{/if}
-                            {#if !loading && !libraryError && !items.length}
-                                <div class="media-library-empty"><span aria-hidden="true">▧</span><h4>{search ? 'No media matches your search.' : status==='archived' ? 'No archived media here.' : usage==='unused' ? 'No unused media here.' : filter.kind === 'page' ? 'No media saved on this ' + contentLabel + ' yet.' : 'There is room for something new.'}</h4><p>{filter.kind === 'page' ? 'Browse your site library, or add something new for this ' + contentLabel + '.' : 'Add a file or video to make it reusable across your site.'}</p><div>{#if requestedKind !== 'video'}<button type="button" class="media-outline-button" onclick={()=>showTab('upload')}>Upload files</button>{/if}{#if ['all','video'].includes(requestedKind)}<button type="button" class="media-outline-button" onclick={()=>showTab('video')}>Add video link</button>{/if}{#if filter.kind !== 'all'}<button type="button" class="media-text-button" onclick={()=>chooseFilter({kind:'all'})}>Browse {allLabel.toLowerCase()}</button>{/if}</div></div>
+                            {#if libraryError}<div class="media-library-error" role="alert"><p>{libraryError}</p><button type="button" class="media-outline-button" onclick={()=>loadImages(true,firstOffset,selected?.id || linkedAsset)}>Retry loading media</button></div>{/if}
+                            {#if filtered && !loading && !libraryError}
+                                <div class="media-filter-summary"><span role="status">{total} {total===1 ? 'result' : 'results'}{search.trim() ? ' for “'+search.trim()+'”' : ''}{status==='archived' ? ' · Archived' : ''}{usage==='unused' ? ' · Unused' : usage==='live' ? ' · Used in live content' : ''}</span><button type="button" class="media-text-button" onclick={clearFilters}>Clear filters</button></div>
                             {/if}
-                            <MediaItems {items} {view} {standalone} bulk={standalone && bulkMode} {busy} {excludedIds} {multiple} {isSelected} onchoose={chooseImage} />
+                            {#if !loading && !libraryError && !items.length}
+                                <div class="media-library-empty"><h4>{search.trim() ? 'No media matches your search.' : status==='archived' ? 'No archived media here.' : filter.kind==='page' ? 'No media saved on this '+contentLabel+' yet.' : filtered ? 'No matching media.' : 'Your library is empty.'}</h4>
+                                    {#if filtered}<p>Try another search or clear the filters to browse the library.</p>
+                                    {:else}<p>{requestedKind==='video' ? 'Add a YouTube or Vimeo link to get started.' : 'Upload a file to use it across your site.'}</p><div>{#if requestedKind!=='video'}<button type="button" class="media-outline-button" onclick={()=>showTab('upload')}>Upload files</button>{/if}{#if ['all','video'].includes(requestedKind)}<button type="button" class="media-outline-button" onclick={()=>showTab('video')}>Add video link</button>{/if}</div>{/if}
+                                </div>
+                            {/if}
+                            <MediaItems {items} {view} {standalone} bulk={standalone && bulkMode} {busy} {excludedIds} {multiple} {isSelected} onchoose={(item,event)=>chooseImage(item,false,standalone && event.detail===0)} />
                             {#if loading}<p class="media-loading" role="status">Loading media…</p>{/if}
-                            {#if items.length}<div class="media-pagination"><span>{items.length} of {total} items</span>{#if nextOffset < total}<button type="button" class="media-outline-button" disabled={loading || busy} onclick={()=>loadImages(false)}>{loading ? 'Loading…' : 'Load more'}</button>{/if}</div>{/if}
+                            {#if items.length}<div class="media-pagination">{#if hasEarlier}<button type="button" class="media-outline-button" disabled={loading || busy} onclick={loadEarlier}>Load earlier files</button>{/if}<span>{firstOffset>0 ? (firstOffset+1)+'–'+nextOffset : items.length} of {total} items</span>{#if hasMore}<button type="button" class="media-outline-button" disabled={loading || busy} onclick={()=>loadImages(false)}>{loading ? 'Loading…' : 'Load more'}</button>{/if}</div>{/if}
                         </section>
                     </div>
                 {:else}
@@ -670,10 +790,20 @@
                     {/if}
                     {#if bulkError}<div class="media-metadata-error" role="alert"><p>{bulkError}</p>{#if bulkConflict}<button type="button" class="media-outline-button" onclick={reloadBulk}>Reload library</button>{/if}</div>{/if}
                 </aside>
-            {:else if tab==='library'}
+            {:else if tab==='library' && (!standalone || source)}
             <aside class="media-placement" bind:this={placementPanel} tabindex="-1" aria-label={standalone ? 'Media details' : selectedKind === 'image' ? 'Image placement' : 'Media placement'}>
                 {#if source}
                     <button type="button" class="media-text-button media-back-to-library" onclick={backToLibrary}>← Back to library</button>
+                    {#if standalone}
+                        <div class="media-inspector-heading"><h3>File details</h3><button type="button" class="media-outline-button" aria-label="Close file details" disabled={busy} onclick={closeDetails}>×</button></div>
+                        {#if selectedIndex>=0 && total>1}
+                            <div class="media-inspector-paging" role="group" aria-label="Browse file details">
+                                <button type="button" class="media-outline-button" disabled={busy || loading || (selectedIndex===0 && !hasEarlier)} onclick={()=>stepFile(-1)} aria-label="Previous file">←</button>
+                                <span role="status">{firstOffset+selectedIndex+1} of {total}</span>
+                                <button type="button" class="media-outline-button" disabled={busy || loading || !hasNext} onclick={()=>stepFile(1)} aria-label="Next file">→</button>
+                            </div>
+                        {/if}
+                    {/if}
                     {#if selectedKind === 'image'}
                         {#if standalone || selecting}
                             <img class="media-manager-preview" src={standalone ? selected?.previewSrc || source : source} alt="" onload={previewLoaded}>
@@ -713,7 +843,7 @@
                         {/if}
                     {:else if selected && typeof media.updateItem==='function'}
                         {#key selected.id+':'+selected.version}
-                            <MediaAssetDetails bind:this={assetDetails} item={selected} {media} onupdated={updatedItem} onreload={reloadSelected} ondirtychange={value=>{metadataDirty=value;}} />
+                            <MediaAssetDetails bind:this={assetDetails} item={selected} {media} onupdated={updatedItem} onreload={reloadSelected} ondirtychange={value=>{metadataDirty=value;}} onbusychange={inspectorSaving} />
                         {/key}
                     {:else if selected}
                         <dl class="media-file-details"><div><dt>Type</dt><dd>{selectedKind === 'video' ? mediaKindLabel(selected) : selected.mimeType}</dd></div>{#if selected.createdAt}<div><dt>Added</dt><dd>{new Intl.DateTimeFormat(undefined,{dateStyle:'medium'}).format(new Date(selected.createdAt))}</dd></div>{/if}</dl>
@@ -721,7 +851,7 @@
                     {/if}
                     {#if selected}
                         <details class="media-selected-folder"><summary>Organize in a collection</summary><label>Collection<select bind:value={moveFolder} disabled={busy || metadataDirty || selected.archived}><option value="">No collection</option>{#each folders as folder}<option value={folder.id}>{folder.name}</option>{/each}</select></label><button type="button" class="media-outline-button" disabled={busy || metadataDirty || selected.archived || moveFolder === (selected.folderId || '')} onclick={moveImage}>{moving ? 'Saving…' : 'Update collection'}</button></details>
-                        <div class="media-usage"><span class="media-section-label">Used in</span>{#if selected.usages?.length}<ul>{#each selected.usages as usage}<li>{#if standalone && usageEditUrl(usage)}<a href={mediaItemUrl(usageEditUrl(usage),usage.id)}>{usage.title}</a>{:else}<strong>{usage.title}</strong>{/if}<small>{usage.type === 'page' ? 'Page' : usage.type === 'post' ? 'Post' : usage.type === 'gallery' ? 'Gallery' : usage.type === 'pattern' ? 'Pattern' : usage.type === 'theme' ? 'Theme area' : usage.type}{#if usage.draft || usage.published} · {usage.draft && usage.published ? 'Draft and live' : usage.published ? 'Live' : 'Draft'}{/if}</small></li>{/each}</ul>{:else}<p>Not used in saved content yet.</p>{/if}</div>
+                        <div class="media-usage"><span class="media-section-label">Used in</span>{#if selected.usages?.length}<ul>{#each selected.usages as usage}{@const editUrl=standalone ? usageEditUrl(usage) : null}<li>{#if editUrl}<a href={editUrl}>{usage.title}</a>{:else}<strong>{usage.title}</strong>{/if}<small>{usage.type === 'page' ? 'Page' : usage.type === 'post' ? 'Post' : usage.type === 'gallery' ? 'Gallery' : usage.type === 'pattern' ? 'Pattern' : usage.type === 'theme' ? 'Theme area' : usage.type}{#if usage.draft || usage.published} · {usage.draft && usage.published ? 'Draft and live' : usage.published ? 'Live' : 'Draft'}{/if}</small></li>{/each}</ul>{:else}<p>Not used in saved content yet.</p>{/if}</div>
                     {/if}
                 {:else}
                     <div class="media-placement-empty"><span aria-hidden="true">▧</span><h3>{standalone ? 'Media details' : 'Choose your '+(requestedKind === 'document' ? 'PDF' : requestedKind === 'video' ? 'video' : 'image')}</h3><p>Select an item to see its details and where it is used. Organize it into a collection whenever you need.</p></div>
@@ -730,19 +860,21 @@
             {/if}
         </div>
         {#if uploadDiscard}<div class="media-discard media-upload-discard" bind:this={uploadDiscardPanel} tabindex="-1" role="alertdialog" aria-modal="false" aria-describedby={instanceId+'-upload-discard-description'} aria-label={uploadDiscard.title} onkeydown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();keepUploadBatch();}}}><strong>{uploadDiscard.title}</strong><p id={instanceId+'-upload-discard-description'}>Saved files stay in your library. Any unfinished files will no longer be available to retry in this batch.</p><div><button type="button" class="media-outline-button" onclick={discardUploadBatch}>{uploadDiscard.label}</button><button type="button" class="media-text-button" onclick={keepUploadBatch}>Keep current batch</button></div></div>{/if}
+        {#if !standalone || error || savedNotice}
         <div class="media-library-footer">
             <div>{#if archivedCandidate}<p class="media-archived-choice">This item is archived. Existing placements keep working. <button type="button" class="media-text-button" disabled={busy} onclick={restoreCandidate}>Restore to use</button></p>{/if}{#if multiple}<p class="media-selection-count" role="status">{selectedImages.length} of {selectionLimit} images selected{#if selectedImages.length} · <button type="button" class="media-text-button" disabled={busy} onclick={()=>{selectedImages=[];}}>Clear selection</button>{/if}</p>{/if}{#if error}<p class="media-inline-error" role="alert">{error}</p>{:else if savedNotice}<p class="media-saved-notice" role="status">{savedNotice}</p>{:else}<p>Media is shared with this site. Collections do not affect existing links.</p>{/if}</div>
             {#if !standalone}<div class="image-dialog-actions"><button type="button" class="button button-secondary" disabled={folderBusy || moving || applying} onclick={close}>{uploading ? 'Stop and close' : 'Cancel'}</button><button class="button button-primary" type="submit" disabled={busy || (!multiple && tab!=='library') || (multiple ? !selectedImages.length : !source) || (selected?.archived && !editing && initialImage?.src!==source)}>{multiple ? 'Add '+selectedImages.length+' '+(selectedImages.length === 1 ? 'image' : 'images') : selecting ? selectionLabel : editing ? 'Save '+insertLabel+' details' : 'Insert '+insertLabel}</button></div>{/if}
         </div>
+        {/if}
     </form>
 {/snippet}
 
 {#if standalone}
     <div class="page-heading">
-        <div><p class="eyebrow">Your site’s library</p><h1>Media<span class="heading-dot">.</span></h1><p class="muted">Images, PDF documents, and video links. Add once, reuse anywhere.</p></div>
-        <div class="media-heading-actions"><button type="button" class="button button-secondary" disabled={busy} onclick={()=>showTab('video')}>Add video link</button><button type="button" class="button" disabled={busy} onclick={()=>showTab('upload')}>Upload files</button></div>
+        <div><h1>{tab==='upload' ? 'Add media' : tab==='video' ? 'Add video link' : 'Media Library'}</h1><p class="muted">{tab==='library' ? 'Upload JPEG, PNG, WebP or PDF files, or link a YouTube or Vimeo video.' : tab==='upload' ? 'Upload JPEG, PNG, WebP or PDF files.' : 'Save a YouTube or Vimeo video to your library.'}</p></div>
+        {#if tab==='library'}<div class="media-heading-actions"><button type="button" class="button button-secondary" data-media-tab="video" disabled={busy} onclick={()=>showTab('video')}>Add video link</button><button type="button" class="button" data-media-tab="upload" disabled={busy} onclick={()=>showTab('upload')}>Add media</button></div>{/if}
     </div>
-    <section class="image-dialog media-library-dialog media-manager" class:media-upload-view={tab==='upload'} bind:this={dialog} aria-label="Site media library">{@render libraryContent()}</section>
+    <section class="image-dialog media-library-dialog media-manager" class:media-upload-view={tab==='upload'} class:media-short-library={tab==='library' && !source && !bulkMode && !loading && total<=6 && folders.length<=6} bind:this={dialog} aria-label="Site media library">{@render libraryContent()}</section>
 {:else}
     <dialog class="image-dialog media-library-dialog" bind:this={dialog} aria-label={editing ? 'Media details and library' : 'Choose media'} oncancel={event=>{event.preventDefault();if(uploadDiscard)keepUploadBatch();else close();}}>{@render libraryContent()}</dialog>
 {/if}

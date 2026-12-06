@@ -41,7 +41,7 @@ final class ThemeManifest
             $data[$field] = trim($data[$field]);
         }
         $templates = $data['templates'] ?? [];
-        if (!is_array($templates) || [] !== array_diff(array_keys($templates), ['layout', 'page', 'post', 'archive', 'post-card'])) {
+        if (!is_array($templates) || [] !== array_diff(array_keys($templates), Theme::TEMPLATE_SLOTS)) {
             throw new ThemeInvalid('Choose supported theme template slots.');
         }
         foreach ($templates as $path) {

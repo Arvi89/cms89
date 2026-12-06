@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace App\Content\Infrastructure\Navigation;
 
 use App\Content\Domain\Page;
-use App\Content\Domain\PageRepository;
 use App\Content\Domain\PageStatus;
 use App\Site\Contracts\NavigationTarget;
 use App\Site\Contracts\NavigationTargetProvider;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 #[AutoconfigureTag('app.navigation_target_provider')]
 final readonly class PageNavigationTargetProvider implements NavigationTargetProvider
 {
-    public function __construct(private PageRepository $pages, private UrlGeneratorInterface $urls)
+    public function __construct(private EntityManagerInterface $em, private UrlGeneratorInterface $urls)
     {
     }
 
@@ -27,27 +27,47 @@ final readonly class PageNavigationTargetProvider implements NavigationTargetPro
     /** @return list<NavigationTarget> */
     public function all(): array
     {
-        return array_map($this->target(...), $this->pages->all());
+        $rows = $this->em->getConnection()->iterateAssociative(
+            'SELECT id, title, status, published_title, published_slug FROM content_pages ORDER BY updated_at DESC',
+        );
+        $targets = [];
+        foreach ($rows as $row) {
+            $targets[] = $this->target(
+                $row['id'],
+                $row['title'],
+                PageStatus::from($row['status']),
+                $row['published_title'],
+                $row['published_slug'],
+            );
+        }
+
+        return $targets;
     }
 
     public function find(string $id): ?NavigationTarget
     {
-        $page = $this->pages->find($id);
+        $page = $this->em->find(Page::class, $id);
 
-        return null === $page ? null : $this->target($page);
+        return null === $page ? null : $this->target(
+            $page->getId(),
+            $page->getTitle(),
+            $page->getStatus(),
+            $page->getPublishedTitle(),
+            $page->getPublishedSlug(),
+        );
     }
 
-    private function target(Page $page): NavigationTarget
+    private function target(string $id, string $title, PageStatus $status, ?string $publishedTitle, ?string $publishedSlug): NavigationTarget
     {
-        $published = PageStatus::Published === $page->getStatus();
+        $published = PageStatus::Published === $status;
 
         return new NavigationTarget(
             'page',
-            $page->getId(),
-            $published ? $page->getPublishedTitle() : $page->getTitle(),
-            $published ? $this->urls->generate('public_page', ['slug' => $page->getPublishedSlug()]) : null,
-            $this->urls->generate('admin_editor_edit', ['id' => $page->getId()]),
-            $published ? 'published' : 'draft',
+            $id,
+            $published ? ($publishedTitle ?? 'Untitled page') : $title,
+            $published && null !== $publishedTitle && null !== $publishedSlug ? $this->urls->generate('public_page', ['slug' => $publishedSlug]) : null,
+            $this->urls->generate('admin_editor_edit', ['id' => $id]),
+            $status->value,
         );
     }
 }

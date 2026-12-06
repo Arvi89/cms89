@@ -1,7 +1,7 @@
 <script>
     import FormattingControls from './FormattingControls.svelte';
     import { getAction, canRunAction, customBlockActions, actionReason } from '../core/actions.js';
-    let {editor,transaction,locked,findOpen,onaction,onsymbols,imageEnabled = true,mediaEnabled = false,patternsEnabled = false,children} = $props();
+    let {editor,transaction,locked,findOpen,onaction,oninsert,ontools,onsymbols,imageEnabled = true,mediaEnabled = false,patternsEnabled = false,children} = $props();
     const style = $derived.by(()=>{
         transaction;
         return editor?.isActive('heading') ? 'heading'+editor.getAttributes('heading').level : 'paragraph';
@@ -12,7 +12,7 @@
 </script>
 <div class="writing-toolbar rich-writing-toolbar" role="toolbar" aria-label="Editor toolbar">
     <div class="toolbar-main-row">
-        <div class="toolbar-group" role="group" aria-label="History">
+        <div class="toolbar-group toolbar-history" role="group" aria-label="History">
             {#each ['undo','redo'] as id}
                 {@const action = getAction(id)}
                 <button type="button" aria-label={action.label} title={action.label} disabled={locked || !editor || (transaction >= 0 && !canRunAction(editor,id))} onpointerdown={event=>event.preventDefault()} onclick={()=>onaction(id)}>{action.glyph}</button>
@@ -24,6 +24,10 @@
         </select>
         <span class="toolbar-rule"></span>
         <FormattingControls {editor} {transaction} {locked} {onaction} />
+        <div class="toolbar-compact-actions">
+            <button type="button" aria-label="Insert block" title="Insert block" disabled={locked || !editor} onpointerdown={event=>event.preventDefault()} onclick={oninsert}>+</button>
+            <button type="button" aria-label="More editor tools" title="More editor tools" disabled={locked || !editor} onpointerdown={event=>event.preventDefault()} onclick={ontools}>⋯</button>
+        </div>
     </div>
     <div class="toolbar-main-row toolbar-structure-row">
         <div class="toolbar-group" role="group" aria-label="Lists and blocks">

@@ -69,6 +69,20 @@ final class ThemeRenderingTest extends KernelTestCase
         self::assertSame('fallback', $renderer->render('unknown', [], [], 'fallback'));
     }
 
+    public function testRecordTemplateCanComposeDirectoryFragments(): void
+    {
+        $theme = $this->theme([
+            'templates/record.html.twig' => '{% if record.kind == "directory-entry" %}<aside class="{{ record.layout }}">{{ slots.practical }}</aside>{% else %}{{ slots.content }}{% endif %}',
+        ], ['record' => 'templates/record.html.twig']);
+        (new ValidatedThemeTemplates($this->factory))->validate($theme);
+        $renderer = $this->renderer(new ThemeView($theme, ThemeDesign::defaults()));
+        $fragments = ['practical' => '<p>12 rue des Docks</p>', 'content' => 'Default record'];
+        self::assertSame('<aside class="compact"><p>12 rue des Docks</p></aside>', $renderer->render('record', [
+            'record' => ['kind' => 'directory-entry', 'layout' => 'compact'],
+        ], $fragments, 'Fallback'));
+        self::assertSame('Default record', $renderer->render('record', ['record' => ['kind' => 'different-plugin']], $fragments, 'Fallback'));
+    }
+
     public function testMissingSlotsUseCoreFallbackAndPublicTemplateErrorsDoNotLeakDetails(): void
     {
         $theme = $this->theme(['templates/page.html.twig' => '{{ app.request.server }}'], ['page' => 'templates/page.html.twig']);

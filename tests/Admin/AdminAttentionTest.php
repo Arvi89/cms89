@@ -84,6 +84,14 @@ final class AdminAttentionTest extends KernelTestCase
         $requests->push(Request::create('/admin/pages'));
         self::assertSame($view, $attention->view());
         self::assertSame(2, $calls, 'A later request must refresh the counts.');
+
+        $requests->pop();
+        $secondPage = Request::create('/admin/reviews?filter=failed&page=2');
+        $secondPage->attributes->set('_route', 'admin_reviews');
+        $requests->push($secondPage);
+        $queues = $attention->view()['items'];
+        self::assertSame(0, $queues[0]['routeMatch']);
+        self::assertGreaterThan(0, $queues[1]['routeMatch'], 'A queue remains selected when its results are paginated.');
     }
 
     #[DataProvider('providerFailures')]

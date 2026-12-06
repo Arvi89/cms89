@@ -9,7 +9,7 @@ final class SiteIdentity
 {
     public static function defaults(): array
     {
-        return ['name' => 'CMS89', 'tagline' => 'A place for words worth sharing.', 'logo' => null, 'icon' => null, 'sharingImage' => null, 'contactEmail' => '', 'socialLinks' => [], 'timezone' => 'UTC'];
+        return ['name' => 'CMS89', 'tagline' => 'A place for words worth sharing.', 'logo' => null, 'icon' => null, 'sharingImage' => null, 'contactEmail' => '', 'socialLinks' => [], 'timezone' => 'UTC', 'language' => 'en'];
     }
 
     public static function normalize(array $data): array
@@ -33,6 +33,9 @@ final class SiteIdentity
         }
         if (!is_string($data['timezone']) || !in_array($data['timezone'], \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true)) {
             throw new \DomainException('Choose a valid publishing timezone.');
+        }
+        if (!in_array($data['language'], ['en', 'fr'], true)) {
+            throw new \DomainException('Choose a supported public website language.');
         }
         foreach (['logo', 'icon', 'sharingImage'] as $field) {
             $data[$field] = self::image($data[$field]);

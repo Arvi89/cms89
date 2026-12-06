@@ -15,7 +15,12 @@ use App\Content\Application\UpdatePage;
 use App\Content\Contracts\EditConflict;
 use App\Content\Contracts\PageLibrary;
 use App\Content\UI\Form\PageType;
+use App\Publishing\Contracts\PublicationQueue;
+use App\Publishing\Contracts\PublicationWorkflow;
+use App\Publishing\Contracts\ScheduleConflict;
+use App\Shared\Http\EditorOriginQuery;
 use App\Shared\Http\LibraryQuery;
+use App\Site\Contracts\SiteConfiguration;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,9 +34,22 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class AdminPageController extends AbstractController
 {
     #[Route('/pages', name: 'admin_pages', methods: ['GET'])]
-    public function index(Request $request, PageLibrary $pages, #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery()): Response
-    {
-        $parameters = ['library' => $pages->list($query->q, $query->status, $query->page), 'query' => $query];
+    public function index(
+        Request $request,
+        PageLibrary $pages,
+        PublicationQueue $queue,
+        SiteConfiguration $site,
+        #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery(),
+    ): Response {
+        $library = $pages->list($query->q, $query->status, $query->page);
+        $settings = $site->get();
+        $parameters = [
+            'library' => $library,
+            'query' => $query,
+            'homepage_id' => $settings->homepageId,
+            'schedules' => $queue->forContent('page', array_column($library['items'], 'id')),
+            'timezone' => $settings->identity['timezone'] ?? 'UTC',
+        ];
         $response = new Response(headers: ['Cache-Control' => 'private, no-store', 'Vary' => 'X-Requested-With']);
 
         return $request->isXmlHttpRequest()
@@ -62,8 +80,13 @@ final class AdminPageController extends AbstractController
     }
 
     #[Route('/pages/{id}/edit', name: 'admin_page_edit', methods: ['GET', 'POST'], requirements: ['id' => '[a-f0-9]{32}'])]
-    public function edit(string $id, Request $request, PageQueries $pages, UpdatePage $update): Response
-    {
+    public function edit(
+        string $id,
+        Request $request,
+        PageQueries $pages,
+        UpdatePage $update,
+        #[MapQueryString(key: 'back', validationFailedStatusCode: 400)] EditorOriginQuery $back = new EditorOriginQuery(),
+    ): Response {
         try {
             $page = $pages->get($id);
         } catch (PageNotFound) {
@@ -78,7 +101,7 @@ final class AdminPageController extends AbstractController
                 $update($id, $input, (int) $form->get('version')->getData());
                 $this->addFlash('success', 'Page saved.');
 
-                return $this->redirectToRoute('admin_page_edit', ['id' => $id], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('admin_page_edit', ['id' => $id, ...$back->parameters()], Response::HTTP_SEE_OTHER);
             } catch (EditConflict $e) {
                 $form->addError(new FormError($e->getMessage()));
                 $status = Response::HTTP_CONFLICT;
@@ -88,7 +111,7 @@ final class AdminPageController extends AbstractController
         }
 
         return $this->render('@content/admin/edit.html.twig', [
-            'form' => $form, 'page' => $page,
+            'form' => $form, 'page' => $page, 'back' => $back,
         ], new Response(status: $status));
     }
 
@@ -111,8 +134,17 @@ final class AdminPageController extends AbstractController
     }
 
     #[Route('/pages/{id}/{action}', name: 'admin_page_action', methods: ['POST'], requirements: ['id' => '[a-f0-9]{32}', 'action' => 'publish|unpublish|delete'])]
-    public function action(string $id, string $action, Request $request, PublishPage $publish, UnpublishPage $unpublish, DeletePage $delete, #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery()): Response
-    {
+    public function action(
+        string $id,
+        string $action,
+        Request $request,
+        PublishPage $publish,
+        UnpublishPage $unpublish,
+        DeletePage $delete,
+        PublicationWorkflow $workflow,
+        #[MapQueryString(validationFailedStatusCode: 400)] LibraryQuery $query = new LibraryQuery(),
+        #[MapQueryString(key: 'back', validationFailedStatusCode: 400)] ?EditorOriginQuery $back = null,
+    ): Response {
         if (!$this->isCsrfTokenValid($action.'_'.$id, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
@@ -120,9 +152,10 @@ final class AdminPageController extends AbstractController
         if (!is_string($version) || !preg_match('/^[1-9][0-9]{0,9}$/D', $version)) {
             throw $this->createAccessDeniedException('Reload the page before trying this action.');
         }
+        $destination = $back?->destination('page') ?? ['route' => 'admin_pages', 'parameters' => $query->parameters()];
         try {
             match ($action) {
-                'publish' => $publish($id, (int) $version),
+                'publish' => $workflow->publishNow('page', $id, null, fn () => $publish($id, (int) $version)),
                 'unpublish' => $unpublish($id, (int) $version),
                 'delete' => $delete($id, (int) $version),
                 default => throw $this->createNotFoundException(),
@@ -131,10 +164,17 @@ final class AdminPageController extends AbstractController
             return $this->render('@content/admin/conflict.html.twig', [], new Response(status: Response::HTTP_CONFLICT));
         } catch (PageNotFound) {
             throw $this->createNotFoundException();
+        } catch (ScheduleConflict) {
+            $this->addFlash('error', 'This page has a publication schedule. Review it in the editor before publishing now.');
+
+            $parameters = $query->parameters();
+            $editorOrigin = $back?->parameters() ?? ([] === $parameters ? [] : ['back' => $parameters]);
+
+            return $this->redirectToRoute('admin_editor_edit', ['id' => $id, '_fragment' => 'publication', ...$editorOrigin], Response::HTTP_SEE_OTHER);
         } catch (\DomainException $e) {
             $this->addFlash('error', $e->getMessage());
 
-            return $this->redirectToRoute('admin_pages', $query->parameters(), status: Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute($destination['route'], $destination['parameters'], status: Response::HTTP_SEE_OTHER);
         }
         $this->addFlash('success', match ($action) {
             'publish' => 'Page published.',
@@ -142,6 +182,6 @@ final class AdminPageController extends AbstractController
             'delete' => 'Page deleted.',
         });
 
-        return $this->redirectToRoute('admin_pages', $query->parameters(), status: Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute($destination['route'], $destination['parameters'], status: Response::HTTP_SEE_OTHER);
     }
 }

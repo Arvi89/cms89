@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Backups\Application;
 
 use App\Backups\Contracts\BackupData;
+use App\Backups\Contracts\BackupReviewChanged;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Lock\LockFactory;
 
@@ -14,10 +18,15 @@ final readonly class SiteBackups
 {
     private array $providers;
 
-    public function __construct(private BackupData $data, private ArchiveReader $reader, private Filesystem $files, private LockFactory $locks,
+    public function __construct(
+        private BackupData $data,
+        private ArchiveReader $reader,
+        private Filesystem $files,
+        private LockFactory $locks,
         #[AutowireIterator('app.backup_files')] iterable $providers,
-        #[Autowire('%kernel.project_dir%/var/backups_%kernel.environment%')] private string $directory)
-    {
+        #[Autowire('%kernel.project_dir%/var/backups_%kernel.environment%')] private string $directory,
+        private LoggerInterface $logger = new NullLogger(),
+    ) {
         $items = [];
         foreach ($providers as $provider) {
             $items[$provider->prefix()] = $provider;
@@ -136,7 +145,7 @@ final readonly class SiteBackups
         return $this->locked(fn (): string => $this->reader->read($path, function (array $manifest, array $tables, array $files) use ($fingerprint, $uploaded): string {
             [, $targets] = $this->validate($manifest, $tables, $files, $uploaded);
             if (!hash_equals($fingerprint, $this->data->fingerprint())) {
-                throw new \DomainException('The site changed since the review. Review the archive again before restoring.');
+                throw new BackupReviewChanged();
             }
             $recovery = $this->write();
             $created = [];
@@ -157,6 +166,13 @@ final readonly class SiteBackups
                 }
                 $this->data->restore($tables, $fingerprint);
             } catch (\Throwable $error) {
+                if ($error instanceof BackupReviewChanged) {
+                    try {
+                        $this->files->remove($recovery);
+                    } catch (IOException $cleanupError) {
+                        $this->logger->warning('Could not remove an unused recovery archive.', ['exception' => $cleanupError]);
+                    }
+                }
                 $this->files->remove($created);
                 throw $error;
             }

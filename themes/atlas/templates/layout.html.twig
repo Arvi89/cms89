@@ -2,7 +2,7 @@
 <div class="atlas-site" data-atlas-rail="{{ settings.railSide }}">
     <aside class="atlas-rail" aria-label="Site navigation and tools">
         <div class="atlas-identity">{{ slots.brand }}{% if site.tagline|trim %}<p>{{ site.tagline }}</p>{% endif %}</div>
-        {% if slots.navigation|trim %}<nav class="atlas-navigation" aria-label="Main navigation" data-site-navigation>{{ slots.navigation }}</nav>{% endif %}
+        {% if slots.navigation|trim %}<nav class="atlas-navigation" aria-label="{{ site.navigationLabel|default('Main navigation') }}" data-site-navigation>{{ slots.navigation }}</nav>{% endif %}
         {% if sidebar_mode in ['area','variation'] or (sidebar_mode != 'none' and settings.showRailTools) %}{% set tools %}{{ theme_area('railTools') }}{% endset %}{% if tools|trim %}<details class="atlas-tools" open><summary><span>Explore this site</span><span class="atlas-tools-chevron" aria-hidden="true">⌄</span></summary><div class="atlas-tools-content">{{ tools }}</div></details>{% endif %}{% endif %}
         {% if slots.account|trim %}<div class="atlas-account">{{ slots.account }}</div>{% endif %}
     </aside>

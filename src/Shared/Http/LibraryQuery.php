@@ -8,9 +8,11 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class LibraryQuery
 {
+    public const array STATUSES = ['all', 'draft', 'published'];
+
     public function __construct(
         #[Assert\Length(max: 200)] public string $q = '',
-        #[Assert\Choice(choices: ['all', 'draft', 'published'])] public string $status = 'all',
+        #[Assert\Choice(choices: self::STATUSES)] public string $status = 'all',
         #[Assert\Range(min: 1, max: 1000000)] public int $page = 1,
     ) {
     }

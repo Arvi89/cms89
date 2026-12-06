@@ -100,7 +100,7 @@ final class SearchTest extends WebTestCase
     {
         $this->browser->request('GET', '/search/results');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.site-search-empty', 'Find something worth reading');
+        self::assertSelectorTextContains('.site-search-empty', 'Enter a keyword to find a page or article');
         self::assertSelectorNotExists('.site-search-result');
         $this->browser->request('GET', '/search/results?q=absent&type=post');
         self::assertResponseIsSuccessful();

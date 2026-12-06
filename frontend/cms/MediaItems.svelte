@@ -6,10 +6,10 @@
 </script>
 <ul class="media-image-grid" class:media-list-view={view==='list'} aria-label="Media">
     {#each items as item (item.id)}
-        <li><button type="button" class:selected={isSelected(item)} aria-pressed={isSelected(item)}
+        <li><button type="button" data-media-id={item.id} class:selected={isSelected(item)} aria-pressed={isSelected(item)}
             aria-label={(bulk ? (isSelected(item) ? 'Deselect ' : 'Select ') : standalone ? 'View details for ' : 'Choose ')+item.name}
             title={multiple && excludedIds.includes(item.id) ? 'Already in this gallery' : undefined}
-            disabled={busy || (multiple && excludedIds.includes(item.id))} onclick={()=>onchoose(item)}>
+            disabled={busy || (multiple && excludedIds.includes(item.id))} onclick={event=>onchoose(item,event)}>
             <span class="media-image-thumb">
                 {#if mediaKind(item)==='image'}<img src={item.thumbnailSrc || item.src} alt="" loading="lazy" decoding="async">
                 {:else}<span class="media-kind-thumbnail" class:is-video={mediaKind(item)==='video'}><span aria-hidden="true">{mediaKind(item)==='video' ? '▷' : 'PDF'}</span><small>{mediaKindLabel(item)}</small></span>{/if}

@@ -5,7 +5,19 @@
     "cms89/captcha": {
         "version": "1.0.0"
     },
+    "cms89/classifieds": {
+        "version": "1.0.0"
+    },
     "cms89/contact-form": {
+        "version": "1.0.0"
+    },
+    "cms89/directory": {
+        "version": "1.0.0"
+    },
+    "cms89/editorial-review": {
+        "version": "1.0.0"
+    },
+    "cms89/events": {
         "version": "1.0.0"
     },
     "deptrac/deptrac": {
@@ -261,16 +273,28 @@
         ]
     },
     "symfony/security-bundle": {
-        "version": "8.1",
+        "version": "8.2",
         "recipe": {
             "repo": "github.com/symfony/recipes",
             "branch": "main",
-            "version": "7.4",
-            "ref": "02d47835088cd548c827e5d53b3c4b361bca3390"
+            "version": "8.2",
+            "ref": "c0af0228ae2d5825bbbca9f32a4c054f1c40e88d"
         },
         "files": [
             "config/packages/security.yaml",
             "config/routes/security.yaml"
+        ]
+    },
+    "symfony/security-csrf": {
+        "version": "8.2",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "main",
+            "version": "8.2",
+            "ref": "939ab3e95126f02c1d7a481abf72c40f810ea1cb"
+        },
+        "files": [
+            "config/packages/csrf_protection.yaml"
         ]
     },
     "symfony/translation": {

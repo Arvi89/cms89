@@ -1,0 +1,15 @@
+{% import '_icons.html.twig' as icons %}
+{% if crumbs %}
+<nav class="{{ breadcrumb_class|default('public-breadcrumbs') }}" aria-label="{{ 'Breadcrumb'|trans({}, 'site_navigation', breadcrumb_locale|default('en')) }}">
+    <ol role="list">
+        {% for crumb in crumbs %}
+            <li>
+                {% if not loop.first %}{{ icons.icon('chevron_right', 12) }}{% endif %}
+                {% if loop.last %}<span aria-current="page">{{ crumb.label }}</span>
+                {% elseif crumb.url %}<a href="{{ crumb.url }}">{{ crumb.label }}</a>
+                {% else %}<span>{{ crumb.label }}</span>{% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+</nav>
+{% endif %}

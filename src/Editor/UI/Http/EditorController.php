@@ -7,11 +7,16 @@ namespace App\Editor\UI\Http;
 use App\Blog\Contracts\TaxonomyCatalog;
 use App\Content\Contracts\EditConflict;
 use App\Content\Contracts\EditorBlockCatalog;
+use App\Content\Contracts\EditorPage;
 use App\Content\Contracts\PageEditor;
 use App\Content\Contracts\PageMissing;
 use App\Content\Contracts\PagePresentations;
 use App\Content\Contracts\PublishedPage;
 use App\Content\Contracts\SidebarPreference;
+use App\Editor\Contracts\DraftReviewProvider;
+use App\Publishing\Contracts\PublicationWorkflow;
+use App\Publishing\Contracts\ScheduleConflict;
+use App\Shared\Http\EditorOriginQuery;
 use App\Site\Contracts\SiteConfiguration;
 use App\Site\Contracts\SiteNavigation;
 use App\Themes\Contracts\PageSidebarChoices;
@@ -28,8 +33,16 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/admin/editor')]
 final class EditorController extends AbstractController
 {
-    public function __construct(private readonly MediaConfiguration $media, private readonly EditorBlockCatalog $blocks, private readonly TaxonomyCatalog $taxonomies, private readonly PageSidebarChoices $sidebars, private readonly SiteNavigation $site, private readonly SiteConfiguration $configuration)
-    {
+    public function __construct(
+        private readonly MediaConfiguration $media,
+        private readonly EditorBlockCatalog $blocks,
+        private readonly TaxonomyCatalog $taxonomies,
+        private readonly PageSidebarChoices $sidebars,
+        private readonly SiteNavigation $site,
+        private readonly SiteConfiguration $configuration,
+        private readonly PublicationWorkflow $workflow,
+        private readonly ?DraftReviewProvider $reviews = null,
+    ) {
     }
 
     #[Route('/sidebar-options', name: 'admin_editor_sidebar_options', methods: ['GET'], format: 'json')]
@@ -45,21 +58,21 @@ final class EditorController extends AbstractController
     }
 
     #[Route('/new', name: 'admin_editor_new', methods: ['GET'])]
-    public function create(): Response
+    public function create(#[MapQueryString(key: 'back', validationFailedStatusCode: 400)] EditorOriginQuery $back = new EditorOriginQuery()): Response
     {
         return $this->screen([
             'id' => bin2hex(random_bytes(16)), 'title' => '', 'slug' => '',
             'document' => ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'paragraph']]],
             'version' => 0, 'status' => 'draft', 'hasUnpublishedChanges' => false,
             'publishedSlug' => null, 'updatedAt' => null, 'showTitle' => true, 'showDate' => true, 'sidebar' => [],
-        ]);
+        ], $back);
     }
 
     #[Route('/pages/{id}', name: 'admin_editor_edit', methods: ['GET'], requirements: ['id' => '[a-f0-9]{32}'])]
-    public function edit(string $id, PageEditor $pages): Response
+    public function edit(string $id, PageEditor $pages, #[MapQueryString(key: 'back', validationFailedStatusCode: 400)] EditorOriginQuery $back = new EditorOriginQuery()): Response
     {
         try {
-            return $this->screen((array) $pages->get($id));
+            return $this->screen((array) $pages->get($id), $back);
         } catch (PageMissing) {
             throw $this->createNotFoundException();
         }
@@ -84,7 +97,15 @@ final class EditorController extends AbstractController
     {
         $this->csrf($request);
 
-        return $this->result(fn () => 'publish' === $action ? $pages->publish($id, $payload->version) : $pages->unpublish($id, $payload->version));
+        return $this->result(function () use ($id, $action, $payload, $pages): EditorPage|array {
+            if ('unpublish' === $action) {
+                return $pages->unpublish($id, $payload->version);
+            }
+            $published = $this->workflow->publishNow('page', $id, $payload->scheduleRevision, fn () => $pages->publish($id, $payload->version));
+            $setupUrl = $this->homepageSetupUrl($published->id);
+
+            return null === $setupUrl ? $published : [...(array) $published, 'homepageSetupUrl' => $setupUrl];
+        });
     }
 
     #[Route('/preview', name: 'admin_editor_preview', methods: ['POST'])]
@@ -140,6 +161,8 @@ final class EditorController extends AbstractController
             return $this->json(['message' => 'Page no longer exists. Your local draft is kept.'], 404);
         } catch (EditConflict $e) {
             return $this->json(['message' => $e->getMessage()], 409);
+        } catch (ScheduleConflict $e) {
+            return $this->json(['code' => 'schedule_conflict', 'message' => $e->getMessage(), 'schedule' => $e->schedule], Response::HTTP_CONFLICT, headers: ['Cache-Control' => 'private, no-store']);
         } catch (\DomainException $e) {
             return $this->json(['message' => $e->getMessage()], 422);
         }
@@ -156,27 +179,43 @@ final class EditorController extends AbstractController
         return $options;
     }
 
-    private function screen(array $page): Response
+    private function homepageSetupUrl(string $pageId): ?string
+    {
+        return $this->isGranted('ROLE_ADMIN') && null === $this->site->homepageId()
+            ? $this->generateUrl('admin_site_navigation', ['homepageCandidate' => $pageId, '_fragment' => 'homepage'])
+            : null;
+    }
+
+    private function screen(array $page, EditorOriginQuery $back): Response
     {
         $sidebarOptions = $this->sidebarOptionsValues($page['sidebar'] ?? [], $page);
+        $destination = $back->destination('page');
+        $site = $this->configuration->get();
 
         return $this->render('@editor/editor.html.twig', [
             'editor_config' => [
                 'page' => $page,
+                'isHomepage' => $site->homepageId === $page['id'],
+                'homepageSetupUrl' => 'published' === $page['status'] ? $this->homepageSetupUrl($page['id']) : null,
+                'menuSetupUrl' => $this->isGranted('ROLE_ADMIN') ? $this->generateUrl('admin_site_navigation', ['menuCandidate' => $page['id'], '_fragment' => 'add-to-menu', ...$back->parameters()]) : null,
+                'reviewUrl' => $this->reviews?->reviewUrl('page', $page['id']),
                 'sidebarOptions' => $sidebarOptions,
-                'publishingTimezone' => $this->configuration->get()->identity['timezone'],
+                'publishingTimezone' => $site->identity['timezone'],
                 'publicationUrl' => $this->generateUrl('admin_publication', ['type' => 'page', 'id' => $page['id']]),
-                'historyUrl' => $this->generateUrl('admin_history', ['type' => 'page', 'id' => $page['id']]),
+                'initialSchedule' => 0 === $page['version'] ? null : $this->workflow->state('page', $page['id'])['schedule'],
+                'historyUrl' => $this->generateUrl('admin_history', ['type' => 'page', 'id' => $page['id'], ...$back->parameters()]),
                 'taxonomyTerms' => $this->taxonomies->list(),
                 'customBlocks' => $this->blocks->all(),
                 ...$this->media->values(),
                 'saveUrl' => $this->generateUrl('admin_editor_save', ['id' => $page['id']]),
                 'publishUrl' => $this->generateUrl('admin_editor_publish', ['id' => $page['id'], 'action' => 'publish']),
                 'unpublishUrl' => $this->generateUrl('admin_editor_publish', ['id' => $page['id'], 'action' => 'unpublish']),
-                'editUrl' => $this->generateUrl('admin_editor_edit', ['id' => $page['id']]),
+                'editUrl' => $this->generateUrl('admin_editor_edit', ['id' => $page['id'], ...$back->parameters()]),
                 'previewUrl' => $this->generateUrl('admin_editor_preview'),
                 'mediaContentType' => 'page',
-                'listUrl' => $this->generateUrl('admin_pages'),
+                'listUrl' => $this->generateUrl($destination['route'], $destination['parameters']),
+                'listLabel' => $destination['label'],
+                'backParameters' => $back->parameters(),
                 'publicBase' => $this->generateUrl('app_home'),
                 'recoveryKey' => 'cms89:'.hash('sha256', $this->getUser()->getUserIdentifier()).':'.(0 === $page['version'] ? 'new' : $page['id']),
             ],

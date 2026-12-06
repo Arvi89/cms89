@@ -1,8 +1,12 @@
-export function mediaListUrl(base, {filter = {kind:'all'},search = '',offset = 0,limit = 24,pageId = null,contentType = 'page',kind = null,sort = 'newest',usage = 'all',status = 'active'} = {}) {
+export const MEDIA_PAGE_SIZE = 24;
+export const MAX_MEDIA_OFFSET = 100000;
+
+export function mediaListUrl(base, {filter = {kind:'all'},search = '',offset = 0,limit = MEDIA_PAGE_SIZE,pageId = null,contentType = 'page',kind = null,sort = 'newest',usage = 'all',status = 'active',focus = null} = {}) {
     const url = new URL(base,'http://cms.local');
-    for (const key of ['search','folderId','contentType','contentId','kind','sort','usage','status']) url.searchParams.delete(key);
+    for (const key of ['search','folderId','contentType','contentId','kind','sort','usage','status','focus']) url.searchParams.delete(key);
     url.searchParams.set('offset',String(offset));
     url.searchParams.set('limit',String(limit));
+    if (focus) url.searchParams.set('focus',focus);
     if (['image','document','video'].includes(kind)) url.searchParams.set('kind',kind);
     if (sort !== 'newest') url.searchParams.set('sort',sort);
     if (usage !== 'all') url.searchParams.set('usage',usage);

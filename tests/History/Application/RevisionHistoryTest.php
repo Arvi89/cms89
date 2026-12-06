@@ -6,6 +6,7 @@ namespace App\Tests\History\Application;
 
 use App\Blog\Application\EditPosts;
 use App\Blog\Application\PostQueries;
+use App\Blog\Contracts\Event\PostDeleted;
 use App\Blog\Domain\TaxonomyTerm;
 use App\Blog\Infrastructure\History\PostRevisionSource;
 use App\Blog\Infrastructure\Media\PostMediaReferences;
@@ -16,6 +17,7 @@ use App\Blog\Infrastructure\Persistence\TaxonomyDirectory;
 use App\Content\Application\Editing\ContentPageEditor;
 use App\Content\Application\PageQueries;
 use App\Content\Contracts\DocumentFormat;
+use App\Content\Contracts\Event\PageDeleted;
 use App\Content\Contracts\PageSidebarPolicy;
 use App\Content\Infrastructure\History\PageRevisionSource;
 use App\Content\Infrastructure\Media\PageMediaReferences;
@@ -27,6 +29,7 @@ use App\History\Contracts\RevisionConflict;
 use App\History\Contracts\RevisionContentMissing;
 use App\History\Contracts\RevisionMissing;
 use App\History\Contracts\RevisionRecorder;
+use App\History\Infrastructure\Persistence\DeleteContentRevisions;
 use App\History\Infrastructure\Persistence\DoctrineRevisionRecorder;
 use App\History\Infrastructure\Persistence\DoctrineRevisionRepository;
 use App\History\Infrastructure\Sources\RegisteredRevisionSources;
@@ -36,6 +39,7 @@ use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class RevisionHistoryTest extends KernelTestCase
@@ -90,11 +94,15 @@ final class RevisionHistoryTest extends KernelTestCase
                 return 'writer@example.test';
             }
         };
-        $this->pages = new DoctrinePageRepository($this->em, new PageMediaReferences($connection), history: $this->recorder, identity: $identity);
+        $events = new EventDispatcher();
+        $deleteRevisions = new DeleteContentRevisions($connection);
+        $events->addListener(PageDeleted::class, $deleteRevisions->pageDeleted(...));
+        $events->addListener(PostDeleted::class, $deleteRevisions->postDeleted(...));
+        $this->pages = new DoctrinePageRepository($this->em, new PageMediaReferences($connection), history: $this->recorder, identity: $identity, events: $events);
         $this->pageEditor = new ContentPageEditor($this->pages, $this->documents);
         $this->posts = new DoctrinePostRepository(
             $this->em, new PostMediaReferences($connection, $this->documents),
-            taxonomies: new PostTaxonomyReferences($connection), history: $this->recorder, identity: $identity,
+            taxonomies: new PostTaxonomyReferences($connection), history: $this->recorder, identity: $identity, events: $events,
         );
         $taxonomy = new TaxonomyDirectory(new DoctrineTaxonomyRepository($this->em));
         $this->postEditor = new EditPosts($this->posts, $this->documents, $taxonomy);
@@ -252,9 +260,32 @@ final class RevisionHistoryTest extends KernelTestCase
             } catch (RevisionMissing) {
             }
         }
+        $post = $this->postEditor->save($page->id, 0, 'Post sharing the ID', 'shared-id', $this->document('Post body'));
         $this->pages->remove($this->pages->find($page->id));
+        self::assertSame([], $this->records->forContent('page', $page->id));
+        self::assertCount(1, $this->records->forContent('post', $post->id));
+
+        $this->posts->remove($this->posts->find($post->id));
+        self::assertSame([], $this->records->forContent('post', $post->id));
+        self::assertCount(1, $this->records->forContent('page', $other->id));
         $this->expectException(RevisionContentMissing::class);
         ($this->restore)('page', $page->id, $revision->id, $page->version);
+    }
+
+    public function testDeletionRollsBackWhenItsRevisionsCannotBeRemoved(): void
+    {
+        $page = $this->pageEditor->save(bin2hex(random_bytes(16)), 0, 'Private page', 'private-page', $this->document('Private draft'));
+        $this->em->getConnection()->executeStatement("CREATE TRIGGER fail_history_removal BEFORE DELETE ON history_revisions BEGIN SELECT RAISE(ABORT, 'Revision storage unavailable'); END");
+
+        try {
+            $this->pages->remove($this->pages->find($page->id));
+            self::fail('The page removal must fail if its revisions cannot be removed.');
+        } catch (\Doctrine\DBAL\Exception\DriverException $error) {
+            self::assertStringContainsString('Revision storage unavailable', $error->getMessage());
+        }
+
+        self::assertSame('Private page', $this->pageEditor->get($page->id)->title);
+        self::assertCount(1, $this->records->forContent('page', $page->id));
     }
 
     public function testHistoryRetainsFiftyImmutableVersionsPerDocument(): void

@@ -3,6 +3,142 @@
 
 document.querySelectorAll('.js-only').forEach(element => { element.hidden = false; });
 
+document.querySelectorAll('[data-ai-model]').forEach(model => {
+    const form = model.form;
+    const provider = form?.querySelector('[data-ai-provider]');
+    if (!provider) return;
+
+    const apiKey = form.querySelector('[data-ai-api-key]');
+    const removeKey = form.querySelector('[data-ai-remove-key]');
+    const refresh = form.querySelector('[data-ai-model-refresh]');
+    const status = form.querySelector('[data-ai-model-status]');
+    const groups = new Map(Array.from(model.querySelectorAll('optgroup'), group => [group.label, group]));
+    const selectedModels = new Map([[provider.value, model.value]]);
+    const savedSelection = { provider: provider.value, model: model.value };
+    let activeRefresh;
+
+    const showStatus = message => {
+        if (status && status.textContent !== message) status.textContent = message;
+    };
+
+    const filterModels = (announcement = '') => {
+        const option = provider.options[provider.selectedIndex];
+        const group = groups.get(option?.textContent.trim());
+        const replacing = Boolean(apiKey?.value.trim());
+        const removing = Boolean(removeKey?.checked);
+        const editingKey = replacing || removing;
+        let message = announcement || option?.dataset.aiModelHelp || '';
+        if (replacing && removing) {
+            message = 'Choose either a replacement API key or removal of the saved key.';
+        } else if (replacing) {
+            message = 'Save the new API key before choosing a model.';
+        } else if (removing) {
+            message = 'Save to remove the API key. Clear the checkbox to choose a model.';
+        }
+        showStatus(message);
+
+        model.disabled = editingKey;
+        for (const visible of model.querySelectorAll('optgroup')) {
+            if (editingKey || visible !== group) visible.remove();
+        }
+        if (!editingKey && group && group.parentNode !== model) model.append(group);
+        model.value = editingKey ? '' : (selectedModels.get(provider.value) ?? '');
+        if (model.selectedIndex === -1) model.value = '';
+
+        if (refresh) {
+            const url = new URL(refresh.href);
+            url.searchParams.set('provider', provider.value);
+            refresh.href = url.href;
+            refresh.hidden = editingKey || !provider.value;
+        }
+    };
+
+    const resetPicker = () => {
+        activeRefresh?.abort();
+        activeRefresh = undefined;
+        refresh?.removeAttribute('aria-disabled');
+        filterModels();
+    };
+    provider.addEventListener('change', resetPicker);
+    model.addEventListener('change', () => selectedModels.set(provider.value, model.value));
+    apiKey?.addEventListener('input', resetPicker);
+    apiKey?.addEventListener('change', resetPicker);
+    removeKey?.addEventListener('change', resetPicker);
+
+    if (window.fetch) refresh?.addEventListener('click', async event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (activeRefresh || refresh.hidden) return;
+
+        const option = provider.options[provider.selectedIndex];
+        const label = option.textContent.trim();
+        const selectedProvider = provider.value;
+        const controller = new AbortController();
+        activeRefresh = controller;
+        refresh.setAttribute('aria-disabled', 'true');
+        showStatus('Refreshing models for ' + label + '…');
+
+        try {
+            const response = await window.fetch(refresh.href, {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+                signal: controller.signal,
+            });
+            if (!response.ok || response.redirected) throw new Error();
+            const account = await response.json();
+            if (controller.signal.aborted) return;
+            if (!['ready', 'missing', 'denied'].includes(account?.status)
+                || !Array.isArray(account.models) || account.models.some(id => typeof id !== 'string' || !id)) {
+                throw new Error();
+            }
+
+            const ids = account.status === 'ready' ? account.models : [];
+            const previous = selectedModels.get(selectedProvider);
+            const missingSelection = previous && !ids.includes(previous);
+            const keepSavedSelection = missingSelection && selectedProvider === savedSelection.provider && previous === savedSelection.model;
+            if (missingSelection && !keepSavedSelection) selectedModels.delete(selectedProvider);
+
+            groups.delete(label);
+            if (ids.length || keepSavedSelection) {
+                const group = document.createElement('optgroup');
+                group.label = label;
+                const visibleModels = keepSavedSelection ? [...ids, previous] : ids;
+                for (const id of visibleModels) {
+                    const choice = document.createElement('option');
+                    choice.value = id;
+                    choice.textContent = keepSavedSelection && id === previous ? id + ' (saved)' : id;
+                    group.append(choice);
+                }
+                groups.set(label, group);
+            }
+
+            const guidance = {
+                ready: ids.length ? 'Choose from models available to the saved API key.' : 'This account lists no compatible models.',
+                missing: 'Save an API key for this provider to load its models.',
+                denied: 'The saved API key could not list models. Check its permissions or save a replacement key.',
+            }[account.status];
+            option.dataset.aiModelHelp = guidance;
+            let result = account.status === 'ready' && ids.length ? 'Models refreshed. ' + guidance : guidance;
+            if (keepSavedSelection && account.status === 'ready') {
+                result += ' The saved model ' + previous + ' is absent from the returned list.';
+            } else if (missingSelection && !keepSavedSelection && ids.length) {
+                result = 'Models refreshed. Choose a replacement for ' + previous + '.';
+            }
+            filterModels(result);
+        } catch {
+            if (!controller.signal.aborted) {
+                showStatus('Models could not be refreshed. Your form edits are still here. Try Refresh models again.');
+            }
+        } finally {
+            if (activeRefresh === controller) {
+                activeRefresh = undefined;
+                refresh.removeAttribute('aria-disabled');
+            }
+        }
+    });
+    filterModels();
+});
+
 // Filter the user directory in place.
 document.querySelectorAll('[data-library]').forEach(library => {
     const rows = Array.from(library.querySelectorAll('[data-library-row]'));
@@ -49,10 +185,48 @@ document.querySelectorAll('[data-library]').forEach(library => {
     applyFilters();
 });
 
+// Warn before leaving a settings form with edits that have not been submitted.
+for (const form of document.querySelectorAll('form[data-admin-unsaved]')) {
+    const values = target => new window.URLSearchParams(new window.FormData(target)).toString();
+    const original = form.cloneNode(true);
+    original.reset();
+    const saved = values(original);
+    let submitting = false;
+    const warn = event => {
+        event.preventDefault();
+        event.returnValue = '';
+    };
+    const update = () => {
+        const dirty = !submitting && (form.dataset.adminUnsaved === 'true' || values(form) !== saved);
+        if (dirty) window.addEventListener('beforeunload', warn);
+        else window.removeEventListener('beforeunload', warn);
+    };
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+    form.addEventListener('reset', () => window.setTimeout(update, 0));
+    window.addEventListener('submit', event => {
+        if (event.target !== form || event.defaultPrevented) return;
+        submitting = true;
+        update();
+    });
+    window.addEventListener('pageshow', () => {
+        submitting = false;
+        update();
+        window.setTimeout(update, 0);
+    });
+    update();
+}
+
 // Search across the complete library while keeping the input and keyboard focus in place.
 document.querySelectorAll('[data-server-library]').forEach(library => {
     const form = library.querySelector('[data-library-query]');
     const search = form.querySelector('[data-library-search]');
+    const filters = [...library.querySelectorAll('[data-library-status-links] a[data-library-filter]')];
+    const results = library.querySelector('[data-library-results]');
+    const pagination = library.querySelector('[data-library-pagination]');
+    const count = library.querySelector('[data-result-count]');
+    const create = library.closest('main')?.querySelector('[data-library-create]');
+    const editBlog = library.querySelector('[data-library-edit-blog]');
     let timer;
     let active;
     async function refresh() {
@@ -68,13 +242,42 @@ document.querySelectorAll('[data-server-library]').forEach(library => {
             });
             if (!response.ok || response.redirected) throw new Error('Search needs a page refresh.');
             const updated = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-server-library]');
-            if (!updated || controller.signal.aborted) return;
-            for (const selector of ['[data-library-status-links]', '[data-library-results]']) {
-                library.querySelector(selector).replaceWith(updated.querySelector(selector));
+            if (controller.signal.aborted) return;
+            const nextResults = updated?.querySelector('[data-library-results]');
+            const nextPagination = updated?.querySelector('[data-library-pagination]');
+            const nextCount = updated?.querySelector('[data-result-count]');
+            const nextFilters = [...(updated?.querySelectorAll('[data-library-status-links] a[data-library-filter]') ?? [])];
+            if (!nextResults || !nextPagination || !nextCount || filters.length !== nextFilters.length) {
+                throw new Error('Search needs a page refresh.');
+            }
+
+            const focused = document.activeElement;
+            const restoreFocus = results.contains(focused) || pagination.contains(focused);
+            const focusKey = restoreFocus ? focused.dataset.libraryFocus : null;
+            const scrollLeft = results.querySelector('.table-wrap')?.scrollLeft ?? 0;
+            filters.forEach((filter, index) => {
+                const next = nextFilters[index];
+                filter.setAttribute('href', next.getAttribute('href'));
+                filter.querySelector('span').textContent = next.querySelector('span').textContent;
+            });
+            results.replaceChildren(...nextResults.childNodes);
+            pagination.replaceChildren(...nextPagination.childNodes);
+            pagination.hidden = nextPagination.hidden;
+            count.textContent = nextCount.textContent;
+            if (create && updated.dataset.libraryCreateUrl) create.setAttribute('href', updated.dataset.libraryCreateUrl);
+            const newBlogHref = updated.querySelector('[data-library-edit-blog]')?.getAttribute('href');
+            if (editBlog && newBlogHref) editBlog.setAttribute('href', newBlogHref);
+            const table = results.querySelector('.table-wrap');
+            if (table) table.scrollLeft = scrollLeft;
+            if (restoreFocus) {
+                const replacement = [...library.querySelectorAll('[data-library-focus]')]
+                    .find(element => element.dataset.libraryFocus === focusKey);
+                if (replacement) replacement.focus({ preventScroll: true });
+                else search.focus();
             }
             history.replaceState(history.state, '', url);
         } catch {
-            if (!controller.signal.aborted) library.querySelector('[data-result-count]').textContent = 'Search could not refresh. Select Search to retry.';
+            if (!controller.signal.aborted) count.textContent = 'Search could not refresh. Select Search to retry.';
         }
     }
     search.addEventListener('input', () => {
@@ -168,26 +371,31 @@ if (editor) {
 }
 
 
-// Native details work without JavaScript; Escape/outside clicks close the review panel.
-document.querySelectorAll('[data-review-menu]').forEach(menu => {
+// Native disclosures remain usable without JavaScript.
+document.querySelectorAll('[data-review-menu], [data-workspace-account]').forEach(menu => {
     const summary = menu.querySelector('summary');
     const panel = menu.querySelector('.attention-menu-panel');
-    const fitPanel = () => {
-        if (!menu.open) return;
-        const bounds = summary.getBoundingClientRect();
-        const below = window.innerHeight - bounds.bottom - 26;
-        const above = bounds.top - 26;
-        const opensUp = below < 220 && above > below;
-        menu.classList.toggle('attention-menu-up', opensUp);
-        panel.style.maxHeight = Math.max(80, Math.min(560, opensUp ? above : below)) + 'px';
-    };
-    menu.addEventListener('toggle', fitPanel);
-    window.addEventListener('resize', fitPanel);
-    document.addEventListener('pointerdown', event => {
+    if (panel) {
+        const fitPanel = () => {
+            if (!menu.open) return;
+            const bounds = (panel.offsetParent ?? summary).getBoundingClientRect();
+            const below = window.innerHeight - bounds.bottom - 20;
+            const above = bounds.top - 20;
+            const opensUp = below < 220 && above > below;
+            menu.classList.toggle('attention-menu-up', opensUp);
+            panel.style.maxHeight = Math.max(80, Math.min(560, opensUp ? above : below)) + 'px';
+        };
+        menu.addEventListener('toggle', fitPanel);
+        window.addEventListener('resize', fitPanel);
+    }
+    const dismissOutside = event => {
         if (menu.open && !menu.contains(event.target)) menu.open = false;
-    });
+    };
+    document.addEventListener('pointerdown', dismissOutside);
+    document.addEventListener('focusin', dismissOutside);
     menu.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && menu.open) {
+        if (event.key === 'Escape' && !event.defaultPrevented && menu.open) {
+            event.preventDefault();
             menu.open = false;
             summary.focus();
         }
@@ -196,23 +404,53 @@ document.querySelectorAll('[data-review-menu]').forEach(menu => {
 
 // Keep mobile navigation compact; the full navigation remains available without JavaScript.
 document.querySelectorAll('[data-sidebar-toggle]').forEach(toggle => {
-    const sidebar = toggle.closest('.sidebar');
+    const sidebar = document.getElementById(toggle.dataset.sidebarToggle);
     if (!sidebar) return;
-    const mobile = window.matchMedia('(max-width: 720px)');
+    const mobile = window.matchMedia('(max-width: 800px)');
+    const account = sidebar.querySelector('[data-workspace-account]');
+    const groups = sidebar.querySelector('[data-sidebar-groups]');
+    const current = sidebar.querySelector('[aria-current="page"]');
+    const firstLink = sidebar.querySelector('.sidebar-link');
+    const header = toggle.closest('.workspace-header');
+    const isExpanded = () => toggle.getAttribute('aria-expanded') === 'true';
+    const fitSidebar = () => {
+        if (!mobile.matches || !isExpanded() || !header) return;
+        const available = window.innerHeight - header.getBoundingClientRect().bottom - 12;
+        sidebar.style.setProperty('--sidebar-available', Math.max(80, available) + 'px');
+    };
     const setExpanded = expanded => {
         sidebar.classList.toggle('is-expanded', expanded);
         toggle.setAttribute('aria-expanded', String(expanded));
+        if (expanded) {
+            if (groups) groups.scrollTop = 0;
+            fitSidebar();
+        } else if (account) {
+            account.open = false;
+        }
     };
     sidebar.classList.add('is-collapsible');
     toggle.hidden = false;
-    setExpanded(false);
-    toggle.addEventListener('click', () => setExpanded(!sidebar.classList.contains('is-expanded')));
-    sidebar.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && mobile.matches && sidebar.classList.contains('is-expanded')) {
-            event.preventDefault();
-            setExpanded(false);
-            toggle.focus();
+    toggle.addEventListener('click', () => setExpanded(!isExpanded()));
+    const dismissOutside = event => {
+        if (isExpanded() && !sidebar.contains(event.target) && !toggle.contains(event.target)) setExpanded(false);
+    };
+    document.addEventListener('pointerdown', dismissOutside);
+    document.addEventListener('focusin', dismissOutside);
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || event.defaultPrevented || !isExpanded()) return;
+        event.preventDefault();
+        setExpanded(false);
+        toggle.focus();
+    });
+    window.addEventListener('resize', fitSidebar);
+    mobile.addEventListener('change', () => {
+        const focused = document.activeElement;
+        setExpanded(false);
+        if (mobile.matches && sidebar.contains(focused)) toggle.focus();
+        if (!mobile.matches) {
+            if (focused === toggle) (current ?? firstLink)?.focus();
+            current?.scrollIntoView({ block: 'nearest' });
         }
     });
-    mobile.addEventListener('change', () => setExpanded(false));
+    if (!mobile.matches) current?.scrollIntoView({ block: 'nearest' });
 });

@@ -56,7 +56,7 @@ final class DraftPreviewController extends AbstractController
         }
         $response = new BinaryFileResponse($file->path, headers: [...self::HEADERS, 'Content-Type' => $file->mimeType], public: false);
         if (str_ends_with($asset, '.pdf')) {
-            $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT,$file->filename ?: 'document.pdf');
+            $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $file->filename ?: 'document.pdf');
         }
 
         return $response;

@@ -58,7 +58,7 @@ final class ThemeAdminTest extends WebTestCase
         self::assertResponseRedirects('http://localhost/login');
         self::getContainer()->get(ManageUsers::class)->create('writer@example.test', 'test-password-123', 'editor');
         $this->login('writer@example.test');
-        foreach (['/admin/appearance', '/admin/appearance/evergreen/design'] as $url) {
+        foreach (['/admin/appearance', '/admin/appearance/evergreen/design', '/admin/appearance/editorial/remove'] as $url) {
             $this->browser->request('GET', $url);
             self::assertResponseStatusCodeSame(403);
         }
@@ -70,20 +70,29 @@ final class ThemeAdminTest extends WebTestCase
     public function testThemeLibraryAndDesignPreviewAreUsableAndNeverCached(): void
     {
         $this->login();
-        $this->browser->request('GET', '/admin/appearance');
+        $crawler = $this->browser->request('GET', '/admin/appearance');
         self::assertResponseIsSuccessful();
         self::assertSelectorCount(6, '[data-theme-card]');
+        self::assertSelectorCount(5, '.theme-grid [data-theme-card]');
+        self::assertSelectorCount(1, '.theme-card.is-active');
         self::assertSelectorTextContains('[data-theme-card="editorial"]', 'Editorial');
         self::assertSelectorTextContains('[data-theme-card="after-hours"]', 'After Hours');
         self::assertSelectorExists('[data-theme-card="after-hours"] .cover-after-hours');
         self::assertSelectorExists('[data-theme-card="editorial"] .theme-cover[style*="--cover-background:#fffdf7"]');
-        self::assertSelectorTextContains('[data-theme-card="evergreen"]', 'Live theme');
-        self::assertSelectorExists('[data-theme-card="evergreen"] button:disabled');
-        self::assertSelectorTextNotContains('[data-theme-card="evergreen"]', 'saved design ready to apply');
-        self::assertSelectorExists('a[href="/admin/appearance/editorial/design"]');
+        self::assertSelectorTextContains('.theme-card.is-active[data-theme-card="evergreen"]', 'Live theme');
+        self::assertSelectorNotExists('[data-theme-card] form');
+        self::assertSelectorNotExists('[data-theme-card="evergreen"] .theme-card-status');
+        self::assertSelectorExists('[data-theme-card="evergreen"] a[href="/"]');
+        self::assertSelectorExists('[data-theme-card="editorial"] a[href="/admin/appearance/editorial/design"]');
         self::assertSelectorExists('input[type="file"][accept=".zip,application/zip"]');
         self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('no-store'));
-        $this->browser->request('GET', '/admin/appearance/editorial/design');
+        $this->browser->click($crawler->filter('[data-theme-card="editorial"]')->selectLink('Preview')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('body[data-theme-preview="editorial"]');
+        self::assertSelectorExists('.theme-preview-banner a[href="/admin/appearance"]');
+        self::assertSelectorExists('a.site-workspace-link[data-theme-preview-navigation]');
+        self::assertSame('evergreen', self::getContainer()->get(ThemeManager::class)->state()->activeId);
+        $this->browser->clickLink('Customize Editorial');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Editorial');
         self::assertSelectorExists('iframe[src="/?theme_preview=editorial"][sandbox="allow-same-origin"][data-theme-preview-frame]');
@@ -91,6 +100,8 @@ final class ThemeAdminTest extends WebTestCase
         self::assertSelectorExists('[data-theme-preview-device] option[value="tablet"]');
         self::assertSelectorExists('[data-theme-preview-device] option[value="mobile"]');
         self::assertSelectorExists('[data-theme-preview-stage] iframe[data-theme-preview-frame][sandbox="allow-same-origin"]');
+        self::assertSelectorExists('[data-theme-preview-stage][hidden]');
+        self::assertSelectorExists('.theme-preview-panel noscript');
         self::assertInputValueSame('theme_design[accent]', '#bb5d3c');
         self::assertSelectorNotExists('[name="theme_design[postTopicsPosition]"]');
         self::assertSelectorExists('[name="theme_design[width]"]');
@@ -98,8 +109,30 @@ final class ThemeAdminTest extends WebTestCase
         self::assertSelectorTextContains('.theme-design-card', 'Post theme layout');
         self::assertSelectorExists('[name="theme_design[pageLayout]"]');
         self::assertSelectorExists('[name="theme_design[archiveLayout]"]');
-        self::assertSelectorTextContains('.theme-design-card', 'Apply saved design');
-        self::assertSelectorNotExists('.theme-design-note');
+        self::assertSelectorTextContains('.theme-publishbar button', 'Activate theme');
+        self::assertSelectorTextContains('.theme-publishbar', 'Activating Editorial replaces your current theme');
+        self::assertSelectorExists('.theme-publishbar form[action="/admin/appearance/editorial/activate"]');
+        self::assertSelectorExists('.theme-publishbar noscript');
+    }
+
+    public function testTheLiveThemeShowsAnApplyActionOnlyForSavedChanges(): void
+    {
+        $this->login();
+        $this->browser->request('GET', '/admin/appearance/evergreen/design');
+        self::assertSelectorTextContains('.theme-publishbar', 'Live theme');
+        self::assertSelectorNotExists('.theme-publishbar form');
+        $this->browser->submitForm('Save design', ['theme_design[accent]' => '#112233']);
+        self::assertResponseRedirects('/admin/appearance/evergreen/design', 303);
+
+        $crawler = $this->browser->request('GET', '/admin/appearance');
+        self::assertSelectorTextContains('.theme-card.is-active .theme-card-status', 'Saved changes ready to apply');
+        $this->browser->click($crawler->filter('.theme-card.is-active')->selectLink('Customize')->link());
+        self::assertSelectorTextContains('.theme-publishbar', 'Saved changes ready to apply');
+        $this->browser->submitForm('Apply saved design');
+        self::assertResponseRedirects('/admin/appearance', 303);
+        $this->browser->followRedirect();
+        self::assertSelectorNotExists('.theme-card.is-active .theme-card-status');
+        self::assertSame('#112233', self::getContainer()->get(ThemeManager::class)->state()->activeSettings['accent']);
     }
 
     public function testThemeGalleryExplainsDistinctLayoutsAndTheirEditableRegions(): void
@@ -161,7 +194,7 @@ final class ThemeAdminTest extends WebTestCase
         self::assertSelectorNotExists('.theme-preview-banner');
         $this->login();
         $this->browser->request('GET', '/admin/appearance/editorial/design');
-        $this->browser->submitForm('Apply saved design');
+        $this->browser->submitForm('Activate theme');
         self::assertResponseRedirects('/admin/appearance', 303);
         self::assertSame('editorial', self::getContainer()->get(ThemeManager::class)->state()->activeId);
         self::assertSame('reading', self::getContainer()->get(ThemeManager::class)->state()->activeSettings['postLayout']);
@@ -170,7 +203,7 @@ final class ThemeAdminTest extends WebTestCase
         self::assertSelectorNotExists('.theme-preview-banner');
         self::assertStringContainsString('#112233', $this->browser->getResponse()->getContent());
         $this->browser->request('GET', '/admin/appearance/evergreen/design');
-        $this->browser->submitForm('Apply saved design');
+        $this->browser->submitForm('Activate theme');
         $this->browser->request('GET', '/admin/appearance/editorial/design');
         self::assertInputValueSame('theme_design[accent]', '#112233');
         self::assertSelectorExists('select[name="theme_design[postLayout]"] option[value="reading"][selected]');
@@ -191,12 +224,11 @@ final class ThemeAdminTest extends WebTestCase
 
         $this->browser->request('GET', '/admin/appearance');
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-theme-card="evergreen"] button:disabled');
-        self::assertSelectorTextNotContains('[data-theme-card="evergreen"]', 'saved design ready to apply');
+        self::assertSelectorNotExists('[data-theme-card="evergreen"] .theme-card-status');
         $this->browser->request('GET', '/admin/appearance/evergreen/design');
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[name="theme_design[postTopicsPosition]"]');
-        self::assertSelectorNotExists('.theme-design-note');
+        self::assertSelectorNotExists('.theme-publishbar form');
         $state = self::getContainer()->get(ThemeManager::class)->state();
         self::assertSame($active->version, $state->version);
         self::assertSame('right', $state->activeSettings['postTopicsPosition']);
@@ -248,7 +280,7 @@ final class ThemeAdminTest extends WebTestCase
     {
         $this->login();
         $crawler = $this->browser->request('GET', '/admin/appearance/editorial/design');
-        $stale = $crawler->selectButton('Apply saved design')->form()->getPhpValues();
+        $stale = $crawler->selectButton('Activate theme')->form()->getPhpValues();
         $this->browser->submitForm('Save design', ['theme_design[accent]' => '#304050']);
         self::assertResponseRedirects('/admin/appearance/editorial/design', 303);
         $this->browser->request('POST', '/admin/appearance/editorial/activate', $stale);
@@ -259,6 +291,8 @@ final class ThemeAdminTest extends WebTestCase
         $this->browser->request('GET', '/admin/appearance/editorial/design');
         $this->browser->submitForm('Save design', ['theme_design[accent]' => '#000000; color:red']);
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorNotExists('.theme-publishbar form');
+        self::assertSelectorTextContains('.theme-publishbar', 'reload the saved design');
         self::assertSame('#304050', self::getContainer()->get(ThemeManager::class)->state()->settingsById['editorial']['accent']);
         $this->browser->request('GET', '/admin/appearance/missing/design');
         self::assertResponseStatusCodeSame(404);
@@ -342,7 +376,7 @@ final class ThemeAdminTest extends WebTestCase
         self::assertSelectorTextContains('.theme-design-card', 'fixed design');
         self::assertSelectorNotExists('input[name^="theme_design["]');
         self::assertSelectorNotExists('.theme-design-card button:contains("Save design")');
-        $this->browser->submitForm('Apply saved design');
+        $this->browser->submitForm('Activate theme');
         self::assertResponseRedirects('/admin/appearance', 303);
         $state = self::getContainer()->get(ThemeManager::class)->state();
         self::assertSame($id, $state->activeId);
@@ -385,16 +419,47 @@ final class ThemeAdminTest extends WebTestCase
         self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
         self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('immutable'));
         $this->browser->request('GET', '/admin/appearance/'.$id.'/design');
-        $this->browser->submitForm('Apply saved design');
+        $this->browser->submitForm('Activate theme');
         self::assertResponseRedirects('/admin/appearance', 303);
         $this->browser->followRedirect();
-        self::assertSelectorNotExists('[data-theme-card="'.$id.'"] button.danger-text');
+        self::assertSelectorNotExists('[data-theme-card="'.$id.'"] a.theme-remove');
+        $this->browser->request('GET', '/admin/appearance/'.$id.'/remove');
+        self::assertResponseStatusCodeSame(404);
         $this->browser->request('GET', '/admin/appearance/evergreen/design');
-        $this->browser->submitForm('Apply saved design');
-        $this->browser->followRedirect();
-        $remove = $this->browser->getCrawler()->filter('[data-theme-card="'.$id.'"]')->selectButton('Remove')->form();
-        $this->browser->submit($remove);
+        $this->browser->submitForm('Activate theme');
+        $gallery = $this->browser->followRedirect();
+        $remove = $gallery->filter('[data-theme-card="'.$id.'"]')->selectLink('Remove')->link();
+        $confirmation = $this->browser->click($remove);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Remove <New design>?');
+        self::assertSelectorTextContains('.delete-card', 'its saved design, theme areas and sidebars');
+        self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('no-store'));
+        $stale = $confirmation->selectButton('Remove theme')->form()->getPhpValues();
+        $this->browser->clickLink('Keep theme');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-theme-card="'.$id.'"]');
+
+        $forged = $stale;
+        $forged['theme_remove_'.$id]['_token'] = 'forged';
+        $this->browser->request('POST', '/admin/appearance/'.$id.'/remove', $forged);
+        self::assertResponseStatusCodeSame(403);
+        $this->browser->request('GET', '/admin/appearance/'.$id.'/design');
+        $this->browser->submitForm('Save design', ['theme_design[accent]' => '#112233']);
+        self::assertResponseRedirects('/admin/appearance/'.$id.'/design', 303);
+        $this->browser->request('POST', '/admin/appearance/'.$id.'/remove', $stale);
+        self::assertResponseStatusCodeSame(409);
+        $this->browser->request('GET', '/themes/'.$id.'/'.$theme->fingerprint.'/assets/theme.css');
+        self::assertResponseIsSuccessful();
+        $this->browser->request('GET', '/admin/appearance/folio/remove');
+        self::assertResponseStatusCodeSame(404);
+
+        $this->browser->request('GET', '/admin/appearance/'.$id.'/remove');
+        $this->browser->submitForm('Remove theme');
         self::assertResponseRedirects('/admin/appearance', 303);
+        $this->browser->followRedirect();
+        self::assertSelectorNotExists('[data-theme-card="'.$id.'"]');
+        self::assertSame('evergreen', self::getContainer()->get(ThemeManager::class)->state()->activeId);
+        self::assertArrayNotHasKey($id, self::getContainer()->get(ThemeManager::class)->state()->settingsById);
         $this->browser->request('GET', '/themes/'.$id.'/'.$theme->fingerprint.'/assets/theme.css');
         self::assertResponseStatusCodeSame(404);
     }

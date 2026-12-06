@@ -10,7 +10,7 @@ use App\Blog\Contracts\CommentModeration;
 use App\Blog\Contracts\PostEditor;
 use App\Identity\Application\ManageUsers;
 use App\Plugins\Contracts\PluginManager;
-use App\Tests\Support\TestDatabase;
+use App\Tests\Support\UsesIsolatedAiDatabase;
 use Cms89\AiModeration\Application\AssessmentResult;
 use Cms89\AiModeration\Application\CheckComment;
 use Cms89\AiModeration\Application\CommentClassifier;
@@ -25,6 +25,8 @@ use Symfony\Component\Messenger\Transport\TransportInterface;
 
 final class AiModerationQueueTest extends KernelTestCase
 {
+    use UsesIsolatedAiDatabase;
+
     private EntityManagerInterface $em;
     private string $postId;
     private string $readerId;
@@ -32,10 +34,11 @@ final class AiModerationQueueTest extends KernelTestCase
 
     protected function setUp(): void
     {
+        $this->useIsolatedAiDatabase();
         self::bootKernel();
         $container = self::getContainer();
         $this->em = $container->get(EntityManagerInterface::class);
-        TestDatabase::reset($this->em);
+        $this->createIsolatedAiSchema($this->em);
         $credentials = $this->createStub(ProviderCredentials::class);
         $credentials->method('get')->willReturn('private-integration-test-key');
         $credentials->method('has')->willReturn(true);
@@ -87,7 +90,8 @@ final class AiModerationQueueTest extends KernelTestCase
         self::assertIsArray($row);
         self::assertJson($row['body']);
         $payload = json_decode($row['body'], true, flags: JSON_THROW_ON_ERROR);
-        self::assertSame(['commentId', 'generation'], array_keys($payload));
+        self::assertSame(['commentId', 'generation', 'manual'], array_keys($payload));
+        self::assertFalse($payload['manual']);
         self::assertSame($comment->id, $payload['commentId']);
         self::assertSame(CheckComment::class, json_decode($row['headers'], true, flags: JSON_THROW_ON_ERROR)['type']);
         self::assertStringNotContainsString('private-integration-test-key', $row['body'].$row['headers']);

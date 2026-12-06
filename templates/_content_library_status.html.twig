@@ -1,0 +1,9 @@
+<span class="badge badge-{{ item.status }}"><span class="status-dot"></span>{{ item.status|capitalize }}</span>
+{% if item.hasUnpublishedChanges %}<small>Unpublished changes</small>{% endif %}
+{% if schedule %}
+    {% set labels = {scheduled: 'Scheduled', due: 'Due', failed: 'Schedule failed', paused: 'Schedule paused'} %}
+    <small class="library-schedule">
+        <span class="badge {{ schedule.status == 'scheduled' ? 'badge-published' : 'badge-draft' }}">{{ labels[schedule.status] ?? 'Publishing' }}</span>
+        <time datetime="{{ schedule.at|date('c', false) }}">{{ schedule.at|date('M j, Y · H:i T', timezone) }}</time>
+    </small>
+{% endif %}

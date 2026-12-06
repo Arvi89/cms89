@@ -1,0 +1,18 @@
+{% extends 'base.html.twig' %}
+{% import '_icons.html.twig' as ui %}
+{% block title %}Remove {{ theme.name }} · CMS89{% endblock %}
+{% block body %}
+<a class="back-link" href="{{ path('admin_themes') }}">{{ ui.icon('back', 16) }} All themes</a>
+<section class="delete-card" aria-labelledby="remove-theme-heading">
+    <span class="empty-icon danger-text">{{ ui.icon('trash', 28) }}</span>
+    <h1 id="remove-theme-heading">Remove {{ theme.name }}?</h1>
+    <p>This deletes the uploaded theme and its saved design, theme areas and sidebars. Your pages, posts and media are kept.</p>
+    {{ form_start(remove_form) }}
+        {{ form_widget(remove_form) }}
+        <div class="delete-actions">
+            <a class="button button-secondary" href="{{ path('admin_themes') }}">Keep theme</a>
+            <button class="button button-danger" type="submit">Remove theme</button>
+        </div>
+    {{ form_end(remove_form) }}
+</section>
+{% endblock %}

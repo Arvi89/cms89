@@ -5,15 +5,17 @@
     import { imageThumbnail } from './media-defaults.js';
     import { LatestMediaRequest, mergeMediaPage } from './media-picker.js';
     import './galleries.css';
-    let {media,config,initialGalleryId = null,initialGalleryDraft = null,selecting = false,onselect = null,onclose = () => {},oneditingchange = () => {},onchanged = () => {}} = $props();
+    let {media,config,initialGalleryId = null,initialGalleryDraft = null,initialSearch = '',initialStatus = 'active',selecting = false,onselect = null,onclose = () => {},oneditingchange = () => {},onchanged = () => {},onlocationchange = null} = $props();
     const seedDraft=untrack(()=>initialGalleryDraft ? galleryDraft(initialGalleryDraft) : null);
     const request=new LatestMediaRequest();
     const detailRequest=new LatestMediaRequest();
     let items=$state.raw([]);
     let total=$state(0);
     let offset=$state(0);
-    let search=$state('');
-    let status=$state('active');
+    let search=$state(untrack(()=>initialSearch));
+    let status=$state(untrack(()=>initialStatus));
+    let linkedGallery=$state(untrack(()=>initialGalleryId));
+    let failedGallery=$state(null);
     let loading=$state(false);
     let opening=$state(false);
     let error=$state('');
@@ -30,6 +32,7 @@
     const inEditor=$derived(creating || !!editing);
     const existingPlacement=$derived(selecting && !!initialGalleryId && editing?.id===initialGalleryId);
     $effect(()=>{oneditingchange(inEditor);});
+    $effect(()=>{onlocationchange?.({gallery:editing?.id ?? linkedGallery,search,status});});
 
     export function requestClose(after = onclose) {
         if (opening) {detailRequest.cancel();opening=false;}
@@ -38,6 +41,8 @@
     }
     async function load(reset = true) {
         clearTimeout(searchTimer);loading=true;error='';
+        failedGallery=null;
+        if(!inEditor)linkedGallery=null;
         const next=reset ? 0 : offset;
         if(reset){items=[];total=0;offset=0;selected=null;}
         try {
@@ -51,17 +56,17 @@
     async function open(item,forceEdit = false) {
         if(opening)return;
         if(selecting && !forceEdit){selected=item;return;}
-        opening=true;error='';notice='';
+        opening=true;error='';notice='';failedGallery=null;
         try {
             const result=await detailRequest.run(signal=>media.gallery(item.id,{signal}));
             if(result.stale || destroyed)return;
-            editing=result.value;creating=false;
+            editing=result.value;creating=false;linkedGallery=result.value.id;
             await tick();heading?.focus();
-        }catch(reason){if(!destroyed)error=reason.message || 'This gallery could not be opened.';}
+        }catch(reason){if(!destroyed){failedGallery=item.id;error=reason.status===404 ? 'This gallery is no longer in the library.' : 'This gallery could not be opened.';}}
         finally{if(!destroyed)opening=false;}
     }
     async function back() {
-        editing=null;creating=false;draft=null;notice='';
+        editing=null;creating=false;draft=null;notice='';linkedGallery=null;
         await load(true);
         await tick();heading?.focus();
     }
@@ -108,7 +113,7 @@
         }catch(reason){if(!destroyed)error=reason.message || 'This gallery could not be selected.';}
         finally{if(!destroyed)opening=false;}
     }
-    function newGallery() {creating=true;editing=null;draft=null;notice='';error='';}
+    function newGallery() {creating=true;editing=null;draft=null;notice='';error='';linkedGallery=null;}
     onMount(()=>{
         if(initialGalleryId)open({id:initialGalleryId},true);
         else if(!seedDraft)load(true);
@@ -129,7 +134,7 @@
             {#if !selecting}<div class="galleries-status" role="group" aria-label="Gallery status">{#each [['active','Active'],['archived','Archived']] as [value,label]}<button type="button" aria-pressed={status===value} disabled={opening} onclick={()=>{status=value;load(true);}}>{label}</button>{/each}</div>{/if}
             <label class="galleries-search"><span class="sr-only">Search galleries</span><input type="search" placeholder="Search galleries" value={search} oninput={searchChanged} onkeydown={event=>{if(event.key==='Enter'){event.preventDefault();load(true);}}}></label>
         </div>
-        {#if error}<div class="gallery-error" role="alert"><p>{error}</p><button type="button" class="button button-secondary button-small" onclick={()=>load(true)}>Retry loading galleries</button></div>{/if}
+        {#if error}<div class="gallery-error" role="alert"><p>{error}</p>{#if failedGallery}<button type="button" class="button button-secondary button-small" onclick={()=>open({id:failedGallery},true)}>Retry opening gallery</button> <button type="button" class="button button-secondary button-small" onclick={back}>Browse galleries</button>{:else}<button type="button" class="button button-secondary button-small" onclick={()=>load(true)}>Retry loading galleries</button>{/if}</div>{/if}
         {#if opening && !items.length}<p class="gallery-loading" role="status">Opening gallery…</p>{/if}
         {#if loading && !items.length}<p class="gallery-loading" role="status">Loading galleries…</p>{/if}
         {#if !loading && !opening && !error && !items.length}<div class="galleries-empty"><span aria-hidden="true">▧</span><h3>{search ? 'No matching galleries' : status==='archived' ? 'No archived galleries' : 'Your first gallery starts here'}</h3><p>{search ? 'Try a different name.' : status==='archived' ? 'Archived galleries keep working on existing pages.' : 'Choose images, arrange them once, then reuse the gallery on any page or post.'}</p>{#if !search && status==='active'}<button type="button" class="button" onclick={newGallery}>Create your first gallery</button>{/if}</div>{/if}

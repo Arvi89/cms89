@@ -82,9 +82,11 @@ final class BlogLandingTest extends WebTestCase
 
         $this->login();
         $crawler = $this->browser->request('GET', '/admin/posts');
-        self::assertSelectorExists('a[href="/admin/editor/pages/'.$this->id.'"]');
-        $crawler = $this->browser->request('GET', '/admin/editor/pages/'.$this->id);
+        $crawler = $this->browser->click($crawler->selectLink('Edit blog page')->link());
+        self::assertResponseIsSuccessful();
         $config = json_decode($crawler->filter('[data-editor-config]')->attr('data-editor-config'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame($this->id, $config['page']['id']);
+        self::assertSame('/admin/posts', $config['listUrl']);
         self::assertSame('blog.index', $config['page']['routeKey']);
         $this->browser->jsonRequest('PUT', '/admin/editor/api/pages/'.$this->id, [
             'version' => $config['page']['version'], 'title' => 'Our edited journal', 'slug' => 'blog',

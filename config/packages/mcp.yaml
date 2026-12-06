@@ -1,3 +1,5 @@
+# $schema: none
+# MCP server IDs are mapping keys. Symfony 8.2's generated schema models this option as a list.
 mcp:
     servers:
         cms:

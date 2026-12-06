@@ -29,6 +29,8 @@ final readonly class MediaQuery
         public string $usage = 'all',
         #[Assert\Choice(choices: ['active', 'archived', 'all'])]
         public string $status = 'active',
+        #[Assert\Regex('/\A[a-f0-9]{64}\.(?:jpg|png|webp|pdf|vid)\z/')]
+        public ?string $focus = null,
     ) {
     }
 }

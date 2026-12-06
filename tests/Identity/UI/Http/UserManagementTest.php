@@ -42,8 +42,10 @@ final class UserManagementTest extends WebTestCase
             self::assertSelectorNotExists('.sidebar a[href="/admin/site/navigation"]');
         }
         $this->browser->request('GET', '/');
-        self::assertSelectorExists('a.site-workspace-link[href="/admin/pages"]');
         self::assertSelectorNotExists('a[href="/admin/site/navigation"]');
+        $this->browser->click($this->browser->getCrawler()->filter('a.site-workspace-link')->link());
+        self::assertRouteSame('admin_home');
+        self::assertSelectorTextSame('h1', 'Overview');
     }
 
     public function testAdministratorCanCreateAnEditorWhoCanThenSignIn(): void
@@ -63,7 +65,7 @@ final class UserManagementTest extends WebTestCase
         $this->browser->submitForm('Create user', $this->createFields('NEW@example.test'));
         self::assertResponseRedirects();
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('[role="status"]', 'User created.');
+        self::assertSelectorTextContains('main > .notice[role="status"]', 'User created.');
         self::assertInputValueSame('user[email]', 'new@example.test');
         self::assertInputValueSame('user[password][first]', '');
 
@@ -71,7 +73,7 @@ final class UserManagementTest extends WebTestCase
         $this->login('new@example.test');
         $this->browser->request('GET', '/admin/pages');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.account', 'Editor');
+        self::assertSelectorTextContains('#workspace-account > summary', 'Editor');
     }
 
     public function testAdministratorCanEditEmailAndRoleWithoutChangingThePassword(): void
@@ -87,7 +89,7 @@ final class UserManagementTest extends WebTestCase
         ]);
         self::assertResponseRedirects();
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('[role="status"]', 'User saved.');
+        self::assertSelectorTextContains('main > .notice[role="status"]', 'User saved.');
         self::assertInputValueSame('user[email]', 'renamed@example.test');
         self::assertSelectorExists('select[name="user[role]"] option[value="admin"][selected]');
 

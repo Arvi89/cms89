@@ -6,6 +6,7 @@ namespace App\Publishing\Application;
 
 use App\Publishing\Contracts\PublicationDraft;
 use App\Publishing\Contracts\PublicationWorkflow;
+use App\Publishing\Contracts\ScheduleConflict;
 use App\Publishing\Domain\DraftPreview;
 use App\Publishing\Domain\PublicationRepository;
 use App\Publishing\Domain\ScheduledPublication;
@@ -29,9 +30,32 @@ final class ManagePublications implements PublicationWorkflow
         $preview = $this->records->preview($type, $id);
 
         return [
-            'schedule' => null === $schedule ? null : ['at' => $schedule->scheduledAt->format(DATE_ATOM), 'status' => $schedule->status, 'version' => $schedule->sourceVersion, 'title' => $schedule->title, 'error' => $schedule->error],
+            'schedule' => self::scheduleState($schedule),
             'preview' => null === $preview || $preview->expiresAt <= $this->clock->now() ? null : ['id' => $preview->id, 'expiresAt' => $preview->expiresAt->format(DATE_ATOM), 'version' => $preview->sourceVersion],
         ];
+    }
+
+    /** @return array{at: string, status: string, version: int, revision: string, title: string, error: ?string}|null */
+    private static function scheduleState(?ScheduledPublication $schedule): ?array
+    {
+        return null === $schedule ? null : [
+            'at' => $schedule->scheduledAt->format(DATE_ATOM),
+            'status' => $schedule->status,
+            'version' => $schedule->sourceVersion,
+            'revision' => $schedule->revision(),
+            'title' => $schedule->title,
+            'error' => $schedule->error,
+        ];
+    }
+
+    private function expectSchedule(string $type, string $id, ?string $revision): ?ScheduledPublication
+    {
+        $schedule = $this->records->schedule($type, $id);
+        if ($revision !== $schedule?->revision()) {
+            throw new ScheduleConflict(self::scheduleState($schedule));
+        }
+
+        return $schedule;
     }
 
     private function draft(string $type, string $id, int $version): PublicationDraft
@@ -44,14 +68,15 @@ final class ManagePublications implements PublicationWorkflow
         return $draft;
     }
 
-    public function schedule(string $type, string $id, int $version, \DateTimeImmutable $at): array
+    public function schedule(string $type, string $id, int $version, \DateTimeImmutable $at, ?string $scheduleRevision = null): array
     {
-        if ($at <= $this->clock->now()) {
-            throw new \DomainException('Choose a publication time in the future.');
-        }
-        $draft = $this->draft($type, $id, $version);
-        $this->locked($type, $id, function () use ($type, $id, $at, $draft): void {
-            $item = $this->records->schedule($type, $id) ?? new ScheduledPublication($type, $id, $draft->title, $draft->version, $draft->snapshot, $at);
+        $this->locked($type, $id, function () use ($type, $id, $at, $version, $scheduleRevision): void {
+            $item = $this->expectSchedule($type, $id, $scheduleRevision);
+            if ($at <= $this->clock->now()) {
+                throw new \DomainException('Choose a publication time in the future.');
+            }
+            $draft = $this->draft($type, $id, $version);
+            $item ??= new ScheduledPublication($type, $id, $draft->title, $draft->version, $draft->snapshot, $at);
             $item->title = $draft->title;
             $item->sourceVersion = $draft->version;
             $item->snapshot = $draft->snapshot;
@@ -64,9 +89,22 @@ final class ManagePublications implements PublicationWorkflow
         return $this->state($type, $id);
     }
 
-    public function cancel(string $type, string $id): void
+    public function cancel(string $type, string $id, ?string $scheduleRevision = null): void
     {
-        $this->locked($type, $id, function () use ($type, $id): void {if ($item = $this->records->schedule($type, $id)) {$this->records->removeSchedule($item); }});
+        $this->locked($type, $id, function () use ($type, $id, $scheduleRevision): void {
+            if ($item = $this->expectSchedule($type, $id, $scheduleRevision)) {
+                $this->records->removeSchedule($item);
+            }
+        });
+    }
+
+    public function publishNow(string $type, string $id, ?string $scheduleRevision, callable $publish): mixed
+    {
+        return $this->locked($type, $id, function () use ($type, $id, $scheduleRevision, $publish): mixed {
+            $this->expectSchedule($type, $id, $scheduleRevision);
+
+            return $publish();
+        });
     }
 
     public function share(string $type, string $id, int $version, int $days = 7): array
@@ -74,8 +112,8 @@ final class ManagePublications implements PublicationWorkflow
         if ($days < 1 || $days > 30) {
             throw new \DomainException('Preview links can last from one to thirty days.');
         }
-        $draft = $this->draft($type, $id, $version);
-        $this->locked($type, $id, function () use ($type, $id, $draft, $days): void {
+        $this->locked($type, $id, function () use ($type, $id, $version, $days): void {
+            $draft = $this->draft($type, $id, $version);
             if ($old = $this->records->preview($type, $id)) {
                 $this->records->removePreview($old);
             }
@@ -153,14 +191,21 @@ final class ManagePublications implements PublicationWorkflow
         return $result;
     }
 
-    private function locked(string $type, string $id, callable $action): void
+    /**
+     * @template T
+     *
+     * @param callable(): T $action
+     *
+     * @return T
+     */
+    private function locked(string $type, string $id, callable $action): mixed
     {
         $lock = $this->locks->createLock('publishing.'.$type.'.'.$id, 300);
         if (!$lock->acquire()) {
             throw new \DomainException('This publication is being updated. Try again in a moment.');
         }
         try {
-            $this->records->transaction($action);
+            return $this->records->transaction($action);
         } finally {
             $lock->release();
         }

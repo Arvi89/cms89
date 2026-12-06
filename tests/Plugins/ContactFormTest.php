@@ -95,23 +95,47 @@ final class ContactFormTest extends WebTestCase
         $this->submissions()->save($read);
         $this->submissions()->save($unread);
         $this->login();
-        $this->browser->request('GET', '/admin/plugins/contact-form/inbox?status=unread');
+        $crawler = $this->browser->request('GET', '/admin/plugins/contact-form/inbox?status=unread');
         self::assertResponseIsSuccessful();
         self::assertSelectorCount(1, '.contact-message');
         self::assertSelectorTextContains('.contact-message', 'Unread visitor');
         self::assertSelectorTextNotContains('.contact-message', 'Read visitor');
-        self::assertSelectorTextContains('[role="status"]', 'disabled');
+        self::assertSelectorTextContains('main [role="status"]', 'disabled');
+        $this->browser->click($crawler->filter('.contact-message a')->link());
+        $this->browser->submitForm('Mark as read');
+        self::assertResponseRedirects('/admin/plugins/contact-form/inbox/'.$unread->getId().'?status=unread', 303);
+        $crawler = $this->browser->followRedirect();
+        $this->browser->click($crawler->filter('.contact-admin > a')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(0, '.contact-message');
+        self::assertSelectorTextContains('.empty-state', 'No unread messages');
         $this->browser->request('GET', '/admin/plugins/contact-form/inbox?status=invalid');
         self::assertResponseStatusCodeSame(404);
         $this->browser->request('GET', '/admin/plugins/contact-form/inbox');
         self::assertSelectorCount(2, '.contact-message');
-        $this->browser->request('GET', '/admin/plugins/contact-form/inbox/'.$unread->getId());
+    }
+
+    public function testReviewingTheLastUnreadMessageOnAPageReturnsToTheFilteredInbox(): void
+    {
+        $submissions = $this->submissions();
+        foreach (range(1, 21) as $index) {
+            $submissions->save(new Submission('Visitor '.$index, 'visitor'.$index.'@example.test', 'A question for the workshop.'));
+        }
+        $this->login();
+        $crawler = $this->browser->request('GET', '/admin/plugins?q=contact&status=disabled');
+        $crawler = $this->browser->click($crawler->filter('[data-plugin-id="contact-form"] .plugin-review-links a')->link());
+        $crawler = $this->browser->click($crawler->selectLink('Older messages')->link());
+        self::assertSelectorCount(1, '.contact-message');
+        $this->browser->click($crawler->filter('.contact-message a')->link());
         $this->browser->submitForm('Mark as read');
-        self::assertResponseRedirects();
-        $this->browser->request('GET', '/admin/plugins/contact-form/inbox?status=unread');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorCount(0, '.contact-message');
-        self::assertSelectorTextContains('.empty-state', 'No unread messages');
+        self::assertResponseRedirects(expectedCode: 303);
+        $crawler = $this->browser->followRedirect();
+        $this->browser->click($crawler->filter('.contact-admin > a')->link());
+        $pluginQuery = http_build_query(['plugins' => ['q' => 'contact', 'status' => 'disabled']]);
+        self::assertResponseRedirects('/admin/plugins/contact-form/inbox?'.$pluginQuery.'&status=unread');
+        $this->browser->followRedirect();
+        self::assertSelectorCount(20, '.contact-message');
+        self::assertSelectorExists('.breadcrumbs a[href="/admin/plugins?q=contact&status=disabled#plugin-contact-form"]');
     }
 
     public function testVisitorsSubmitToThePrivateInboxAndAllMessageFieldsAreEscaped(): void
@@ -211,9 +235,17 @@ final class ContactFormTest extends WebTestCase
             self::assertSelectorTextContains('.attention-menu-item[data-attention-id="contact-form.unread"] .review-count', '1');
             self::assertSelectorTextContains('.sidebar-link[href="/admin/plugins/contact-form/inbox?status=unread"] .sidebar-count', '1');
         }
+        $this->browser->request('GET', '/admin/plugins');
+        self::assertSelectorTextContains('.sidebar-subitems a[href="/admin/plugins/contact-form"]', 'Contact form');
+        self::assertSelectorTextContains('.sidebar-subitems a[href="/admin/plugins/contact-form/inbox?status=unread"]', 'Contact messages');
         $this->browser->click($this->browser->getCrawler()->filter('.attention-menu-item[data-attention-id="contact-form.unread"]')->link());
         self::assertResponseIsSuccessful();
         self::assertSelectorCount(1, '.contact-message.is-unread');
+        self::assertSelectorCount(1, '.sidebar [aria-current="page"]');
+        self::assertSelectorExists('.sidebar a[href="/admin/plugins/contact-form/inbox?status=unread"][aria-current="page"]');
+        $this->browser->request('GET', '/admin/plugins/contact-form/inbox?page=1&status=unread');
+        self::assertSelectorCount(1, '.sidebar [aria-current="page"]');
+        self::assertSelectorExists('.sidebar a[href="/admin/plugins/contact-form/inbox?status=unread"][aria-current="page"]');
         $this->browser->request('GET', '/admin/plugins/contact-form/inbox/'.$id);
         self::assertSelectorExists('.attention-menu-item[data-attention-id="contact-form.unread"]');
         self::assertNull($this->submissions()->find($id)->getReadAt());

@@ -26,7 +26,8 @@ final readonly class RedirectChangedUrls
             || !$exception instanceof HttpExceptionInterface || Response::HTTP_NOT_FOUND !== $exception->getStatusCode()) {
             return;
         }
-        $target = ($this->resolve)($request->getPathInfo());
+        $pageSlug = $request->attributes->get('pageSlug');
+        $target = ($this->resolve)($request->getPathInfo(), is_string($pageSlug) ? $pageSlug : null);
         if (null === $target) {
             return;
         }

@@ -10,5 +10,5 @@ interface SiteNavigation
     public function homepageId(): ?string;
 
     /** @return list<array{id: string, label: string, url: ?string, children: array}> */
-    public function primary(string $homeUrl = '/'): array;
+    public function primary(string $homeUrl = '/', bool $includeBreadcrumbOnly = false): array;
 }

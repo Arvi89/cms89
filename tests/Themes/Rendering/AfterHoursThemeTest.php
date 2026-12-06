@@ -256,7 +256,7 @@ final class AfterHoursThemeTest extends WebTestCase
         self::assertSelectorNotExists('.after-shell');
 
         $this->browser->request('GET', '/admin/appearance/after-hours/design');
-        $this->browser->submitForm('Apply saved design');
+        $this->browser->submitForm('Activate theme');
         self::assertResponseRedirects('/admin/appearance', 303);
         $this->browser->request('GET', '/');
         self::assertResponseIsSuccessful();

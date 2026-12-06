@@ -2,8 +2,11 @@
 {% import '_icons.html.twig' as ui %}
 {% block title %}{{ page ? 'Edit page' : 'Create page' }} · CMS89{% endblock %}
 {% block body %}
-<a class="back-link" href="{{ path('admin_pages') }}">{{ ui.icon('back', 16) }} All pages</a>
-<p class="notice">Plain-text editor: saving replaces rich formatting with plain text. {% if page %}<a href="{{ path('admin_editor_edit', {id: page.id}) }}">Open block editor</a>{% else %}<a href="{{ path('admin_editor_new') }}">Open block editor</a>{% endif %}</p>
+{% set destination = back is defined ? back.destination('page') : {route: 'admin_pages', label: 'Pages', parameters: {}} %}
+{% set editor_origin = back is defined ? back.parameters() : {} %}
+{% set library_params = destination.route == 'admin_pages' ? destination.parameters : {} %}
+<a class="back-link" href="{{ path(destination.route, destination.parameters) }}">{{ ui.icon('back', 16) }} Back to {{ destination.label }}</a>
+<p class="notice">Saving in the plain-text editor replaces rich formatting with plain text. {% if page %}<a href="{{ path('admin_editor_edit', {id: page.id}|merge(editor_origin)) }}">Open block editor</a>{% else %}<a href="{{ path('admin_editor_new') }}">Open block editor</a>{% endif %}</p>
 <div class="page-heading editor-heading"><div><p class="eyebrow">{{ page ? 'Make it your own' : 'Room for a new idea' }}</p><h1>{{ page ? 'Edit page' : 'Create page' }}<span class="heading-dot">.</span></h1></div><span class="badge badge-{{ page ? page.status.value : 'draft' }}"><span class="status-dot"></span>{{ page ? page.status.value|capitalize : 'New draft' }}</span></div>
 <div class="editor-grid">
     <section class="editor-card">
@@ -24,7 +27,7 @@
             <button class="button button-secondary full-width js-only" type="button" data-preview-open hidden>{{ ui.icon('eye', 18) }} Preview page</button>
             {% if page %}
                 {% set action = 'publish' %}
-                <form action="{{ path('admin_page_action', {id: page.id, action: action}) }}" method="post" data-leave-editor>
+                <form action="{{ path('admin_page_action', {id: page.id, action: action}|merge(editor_origin)) }}" method="post" data-leave-editor>
                     <input type="hidden" name="_token" value="{{ csrf_token(action ~ '_' ~ page.id) }}">
                     <input type="hidden" name="version" value="{{ page.version }}">
                     <button class="button full-width" type="submit">{{ page.status.value == 'published' ? 'Update live page' : 'Publish saved page' }} {{ ui.icon('arrow', 16) }}</button>
@@ -34,7 +37,7 @@
             {% else %}<p class="microcopy">Save your draft to enable publishing.</p>{% endif %}
         </section>
         <section class="detail-card subtle-card"><p class="eyebrow">A little guidance</p><ul class="editor-tips"><li>Give your page a clear, memorable title.</li><li>Keep the URL short and easy to share.</li><li>Write naturally. Line breaks will be preserved.</li></ul></section>
-        {% if page %}<section class="page-dates"><span>Created <time datetime="{{ page.createdAt|date('c') }}">{{ page.createdAt|date('M j, Y') }}</time></span><span>Updated <time datetime="{{ page.updatedAt|date('c') }}">{{ page.updatedAt|date('M j, Y, H:i') }}</time></span>{% if not page.routeKey %}<a class="text-link danger-text" href="{{ path('admin_page_delete_confirmation', {id: page.id}) }}">{{ ui.icon('trash', 15) }} Delete page</a>{% endif %}</section>{% endif %}
+        {% if page %}<section class="page-dates"><span>Created <time datetime="{{ page.createdAt|date('c') }}">{{ page.createdAt|date('M j, Y') }}</time></span><span>Updated <time datetime="{{ page.updatedAt|date('c') }}">{{ page.updatedAt|date('M j, Y, H:i') }}</time></span>{% if not page.routeKey %}<a class="text-link danger-text" href="{{ path('admin_page_delete_confirmation', {id: page.id}|merge(library_params)) }}">{{ ui.icon('trash', 15) }} Delete page</a>{% endif %}</section>{% endif %}
     </aside>
 </div>
 <dialog class="preview-dialog" data-preview-dialog aria-labelledby="preview-label">

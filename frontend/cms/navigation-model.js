@@ -3,6 +3,21 @@
 const MAX_MENU_DEPTH = 3;
 export const MAX_MENU_ITEMS = 100;
 
+export function isMenuTree(tree) {
+    const seen = new Set();
+    function validBranch(items, depth) {
+        if (!Array.isArray(items) || (items.length > 0 && depth > MAX_MENU_DEPTH)) return false;
+        return items.every(item => {
+            if (!item || typeof item.id !== 'string' || typeof item.label !== 'string' || typeof item.type !== 'string'
+                || (item.breadcrumbOnly !== undefined && typeof item.breadcrumbOnly !== 'boolean')
+                || (item.target !== null && typeof item.target !== 'string') || seen.has(item.id) || seen.size >= MAX_MENU_ITEMS) return false;
+            seen.add(item.id);
+            return validBranch(item.children, depth + 1);
+        });
+    }
+    return validBranch(tree, 1);
+}
+
 export function flattenMenu(items, parentId = null, depth = 0) {
     return items.flatMap(item=>[{...item,parentId,depth},...flattenMenu(item.children || [],item.id,depth+1)]);
 }

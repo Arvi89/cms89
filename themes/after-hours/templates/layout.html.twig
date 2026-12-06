@@ -3,7 +3,7 @@
         <a class="after-wordmark" href="{{ site.homeUrl }}">{% if site.logo|default(null) %}<img src="{{ site.logo.src }}" alt="{{ site.logo.alt ?: site.name }}">{% else %}{{ settings.wordmark|trim ?: site.name }}{% endif %}</a>
         {% if slots.navigation|trim %}
             <button class="after-menu-toggle" type="button" data-navigation-toggle aria-controls="after-hours-menu" aria-expanded="false" hidden><span class="sr-only">Menu</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
-            <nav id="after-hours-menu" class="after-navigation" aria-label="Main navigation" data-site-navigation data-collapsible-navigation>
+            <nav id="after-hours-menu" class="after-navigation" aria-label="{{ site.navigationLabel|default('Main navigation') }}" data-site-navigation data-collapsible-navigation>
                 {{ slots.navigation }}
                 <a class="after-navigation-search" href="{{ site.homeUrl }}search/results">Search</a>
                 {% if slots.account|trim %}<div class="after-account">{{ slots.account }}</div>{% endif %}

@@ -74,15 +74,83 @@ final class PluginAdminTest extends WebTestCase
         self::assertFalse(self::getContainer()->get(PluginManager::class)->isEnabled('contact-form'));
     }
 
+    public function testSearchCountsAndActionRedirectKeepTheCurrentView(): void
+    {
+        $this->login();
+        $crawler = $this->browser->request('GET', '/admin/plugins?q=CONTACT-FORM&status=disabled');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(1, '[data-plugin-id]');
+        self::assertSelectorTextContains('.filters [aria-current="page"]', 'Disabled 1');
+        self::assertSelectorTextContains('.filters a[href="/admin/plugins?q=CONTACT-FORM&status=enabled"]', 'Enabled 0');
+        self::assertInputValueSame('q', 'CONTACT-FORM');
+        self::assertInputValueSame('status', 'disabled');
+
+        $this->browser->submit($crawler->filter('[data-plugin-id="contact-form"] form')->form());
+        self::assertResponseRedirects('/admin/plugins?q=CONTACT-FORM&status=disabled', 303);
+        $crawler = $this->browser->followRedirect();
+        self::assertSelectorTextContains('.notice[role="status"]', 'Contact form enabled.');
+        self::assertSelectorTextContains('.content-library-empty h2', 'No matching plugins');
+        self::assertSelectorExists('.content-library-empty a[href="/admin/plugins"]');
+        self::assertSelectorTextContains('.filters [aria-current="page"]', 'Disabled 0');
+
+        $this->browser->click($crawler->filter('.filters a[href="/admin/plugins?q=CONTACT-FORM&status=enabled"]')->link());
+        self::assertSelectorTextContains('[data-plugin-id="contact-form"] .plugin-status', 'Enabled');
+    }
+
+    public function testSearchByDescriptionExplainsActivationRequirementsAndLinksToSettings(): void
+    {
+        $this->login();
+        $this->browser->request('GET', '/admin/plugins?q=cloudflare');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(1, '[data-plugin-id]');
+        self::assertSelectorTextContains('#plugin-captcha-requirements', 'Save a Turnstile site key');
+        self::assertSelectorExists('[data-plugin-id="captcha"] button[disabled][aria-describedby="plugin-captcha-requirements"]');
+        self::assertSelectorExists('[data-plugin-id="captcha"] a[href^="/admin/plugins/captcha?"]');
+    }
+
+    public function testSettingsSaveAndInboxKeepTheFilteredPluginList(): void
+    {
+        $this->login();
+        $list = '/admin/plugins?q=contact&status=disabled';
+        $settings = '/admin/plugins/contact-form?'.http_build_query(['plugins' => ['q' => 'contact', 'status' => 'disabled']]);
+        $crawler = $this->browser->request('GET', $list);
+        self::assertSelectorExists('.sidebar-subitems a[href="'.$settings.'"]');
+        $this->browser->click($crawler->filter('[data-plugin-id="contact-form"] a[href="'.$settings.'"]')->link());
+        self::assertResponseIsSuccessful();
+        $this->browser->submitForm('Save settings', ['contact_settings[heading]' => 'Write to the workshop']);
+        self::assertResponseRedirects($settings, 303);
+        $crawler = $this->browser->followRedirect();
+        self::assertInputValueSame('contact_settings[heading]', 'Write to the workshop');
+        $crawler = $this->browser->click($crawler->selectLink('Inbox')->link());
+        self::assertResponseIsSuccessful();
+        $crawler = $this->browser->click($crawler->selectLink('Form settings')->link());
+        $crawler = $this->browser->click($crawler->selectLink('Back to Plugins')->link());
+        self::assertSelectorCount(1, '[data-plugin-id]');
+        self::assertSelectorTextContains('.filters [aria-current="page"]', 'Disabled 1');
+        $this->browser->submit($crawler->filter('[data-plugin-id="contact-form"] form')->form());
+        self::assertResponseRedirects($list, 303);
+        $this->browser->request('GET', '/forms/contact');
+        self::assertSelectorTextContains('h1', 'Write to the workshop');
+    }
+
+    public function testInvalidFilterReturnsBadRequest(): void
+    {
+        $this->login();
+        $this->browser->request('GET', '/admin/plugins?status=unknown');
+        self::assertResponseStatusCodeSame(400);
+    }
+
     public function testStaleAdminActionsDoNotUndoAnotherRequest(): void
     {
         $this->login();
-        $crawler = $this->browser->request('GET', '/admin/plugins');
+        $crawler = $this->browser->request('GET', '/admin/plugins?status=disabled');
         $form = $crawler->filter('[data-plugin-id="contact-form"] form')->form();
         self::getContainer()->get(PluginManager::class)->enable('contact-form', 0);
         $this->browser->submit($form);
         self::assertResponseStatusCodeSame(409);
         self::assertSelectorTextContains('[data-plugin-id="contact-form"]', 'Reload');
+        self::assertSelectorTextContains('[data-plugin-id="contact-form"] [role="alert"]', 'outside your current filters');
+        self::assertSelectorExists('[data-plugin-id="contact-form"] form[action="/admin/plugins/contact-form/disable?status=disabled"]');
         self::assertTrue(self::getContainer()->get(PluginManager::class)->isEnabled('contact-form'));
     }
 

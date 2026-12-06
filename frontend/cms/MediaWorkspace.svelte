@@ -4,29 +4,29 @@
     import GalleriesWorkspace from './GalleriesWorkspace.svelte';
     import './galleries.css';
     import { galleryDraftFromMedia } from './media-defaults.js';
+    import { readMediaLocation, writeMediaLocation } from './media-workspace-location.js';
     let {media,config}=$props();
-    const initial=untrack(()=>{
-        try {
-            const url=new URL(window.location.href);
-            const gallery=url.searchParams.get('gallery');
-            return {view:url.searchParams.get('view')==='galleries' || /^[a-f0-9]{32}$/.test(gallery || '') ? 'galleries' : 'files',gallery:/^[a-f0-9]{32}$/.test(gallery || '') ? gallery : null};
-        } catch {return {view:'files',gallery:null};}
-    });
-    let view=$state(initial.view);
-    let initialGallery=$state(initial.gallery);
+    const initial=untrack(()=>readMediaLocation(new URL(window.location.href)));
+    let fileLocation=$state.raw(initial.galleries ? null : initial);
+    let view=$state(initial.galleries ? 'galleries' : 'files');
+    let galleryLocation=$state.raw(initial.galleries ? {gallery:initial.gallery,search:initial.search,status:initial.status} : {});
     let galleries=$state();
     let files=$state();
+    let inspectorBusy=$state(false);
     let initialGalleryDraft=$state.raw(null);
+    function updateFiles(location) {
+        fileLocation=location;
+        if(view==='files')writeMediaLocation(location);
+    }
+    function updateGalleries(location) {
+        galleryLocation=location;
+        if(view==='galleries')writeMediaLocation({tab:'galleries',...location});
+    }
     function change(next) {
+        if(next===view)return;
         const apply=()=>{
-            view=next;initialGallery=null;initialGalleryDraft=null;
-            try {
-                const url=new URL(window.location.href);
-                url.searchParams.delete('gallery');
-                if(next==='galleries')url.searchParams.set('view','galleries');
-                else url.searchParams.delete('view');
-                history.replaceState(history.state,'',url);
-            } catch { /* Navigation still works without history access. */ }
+            view=next;initialGalleryDraft=null;
+            writeMediaLocation(next==='galleries' ? {tab:'galleries',...galleryLocation} : fileLocation || {tab:'library'});
         };
         if(view==='galleries' && galleries)galleries.requestClose(apply);
         else if(view==='files' && files)files.requestClose(apply);
@@ -35,18 +35,14 @@
     function createGallery(images) {
         const draft=galleryDraftFromMedia(images);
         const apply=()=>{
-            view='galleries';initialGallery=null;initialGalleryDraft=draft;
-            try {
-                const url=new URL(window.location.href);
-                url.searchParams.delete('gallery');url.searchParams.set('view','galleries');
-                history.replaceState(history.state,'',url);
-            } catch { /* The gallery can still be created without history access. */ }
+            view='galleries';initialGalleryDraft=draft;
+            updateGalleries({...galleryLocation,gallery:null});
         };
         if(files)files.requestClose(apply);
         else apply();
     }
 </script>
 <div class="media-workspace">
-    <nav class="media-workspace-tabs" aria-label="Media views"><button type="button" aria-pressed={view==='files'} onclick={()=>change('files')}>Files</button><button type="button" aria-pressed={view==='galleries'} onclick={()=>change('galleries')}>Galleries</button></nav>
-    {#if view==='galleries'}<GalleriesWorkspace bind:this={galleries} {media} {config} initialGalleryId={initialGallery} {initialGalleryDraft} />{:else}<MediaLibrary bind:this={files} {media} {config} standalone onCreateGallery={createGallery} />{/if}
+    <nav class="media-workspace-tabs" aria-label="Media views"><button type="button" disabled={inspectorBusy} aria-pressed={view==='files'} onclick={()=>change('files')}>Files</button><button type="button" disabled={inspectorBusy} aria-pressed={view==='galleries'} onclick={()=>change('galleries')}>Galleries</button></nav>
+    {#if view==='galleries'}<GalleriesWorkspace bind:this={galleries} {media} {config} initialGalleryId={galleryLocation.gallery} initialSearch={galleryLocation.search} initialStatus={galleryLocation.status} {initialGalleryDraft} onlocationchange={updateGalleries} />{:else}<MediaLibrary bind:this={files} {media} {config} standalone initialLocation={fileLocation} onlocationchange={updateFiles} oninspectorbusychange={value=>{inspectorBusy=value;}} onCreateGallery={createGallery} />{/if}
 </div>

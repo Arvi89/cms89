@@ -58,12 +58,15 @@ test('live server searches keep focus and ignore an older response', async t => 
     const window = new Window({url: 'https://cms.test/admin/posts?status=draft&page=2'});
     t.after(() => window.close());
     const {document} = window;
-    function markup(label) {
-        return '<section data-server-library><nav data-library-status-links></nav>'
+    function markup(label, includeResult = true) {
+        return '<section data-server-library data-library-create-url="/admin/editor/posts/new?back%5Bq%5D=' + encodeURIComponent(label) + '">'
+            + '<a data-library-edit-blog href="/admin/editor/pages/blog?back%5Bq%5D=' + encodeURIComponent(label) + '">Edit blog page</a>'
+            + '<nav data-library-status-links><a data-library-filter="draft" href="/admin/posts?status=draft">Drafts <span>' + label + '</span></a></nav>'
             + '<form method="get" action="https://cms.test/admin/posts" data-library-query><input type="hidden" name="status" value="draft"><input name="q" type="search" data-library-search></form>'
-            + '<div data-library-results><span data-result-count>' + label + '</span></div></section>';
+            + '<div data-library-results>' + (includeResult ? '<a data-library-focus="example" href="/admin/editor/posts/example">Example</a>' : '') + '</div>'
+            + '<span role="status" data-result-count>' + label + '</span><div data-library-pagination hidden></div></section>';
     }
-    document.body.innerHTML = markup('original');
+    document.body.innerHTML = '<main><a data-library-create href="/admin/editor/posts/new">Write a post</a>'+markup('original')+'</main>';
     let scheduled;
     const requests = [];
     const fetch = (url, options) => new Promise(resolve => requests.push({url, options, resolve}));
@@ -73,6 +76,8 @@ test('live server searches keep focus and ignore an older response', async t => 
         callback => { scheduled = callback; }, () => {},
     );
     const search = document.querySelector('[data-library-search]');
+    const status = document.querySelector('[data-result-count]');
+    const filter = document.querySelector('[data-library-filter]');
     search.focus();
     const type = value => {
         search.value = value;
@@ -85,11 +90,30 @@ test('live server searches keep focus and ignore an older response', async t => 
     assert.equal(requests[1].options.headers['X-Requested-With'], 'XMLHttpRequest');
     assert.equal(requests[1].url.searchParams.get('status'), 'draft');
     assert.equal(requests[1].url.searchParams.has('page'), false);
+    filter.focus();
     requests[1].resolve({ok: true, text: async () => markup('new matches')});
     await second;
     requests[0].resolve({ok: true, text: async () => markup('old matches')});
     await first;
-    assert.equal(document.activeElement, search);
-    assert.equal(document.querySelector('[data-result-count]').textContent, 'new matches');
+    assert.equal(document.activeElement, filter);
+    assert.equal(new URL(document.querySelector('[data-library-create]').href).searchParams.get('back[q]'),'new matches');
+    assert.equal(new URL(document.querySelector('[data-library-edit-blog]').href).searchParams.get('back[q]'),'new matches');
+    assert.equal(filter.textContent.trim(), 'Drafts new matches');
+    assert.equal(document.querySelector('[role="status"]'), status);
+    assert.equal(status.textContent, 'new matches');
     assert.equal(new URL(history.url).searchParams.get('q'), 'new');
+
+    const keepResult = type('example');
+    const result = document.querySelector('[data-library-focus="example"]');
+    result.focus();
+    requests[2].resolve({ok: true, text: async () => markup('1 post')});
+    await keepResult;
+    assert.notEqual(document.activeElement, result);
+    assert.equal(document.activeElement.dataset.libraryFocus, 'example');
+
+    const removeResult = type('no-match');
+    requests[3].resolve({ok: true, text: async () => markup('0 posts', false)});
+    await removeResult;
+    assert.equal(document.activeElement, search);
+    assert.equal(status.textContent, '0 posts');
 });

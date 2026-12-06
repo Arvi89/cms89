@@ -26,10 +26,13 @@ final class PostFeedSettingsTest extends KernelTestCase
         self::assertTrue($defaults['showExcerpt']);
         self::assertTrue($defaults['showDate']);
         self::assertTrue($defaults['showPagination']);
+        self::assertFalse($defaults['categoryTabs']);
+        self::assertSame('', $defaults['allCategoriesLabel']);
         self::assertSame($defaults, $type->normalize($defaults));
-        self::assertSame(['layout' => 'list', 'cardLayout' => 'equal', 'columns' => 2, 'pageSize' => 4, 'showImage' => false, 'showExcerpt' => false, 'showDate' => false, 'showPagination' => false, 'categoryId' => null, 'tagId' => null], $type->normalize([
+        self::assertSame(['layout' => 'list', 'cardLayout' => 'equal', 'columns' => 2, 'pageSize' => 4, 'showImage' => false, 'showExcerpt' => false, 'showDate' => false, 'showPagination' => false, 'categoryTabs' => false, 'allCategoriesLabel' => '', 'categoryId' => null, 'tagId' => null], $type->normalize([
             'layout' => 'list', 'cardLayout' => 'equal', 'columns' => 2, 'pageSize' => 4, 'showImage' => false, 'showExcerpt' => false, 'showDate' => false, 'showPagination' => false,
         ]));
+        self::assertSame('All topics', $type->normalize(['categoryTabs' => true, 'allCategoriesLabel' => ' All topics '])['allCategoriesLabel']);
     }
 
     #[DataProvider('invalidSettings')]
@@ -54,6 +57,8 @@ final class PostFeedSettingsTest extends KernelTestCase
         yield [['showDate' => null]];
         yield [['showPagination' => 'false']];
         yield [['showPagination' => 0]];
+        yield [['categoryTabs' => 'true']];
+        yield [['allCategoriesLabel' => str_repeat('a', 81)]];
         yield [['categoryId' => 'SELECT 1']];
         yield [['tagId' => false]];
         yield [['template' => '/secrets']];

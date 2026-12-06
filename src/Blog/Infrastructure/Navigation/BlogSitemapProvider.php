@@ -4,38 +4,55 @@ declare(strict_types=1);
 
 namespace App\Blog\Infrastructure\Navigation;
 
-use App\Blog\Contracts\TaxonomyCatalog;
-use App\Blog\Domain\PostRepository;
+use App\Blog\Domain\Post;
+use App\Blog\Domain\PostStatus;
+use App\Blog\Domain\PostTaxonomyReference;
+use App\Blog\Domain\TaxonomyTerm;
 use App\Site\Contracts\SitemapEntry;
 use App\Site\Contracts\SitemapProvider;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 #[AutoconfigureTag('app.sitemap_provider')]
 final readonly class BlogSitemapProvider implements SitemapProvider
 {
-    public function __construct(private PostRepository $posts, private TaxonomyCatalog $terms, private UrlGeneratorInterface $urls)
+    public function __construct(private EntityManagerInterface $em, private UrlGeneratorInterface $urls)
     {
     }
 
     public function entries(): iterable
     {
-        for ($offset = 0; $offset < 50000; $offset += 500) {
-            $posts = $this->posts->published($offset, 500);
-            foreach ($posts as $post) {
-                if (!($post->getPublishedSeo()['noIndex'] ?? false)) {
-                    yield new SitemapEntry($this->urls->generate('blog_post', ['slug' => $post->getPublishedSlug()], UrlGeneratorInterface::ABSOLUTE_URL), $post->getPublishedUpdatedAt() ?? $post->getPublishedAt());
-                }
-            }
-            if (count($posts) < 500) {
-                break;
+        $posts = $this->em->createQueryBuilder()
+            ->select('p.publishedSlug AS slug', 'p.publishedSeo AS seo', 'p.publishedUpdatedAt AS updatedAt', 'p.publishedAt AS publishedAt')
+            ->from(Post::class, 'p')
+            ->where('p.status = :published AND p.publishedSlug IS NOT NULL')
+            ->setParameter('published', PostStatus::Published)
+            ->orderBy('p.publishedAt', 'DESC')->addOrderBy('p.id', 'DESC')
+            ->getQuery();
+        foreach ($posts->toIterable([], Query::HYDRATE_ARRAY) as $post) {
+            if (!($post['seo']['noIndex'] ?? false)) {
+                yield new SitemapEntry(
+                    $this->urls->generate('blog_post', ['slug' => $post['slug']], UrlGeneratorInterface::ABSOLUTE_URL),
+                    $post['updatedAt'] ?? $post['publishedAt'],
+                );
             }
         }
-        foreach ($this->terms->list() as $term) {
-            $count = $this->posts->publishedCount('category' === $term->type ? $term->id : null, 'tag' === $term->type ? $term->id : null);
-            if ($count > 0) {
-                yield new SitemapEntry($this->urls->generate('category' === $term->type ? 'blog_category' : 'blog_tag', ['slug' => $term->slug], UrlGeneratorInterface::ABSOLUTE_URL));
-            }
+
+        $publishedReference = $this->em->createQueryBuilder()
+            ->select('1')->from(PostTaxonomyReference::class, 'reference')
+            ->innerJoin(Post::class, 'live', 'ON', 'live.id = reference.postId')
+            ->where('reference.termId = term.id AND reference.published = true AND live.status = :published');
+        $terms = $this->em->createQueryBuilder()
+            ->select('term.type AS termType', 'term.slug AS slug')->from(TaxonomyTerm::class, 'term')
+            ->where('EXISTS ('.$publishedReference->getDQL().')')
+            ->setParameter('published', PostStatus::Published)
+            ->orderBy('term.type', 'ASC')->addOrderBy('term.name', 'ASC')
+            ->getQuery();
+        foreach ($terms->toIterable([], Query::HYDRATE_ARRAY) as $term) {
+            $route = 'category' === $term['termType'] ? 'blog_category' : 'blog_tag';
+            yield new SitemapEntry($this->urls->generate($route, ['slug' => $term['slug']], UrlGeneratorInterface::ABSOLUTE_URL));
         }
     }
 }

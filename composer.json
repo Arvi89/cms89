@@ -18,7 +18,11 @@
         "ext-zip": "*",
         "cms89/ai-moderation": "^1.0",
         "cms89/captcha": "^1.0",
+        "cms89/classifieds": "^1.4.1",
         "cms89/contact-form": "^1.0.1",
+        "cms89/directory": "^1.4.1",
+        "cms89/editorial-review": "^1.0",
+        "cms89/events": "^1.5.1",
         "doctrine/doctrine-bundle": "^3.3",
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "doctrine/orm": "^3.7",
@@ -26,27 +30,27 @@
         "symfony/ai-mistral-platform": "^0.15.0",
         "symfony/ai-open-ai-platform": "^0.15.0",
         "symfony/ai-platform": "^0.15.0",
-        "symfony/console": "8.1.*",
-        "symfony/doctrine-messenger": "8.1.*",
-        "symfony/dotenv": "8.1.*",
+        "symfony/console": "8.2.*",
+        "symfony/doctrine-messenger": "8.2.*",
+        "symfony/dotenv": "8.2.*",
         "symfony/flex": "^2",
-        "symfony/form": "8.1.*",
-        "symfony/framework-bundle": "8.1.*",
-        "symfony/http-client": "8.1.*",
-        "symfony/lock": "8.1.*",
-        "symfony/mailer": "8.1.*",
+        "symfony/form": "8.2.*",
+        "symfony/framework-bundle": "8.2.*",
+        "symfony/http-client": "8.2.*",
+        "symfony/lock": "8.2.*",
+        "symfony/mailer": "8.2.*",
         "symfony/mcp-bundle": "^0.15.0",
-        "symfony/messenger": "8.1.*",
-        "symfony/mime": "8.1.*",
-        "symfony/rate-limiter": "8.1.*",
-        "symfony/runtime": "8.1.*",
-        "symfony/security-bundle": "8.1.*",
-        "symfony/security-csrf": "8.1.*",
-        "symfony/serializer": "8.1.*",
-        "symfony/translation": "8.1.*",
-        "symfony/twig-bundle": "8.1.*",
-        "symfony/validator": "8.1.*",
-        "symfony/yaml": "8.1.*"
+        "symfony/messenger": "8.2.*",
+        "symfony/mime": "8.2.*",
+        "symfony/rate-limiter": "8.2.*",
+        "symfony/runtime": "8.2.*",
+        "symfony/security-bundle": "8.2.*",
+        "symfony/security-csrf": "8.2.*",
+        "symfony/serializer": "8.2.*",
+        "symfony/translation": "8.2.*",
+        "symfony/twig-bundle": "8.2.*",
+        "symfony/validator": "8.2.*",
+        "symfony/yaml": "8.2.*"
     },
     "config": {
         "allow-plugins": {
@@ -94,7 +98,7 @@
             "@style",
             "@php bin/console lint:container",
             "@php bin/console lint:yaml config deptrac.yaml",
-            "@php bin/console lint:twig templates src/Mcp/UI/Templates src/Backups/UI/Templates src/Publishing/UI/Templates src/Content/UI/Templates src/Identity/UI/Templates src/Editor/UI/Templates src/Site/UI/Templates src/Blog/UI/Templates src/History/UI/Templates src/Patterns/UI/Templates src/Themes/UI/Templates src/Search/UI/Templates src/Plugins/UI/Templates packages/contact-form/templates packages/ai-moderation/templates packages/captcha/templates",
+            "@php bin/console lint:twig templates src/Mcp/UI/Templates src/Backups/UI/Templates src/Publishing/UI/Templates src/Content/UI/Templates src/Identity/UI/Templates src/Editor/UI/Templates src/Site/UI/Templates src/Blog/UI/Templates src/History/UI/Templates src/Patterns/UI/Templates src/Themes/UI/Templates src/Search/UI/Templates src/Plugins/UI/Templates packages/contact-form/templates packages/ai-moderation/templates packages/captcha/templates packages/editorial-review/templates packages/classifieds/templates packages/directory/templates packages/events/templates",
             "@php bin/console doctrine:schema:validate"
         ],
         "auto-scripts": {
@@ -113,7 +117,7 @@
             "@php bin/console cache:warmup",
             "@php vendor/bin/phpstan analyse --no-progress"
         ],
-        "test:credentials-cache": "@php -d opcache.enable_cli=1 -d opcache.validate_timestamps=0 -d opcache.file_update_protection=0 -d opcache.jit_buffer_size=0 vendor/bin/phpunit tests/Plugins/ProviderCredentialsTest.php tests/Plugins/CaptchaCredentialsTest.php"
+        "test:credentials-cache": "@php -d opcache.enable_cli=1 -d opcache.validate_timestamps=0 -d opcache.file_update_protection=0 -d opcache.jit_buffer_size=0 vendor/bin/phpunit tests/Plugins/ProviderCredentialsTest.php tests/Plugins/CaptchaCredentialsTest.php tests/Plugins/PluginSecretsTest.php"
     },
     "conflict": {
         "symfony/symfony": "*"
@@ -121,7 +125,7 @@
     "extra": {
         "symfony": {
             "allow-contrib": false,
-            "require": "8.1.*"
+            "require": "8.2.*"
         }
     },
     "require-dev": {
@@ -131,10 +135,10 @@
         "phpstan/phpstan-doctrine": "^2.1",
         "phpstan/phpstan-symfony": "^2.1",
         "phpunit/phpunit": "^13.4",
-        "symfony/browser-kit": "8.1.*",
-        "symfony/css-selector": "8.1.*",
-        "symfony/stopwatch": "8.1.*",
-        "symfony/web-profiler-bundle": "8.1.*"
+        "symfony/browser-kit": "8.2.*",
+        "symfony/css-selector": "8.2.*",
+        "symfony/stopwatch": "8.2.*",
+        "symfony/web-profiler-bundle": "8.2.*"
     },
     "repositories": {
         "cms89-plugins": {
@@ -146,6 +150,6 @@
         }
     },
     "provide": {
-        "cms89/plugin-api": "1.1.0"
+        "cms89/plugin-api": "1.5.0"
     }
 }

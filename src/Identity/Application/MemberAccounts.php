@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Identity\Application;
 
+use App\Identity\Contracts\InvitedAccountRegistration;
 use App\Identity\Domain\AccountToken;
 use App\Identity\Domain\AccountTokenRepository;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserRepository;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\Lock\LockFactory;
 
-final readonly class MemberAccounts
+#[AsAlias(InvitedAccountRegistration::class)]
+final readonly class MemberAccounts implements InvitedAccountRegistration
 {
     public function __construct(private UserRepository $users, private PasswordHasher $hasher, private PasswordVerifier $passwords, private RegistrationSettings $settings, private AccountTokenRepository $tokens, private AccountMessages $messages, private LockFactory $locks)
     {
@@ -21,6 +24,16 @@ final readonly class MemberAccounts
         if (!$this->settings->get()->registrationEnabled) {
             throw new \DomainException('Public registration is not enabled.');
         }
+        $this->registerMember($email, $name, $password, $returnPath, $username, false);
+    }
+
+    public function registerInvited(string $email, string $name, #[\SensitiveParameter] string $password, string $returnPath, string $username): void
+    {
+        $this->registerMember($email, $name, $password, $returnPath, $username, true);
+    }
+
+    private function registerMember(string $email, string $name, #[\SensitiveParameter] string $password, ?string $returnPath, ?string $username, bool $invited): void
+    {
         PasswordRules::validate($password);
         $user = new User($email, $this->hasher->hash($password), 'user', $name, false, $username);
         $lock = $this->locks->createLock('member-register-'.hash('sha256', $user->getEmail()), 30);
@@ -35,8 +48,28 @@ final readonly class MemberAccounts
                 }
                 $this->users->save($user);
             } elseif ($existing->isActive() && !$existing->isEmailVerified()) {
+                if ($invited) {
+                    if ('user' !== $existing->getRole()) {
+                        throw new \DomainException('Complete the setup of the existing account before accepting the invitation.');
+                    }
+                    $taken = $this->users->findByUsername($user->getUsername());
+                    if (null !== $taken && $taken->getId() !== $existing->getId()) {
+                        throw new \DomainException('This username is already taken.');
+                    }
+                    $existing->setUsername($user->getUsername());
+                    $existing->setDisplayName($user->getDisplayName());
+                    $existing->changePassword($user->getPasswordHash());
+                    $this->users->save($existing);
+                }
                 $user = $existing;
             } else {
+                if ($invited && !$existing->isActive()) {
+                    throw new \DomainException('This account is disabled. Contact the site administrator to reactivate it before accepting the invitation.');
+                }
+                if ($invited) {
+                    throw new \DomainException('Sign in with the invited address to accept the invitation.');
+                }
+
                 return;
             }
             $this->sendVerification($user, $returnPath);

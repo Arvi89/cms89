@@ -1,39 +1,44 @@
 {% extends 'public_base.html.twig' %}
 {% set sidebar_content_kind = 'archive' %}
+{% set search_locale = site_identity().language %}
+{% set search_label = 'Search the site'|trans({}, 'site_search', search_locale) %}
+{% set breadcrumb_label = search_label %}
 {% import '_seo.html.twig' as seo %}
-{% block title %}{{ archive.query ? 'Search: ' ~ archive.query : 'Search the site' }} · {{ site_identity().name }}{% endblock %}
-{% block page_meta %}{{ seo.meta({noIndex:true}, 'Search the site', 'Search published pages and blog posts.', url('site_search', {q:archive.query,type:archive.type}|merge(archive.page > 1 ? {page:archive.page} : {}))) }}{% endblock %}
+{% block title %}{{ search_label }} · {{ site_identity().name }}{% endblock %}
+{% block page_meta %}{{ seo.meta({noIndex:true}, search_label, '', url('site_search', {q:archive.query,type:archive.type}|merge(archive.page > 1 ? {page:archive.page} : {}))) }}{% endblock %}
 {% block body %}
-{% set back_link %}<a class="back-link" href="{{ path('app_home') }}">← Home</a>{% endset %}
-{% set heading %}<header class="blog-heading site-search-heading"><p class="eyebrow">Explore</p><h1>Search the site</h1></header>{% endset %}
+{% set heading %}<header class="blog-heading site-search-heading"><h1>{{ search_label }}</h1></header>{% endset %}
 {% set content %}
 <div class="site-search">
     <form class="site-search-form" method="get" action="{{ path('site_search') }}" role="search">
-        <div class="site-search-query"><label for="site-search-query">What are you looking for?</label><input id="site-search-query" type="search" name="q" value="{{ archive.query }}" maxlength="100" placeholder="Search pages and posts…" required></div>
-        <div class="site-search-type"><label for="site-search-type">Content</label><select id="site-search-type" name="type"><option value="all"{% if archive.type == 'all' %} selected{% endif %}>All content</option>{% for type, label in search_types %}<option value="{{ type }}"{% if archive.type == type %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-        <button class="button button-primary" type="submit">Search</button>
+        <div class="site-search-query"><label for="site-search-query">{{ 'What are you looking for?'|trans({}, 'site_search', search_locale) }}</label><input id="site-search-query" type="search" name="q" value="{{ archive.query }}" maxlength="100" placeholder="{{ 'Search pages and posts…'|trans({}, 'site_search', search_locale) }}" required></div>
+        <div class="site-search-type"><label for="site-search-type">{{ 'Content'|trans({}, 'site_search', search_locale) }}</label><select id="site-search-type" name="type"><option value="all"{% if archive.type == 'all' %} selected{% endif %}>{{ 'All content'|trans({}, 'site_search', search_locale) }}</option>{% for type, label in search_types %}<option value="{{ type }}"{% if archive.type == type %} selected{% endif %}>{{ label|trans({}, 'site_search', search_locale) }}</option>{% endfor %}</select></div>
+        <button class="button button-primary" type="submit">{{ 'Search'|trans({}, 'site_search', search_locale) }}</button>
     </form>
-    {% if not archive.query %}
-        <div class="site-search-empty"><h2>Find something worth reading.</h2><p>Search published pages and blog posts by title or content. Use Content to narrow your results.</p></div>
+    {% if archive.query == '' %}
+        <div class="site-search-empty"><p>{{ 'Enter a keyword to find a page or article. Use the content filter to narrow your results.'|trans({}, 'site_search', search_locale) }}</p></div>
     {% elseif archive.total == 0 %}
-        <div class="site-search-empty" role="status"><h2>No results for “{{ archive.query }}”</h2><p>Try another word or a shorter phrase{% if archive.type != 'all' %}, or <a href="{{ path('site_search', {q:archive.query}) }}">search all content</a>{% endif %}.</p></div>
+        <div class="site-search-empty" role="status">
+            <h2>{{ 'No results for “%query%”'|trans({'%query%': archive.query}, 'site_search', search_locale) }}</h2>
+            <p>{{ 'Try another word or a shorter phrase.'|trans({}, 'site_search', search_locale) }} {% if archive.type != 'all' %}<a href="{{ path('site_search', {q:archive.query}) }}">{{ 'Search all content'|trans({}, 'site_search', search_locale) }}</a>{% endif %}</p>
+        </div>
     {% else %}
-        <p class="site-search-summary" role="status">{{ archive.total|number_format }} {{ archive.total == 1 ? 'result' : 'results' }} for “{{ archive.query }}”{% if archive.type != 'all' %} in {{ search_types[archive.type] }}{% endif %}</p>
+        {% set result_count = archive.total == 1 ? '%count% result for “%query%”' : '%count% results for “%query%”' %}
+        <p class="site-search-summary" role="status">{{ result_count|trans({'%count%': archive.total|number_format, '%query%': archive.query}, 'site_search', search_locale) }}{% if archive.type != 'all' %} {{ 'in %type%'|trans({'%type%': search_types[archive.type]|trans({}, 'site_search', search_locale)}, 'site_search', search_locale) }}{% endif %}</p>
         <ol class="site-search-results" start="{{ (archive.page - 1) * archive.perPage + 1 }}">
             {% for item in archive.items %}
             <li class="site-search-result" data-search-type="{{ item.type }}">
-                <div class="site-search-result-meta"><span>{{ search_types[item.type] }}</span>{% if item.showDate %}<time datetime="{{ item.publishedAt|date('c') }}">{{ item.publishedAt|date('F j, Y') }}</time>{% endif %}</div>
+                <div class="site-search-result-meta"><span>{{ search_types[item.type]|trans({}, 'site_search', search_locale) }}</span>{% if item.showDate %}<time datetime="{{ item.publishedAt|date('c') }}">{{ item.publishedAt|date(search_locale == 'fr' ? 'd/m/Y' : 'F j, Y') }}</time>{% endif %}</div>
                 <h2><a href="{{ item.url }}">{{ item.title }}</a></h2>
                 {% if item.excerpt %}<p>{{ item.excerpt }}</p>{% endif %}
-                <a class="site-search-result-url" href="{{ item.url }}" tabindex="-1" aria-hidden="true">{{ item.url }}</a>
             </li>
             {% endfor %}
         </ol>
-        {% if limited %}<p class="site-search-limit">Showing the first {{ (total_pages * archive.perPage)|number_format }} results. Use a more specific phrase or content filter to find what you need.</p>{% endif %}
-        {% if previous_url or next_url %}<nav class="site-search-pagination" aria-label="Search result pages">{% if previous_url %}<a class="button button-secondary" href="{{ previous_url }}" rel="prev">← Previous</a>{% endif %}<span>Page {{ archive.page|number_format }} of {{ total_pages|number_format }}</span>{% if next_url %}<a class="button button-secondary" href="{{ next_url }}" rel="next">Next →</a>{% endif %}</nav>{% endif %}
+        {% if limited %}<p class="site-search-limit">{{ 'Showing the first %count% results. Narrow your search to see more relevant results.'|trans({'%count%': (total_pages * archive.perPage)|number_format}, 'site_search', search_locale) }}</p>{% endif %}
+        {% if previous_url or next_url %}<nav class="site-search-pagination" aria-label="{{ 'Search result pages'|trans({}, 'site_search', search_locale) }}">{% if previous_url %}<a class="button button-secondary" href="{{ previous_url }}" rel="prev">{{ '← Previous'|trans({}, 'site_search', search_locale) }}</a>{% endif %}<span>{{ 'Page %page% of %total%'|trans({'%page%': archive.page|number_format, '%total%': total_pages|number_format}, 'site_search', search_locale) }}</span>{% if next_url %}<a class="button button-secondary" href="{{ next_url }}" rel="next">{{ 'Next →'|trans({}, 'site_search', search_locale) }}</a>{% endif %}</nav>{% endif %}
     {% endif %}
 </div>
 {% endset %}
-{% set fallback %}<section class="blog-archive site-search-archive">{{ back_link }}{{ heading }}{{ content }}</section>{% endset %}
-{{ theme_render('archive', {archive:{title:'Search the site',kind:'search',page:archive.page,showTitle:true,showDate:false},urls:{home:path('app_home'),blog:path('blog_index')}}, {backLink:back_link,header:heading,content:content}, fallback) }}
+{% set fallback %}<section class="blog-archive site-search-archive">{{ heading }}{{ content }}</section>{% endset %}
+{{ theme_render('archive', {archive:{title:search_label,kind:'search',page:archive.page,showTitle:true,showDate:false},urls:{home:path('app_home'),blog:path('blog_index')}}, {backLink:'',header:heading,content:content}, fallback) }}
 {% endblock %}

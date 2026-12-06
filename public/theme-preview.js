@@ -12,14 +12,62 @@
         if (preview.area) url.searchParams.set('sidebar_area',preview.area);
         else url.searchParams.delete('sidebar_area');
     }
-    function enhance(document,href) {
+    function liveVersion(preview) {
+        const live = new URL(preview);
+        for (const key of ['theme_preview', 'sidebar_preview', 'sidebar_area']) live.searchParams.delete(key);
+        return live.pathname + live.search + live.hash;
+    }
+    function syncExitLink() {
+        const link = document.querySelector('[data-exit-theme-preview]');
+        if (link) link.href = liveVersion(window.location.href);
+    }
+    function guardSavedDesign(document,window) {
+        const form = document.querySelector('[data-theme-design-form]');
+        const publish = document.querySelector('[data-theme-design-publish]');
+        const message = document.querySelector('[data-theme-design-save-first]');
+        if (!form || !publish?.form || !message) return;
+
+        // Reset a copy to read server-rendered values even if browser history
+        // restored inputs before this script ran.
+        const original = form.cloneNode(true);
+        original.reset();
+        const values = target => new window.URLSearchParams(new window.FormData(target)).toString();
+        const saved = values(original);
+        const sync = () => {
+            const dirty = values(form) !== saved;
+            publish.disabled = dirty;
+            const text = dirty ? 'Save design first to include these edits.' : '';
+            if (message.textContent !== text) message.textContent = text;
+            return dirty;
+        };
+        form.addEventListener('input',sync);
+        form.addEventListener('change',sync);
+        form.addEventListener('reset',() => window.setTimeout(sync,0));
+        window.addEventListener('pageshow',() => {
+            sync();
+            window.setTimeout(sync,0);
+        });
+        publish.form.addEventListener('submit',event => {
+            if (sync()) event.preventDefault();
+        });
+        sync();
+    }
+    function enhance(document,href,embedded = false) {
         const id = document.body.dataset.themePreview;
         if (!id || !/^[a-z][a-z0-9-]{0,39}$/.test(id)) return;
         const base = new URL(href);
         const sidebar = sidebarPreview(base);
         const prefix = document.body.dataset.basePath || '';
         for (const link of document.querySelectorAll('a[href]')) {
-            if (link.hasAttribute('data-exit-theme-preview') || link.hasAttribute('download')) continue;
+            if (embedded && link.hasAttribute('data-theme-preview-navigation')) {
+                link.remove();
+                continue;
+            }
+            if (link.hasAttribute('data-exit-theme-preview')) {
+                link.href = liveVersion(base);
+                continue;
+            }
+            if (link.hasAttribute('download')) continue;
             let url;
             try { url = new URL(link.getAttribute('href'),base); } catch { continue; }
             if (url.origin !== base.origin || !['http:','https:'].includes(url.protocol) || url.username || url.password) continue;
@@ -38,20 +86,37 @@
         document.addEventListener('submit',event => event.preventDefault(),true);
     }
     enhance(document,window.location.href);
+    if (document.querySelector('[data-exit-theme-preview]')) window.addEventListener('hashchange',syncExitLink);
+    guardSavedDesign(document,window);
     // The frame keeps its real origin for authenticated navigation, while its
     // own scripts stay blocked. Only this core parent script enhances its DOM.
     for (const frame of document.querySelectorAll('[data-theme-preview-frame]')) {
+        const selector = document.querySelector('[data-theme-preview-target]');
+        const openLink = document.querySelector('[data-theme-preview-open]');
+        const liveLink = document.querySelector('[data-theme-preview-live]');
+        const initialUrl = new URL(frame.src,window.location.href);
+        const themeId = initialUrl.searchParams.get('theme_preview');
+        const updateLinks = url => {
+            if (!themeId || url.origin !== window.location.origin || url.searchParams.get('theme_preview') !== themeId) return;
+            if (openLink) openLink.href = url.href;
+            if (liveLink) liveLink.href = liveVersion(url);
+        };
+        const syncLinks = () => {
+            try {
+                if (frame.contentDocument?.body?.dataset.themePreview === themeId) updateLinks(new URL(frame.contentWindow.location.href));
+            } catch { /* External navigation cannot expose its DOM to this page. */ }
+        };
         const loaded = () => {
             try {
                 const child = frame.contentDocument;
-                if (child?.body) enhance(child,frame.contentWindow.location.href);
+                if (child?.body) {
+                    enhance(child,frame.contentWindow.location.href,true);
+                    frame.contentWindow.addEventListener('hashchange',syncLinks);
+                }
+                syncLinks();
             } catch { /* External navigation cannot expose its DOM to this page. */ }
         };
-        const selector = document.querySelector('[data-theme-preview-target]');
-        const openLink = document.querySelector('[data-theme-preview-open]');
         if (selector) {
-            const initialUrl = new URL(frame.src,window.location.href);
-            const themeId = initialUrl.searchParams.get('theme_preview');
             const sidebar = sidebarPreview(initialUrl);
             const storageKey = 'cms89:theme-preview:'+themeId;
             const options = [...selector.options];
@@ -67,13 +132,15 @@
                     || url.searchParams.get('theme_preview') !== themeId) return;
                 keepSidebar(url,sidebar);
                 if (frame.src !== url.href) frame.src = url.href;
-                if (openLink) openLink.href = url.href;
+                updateLinks(url);
                 try { window.sessionStorage.setItem(storageKey,option.dataset.previewId); } catch {}
             };
             selector.addEventListener('change',update);
             update();
+            selector.closest('[data-theme-preview-target-controls]')?.removeAttribute('hidden');
         }
         const stage = frame.closest('[data-theme-preview-stage]');
+        if (stage) stage.hidden = false;
         const device = document.querySelector('[data-theme-preview-device]');
         const deviceControls = document.querySelector('[data-theme-preview-devices]');
         const sizeLabel = document.querySelector('[data-theme-preview-size]');

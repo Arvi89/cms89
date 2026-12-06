@@ -37,6 +37,23 @@ test('preview navigation supports a CMS installed under a path prefix',t=>{
     assert.equal(document.querySelector('#admin').getAttribute('href'),'/cms/admin/appearance');
 });
 
+test('full-size preview can return to its design or exit to the same public page',t=>{
+    const window = new Window({url:'https://cms.test/cms/about?lang=en&theme_preview=editorial&sidebar_preview=area&sidebar_area=mainSidebar#intro'});
+    t.after(() => window.close());
+    const {document} = window;
+    document.body.dataset.themePreview = 'editorial';
+    document.body.dataset.basePath = '/cms';
+    document.body.innerHTML = '<a id="customize" data-theme-preview-navigation href="/cms/admin/appearance/editorial/design">Customize</a><a id="exit" data-theme-preview-navigation data-exit-theme-preview href="/cms/">Exit</a><a id="workspace" data-theme-preview-navigation href="/cms/admin">Workspace</a>';
+    new Function('window','document',source)(window,document);
+    assert.equal(document.querySelector('#customize').hidden,false);
+    assert.equal(document.querySelector('#customize').getAttribute('href'),'/cms/admin/appearance/editorial/design');
+    assert.equal(document.querySelector('#exit').getAttribute('href'),'/cms/about?lang=en#intro');
+    assert.equal(document.querySelector('#workspace').getAttribute('href'),'/cms/admin');
+    window.location.hash = 'main-content';
+    window.dispatchEvent(new window.Event('hashchange'));
+    assert.equal(document.querySelector('#exit').getAttribute('href'),'/cms/about?lang=en#main-content');
+});
+
 test('core admin code enhances a script-disabled same-origin preview frame after navigation',t=>{
     const parent=new Window({url:'https://cms.test/admin/appearance/editorial/design'});
     const child=new Window({url:'https://cms.test/about?theme_preview=editorial'});
@@ -46,20 +63,85 @@ test('core admin code enhances a script-disabled same-origin preview frame after
     Object.defineProperty(frame,'contentDocument',{value:child.document});
     Object.defineProperty(frame,'contentWindow',{value:child});
     child.document.body.dataset.themePreview='editorial';
-    child.document.body.innerHTML='<a href="/blog/post">Post</a><form><button>Comment</button></form>';
+    child.document.body.innerHTML='<header><a class="button site-workspace-link" data-theme-preview-navigation href="/admin">Workspace</a></header><a href="/blog/post">Post</a><a data-theme-preview-navigation href="/admin/appearance/editorial/design">Customize</a><footer><a data-theme-preview-navigation href="/admin">Workspace</a></footer><form><button>Comment</button></form>';
     new Function('window','document',source)(parent,parent.document);
     assert.equal(frame.sandbox.contains('allow-scripts'),false);
     assert.equal(child.document.querySelector('a').getAttribute('href'),'/blog/post?theme_preview=editorial');
+    assert.equal(child.document.querySelectorAll('[data-theme-preview-navigation]').length,0);
     assert.equal(child.document.querySelector('button').disabled,true);
     child.document.body.innerHTML='<a href="/another">Another page</a>';
     frame.dispatchEvent(new parent.Event('load'));
     assert.equal(child.document.querySelector('a').getAttribute('href'),'/another?theme_preview=editorial');
 });
 
+function designGuard(t, restoreInputs = false) {
+    const window = new Window({url:'https://cms.test/admin/appearance/editorial/design'});
+    t.after(() => window.close());
+    const {document} = window;
+    document.body.innerHTML = `
+        <form id="publish"><button data-theme-design-publish>Activate theme</button></form>
+        <p data-theme-design-save-first role="status"></p>
+        <form data-theme-design-form>
+            <input type="text" name="heading" value="Stories">
+            <input type="checkbox" name="showTopics" checked>
+            <select name="layout"><option value="plain">Plain</option><option value="reading" selected>Reading</option></select>
+            <button>Save design</button>
+        </form>`;
+    const form = document.querySelector('[data-theme-design-form]');
+    const heading = form.querySelector('[name="heading"]');
+    const checkbox = form.querySelector('[name="showTopics"]');
+    const layout = form.querySelector('select');
+    if (restoreInputs) {
+        heading.value = 'Restored unsaved heading';
+        checkbox.checked = false;
+        layout.value = 'plain';
+    }
+    new Function('window','document',source)(window,document);
+    return {window, form, heading, checkbox, layout, publish:document.querySelector('#publish'), status:document.querySelector('[role="status"]')};
+}
+
+test('edits disable publishing until all controls match the saved design',t=>{
+    const {window, form, heading, checkbox, layout, publish, status} = designGuard(t);
+    const publishButton = publish.querySelector('button');
+    assert.equal(publishButton.disabled,false);
+    heading.value = 'Draft heading';
+    heading.dispatchEvent(new window.Event('input',{bubbles:true}));
+    assert.equal(publishButton.disabled,true);
+    assert.equal(status.textContent,'Save design first to include these edits.');
+    assert.equal(form.querySelector('button').disabled,false);
+    assert.equal(publish.dispatchEvent(new window.Event('submit',{cancelable:true})),false);
+    checkbox.checked = false;
+    checkbox.dispatchEvent(new window.Event('change',{bubbles:true}));
+    layout.value = 'plain';
+    layout.dispatchEvent(new window.Event('change',{bubbles:true}));
+    heading.value = 'Stories';
+    heading.dispatchEvent(new window.Event('input',{bubbles:true}));
+    assert.equal(publishButton.disabled,true);
+    checkbox.checked = true;
+    layout.value = 'reading';
+    layout.dispatchEvent(new window.Event('change',{bubbles:true}));
+    assert.equal(publishButton.disabled,false);
+    assert.equal(status.textContent,'');
+});
+
+test('browser-restored design edits are detected at initialization and on pageshow',t=>{
+    const {window, heading, checkbox, layout, publish} = designGuard(t,true);
+    const publishButton = publish.querySelector('button');
+    assert.equal(publishButton.disabled,true);
+    heading.value = 'Stories';
+    checkbox.checked = true;
+    layout.value = 'reading';
+    window.dispatchEvent(new window.Event('pageshow'));
+    assert.equal(publishButton.disabled,false);
+    heading.value = 'Another history edit';
+    window.dispatchEvent(new window.Event('pageshow'));
+    assert.equal(publishButton.disabled,true);
+});
+
 function previewSelector(t,saved = null) {
     const parent=new Window({url:'https://cms.test/admin/appearance/editorial/design'});
     t.after(()=>parent.close());
-    parent.document.body.innerHTML='<select data-theme-preview-target><option data-preview-id="home" value="/?theme_preview=editorial">Home</option><option data-preview-id="post-a" value="/blog/a-story?theme_preview=editorial">A story</option></select><a data-theme-preview-open href="/?theme_preview=editorial">Open</a><iframe data-theme-preview-frame></iframe>';
+    parent.document.body.innerHTML='<select data-theme-preview-target><option data-preview-id="home" value="/?theme_preview=editorial">Home</option><option data-preview-id="post-a" value="/blog/a-story?theme_preview=editorial">A story</option></select><a data-theme-preview-open href="/?theme_preview=editorial">Open</a><a data-theme-preview-live href="/">View live</a><iframe data-theme-preview-frame></iframe>';
     const frame=parent.document.querySelector('iframe');
     let url='https://cms.test/?theme_preview=editorial';
     Object.defineProperty(frame,'src',{get:()=>url,set:value=>{url=value;}});
@@ -74,6 +156,7 @@ test('Appearance preview selector switches to a published post and updates Open 
     selector.dispatchEvent(new parent.Event('change'));
     assert.equal(frame.src,'https://cms.test/blog/a-story?theme_preview=editorial');
     assert.equal(link.href,frame.src);
+    assert.equal(parent.document.querySelector('[data-theme-preview-live]').getAttribute('href'),'/blog/a-story');
     assert.equal(parent.sessionStorage.getItem('cms89:theme-preview:editorial'),'post-a');
 });
 test('saved Appearance preview selection survives design reload and missing targets return home',t=>{

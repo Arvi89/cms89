@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\History\UI\Http;
 
+use App\Blog\Contracts\PostEditor;
 use App\Content\Application\PageQueries;
 use App\Content\Contracts\EditorPage;
 use App\Content\Contracts\PageEditor;
 use App\History\Application\RevisionQueries;
+use App\History\Domain\RevisionRepository;
 use App\Identity\Application\CreateAdministrator;
 use App\Identity\Application\ManageUsers;
 use App\Tests\Support\TestDatabase;
@@ -118,6 +120,28 @@ final class RevisionHistoryTest extends WebTestCase
         $this->browser->request('POST', $this->url($other->id).'/'.$revision->id.'/restore');
         self::assertResponseStatusCodeSame(404);
         self::assertSame('Other page', self::getContainer()->get(PageEditor::class)->get($other->id)->title);
+    }
+
+    public function testPermanentDeletionThroughTheAdminFormsRemovesPageAndPostHistory(): void
+    {
+        $this->login();
+        $page = $this->page();
+        $post = self::getContainer()->get(PostEditor::class)->save($page->id, 0, 'Post', 'private-post', $this->document('Private post'));
+        $history = self::getContainer()->get(RevisionRepository::class);
+        self::assertCount(1, $history->forContent('page', $page->id));
+        self::assertCount(1, $history->forContent('post', $post->id));
+
+        $this->browser->request('GET', '/admin/pages/'.$page->id.'/delete');
+        $this->browser->submitForm('Delete permanently');
+        self::assertResponseRedirects('/admin/pages', 303);
+        $history = self::getContainer()->get(RevisionRepository::class);
+        self::assertSame([], $history->forContent('page', $page->id));
+        self::assertCount(1, $history->forContent('post', $post->id));
+
+        $this->browser->request('GET', '/admin/posts/'.$post->id.'/delete');
+        $this->browser->submitForm('Delete permanently');
+        self::assertResponseRedirects('/admin/posts', 303);
+        self::assertSame([], self::getContainer()->get(RevisionRepository::class)->forContent('post', $post->id));
     }
 
     private function page(): EditorPage

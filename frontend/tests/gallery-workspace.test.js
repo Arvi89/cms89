@@ -53,6 +53,110 @@ before(async()=>{
 afterEach(async()=>{for(const handle of mounted){await handle.destroy();handle.target.remove();}mounted.clear();window.history.replaceState({},'','/admin/media');});
 after(async()=>{try{await dom?.cleanup();}finally{await compiled?.cleanup();}});
 
+test('a failed gallery bookmark can be retried or cleared while keeping the gallery search',async()=>{
+ const id=baseGallery().id;
+ const attempts=[];
+ const queries=[];
+ window.history.replaceState({},'', '/admin/media?view=galleries&gallery='+id+'&q=summer');
+ const {target}=mount('MediaWorkspace',{media:mediaClient({
+  gallery:async id=>{attempts.push(id);throw Object.assign(new Error('Missing'),{status:404});},
+  galleries:async query=>{queries.push(query);return {items:[],total:0,offset:0};},
+ })});
+ await settle();
+ button(target,'Retry opening gallery').click();await settle();
+ assert.deepEqual(attempts,[id,id]);
+ button(target,'Browse galleries').click();await settle();
+ assert.equal(queries.at(-1).search,'summer');
+ assert.equal(new URL(window.location.href).searchParams.has('gallery'),false);
+ button(target,'Files').click();await settle();
+ button(target,'Galleries').click();await settle();
+ assert.deepEqual(attempts,[id,id]);
+ assert.equal(queries.at(-1).search,'summer');
+});
+
+test('a link to an archived file opens its inspector beyond the first page and preserves the library search',async()=>{
+ const item={...photos[1],archived:true,version:4};
+ const folderId='f'.repeat(32), queries=[];
+ window.history.replaceState({},'', '/admin/media?q=holiday&folderId='+folderId+'&asset='+item.id);
+ const {target}=mount('MediaWorkspace',{media:mediaClient({
+  list:async query=>{queries.push(query);return {items:[],total:0,offset:0};},
+  item:async id=>{assert.equal(id,item.id);return item;},
+ })});
+ await settle();
+ assert.equal(target.querySelector('.media-selected-info strong').textContent,item.name);
+ assert.equal(queries.at(-1).status,'archived');
+ assert.equal(queries.at(-1).filter.id,folderId);
+ assert.equal(target.querySelector('input[type=search]').value,'holiday');
+ button(target,'Close file details').click();await settle();
+ let params=new URL(window.location.href).searchParams;
+ assert.equal(params.has('asset'),false);
+ assert.equal(params.get('q'),'holiday');
+ assert.equal(params.get('folderId'),folderId);
+ button(target,'Clear filters').click();await settle();
+ assert.equal(window.location.search,'');
+ assert.equal(queries.at(-1).search,'');
+ assert.equal(queries.at(-1).status,'active');
+ assert.equal(queries.at(-1).filter.kind,'all');
+});
+
+test('workspace add-media and video-link URLs open the intended panel and can return to the library',async()=>{
+ for(const [view,panel] of [['upload','.media-upload-panel'],['video','input[type=url]']]) {
+  window.history.replaceState({},'', '/admin/media?view='+view);
+  const handle=mount('MediaWorkspace');await settle();
+  assert.ok(handle.target.querySelector(panel));
+  button(handle.target,'Library').click();await settle();
+  assert.ok(handle.target.querySelector('.media-image-browser'));
+  assert.equal(window.location.search,'');
+  button(handle.target,'View details for Photo 1').click();await settle();
+  assert.equal(new URL(window.location.href).searchParams.get('asset'),photos[0].id);
+  button(handle.target,'Galleries').click();await settle();
+  assert.equal(window.location.search,'?view=galleries');
+  await handle.destroy();handle.target.remove();mounted.delete(handle);
+ }
+});
+
+test('a late linked-asset response cannot replace a newer user selection',async()=>{
+ let finish;
+ window.history.replaceState({},'', '/admin/media?asset='+photos[1].id);
+ const {target}=mount('MediaWorkspace',{media:mediaClient({item:()=>new Promise(resolve=>{finish=resolve;})})});
+ await settle();
+ button(target,'View details for Photo 1').click();await settle();
+ finish(photos[1]);await settle();
+ assert.equal(target.querySelector('.media-selected-info strong').textContent,photos[0].name);
+ assert.equal(new URL(window.location.href).searchParams.get('asset'),photos[0].id);
+});
+
+test('a missing linked asset can be dismissed without losing the search or unrelated URL parameters',async()=>{
+ window.history.replaceState({},'', '/admin/media?q=photo&origin=search&asset='+photos[0].id);
+ const {target}=mount('MediaWorkspace',{media:mediaClient({item:async()=>{throw Object.assign(new Error('Missing'),{status:404});}})});
+ await settle();
+ assert.match(target.querySelector('[role=alert]').textContent,/no longer in the library/);
+ button(target,'Dismiss').click();await settle();
+ assert.equal(window.location.search,'?q=photo&origin=search');
+ assert.equal(target.querySelector('.media-placement'),null);
+});
+
+test('workspace navigation and dismissal stay disabled while restoring an archived file',async()=>{
+ const item={...photos[0],archived:true,version:3};
+ let finishRestore;
+ window.history.replaceState({},'', '/admin/media?asset='+item.id);
+ const {target}=mount('MediaWorkspace',{media:mediaClient({
+  item:async()=>item,
+  updateItem:async()=>item,
+  restoreItem:()=>new Promise(resolve=>{finishRestore=resolve;}),
+ })});
+ await settle();
+ button(target,'Restore media').click();await settle();
+ for(const label of ['Close file details','Galleries','Add media','View details for Photo 2']){
+  assert.equal(button(target,label).disabled,true,label+' is disabled during restore');
+ }
+ finishRestore({...item,version:4,archived:false});await settle();
+ assert.equal(button(target,'Close file details').disabled,false);
+ assert.equal(button(target,'Galleries').disabled,false);
+ button(target,'Galleries').click();await settle();
+ assert.ok(target.querySelector('.galleries-workspace'));
+});
+
 test('gallery edits preserve image text when reordered and submit one versioned change',async()=>{
  const original=baseGallery(),saved=[];
  const {target}=mount('GalleryEditor',{gallery:original,onsave:async data=>saved.push(data)});
@@ -291,14 +395,19 @@ test('finishing edits to an existing linked gallery closes without inserting its
 });
 
 
-test('returning to Galleries after leaving a deep link opens the gallery list',async()=>{
- window.history.replaceState({},'','/admin/media?view=galleries&gallery='+'1'.repeat(32));
+test('switching Media tabs restores the open gallery and an explicit return clears it',async()=>{
+ const id=baseGallery().id;
+ window.history.replaceState({},'','/admin/media?view=galleries&gallery='+id+'&q=Summer');
  const {target}=mount('MediaWorkspace');
  await settle();
  assert.ok(target.querySelector('.gallery-editor'));
  button(target,'Files').click();await settle();
  button(target,'Galleries').click();await settle();
+ assert.ok(target.querySelector('.gallery-editor'));
+ assert.equal(new URL(window.location.href).searchParams.get('gallery'),id);
+ button(target,'Back to galleries').click();await settle();
  assert.equal(target.querySelector('.gallery-editor'),null);
  assert.equal(target.querySelectorAll('.galleries-card').length,1);
  assert.equal(new URL(window.location.href).searchParams.get('gallery'),null);
+ assert.equal(new URL(window.location.href).searchParams.get('q'),'Summer');
 });

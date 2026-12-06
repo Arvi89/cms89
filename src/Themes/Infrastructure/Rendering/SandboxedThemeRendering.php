@@ -8,6 +8,7 @@ use App\Site\Contracts\SiteIdentity;
 use App\Site\Contracts\SiteIdentityProvider;
 use App\Themes\Contracts\CurrentTheme;
 use App\Themes\Contracts\PageSidebarContext;
+use App\Themes\Contracts\Theme;
 use App\Themes\Contracts\ThemeAreaRendering;
 use App\Themes\Contracts\ThemeRendering;
 use Psr\Log\LoggerInterface;
@@ -31,7 +32,7 @@ final class SandboxedThemeRendering implements ThemeRendering
     {
         $view = $this->current->get();
         $theme = $view->theme;
-        if (!in_array($slot, ['layout', 'page', 'post', 'archive', 'post-card'], true) || !isset($theme->templates[$slot])) {
+        if (!in_array($slot, Theme::TEMPLATE_SLOTS, true) || !isset($theme->templates[$slot])) {
             return $fallback;
         }
         try {

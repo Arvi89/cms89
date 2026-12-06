@@ -66,6 +66,14 @@ final readonly class DoctrinePostRepository implements PostRepository
         return (int) $this->filtered($categoryId, $tagId)->select('COUNT(p.id)')->getQuery()->getSingleScalarResult();
     }
 
+    public function publishedCategoryIds(?string $tagId): array
+    {
+        return $this->filtered(null, $tagId)->select('DISTINCT r.termId')
+            ->innerJoin(PostTaxonomyReference::class, 'r', 'ON', 'r.postId = p.id AND r.published = true')
+            ->innerJoin(TaxonomyTerm::class, 't', 'ON', "t.id = r.termId AND t.type = 'category'")
+            ->getQuery()->getSingleColumnResult();
+    }
+
     private function filtered(?string $categoryId, ?string $tagId): QueryBuilder
     {
         $query = $this->em->createQueryBuilder()->from(Post::class, 'p')

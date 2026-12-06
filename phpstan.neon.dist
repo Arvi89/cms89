@@ -9,6 +9,10 @@ parameters:
         - packages/contact-form/src
         - packages/ai-moderation/src
         - packages/captcha/src
+        - packages/editorial-review/src
+        - packages/directory/src
+        - packages/events/src
+        - packages/classifieds/src
     tmpDir: var/phpstan
     symfony:
         containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml

@@ -208,9 +208,10 @@ final readonly class ManageThemes implements ThemeManager
             if ($entity->getActiveId() === $id) {
                 throw new ThemeInvalid('Activate another theme before removing this one.');
             }
-            $entity->forget($id);
-            $this->settings->save($entity);
-            $this->packages->remove($theme);
+            $this->packages->remove($theme, function () use ($entity, $id): void {
+                $entity->forget($id);
+                $this->settings->save($entity);
+            });
 
             return $this->state();
         });

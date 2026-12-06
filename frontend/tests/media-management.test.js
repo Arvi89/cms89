@@ -25,7 +25,7 @@ function create({assets=[image,second,pdf,video],props={},overrides={}}={}){
         list:async query=>{
             calls.list.push(query);
             const matches=records.filter(item=>(query.status==='archived' ? item.archived : !item.archived) && (!query.kind || item.kind===query.kind));
-            return {items:matches,total:matches.length,offset:0};
+            return {items:matches.slice(query.offset,query.offset+24),total:matches.length,offset:query.offset};
         },
         folders:async()=>[{id:'e'.repeat(32),name:'Campaign',count:3}],
         item:async id=>records.find(item=>item.id===id),
@@ -69,11 +69,75 @@ test('browsing remembers grid/list and sends sort, usage and archive filters wit
     button(target,'List view').click();await settle();
     assert.ok(target.querySelector('.media-list-view'));
     assert.equal(window.localStorage.getItem('cms89.media.view'),'list');
+    button(target,'Filters').click();await settle();
     await change(input(target,'Sort media'),'size','change');
     await change(input(target,'Filter by usage'),'unused','change');
-    button(target,'Archived').click();await settle();
+    await change(input(target,'Filter by status'),'archived','change');
     assert.deepEqual({sort:calls.list.at(-1).sort,usage:calls.list.at(-1).usage,status:calls.list.at(-1).status},{sort:'size',usage:'unused',status:'archived'});
     const next=create();await settle();assert.ok(next.target.querySelector('.media-list-view'));
+});
+
+test('closing file details protects edits and returns keyboard focus to the file in the grid',async()=>{
+    const {target}=create();await settle();
+    assert.ok(target.querySelector('.media-library-body.without-placement'));
+    const file=button(target,'View details for Mountain photo');
+    file.click();await settle();
+    assert.equal(input(target,'File URL').value,'https://cms.test'+image.src);
+    button(target,'Copy URL').click();await settle();
+    assert.match(target.querySelector('.media-copy-status').textContent,/Editors must sign in/);
+    await change(input(target,'Library name'),'Unsaved title');
+    button(target,'Close file details').click();await settle();
+    assert.equal(window.document.activeElement,button(target,'Keep editing'));
+    button(target,'Keep editing').click();await settle();
+    assert.equal(window.document.activeElement,input(target,'Library name'));
+    button(target,'Close file details').click();await settle();
+    button(target,'Discard changes').click();await settle();
+    assert.equal(target.querySelector('.media-placement'),null);
+    assert.equal(window.document.activeElement,file);
+});
+
+test('a bookmarked file on a later page keeps its position across a save and protects edits while stepping',async()=>{
+    const assets=Array.from({length:26},(_,index)=>{
+        const id=String(index).padStart(64,'0')+'.png';
+        return {...image,id,src:'/media/images/'+id,name:'Field photo '+(index+1)};
+    });
+    let location;
+    const {target,calls}=create({assets,props:{initialLocation:{tab:'library',asset:assets[24].id,offset:24},onlocationchange:value=>{location=value;}}});
+    await settle();
+    assert.equal(calls.list.at(-1).offset,24);
+    assert.equal(target.querySelector('.media-inspector-paging [role=status]').textContent,'25 of 26');
+    await change(input(target,'Library name'),'Workshop photo');
+    button(target,'Save library details').click();await settle();
+    assert.equal(calls.list.at(-1).offset,24);
+    assert.equal(target.querySelector('.media-inspector-paging [role=status]').textContent,'25 of 26');
+    await change(input(target,'Library name'),'Unsaved workshop photo');
+    button(target,'Previous file').click();await settle();
+    assert.equal(calls.list.at(-1).offset,0);
+    assert.equal(input(target,'Library name').value,'Unsaved workshop photo');
+    button(target,'Discard changes').click();await settle();
+    assert.equal(input(target,'Library name').value,'Field photo 24');
+    assert.equal(location.asset,assets[23].id);
+    assert.equal(location.offset,0);
+    button(target,'Next file').click();await settle();
+    assert.equal(location.asset,assets[24].id);
+    assert.equal(location.offset,24);
+});
+
+test('a restricted clipboard leaves the original URL selected for manual copying',async()=>{
+    const {target}=create();await settle();
+    button(target,'View details for Mountain photo').click();await settle();
+    const original=window.navigator.clipboard.writeText;
+    try {
+        window.navigator.clipboard.writeText=async()=>{throw new Error('Clipboard unavailable');};
+        button(target,'Copy URL').click();await settle();
+        const field=input(target,'File URL');
+        assert.equal(window.document.activeElement,field);
+        assert.equal(field.selectionStart,0);
+        assert.equal(field.selectionEnd,field.value.length);
+        assert.match(target.querySelector('.media-copy-status').textContent,/Copy the selected URL/);
+    } finally {
+        window.navigator.clipboard.writeText=original;
+    }
 });
 
 test('library metadata saves versioned defaults while keeping original filename and placement rules clear',async()=>{

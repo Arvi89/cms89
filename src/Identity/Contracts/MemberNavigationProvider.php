@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Identity\Contracts;
+
+/** Links to features available to the signed-in member. */
+interface MemberNavigationProvider
+{
+    /** @return list<array{label: string, route: string}> */
+    public function links(): array;
+}

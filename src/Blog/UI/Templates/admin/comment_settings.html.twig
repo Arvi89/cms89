@@ -4,7 +4,7 @@
 <a class="back-link" href="{{ path('admin_comments') }}">← Comments</a>
 <div class="page-heading settings-heading"><div><p class="eyebrow">Conversations, with care</p><h1>Comment settings</h1><p class="muted">Control publication and protect conversations from rapid or repeated submissions.</p></div></div>
 <section class="card settings-panel">
-    {{ form_start(form, {attr: {class: 'comment-protection-settings'}}) }}
+    {{ form_start(form, {attr: {class: 'comment-protection-settings', 'data-admin-unsaved': form.vars.submitted ? 'true' : 'false'}}) }}
         {% if not form.vars.valid %}<div class="form-alert" role="alert">{{ form_errors(form) }}</div>{% endif %}
         {{ form_row(form.requireApproval) }}
         <section class="comment-settings-section" aria-labelledby="account-protection-heading">

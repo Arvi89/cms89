@@ -6,8 +6,8 @@ namespace App\Site\Application;
 
 use App\Site\Contracts\NavigationTarget;
 use App\Site\Contracts\NavigationTargets;
+use App\Site\Contracts\NavigationUrl;
 use App\Site\Contracts\SiteNavigation;
-use App\Site\Domain\MenuTree;
 use App\Site\Domain\SiteSettingsRepository;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
@@ -29,24 +29,28 @@ final readonly class ResolveSiteNavigation implements SiteNavigation
         return $this->published($target) ? $id : null;
     }
 
-    public function primary(string $homeUrl = '/'): array
+    public function primary(string $homeUrl = '/', bool $includeBreadcrumbOnly = false): array
     {
         $homepageId = $this->homepageId();
         $homepageUrl = null === $homepageId ? null : $this->targets->find('page', $homepageId)?->url;
 
-        return $this->level($this->settings->get()?->getItems() ?? [], $homepageId, $homeUrl, $homepageUrl);
+        return $this->level($this->settings->get()?->getItems() ?? [], $homepageId, $homeUrl, $homepageUrl, $includeBreadcrumbOnly);
     }
 
     /** @param list<array<string, mixed>> $items
      * @return list<array{id: string, label: string, url: ?string, children: array}>
      */
-    private function level(array $items, ?string $homepageId, string $homeUrl, ?string $homepageUrl): array
+    private function level(array $items, ?string $homepageId, string $homeUrl, ?string $homepageUrl, bool $includeBreadcrumbOnly): array
     {
         $result = [];
         foreach ($items as $item) {
+            if (!$includeBreadcrumbOnly && ($item['breadcrumbOnly'] ?? false)) {
+                continue;
+            }
+
             $url = null;
             if ('url' === $item['type']) {
-                if (!MenuTree::safeUrl($item['target'])) {
+                if (!NavigationUrl::isSafe($item['target'])) {
                     continue;
                 }
                 $url = $item['target'];
@@ -57,7 +61,7 @@ final readonly class ResolveSiteNavigation implements SiteNavigation
                 }
                 $url = (('page' === $item['type'] && $item['target'] === $homepageId) || (null !== $homepageUrl && $target->url === $homepageUrl)) ? $homeUrl : $target->url;
             }
-            $children = $this->level($item['children'], $homepageId, $homeUrl, $homepageUrl);
+            $children = $this->level($item['children'], $homepageId, $homeUrl, $homepageUrl, $includeBreadcrumbOnly);
             if (null === $url && [] === $children) {
                 continue;
             }
@@ -69,6 +73,6 @@ final readonly class ResolveSiteNavigation implements SiteNavigation
 
     private function published(?NavigationTarget $target): bool
     {
-        return null !== $target && null !== $target->url && 'published' === $target->status && MenuTree::safeUrl($target->url);
+        return null !== $target && null !== $target->url && 'published' === $target->status && NavigationUrl::isSafe($target->url);
     }
 }

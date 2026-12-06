@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Backups;
 
 use App\Backups\Application\SiteBackups;
+use App\Backups\Contracts\BackupData;
+use App\Backups\Contracts\BackupReviewChanged;
 use App\Blog\Application\ManageSeries;
 use App\Blog\Contracts\PostEditor;
 use App\Content\Contracts\PageEditor;
@@ -175,8 +177,16 @@ final class BackupWorkflowTest extends WebTestCase
         try {
             $backups->restore($archive, $review['fingerprint']);
             self::fail('A stale review must fail.');
-        } catch (\DomainException $e) {
+        } catch (BackupReviewChanged $e) {
             self::assertStringContainsString('changed since the review', $e->getMessage());
+        }
+        $data = self::getContainer()->get(BackupData::class);
+        $tables = $data->export(static fn (string $table, iterable $rows): array => iterator_to_array($rows, false));
+        try {
+            $data->restore($tables, $review['fingerprint']);
+            self::fail('The restore transaction must also reject a stale review.');
+        } catch (BackupReviewChanged) {
+            self::assertSame('Newer title', $pages->get($p->id)->title);
         }
         $zip = new \ZipArchive();
         $zip->open($archive);

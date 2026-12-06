@@ -20,6 +20,9 @@ interface PostRepository
 
     public function publishedCount(?string $categoryId = null, ?string $tagId = null): int;
 
+    /** @return list<string> */
+    public function publishedCategoryIds(?string $tagId): array;
+
     public function save(Post $post): void;
 
     public function remove(Post $post): void;

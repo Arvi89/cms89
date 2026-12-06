@@ -94,7 +94,7 @@ test('choosing files uploads immediately with no collection inherited from an ea
     assert.equal(target.querySelector('[data-media-tab="upload"]').getAttribute('aria-selected'),'true');
     assert.equal(window.document.activeElement,target.querySelector('.media-upload-summary'));
     button(target,'View uploaded files').click();await settle();
-    assert.equal(target.querySelector('[data-media-tab="library"]').getAttribute('aria-selected'),'true');
+    assert.ok(target.querySelector('[role=region][aria-label="Browse files"]'));
     assert.equal(target.querySelector('.media-selected-info strong').textContent,pdf.name);
 });
 

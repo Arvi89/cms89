@@ -23,6 +23,12 @@ interface MediaRepository
      */
     public function search(?string $folderId, string $search, int $offset, int $limit, ?array $assetIds = null, ?string $kind = null, string $sort = 'newest', ?bool $archived = false, array $excludedIds = []): array;
 
+    /**
+     * @param list<string>|null $assetIds
+     * @param list<string>      $excludedIds
+     */
+    public function position(string $id, ?string $folderId, string $search, ?array $assetIds, ?string $kind, string $sort, ?bool $archived, array $excludedIds): ?int;
+
     /** @param list<string>|null $assetIds
      * @param list<string> $excludedIds
      */

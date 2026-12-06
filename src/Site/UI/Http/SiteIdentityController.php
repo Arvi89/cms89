@@ -28,6 +28,7 @@ final class SiteIdentityController extends AbstractController
             $data = $form->getData();
             $version = (int) $data['version'];
             unset($data['version']);
+            $data['language'] ??= $current->identity['language'];
             try {
                 $configuration->saveIdentity($version, $data);
                 $this->addFlash('success', 'Site settings saved. All themes now use your updated identity.');

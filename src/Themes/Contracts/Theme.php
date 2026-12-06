@@ -6,6 +6,8 @@ namespace App\Themes\Contracts;
 
 final readonly class Theme
 {
+    public const array TEMPLATE_SLOTS = ['layout', 'page', 'post', 'archive', 'post-card', 'record'];
+
     public ?array $pageSidebar;
 
     public function __construct(

@@ -11,12 +11,15 @@ use App\Blog\Domain\PostRepository;
 use App\Content\Contracts\DocumentFormat;
 use App\Publishing\Contracts\PublicationDraft;
 use App\Publishing\Contracts\PublicationSource;
+use App\Publishing\Contracts\ReviewDraft;
+use App\Publishing\Contracts\ReviewDraftSource;
+use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 #[AutoconfigureTag('app.publication_source')]
-final readonly class PostPublicationSource implements PublicationSource
+final readonly class PostPublicationSource implements PublicationSource, ReviewDraftSource
 {
-    public function __construct(private PostRepository $posts, private DocumentFormat $documents, private TaxonomyCatalog $terms, private SeriesCatalog $series)
+    public function __construct(private PostRepository $posts, private DocumentFormat $documents, private TaxonomyCatalog $terms, private SeriesCatalog $series, private Connection $db)
     {
     }
 
@@ -42,6 +45,13 @@ final readonly class PostPublicationSource implements PublicationSource
         $check->publish();
 
         return new PublicationDraft($id, $post->getTitle(), $post->getVersion(), $post->getStatus()->value, $post->draftSnapshot());
+    }
+
+    public function reviewDraft(string $id): ?ReviewDraft
+    {
+        $row = $this->db->fetchAssociative('SELECT draft_version, title, text, excerpt FROM blog_posts WHERE id = ?', [$id]);
+
+        return false === $row ? null : new ReviewDraft((int) $row['draft_version'], $row['title'], $row['text'], $row['excerpt']);
     }
 
     private function apply(Post $post, array $s): void

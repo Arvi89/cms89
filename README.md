@@ -1,15 +1,15 @@
 # CMS89
 
-CMS89 is a modular Symfony 8.1 CMS for publishing pages and posts. Editors use a Svelte and Tiptap block editor with autosave, revision history, scheduled publishing, and a shared media library. Production serves the compiled frontend from PHP hosting.
+CMS89 is a modular Symfony 8.2 CMS for publishing pages and posts. Editors use a Svelte and Tiptap block editor with autosave, revision history, scheduled publishing, and a shared media library. Production serves the compiled frontend from PHP hosting.
 
 ## Run locally
 
-Use PHP 8.4 or later with the extensions listed in `composer.json`, Composer, and SQLite. The Symfony CLI uses the PHP version in `.php-version`.
+Install Composer, the Symfony CLI, and the PHP version in `.php-version` with the extensions listed in `composer.json`. The Symfony CLI selects that PHP version for the commands below.
 
 ```sh
-composer install
-php bin/console doctrine:migrations:migrate --no-interaction
-php bin/console app:admin:create you@example.com
+symfony composer install
+symfony console doctrine:migrations:migrate --no-interaction
+symfony console app:admin:create you@example.com
 symfony serve -d
 ```
 
@@ -20,7 +20,7 @@ Sign in at `/login`, then open `/admin/pages`. The administrator command prompts
 Run the PHP checks against a migrated development database.
 
 ```sh
-composer check
+symfony composer check
 ```
 
 Use Node 20.20 or later to work on the frontend. Commit the generated files under `public/editor/` and `public/document.css` with their sources. Deploy the complete asset directory together.

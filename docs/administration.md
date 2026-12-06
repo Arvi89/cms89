@@ -31,12 +31,24 @@ variables or Symfony secrets. The committed secret is a local development defaul
 
 ## Plugins
 
-**Extensions → Plugins** manages installed Composer/Symfony bundle plugins.
+Open **Extensions → Plugins** to see which installed plugins are enabled.
+Search by name, description or plugin identifier, or choose **Enabled** or
+**Disabled**. The counts follow your search. **Settings** opens the plugin's
+configuration even while it is disabled. If a plugin needs credentials or
+another plugin, its row explains what to set up before enabling it.
+When you open built-in settings from Plugins, the Plugins breadcrumb returns you
+to the same search and status filter. You can save settings, visit the Contact
+form inbox, and return to the plugin you were setting up.
+
 Enable **Contact form**, configure its shared text, then type **/contact** in the
 editor to insert its block. Its standalone form is at **/forms/contact**; messages
 are saved in an administrator-only inbox without requiring SMTP. Signed-in users'
 username and email are prefilled from their account and cannot be changed in the form
 or replaced through a forged submission. Guests enter their own details.
+
+**Directory** supplies searchable categories, an optional map and editable directory records. Administrators assign entries to verified accounts, and assignees can edit their own entries from their member account.
+
+**Classifieds** supplies listings, moderation and private replies. Verified members submit and manage their own listings. The public listing lifetime starts at its first approval. Configure the mail transport for replies and account verification.
 
 Disabling preserves settings, submissions and existing document blocks. Public
 forms stop accepting messages, while administrators retain the settings and
@@ -58,11 +70,10 @@ enqueue background work, then perform external calls after commit. See the
 **Comments → Comment settings** chooses administrator approval (the default) or
 immediate publication. This setting works independently of plugins.
 
-Enable **AI comment moderation** in **Extensions → Plugins**, open Settings,
-choose OpenAI, Anthropic or Mistral, and save a model, API key, moderation
-rules and processing mode. **Test saved connection** sends one short test classification to the
-selected provider; normal provider charges may apply. Public comment text is
-sent for checking; account emails and other private account fields are excluded.
+Configure the shared provider, API key and model in **Extensions → AI settings**.
+Enable AI comment moderation in **Plugins**, then select its rules and
+processing mode. Checks send the comment text and moderation rules to the
+shared provider. Account emails and private account fields stay in CMS89.
 
 The default action only flags concerns. **Hold flagged comments** can return a
 published comment to Pending. With background processing, immediate publication
@@ -77,8 +88,9 @@ can be retried by an administrator.
   twice.
 - **During the request (no worker)** works on hosting without workers or scheduled
   tasks. It saves the comment first, then checks it before returning the HTTP
-  response. Submission and manual retries wait for the provider, up to 25 seconds
-  per check. Failures keep the saved comment and assessment; retry manually from
+  response. Submission and manual retries wait up to 45 seconds for Mistral Large
+  (`mistral-large-latest` or `mistral-large-4`) and up to 25 seconds for other
+  models. Failures keep the saved comment and assessment; retry manually from
   AI reviews. An interrupted request may leave a queued or checking assessment
   that can be retried there too.
 
@@ -112,17 +124,70 @@ retain its restrictive permissions. Keys never appear in plugin JSON settings;
 credential POSTs and outbound provider calls are excluded from profiler traces.
 No real API key is included in the repository.
 
+## Shared AI settings
+
+Open **Extensions → AI settings → Configure shared AI** to choose a provider,
+save its API key and select a model. Comments, classifieds, events and
+editorial review use this configuration. Each plugin retains its own activation
+and workflow. Pausing shared AI stops new checks and reviews across all four
+uses.
+
+**Refresh models** asks the provider which compatible models this key can use.
+CMS89 caches successful lists for up to five minutes per key. A review or
+**Test saved connection** checks whether the chosen model can answer. Those
+requests may incur provider charges.
+
+For existing installations, a usable shared configuration takes precedence.
+When the configuration falls back to the legacy editorial key, save the shared
+settings before restarting automatic comment checks. Existing editorial keys
+remain encrypted in their original vault. Removing a key in the shared screen
+prevents an older key from being used in its place. Retain the legacy private
+directory `var/plugin-secrets/<environment>/editorial-review` in backups for
+installations using an earlier editorial key.
+
+## Editorial review
+
+Enable **Editorial review** in **Extensions → Plugins** to show **Review
+draft** in the page and post editors. Editors request each review explicitly.
+The provider receives the saved title, document text and the post excerpt when
+present. Reviews can take up to 60 seconds with Mistral Large
+(`mistral-large-latest` or `mistral-large-4`) and up to 25 seconds with other
+models. Feedback stays in the editor workspace.
+
+## Directory owners and events
+
+Enter an owner's email on a directory entry to link an active, verified account.
+Use **Invite an owner** when the address needs an invitation. The owner has
+seven days to claim the entry after verifying that address. An administrator
+can revoke a pending invitation from that entry.
+
+Owners edit their business through **My account → My directory entries**. They
+can format its description, update practical information and photos, and
+preview it. If the business is published, the owner can propose an event from
+the calendar. A moderator reviews submissions and later edits before they
+appear publicly. Administrators select event images from the shared media
+library. Owners can upload a cover from their submission form.
+
 ## Homepage and navigation
 
-Open **Navigation** in the admin sidebar to choose a published page for the
-homepage and edit the primary menu. Homepage content uses the same editor,
-autosave, draft, preview and explicit publication as any other page. The public
-root renders its live snapshot. If no published homepage is available, visitors
-see a holding page; the site never automatically lists all created pages.
+After publishing a page, administrators can choose **Add to site menu** in its
+editor. Navigation opens with the page selected. Choose **Add destination**,
+adjust its label or position, and save navigation to show the new link to
+visitors. If the page is already in the menu, the shortcut points to its
+existing item. **Back to page editor** returns to the same editing context.
+
+Open **Navigation** in the admin sidebar to choose a published homepage and
+edit the primary menu. If visitors see the holding page, administrators can
+start from **Choose homepage** on Overview. The editor also offers **Use as
+homepage** on a published page when the site needs one. The link preselects
+the page in Navigation. **Save navigation** applies it to the public site.
+Visitors see the published version at the site address.
 
 Menu structure is independent of page hierarchy. Add page references, custom
 HTTP(S)/local/section links, and headings that open submenus. Change labels,
 drag to reorder or use the arrows, and select a parent for up to three levels.
+Choose **Show only in breadcrumbs** to keep a page in the navigation hierarchy
+without adding a link to the primary menu.
 The menu is limited to 100 items. **Save navigation** applies the homepage and
 menu together, using an expected version to prevent concurrent overwrites.
 Unsaved edits stay in the screen on errors and can be downloaded after a conflict.
@@ -276,9 +341,18 @@ values for production. The account settings screen indicates disabled delivery.
 
 ## Themes and Appearance
 
-Administrators can install ZIP themes, customize draft design preferences,
-preview real public pages and apply them explicitly. After Hours, Evergreen, Editorial, Atlas, Mosaic and Folio are included. Saving a design does not change the live site; Activate or Apply saved
-design publishes it. Switching themes preserves content, navigation and preferences.
+**Appearance** shows the live theme first. Select **Preview** on another theme
+to see it with your published content. The preview banner links directly to
+**Customize** for that theme. Choose a published page or post in the customizer,
+then use **View this page live** to open that same content on the public site.
+**Save design** saves a private version.
+Choose **Activate theme** to switch the public site to a different theme, or
+**Apply saved design** to publish changes to the current theme.
+Switching themes preserves content, navigation and preferences.
+
+**Upload a theme** installs a CMS89 theme ZIP for preview. An inactive uploaded
+theme can be removed after confirming its name. After Hours, Evergreen,
+Editorial, Atlas, Mosaic and Folio are included with CMS89.
 
 Public layouts/styles are separate from workspace, login and account screens.
 Themes provide body slots and static assets; the core retains metadata, queries,
@@ -315,7 +389,7 @@ boolean or bounded text. Fixed values are enforced on the server.
 The retired global tag-position choice no longer rearranges templates. Existing
 preferences remain stored; unsupported values are ignored safely. Labels and
 spacing for categories/tags remain, while the theme owns their organization.
-Use Save design → Preview → Apply to publish changes. See themes/README.md for
+Use **Save design** to refresh the preview. See themes/README.md for
 the manifest schema, region contract and authoring examples.
 
 ## Theme areas
@@ -332,7 +406,7 @@ regions. Area aliases preserve saved content when a region is renamed.
 Each theme retains its own draft and published arrangements. Custom content uses
 the shared rich editor and saved patterns. Preview first, then publish sidebar
 changes directly from the workspace; unrelated design and footer drafts remain
-private. Use Apply saved design for broader changes or theme activation.
+private. Use **Apply saved design** for broader changes to the live theme.
 
 PHP modules register types through SidebarBlockType and SidebarBlockRenderer,
 without coupling theme packages to module internals. See themes/README.md and
@@ -361,8 +435,7 @@ arrangements remain compatible.
 
 Appearance previews now let you compare desktop, tablet and mobile widths.
 A desktop preview keeps its desktop layout even when the admin panel is narrow.
-Use Open preview for a full-size view; changing preview size does not apply the
-theme or change published content.
+Use **Open full-size preview** to inspect the selected page in a new tab.
 
 ## Shared sidebars, automatic defaults and page exceptions
 
@@ -438,6 +511,21 @@ to an old slug does not create a loop. Redirects preserve query parameters and
 use 301 with no-store so future URL reuse remains possible. URL ownership is
 updated in the same transaction as publication, including optimistic conflicts.
 
+Open **Media** to browse the files shared across the site. **Add media** accepts
+images and PDFs. **Add video link** accepts YouTube and Vimeo URLs. Choose a file
+to edit its library name, default text or collection, see where it is used, or
+copy its URL. The inspector shows whether visitors can open the file.
+**Filters** includes usage and archive status. Filtered views and individual
+files can be bookmarked. Use **Previous file** and **Next file** in the inspector
+to review the current results. When you follow a page or post link under
+**Used in**, **Media Library** in the editor returns to that file and its filters.
+Files and Galleries remember their searches as you switch between them.
+
+From any admin screen, **Search workspace** (Ctrl+K or ⌘K) finds active media
+by file name, library name, alternative text or caption, plus saved galleries
+and patterns by name. Administrators can also find installed plugins and themes
+and jump straight to pending comments, a new user, or a backup task.
+
 Open **Media → Galleries** to create a named gallery, choose existing images or
 upload new ones, arrange them, and add alternative text/captions. A gallery can
 reuse images from any collection without copying the files. Collections organize
@@ -472,7 +560,16 @@ Private previews remain static inside their existing sandbox.
 
 ### Workspace review queues
 
-The workspace opens at **/admin** with an Overview. Administrators can open
+The public site's **Workspace** link opens the Overview at **/admin**.
+**Continue editing** shows the six most recent edits across pages and posts.
+Choose **Drafts** to see drafts, then select the page or post total beneath the
+list to open the full filtered library. Each item under **Publishing** opens
+its publication settings.
+
+On a phone, **Menu** opens the workspace navigation. The account control at the
+bottom of the navigation contains **My account** and **Sign out**.
+
+Administrators can open
 **Needs review** from any admin screen to reach the unified Comments inbox and
 unread contact messages. Pending approval, AI flags and failed checks contribute
 to one unique comment count and one Comments entry. Sidebar badges link to those

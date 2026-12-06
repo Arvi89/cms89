@@ -25,6 +25,12 @@ final readonly class PostQueries
         );
     }
 
+    /** @return list<string> */
+    public function publishedCategoryIds(?string $tagId): array
+    {
+        return $this->posts->publishedCategoryIds($tagId);
+    }
+
     public function publishedBySlug(string $slug): PublishedPost
     {
         return PostViews::published($this->posts->findPublishedBySlug($slug) ?? throw new PostMissing());

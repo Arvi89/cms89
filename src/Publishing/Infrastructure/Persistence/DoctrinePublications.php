@@ -9,6 +9,7 @@ use App\Publishing\Domain\PublicationRepository;
 use App\Publishing\Domain\ScheduledPublication;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
@@ -21,7 +22,11 @@ final readonly class DoctrinePublications implements PublicationRepository
 
     public function schedule(string $type, string $id): ?ScheduledPublication
     {
-        return $this->em->getRepository(ScheduledPublication::class)->findOneBy(['contentType' => $type, 'contentId' => $id]);
+        return $this->em->createQueryBuilder()
+            ->select('s')->from(ScheduledPublication::class, 's')
+            ->where('s.contentType = :type AND s.contentId = :id')
+            ->setParameter('type', $type)->setParameter('id', $id)
+            ->getQuery()->setHint(Query::HINT_REFRESH, true)->getOneOrNullResult();
     }
 
     public function preview(string $type, string $id): ?DraftPreview
@@ -58,11 +63,6 @@ final readonly class DoctrinePublications implements PublicationRepository
         $this->em->flush();
     }
 
-    public function all(): array
-    {
-        return $this->em->getRepository(ScheduledPublication::class)->findBy([], ['scheduledAt' => 'ASC']);
-    }
-
     public function due(\DateTimeImmutable $now): array
     {
         return $this->em->createQueryBuilder()->select('s.contentType,s.contentId')->from(ScheduledPublication::class, 's')
@@ -82,6 +82,9 @@ final readonly class DoctrinePublications implements PublicationRepository
         } else {
             $this->doctrine->resetManager();
         }
-        $this->em->getConnection()->update('publishing_schedules', ['status' => 'failed', 'error' => mb_substr($message, 0, 1000)], ['content_type' => $type, 'content_id' => $id]);
+        $this->em->getConnection()->executeStatement(
+            'UPDATE publishing_schedules SET status = :status, error = :error, version = version + 1 WHERE content_type = :type AND content_id = :id',
+            ['status' => 'failed', 'error' => mb_substr($message, 0, 1000), 'type' => $type, 'id' => $id],
+        );
     }
 }

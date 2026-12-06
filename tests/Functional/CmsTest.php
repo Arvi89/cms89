@@ -157,6 +157,23 @@ final class CmsTest extends WebTestCase
         self::assertSelectorTextContains('main h1', 'Pages');
     }
 
+    public function testWorkspaceNavigationIdentifiesTheSectionAndCurrentScreen(): void
+    {
+        $this->signIn();
+        foreach ([
+            ['/admin/editor/new', '/admin/pages', 'New page'],
+            ['/admin/editor/posts/new', '/admin/posts', 'New post'],
+            ['/admin/plugins/contact-form/inbox', '/admin/plugins/contact-form', 'Inbox'],
+        ] as [$screen, $section, $breadcrumb]) {
+            $this->browser->request('GET', $screen);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorCount(1, '.sidebar a[aria-current="page"]');
+            self::assertSelectorExists('.sidebar a[href="'.$section.'"][aria-current="page"]');
+            self::assertSelectorExists('.breadcrumbs a[href="'.$section.'"]');
+            self::assertSelectorTextContains('.breadcrumbs [aria-current="page"]', $breadcrumb);
+        }
+    }
+
     #[DataProvider('editorialLibraries')]
     public function testEditorialLibrarySearchPaginationAndRowActions(string $path, string $editorType): void
     {
@@ -195,7 +212,7 @@ final class CmsTest extends WebTestCase
         self::assertSelectorTextNotContains('main tbody tr', 'Unpublished changes');
 
         $this->browser->request('GET', '/admin/'.$path.'?q=absent');
-        self::assertSelectorTextContains('.no-results', 'No matching '.$path);
+        self::assertSelectorTextSame('[data-library-results] h2', 'No matching '.$path);
         $this->browser->xmlHttpRequest('GET', '/admin/'.$path, ['q' => 'new-draft-url']);
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-library-results]', 'Édition 50%_ revised');

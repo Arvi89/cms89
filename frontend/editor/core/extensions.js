@@ -1,4 +1,5 @@
-import { Node, mergeAttributes } from '@tiptap/core';
+import { Extension, Node, mergeAttributes } from '@tiptap/core';
+import { Plugin } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
 import { TableKit, TableCell, TableHeader } from '@tiptap/extension-table';
 import { ListItem, TaskList, TaskItem } from '@tiptap/extension-list';
@@ -17,6 +18,19 @@ import { composerExtensions } from './composer.js';
 const textBlocks = '(paragraph | heading | bulletList | orderedList | taskList | blockquote | codeBlock)+';
 const itemContent = 'paragraph (paragraph | bulletList | orderedList | taskList)*';
 export { calloutTones };
+
+const TrailingNodeOnEdit = Extension.create({
+    name: 'trailingNodeOnEdit',
+    addProseMirrorPlugins() {
+        return [new Plugin({
+            filterTransaction(transaction) {
+                // Focusing or selecting a saved document must not add a paragraph.
+                if (!transaction.docChanged) transaction.setMeta('skipTrailingNode', true);
+                return true;
+            },
+        })];
+    },
+});
 
 export const Callout = Node.create({
     name: 'callout', group: 'block', content: textBlocks, defining: true, isolating: true,
@@ -42,6 +56,7 @@ export function contentExtensions({isImageSource,isFileSource,resolveGallery,cus
             heading:{levels:[1,2,3,4]}, listItem:false,
             link:{openOnClick:false, autolink:false, defaultProtocol:'https'},
         }),
+        TrailingNodeOnEdit,
         ListItem.extend({content: itemContent}),
         TaskList,
         TaskItem.extend({content: itemContent}).configure({

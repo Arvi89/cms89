@@ -12,6 +12,7 @@ use App\Media\Contracts\MediaItem;
 use App\Media\Contracts\MediaLibrary;
 use App\Media\Contracts\MediaMissing;
 use App\Media\Contracts\MediaPage;
+use App\Media\Contracts\MediaSearch;
 use App\Media\Contracts\MediaUsageLookup;
 use App\Media\Contracts\MediaUse;
 use App\Media\Domain\Asset;
@@ -22,7 +23,8 @@ use App\Media\Domain\MediaRepository;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 #[AsAlias(MediaLibrary::class)]
-final readonly class SiteMediaLibrary implements MediaLibrary
+#[AsAlias(MediaSearch::class)]
+final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
 {
     public function __construct(
         private MediaRepository $repository,
@@ -81,7 +83,21 @@ final readonly class SiteMediaLibrary implements MediaLibrary
         return $this->view($asset, $this->usage->forAssets([$id]));
     }
 
-    public function list(?string $folderId = null, string $search = '', int $offset = 0, int $limit = 24, ?string $contentType = null, ?string $contentId = null, ?string $kind = null, string $sort = 'newest', string $usage = 'all', string $status = 'active'): MediaPage
+    public function matchingFiles(string $query, int $limit): array
+    {
+        $query = trim($query);
+        if ('' === $query || mb_strlen($query) > 200 || $limit < 1 || $limit > 100) {
+            return [];
+        }
+
+        return array_map(static fn (Asset $asset): array => [
+            'id' => $asset->getId(),
+            'name' => $asset->getDisplayName(),
+            'kind' => $asset->getKind(),
+        ], $this->repository->search(null, $query, 0, $limit));
+    }
+
+    public function list(?string $folderId = null, string $search = '', int $offset = 0, int $limit = 24, ?string $contentType = null, ?string $contentId = null, ?string $kind = null, string $sort = 'newest', string $usage = 'all', string $status = 'active', ?string $focus = null): MediaPage
     {
         if (!in_array($sort, ['newest', 'oldest', 'name', 'size'], true)
             || !in_array($usage, ['all', 'unused', 'live'], true) || !in_array($status, ['active', 'archived', 'all'], true)) {
@@ -124,12 +140,19 @@ final readonly class SiteMediaLibrary implements MediaLibrary
             }
         }
         $archived = 'all' === $status ? null : 'archived' === $status;
-        $assets = $this->repository->search($folderId, trim($search), $offset, $limit, $ids, $kind, $sort, $archived, $excluded);
+        $search = trim($search);
+        if (null !== $focus) {
+            $position = $this->repository->position($focus, $folderId, $search, $ids, $kind, $sort, $archived, $excluded);
+            if (null !== $position) {
+                $offset = intdiv($position, $limit) * $limit;
+            }
+        }
+        $assets = $this->repository->search($folderId, $search, $offset, $limit, $ids, $kind, $sort, $archived, $excluded);
         $uses = $this->usage->forAssets(array_map(static fn (Asset $asset): string => $asset->getId(), $assets));
 
         return new MediaPage(
             array_map(fn (Asset $asset): MediaItem => $this->view($asset, $uses), $assets),
-            $this->repository->count($folderId, trim($search), $ids, $kind, $archived, $excluded),
+            $this->repository->count($folderId, $search, $ids, $kind, $archived, $excluded),
             $offset,
             $limit,
         );

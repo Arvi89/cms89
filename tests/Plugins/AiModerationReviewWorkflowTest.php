@@ -10,7 +10,7 @@ use App\Blog\Contracts\CommentModeration;
 use App\Blog\Contracts\PostEditor;
 use App\Identity\Application\ManageUsers;
 use App\Plugins\Contracts\PluginManager;
-use App\Tests\Support\TestDatabase;
+use App\Tests\Support\UsesIsolatedAiDatabase;
 use Cms89\AiModeration\Application\ReviewComments;
 use Cms89\AiModeration\Domain\Assessment;
 use Cms89\AiModeration\Domain\AssessmentRepository;
@@ -21,16 +21,19 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class AiModerationReviewWorkflowTest extends WebTestCase
 {
+    use UsesIsolatedAiDatabase;
+
     private KernelBrowser $browser;
     private string $postId;
     private string $readerId;
 
     protected function setUp(): void
     {
+        $this->useIsolatedAiDatabase();
         $this->browser = self::createClient();
         $this->browser->disableReboot();
         $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8::'.bin2hex(random_bytes(2)));
-        TestDatabase::reset(self::getContainer()->get(EntityManagerInterface::class));
+        $this->createIsolatedAiSchema(self::getContainer()->get(EntityManagerInterface::class));
         $users = self::getContainer()->get(ManageUsers::class);
         $users->create('review-admin@example.test', 'test-password-123', 'admin');
         $users->create('review-editor@example.test', 'test-password-123', 'editor');

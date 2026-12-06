@@ -8,6 +8,7 @@ use App\Content\Application\CreatePage;
 use App\Content\Application\PageInput;
 use App\Content\Contracts\PageEditor;
 use App\Identity\Application\CreateAdministrator;
+use App\Identity\Application\ManageUsers;
 use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManagerInterface;
@@ -301,6 +302,51 @@ final class EditorTest extends WebTestCase
         return $this->send('PUT', '/admin/editor/api/pages/'.$this->id, [
             'title' => $title, 'slug' => $slug, 'document' => $this->document($text, true), 'version' => $version,
         ]);
+    }
+
+    public function testPublishingOffersAnExplicitHomepageSetupOnlyWhileTheSiteNeedsOne(): void
+    {
+        $page = $this->save(0, 'Welcome', 'welcome');
+        self::assertResponseIsSuccessful();
+        $url = '/admin/site/navigation?homepageCandidate='.$this->id.'#homepage';
+        $published = $this->send('POST', '/admin/editor/api/pages/'.$this->id.'/publish', ['version' => $page['version']]);
+        self::assertResponseIsSuccessful();
+        self::assertSame($url, $published['homepageSetupUrl']);
+
+        $site = self::getContainer()->get(SiteConfiguration::class);
+        self::assertNull($site->get()->homepageId);
+        $crawler = $this->browser->request('GET', '/admin/editor/pages/'.$this->id);
+        self::assertResponseIsSuccessful();
+        $config = json_decode($crawler->filter('[data-editor-config]')->attr('data-editor-config'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame($url, $config['homepageSetupUrl']);
+
+        $site = self::getContainer()->get(SiteConfiguration::class);
+        $site->save($site->get()->version, $this->id, []);
+        $page = $this->save($published['version'], 'Welcome back', 'welcome');
+        self::assertResponseIsSuccessful();
+        $published = $this->send('POST', '/admin/editor/api/pages/'.$this->id.'/publish', ['version' => $page['version']]);
+        self::assertResponseIsSuccessful();
+        self::assertArrayNotHasKey('homepageSetupUrl', $published);
+    }
+
+    public function testEditorCanPublishButDoesNotReceiveAnAdministrativeHomepageAction(): void
+    {
+        self::getContainer()->get(ManageUsers::class)->create('editor@example.test', 'test-password-123', 'editor');
+        $this->browser->restart();
+        $this->browser->request('GET', '/login');
+        $this->browser->submitForm('Sign in', ['_username' => 'editor@example.test', '_password' => 'test-password-123']);
+        $crawler = $this->browser->request('GET', '/admin/editor/new');
+        self::assertResponseIsSuccessful();
+        $config = json_decode($crawler->filter('[data-editor-config]')->attr('data-editor-config'), true, flags: JSON_THROW_ON_ERROR);
+        $this->id = $config['page']['id'];
+        $this->csrf = $config['csrf'];
+
+        $page = $this->save(0);
+        self::assertResponseIsSuccessful();
+        $published = $this->send('POST', '/admin/editor/api/pages/'.$this->id.'/publish', ['version' => $page['version']]);
+        self::assertResponseIsSuccessful();
+        self::assertArrayNotHasKey('homepageSetupUrl', $published);
+        self::assertNull(self::getContainer()->get(SiteConfiguration::class)->get()->homepageId);
     }
 
     public function testAutosavesStayPrivateUntilExplicitPublishAndUpdate(): void

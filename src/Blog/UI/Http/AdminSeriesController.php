@@ -90,11 +90,11 @@ final class AdminSeriesController extends AbstractController
         }
         try {
             $series->remove($id, (int) $version);
-            $this->addFlash('success','Series removed.');
+            $this->addFlash('success', 'Series removed.');
         } catch (\DomainException $e) {
-            $this->addFlash('error',$e->getMessage());
+            $this->addFlash('error', $e->getMessage());
         }
 
-        return $this->redirectToRoute('admin_series',status: 303);
+        return $this->redirectToRoute('admin_series', status: 303);
     }
 }

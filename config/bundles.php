@@ -11,4 +11,8 @@ return [
     Cms89\AiModeration\Cms89AiModerationBundle::class => ['all' => true],
     Cms89\Captcha\Cms89CaptchaBundle::class => ['all' => true],
     Symfony\AI\McpBundle\McpBundle::class => ['all' => true],
+    Cms89\EditorialReview\Cms89EditorialReviewBundle::class => ['all' => true],
+    Cms89\Classifieds\Cms89ClassifiedsBundle::class => ['all' => true],
+    Cms89\Directory\Cms89DirectoryBundle::class => ['all' => true],
+    Cms89\Events\Cms89EventsBundle::class => ['all' => true],
 ];

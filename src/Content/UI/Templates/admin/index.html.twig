@@ -1,62 +1,32 @@
 {% extends 'base.html.twig' %}
 {% import '_icons.html.twig' as ui %}
 {% block title %}Pages · CMS89{% endblock %}
-{% block body %}
-<div class="page-heading">
-    <div><p class="eyebrow">Content library</p><h1>Pages<span class="heading-dot">.</span></h1><p class="muted">A home for everything you have to say.</p></div>
-    <a class="button" href="{{ path('admin_editor_new') }}">{{ ui.icon('plus', 18) }} Create page</a>
-</div>
-{% block library %}
-{% import '_icons.html.twig' as ui %}
-{% set homepage_id = site_homepage_id() %}
-<section class="library" aria-label="Page library" data-server-library>
-    {% include '_content_library_controls.html.twig' with {route: 'admin_pages', plural: 'pages'} %}
-    <div data-library-results>
-    {% if library.items is empty and (query.q|trim != '' or query.status != 'all') %}
-        <div class="no-results"><h2>No matching pages</h2><p>Try another title or URL, or choose a different status.</p><a class="button button-secondary" href="{{ path('admin_pages') }}">Clear filters</a></div>
-    {% elseif library.items is empty %}
-        <div class="empty-state">
-            <span class="empty-icon">{{ ui.icon('page', 30) }}</span>
-            <p class="eyebrow">A fresh start</p><h2>Your next idea starts here.</h2>
-            <p>Create your first page. Keep it as a draft<br>until you are ready to share it.</p>
-            <a class="button" href="{{ path('admin_editor_new') }}">{{ ui.icon('plus', 18) }} Create your first page</a>
-        </div>
-    {% else %}
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Pages table"><table>
-            <thead><tr><th scope="col">Page title</th><th scope="col">Status</th><th scope="col">Last updated</th><th scope="col" class="align-right">Actions</th></tr></thead>
-            <tbody>
-            {% for page in library.items %}
-                <tr>
-                    <td><div class="title-cell"><span class="document-icon">{{ ui.icon('page') }}</span><div><a class="page-title" href="{{ path('admin_editor_edit', {id: page.id}) }}">{{ page.title }}</a>{% if page.id == homepage_id %} <span class="badge">Homepage</span>{% endif %}{% if page.routeKey %} <span class="badge">Blog page</span>{% endif %}<small>/{{ page.slug }} · <a href="{{ path('admin_page_edit', {id: page.id}) }}">Plain-text editor</a></small></div></div></td>
-                    <td><span class="badge badge-{{ page.status }}"><span class="status-dot"></span>{{ page.status|capitalize }}</span>{% if page.hasUnpublishedChanges %}<small>Unpublished changes</small>{% endif %}</td>
-                    <td><time datetime="{{ page.updatedAt|date('c') }}">{{ page.updatedAt|date('M j, Y') }}</time><small>{{ page.updatedAt|date('H:i') }}</small></td>
-                    <td><div class="row-actions">
-                        {% if page.status == 'published' %}
-                            <a class="icon-button" href="{{ path('public_page', {slug: page.publishedSlug}) }}" aria-label="View {{ page.title }}">{{ ui.icon('external', 16) }}</a>
-                        {% endif %}
-                        {% if page.status != 'published' or page.hasUnpublishedChanges %}
-                        <form action="{{ path('admin_page_action', query.parameters(library.page)|merge({id: page.id, action: 'publish'})) }}" method="post" class="inline">
-                            <input type="hidden" name="_token" value="{{ csrf_token('publish_' ~ page.id) }}">
-                            <input type="hidden" name="version" value="{{ page.version }}">
-                            <button class="button button-secondary button-small" type="submit">{{ page.status == 'published' ? 'Update live' : 'Publish' }}</button>
-                        </form>
-                        {% endif %}
-                        {% if page.status == 'published' %}
-                        <form action="{{ path('admin_page_action', query.parameters(library.page)|merge({id: page.id, action: 'unpublish'})) }}" method="post" class="inline">
-                            <input type="hidden" name="_token" value="{{ csrf_token('unpublish_' ~ page.id) }}">
-                            <input type="hidden" name="version" value="{{ page.version }}">
-                            <button class="button button-secondary button-small" type="submit">Unpublish</button>
-                        </form>
-                        {% endif %}
-                        {% if not page.routeKey %}<a class="icon-button danger-text" href="{{ path('admin_page_delete_confirmation', query.parameters(library.page)|merge({id: page.id})) }}" aria-label="Delete {{ page.title }}">{{ ui.icon('trash', 17) }}</a>{% endif %}
-                    </div></td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table></div>
-    {% endif %}
-    {% include '_content_library_footer.html.twig' with {route: 'admin_pages', singular: 'page', plural: 'pages'} %}
-    </div>
-</section>
+{% block page_styles %}
+    <link rel="stylesheet" href="{{ app.request.basePath }}/content-library.css?v=1">
 {% endblock %}
+{% block body %}
+    <div class="page-heading content-library-heading">
+        <h1>Pages</h1>
+        <div class="row-actions">
+            {% if is_granted('ROLE_ADMIN') %}
+                <a class="button button-secondary" href="{{ path('admin_site_navigation', {_fragment: 'homepage'}) }}">Manage homepage</a>
+            {% endif %}
+            {% set context = query.parameters(library.page) %}
+            <a class="button" href="{{ path('admin_editor_new', context ? {back: context} : {}) }}" data-library-create>{{ ui.icon('plus', 18) }} Create page</a>
+        </div>
+    </div>
+    {% block library %}
+        {% include '_content_library.html.twig' with {
+            singular: 'page',
+            plural: 'pages',
+            route: 'admin_pages',
+            create_route: 'admin_editor_new',
+            create_label: 'Create page',
+            edit_route: 'admin_editor_edit',
+            live_route: 'public_page',
+            action_route: 'admin_page_action',
+            delete_route: 'admin_page_delete_confirmation',
+            csrf_prefix: ''
+        } %}
+    {% endblock %}
 {% endblock %}

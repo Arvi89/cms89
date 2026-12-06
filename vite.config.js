@@ -13,7 +13,7 @@ const adminScriptBudget = {
     name: 'admin-script-budget',
     generateBundle(_options, bundle) {
         const chunks = Object.values(bundle).filter(file => file.type === 'chunk');
-        const shellBytes = ['public/admin-appearance.js', 'public/cms.js']
+        const shellBytes = ['public/admin-appearance.js', 'public/cms.js', 'public/workspace-search.js']
             .reduce((bytes, file) => bytes + gzipSync(readFileSync(file)).length, 0);
 
         for (const { name, widgets, budget } of adminScreens) {

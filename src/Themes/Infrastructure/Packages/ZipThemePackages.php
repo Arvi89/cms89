@@ -9,13 +9,16 @@ use App\Themes\Contracts\ThemeConflict;
 use App\Themes\Contracts\ThemeInvalid;
 use App\Themes\Contracts\ThemePackages;
 use App\Themes\Contracts\ThemeTemplateValidator;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
+use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
 use Symfony\Component\Filesystem\Filesystem;
 
 #[AsAlias(ThemePackages::class)]
 final readonly class ZipThemePackages implements ThemePackages
 {
-    public function __construct(private ThemeDirectories $paths, private ThemeManifest $manifests, private DirectoryThemeCatalog $catalog, private ThemeTemplateValidator $validator, private Filesystem $files)
+    public function __construct(private ThemeDirectories $paths, private ThemeManifest $manifests, private DirectoryThemeCatalog $catalog, private ThemeTemplateValidator $validator, private Filesystem $files, private LoggerInterface $logger = new NullLogger())
     {
     }
 
@@ -74,7 +77,7 @@ final readonly class ZipThemePackages implements ThemePackages
         }
     }
 
-    public function remove(Theme $theme): void
+    public function remove(Theme $theme, ?\Closure $commit = null): void
     {
         if ($theme->bundled) {
             throw new ThemeInvalid('Bundled themes remain available as a fallback.');
@@ -84,8 +87,39 @@ final readonly class ZipThemePackages implements ThemePackages
         if (false === $base || false === $directory || dirname($directory) !== $base || is_link($this->paths->installed.'/'.$theme->id)) {
             throw new ThemeInvalid('The theme installation path is invalid.');
         }
-        $this->files->remove($directory);
+        $staged = $base.'/.removing-'.$theme->id.'-'.bin2hex(random_bytes(12));
+        // Use a same-directory rename so a failure cannot fall back to copying and deleting files.
+        if (!@rename($directory, $staged)) {
+            throw new ThemeInvalid('The theme could not be moved for removal. Check its files and try again.');
+        }
         $this->catalog->forget($theme->id);
+
+        try {
+            if (null !== $commit) {
+                $commit();
+            }
+        } catch (\Throwable $error) {
+            if (file_exists($directory) || is_link($directory) || !@rename($staged, $directory)) {
+                $this->logger->critical('Could not restore a staged theme after a failed settings update.', [
+                    'theme' => $theme->id,
+                    'directory' => $staged,
+                    'exception' => $error,
+                ]);
+                throw new ThemeInvalid('The theme could not be restored after a settings failure. Contact your site administrator.', previous: $error);
+            }
+
+            throw $error;
+        }
+
+        try {
+            $this->files->remove($staged);
+        } catch (IOExceptionInterface $error) {
+            // The package is already outside the catalog and the settings change is committed.
+            $this->logger->warning('Could not remove the files of an uninstalled theme.', [
+                'theme' => $theme->id,
+                'exception' => $error,
+            ]);
+        }
     }
 
     /** @return list<array{int, string, int}> */

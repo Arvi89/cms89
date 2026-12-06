@@ -9,8 +9,10 @@ use App\History\Application\RevisionComparison;
 use App\History\Application\RevisionQueries;
 use App\History\Contracts\RevisionConflict;
 use App\History\Contracts\RevisionContentMissing;
+use App\History\Contracts\RevisionDocument;
 use App\History\Contracts\RevisionMissing;
 use App\History\UI\Form\RestoreRevisionType;
+use App\Shared\Http\EditorOriginQuery;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -28,63 +30,88 @@ final class HistoryController extends AbstractController
     }
 
     #[Route('', name: 'admin_history', methods: ['GET'])]
-    public function index(string $type, string $id, #[MapQueryString] HistoryQuery $query = new HistoryQuery()): Response
-    {
+    public function index(
+        string $type,
+        string $id,
+        #[MapQueryString] HistoryQuery $query = new HistoryQuery(),
+        #[MapQueryString(key: 'back', validationFailedStatusCode: 400)] EditorOriginQuery $back = new EditorOriginQuery(),
+    ): Response {
         try {
-            return $this->screen($type, $id, $query);
+            return $this->screen($type, $id, $query, $back);
         } catch (RevisionContentMissing|RevisionMissing) {
             throw $this->createNotFoundException();
         }
     }
 
     #[Route('/{revisionId}/restore', name: 'admin_history_restore', methods: ['POST'], requirements: ['revisionId' => '[a-f0-9]{32}'])]
-    public function restore(string $type, string $id, string $revisionId, Request $request, RestoreRevision $restore): Response
-    {
+    public function restore(
+        string $type,
+        string $id,
+        string $revisionId,
+        Request $request,
+        RestoreRevision $restore,
+        #[MapQueryString(key: 'back', validationFailedStatusCode: 400)] EditorOriginQuery $back = new EditorOriginQuery(),
+    ): Response {
         try {
             $current = $this->revisions->current($type, $id);
             $this->revisions->get($type, $id, $revisionId);
-            $form = $this->restoreForm($type, $id, $revisionId, $current->version);
+            $form = $this->restoreForm($type, $id, $revisionId, $current->version, $back);
             $form->handleRequest($request);
             if (!$form->isSubmitted() || !$form->isValid()) {
-                return $this->screen($type, $id, new HistoryQuery($revisionId), $form, 'This revision could not be restored. Check the form and reload if your session expired.', 422);
+                return $this->screen($type, $id, new HistoryQuery($revisionId), $back, $form, 'This revision could not be restored. Check the form and reload if your session expired.', 422);
             }
             try {
                 $document = $restore($type, $id, $revisionId, (int) $form->get('version')->getData());
                 $this->addFlash('success', 'Revision restored to the draft. Review it and publish when ready.');
 
-                return $this->redirect($document->editUrl, Response::HTTP_SEE_OTHER);
+                return $this->redirect($this->editorUrl($type, $document, $back), Response::HTTP_SEE_OTHER);
             } catch (RevisionConflict $e) {
-                return $this->screen($type, $id, new HistoryQuery($revisionId), $form, $e->getMessage(), Response::HTTP_CONFLICT);
+                return $this->screen($type, $id, new HistoryQuery($revisionId), $back, $form, $e->getMessage(), Response::HTTP_CONFLICT);
             } catch (\DomainException $e) {
-                return $this->screen($type, $id, new HistoryQuery($revisionId), $form, $e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
+                return $this->screen($type, $id, new HistoryQuery($revisionId), $back, $form, $e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
             }
         } catch (RevisionContentMissing|RevisionMissing) {
             throw $this->createNotFoundException();
         }
     }
 
-    private function screen(string $type, string $id, HistoryQuery $query, ?FormInterface $form = null, ?string $error = null, int $status = 200): Response
+    private function screen(string $type, string $id, HistoryQuery $query, EditorOriginQuery $back, ?FormInterface $form = null, ?string $error = null, int $status = 200): Response
     {
         $current = $this->revisions->current($type, $id);
         $revisions = $this->revisions->list($type, $id);
         $selected = !$query->revision ? ($revisions[0] ?? null) : $this->revisions->get($type, $id, $query->revision);
         $baseline = !$query->compare ? null : $this->revisions->get($type, $id, $query->compare);
         if (null !== $selected && null === $form) {
-            $form = $this->restoreForm($type, $id, $selected->id, $current->version);
+            $form = $this->restoreForm($type, $id, $selected->id, $current->version, $back);
         }
 
         return $this->render('@history/index.html.twig', [
             'type' => $type, 'current' => $current, 'revisions' => $revisions, 'selected' => $selected,
+            'editor_url' => $this->editorUrl($type, $current, $back), 'origin_params' => $back->parameters(),
             'baseline' => $baseline, 'comparison' => null === $selected ? [] : $this->comparison->compare(null === $baseline ? $current->snapshot : $baseline->snapshot, $selected->snapshot, $current->valueLabels),
             'restore_form' => $form?->createView(), 'error' => $error,
         ], new Response(status: $status, headers: ['Cache-Control' => 'no-store']));
     }
 
-    private function restoreForm(string $type, string $id, string $revisionId, int $version): FormInterface
+    private function restoreForm(string $type, string $id, string $revisionId, int $version, EditorOriginQuery $back): FormInterface
     {
         return $this->createForm(RestoreRevisionType::class, ['version' => (string) $version], [
-            'action' => $this->generateUrl('admin_history_restore', ['type' => $type, 'id' => $id, 'revisionId' => $revisionId]),
+            'action' => $this->generateUrl('admin_history_restore', ['type' => $type, 'id' => $id, 'revisionId' => $revisionId, ...$back->parameters()]),
             'csrf_token_id' => 'restore_revision_'.$revisionId,
+        ]);
+    }
+
+    private function editorUrl(string $type, RevisionDocument $current, EditorOriginQuery $back): string
+    {
+        $parameters = $back->parameters();
+        if ([] === $parameters) {
+            return $current->editUrl;
+        }
+
+        $panel = $back->editorPanel();
+
+        return $this->generateUrl('post' === $type ? 'admin_post_editor_edit' : 'admin_editor_edit', [
+            'id' => $current->id, ...$parameters, ...(null === $panel ? [] : ['_fragment' => $panel]),
         ]);
     }
 }

@@ -111,7 +111,7 @@ final class PublishedThemePreviewsTest extends KernelTestCase
                 return $this->home;
             }
 
-            public function primary(string $homeUrl = '/'): array
+            public function primary(string $homeUrl = '/', bool $includeBreadcrumbOnly = false): array
             {
                 return [];
             }

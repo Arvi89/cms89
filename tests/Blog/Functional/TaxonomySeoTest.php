@@ -172,6 +172,50 @@ final class TaxonomySeoTest extends WebTestCase
         self::assertStringNotContainsString('/blog/a-story', $this->browser->getResponse()->getContent());
     }
 
+    public function testBlogSitemapUsesPublishedSlugsDatesAndTaxonomyAssignments(): void
+    {
+        $container = self::getContainer();
+        $taxonomies = $container->get(ManageTaxonomy::class);
+        $zeta = $taxonomies->save(null, 'category', 'Zeta', 'zeta');
+        $alpha = $taxonomies->save(null, 'category', 'Alpha', 'alpha');
+        $tag = $taxonomies->save(null, 'tag', 'News', 'news');
+        $draftTerm = $taxonomies->save(null, 'tag', 'Draft only', 'draft-only');
+
+        $posts = $container->get(PostEditor::class);
+        $hidden = $posts->save(bin2hex(random_bytes(16)), 0, 'Unlisted story', 'unlisted-story', $this->document(), taxonomyIds: [$zeta->id, $alpha->id, $tag->id], seo: ['noIndex' => true]);
+        $hidden = $posts->publish($hidden->id, $hidden->version);
+        $posts->save($hidden->id, $hidden->version, 'New private title', 'unlisted-draft', $this->document(), taxonomyIds: [$draftTerm->id]);
+        $live = $posts->save(bin2hex(random_bytes(16)), 0, 'Public story', 'public-story', $this->document());
+        $live = $posts->publish($live->id, $live->version);
+        $posts->save($live->id, $live->version, 'Draft replacement', 'private-draft-slug', $this->document());
+
+        $publishedAt = new \DateTimeImmutable('2026-01-06 10:05:00');
+        $container->get(EntityManagerInterface::class)->getConnection()->update('blog_posts', [
+            'published_updated_at' => null,
+            'published_at' => $publishedAt->format('Y-m-d H:i:s'),
+        ], ['id' => $live->id]);
+
+        $this->browser->restart();
+        $this->browser->request('GET', '/sitemap.xml');
+        self::assertResponseIsSuccessful();
+        $xml = new \SimpleXMLElement($this->browser->getResponse()->getContent());
+        $blogEntries = [];
+        foreach ($xml->url as $entry) {
+            $url = (string) $entry->loc;
+            if (str_starts_with($url, 'http://localhost/blog')) {
+                $blogEntries[$url] = (string) $entry->lastmod;
+            }
+        }
+        self::assertSame([
+            'http://localhost/blog/public-story',
+            'http://localhost/blog/category/alpha',
+            'http://localhost/blog/category/zeta',
+            'http://localhost/blog/tag/news',
+        ], array_keys($blogEntries));
+        self::assertNotSame('', $blogEntries['http://localhost/blog/public-story']);
+        self::assertEquals($publishedAt, new \DateTimeImmutable($blogEntries['http://localhost/blog/public-story']));
+    }
+
     public function testHttpRejectsUnsafeSeoUnknownTermsAndMissingCsrf(): void
     {
         $this->savePost($this->payload('valid'));

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Site\UI\Form;
 
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -23,6 +24,7 @@ final class SiteIdentityType extends AbstractType
             ->add('logo', IdentityJsonType::class, ['required' => false])
             ->add('icon', IdentityJsonType::class, ['required' => false])
             ->add('sharingImage', IdentityJsonType::class, ['required' => false])
+            ->add('language', ChoiceType::class, ['label' => 'Public website language', 'choices' => ['English' => 'en', 'Français' => 'fr'], 'required' => false, 'placeholder' => false])
             ->add('timezone', TimezoneType::class, ['label' => 'Publishing timezone', 'help' => 'Scheduled dates and times use this timezone.'])
             ->add('socialLinks', IdentityJsonType::class)
             ->add('version', HiddenType::class, ['constraints' => [new Assert\NotBlank(), new Assert\Regex('/^[0-9]{1,10}$/D')]]);

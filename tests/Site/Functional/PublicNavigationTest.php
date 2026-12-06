@@ -110,6 +110,34 @@ final class PublicNavigationTest extends WebTestCase
         self::assertSelectorNotExists('script[src^="/cms.js"], script[src^="/editor/"]');
     }
 
+    public function testBreadcrumbOnlyPageKeepsItsPublishedParentAndDoesNotCrowdThePrimaryMenu(): void
+    {
+        $section = $this->page('Local resources', 'resources', 'The parent page.');
+        $child = $this->page('Parks and gardens', 'parks', 'The child page.');
+        $configuration = static::getContainer()->get(SiteConfiguration::class);
+        $configuration->saveIdentity($configuration->get()->version, ['name' => 'Neighbourhood', 'language' => 'fr']);
+        $this->configure(null, [
+            $this->item('page', $section->id, 'Le quartier', [
+                $this->item('page', $child->id, 'Parcs & jardins') + ['breadcrumbOnly' => true],
+            ]),
+        ]);
+
+        $crawler = $this->browser->request('GET', '/parks');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('html[lang="fr"]');
+        self::assertSelectorExists('nav[aria-label="Navigation principale"] a[href="/resources"][aria-current="location"]');
+        self::assertSelectorNotExists('nav[aria-label="Navigation principale"] a[href="/parks"]');
+        self::assertSelectorExists('nav[aria-label="Fil d’Ariane"] a[href="/resources"]');
+        self::assertSelectorTextSame('nav[aria-label="Fil d’Ariane"] [aria-current="page"]', 'Parcs & jardins');
+        self::assertSame(['/', '/resources'], $crawler->filter('.public-breadcrumbs a')->extract(['href']));
+        self::assertSelectorTextContains('main h1', 'Parks and gardens');
+
+        $this->browser->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.public-breadcrumbs');
+        self::assertSelectorNotExists('nav[aria-label="Navigation principale"] a[href="/parks"]');
+    }
+
     public function testDraftChangesStayPrivateAndStableMenuReferencesFollowPublishedSlugChanges(): void
     {
         $page = $this->page('Original page title', 'original-address', 'Original live body.');

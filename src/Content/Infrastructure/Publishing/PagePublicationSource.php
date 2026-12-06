@@ -12,13 +12,16 @@ use App\Content\Domain\Page;
 use App\Content\Domain\PageRepository;
 use App\Publishing\Contracts\PublicationDraft;
 use App\Publishing\Contracts\PublicationSource;
+use App\Publishing\Contracts\ReviewDraft;
+use App\Publishing\Contracts\ReviewDraftSource;
 use App\Site\Contracts\SiteNavigation;
+use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 #[AutoconfigureTag('app.publication_source')]
-final readonly class PagePublicationSource implements PublicationSource
+final readonly class PagePublicationSource implements PublicationSource, ReviewDraftSource
 {
-    public function __construct(private PageRepository $pages, private DocumentFormat $documents, private PagePresentations $presentations, private SiteNavigation $site)
+    public function __construct(private PageRepository $pages, private DocumentFormat $documents, private PagePresentations $presentations, private SiteNavigation $site, private Connection $db)
     {
     }
 
@@ -44,6 +47,13 @@ final readonly class PagePublicationSource implements PublicationSource
         $check->publish();
 
         return new PublicationDraft($id, $page->getTitle(), $page->getVersion(), $page->getStatus()->value, $page->draftSnapshot());
+    }
+
+    public function reviewDraft(string $id): ?ReviewDraft
+    {
+        $row = $this->db->fetchAssociative('SELECT draft_version, title, content FROM content_pages WHERE id = ?', [$id]);
+
+        return false === $row ? null : new ReviewDraft((int) $row['draft_version'], $row['title'], $row['content']);
     }
 
     private function apply(Page $page, array $s): void

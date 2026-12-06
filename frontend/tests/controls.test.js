@@ -22,6 +22,34 @@ function controls(t, shell, markup, theme = null) {
     };
 }
 
+test('sign-in password visibility preserves the value and exposes the next action', t => {
+    const window = new Window();
+    t.after(() => window.close());
+    const { document } = window;
+    document.body.innerHTML = '<input id="password" type="password" autocomplete="current-password">' +
+        '<button type="button" hidden aria-controls="password" data-password-visibility><span>Show</span><span> password</span></button>';
+    const password = document.getElementById('password');
+    const toggle = document.querySelector('button');
+    password.value = 'a value typed by the caller';
+    new Function('document', read('public/sign-in.js'))(document);
+    assert.equal(toggle.hidden, false);
+    toggle.click();
+    assert.equal(password.type, 'text');
+    assert.equal(toggle.textContent, 'Hide password');
+    toggle.click();
+    assert.equal(password.type, 'password');
+    assert.equal(password.value, 'a value typed by the caller');
+    assert.equal(toggle.textContent, 'Show password');
+});
+
+test('the shared account header constrains uploaded logos and allows long site names to wrap', t => {
+    const { style } = controls(t, 'public/cms.css',
+        '<header class="site-header"><a class="brand" href="/"><img class="site-brand-logo" width="1200" height="800"><span>Site name</span></a></header>');
+    const cap = parseFloat(style('.site-brand-logo').maxHeight);
+    assert.ok(cap > 0 && cap <= 54);
+    assert.equal(style('.brand span').overflowWrap, 'anywhere');
+});
+
 test('single selects get a visible affordance while native listboxes stay native', t => {
     const { style } = controls(t, 'public/cms.css',
         '<select id="single"><option>Default</option></select>' +

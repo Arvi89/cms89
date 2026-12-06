@@ -1,17 +1,4 @@
 /* Browser-local workspace appearance. Public themes and preview frames stay independent. */
-.admin-appearance-toggle {
-    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-    min-height: 36px; padding: 6px 10px; border: 1px solid var(--line);
-    border-radius: 7px; color: var(--ink); background: var(--white);
-    font: 550 .73rem/1.5 system-ui, sans-serif; white-space: nowrap;
-}
-.admin-appearance-toggle:hover, .admin-appearance-toggle[aria-pressed=true] { background: var(--sage); }
-.admin-layout .workspace-header-actions { flex-wrap: wrap; gap: 12px; min-width: 0; }
-@media (pointer: coarse) { .admin-appearance-toggle { min-height: 44px; } }
-@media (max-width: 720px) {
-    .admin-layout .workspace-header-actions { justify-content: space-between; gap: 8px; }
-}
-
 :root[data-admin-appearance=dark] {
     color-scheme: dark;
     --ink: #e5edf3;
@@ -35,39 +22,6 @@
 :root[data-admin-appearance=dark] .admin-layout,
 :root[data-admin-appearance=dark] .focus-mode {
     background: var(--paper); color: var(--ink);
-}
-
-:root[data-admin-appearance=dark] .sidebar {
-    background: #0c151c; color: var(--ink); scrollbar-color: #435b66 #0c151c;
-}
-
-:root[data-admin-appearance=dark] .sidebar-link {
-    color: #b9c8d1;
-}
-
-:root[data-admin-appearance=dark] .sidebar-link:hover {
-    background: var(--admin-raised); color: var(--ink);
-}
-
-:root[data-admin-appearance=dark] .sidebar-link.active,
-:root[data-admin-appearance=dark] .sidebar .brand-mark {
-    background: var(--sage); color: var(--green);
-}
-
-:root[data-admin-appearance=dark] .account {
-    border-color: var(--line);
-}
-
-:root[data-admin-appearance=dark] .avatar {
-    background: var(--admin-raised);
-}
-
-:root[data-admin-appearance=dark] .workspace-header {
-    background: #14202a;
-}
-
-:root[data-admin-appearance=dark] .workspace-header .breadcrumbs > span {
-    color: var(--muted);
 }
 
 :root[data-admin-appearance=dark] .button {
@@ -120,7 +74,6 @@
 :root[data-admin-appearance=dark] .plugin-card,
 :root[data-admin-appearance=dark] .delete-card,
 :root[data-admin-appearance=dark] .overview-shortcut,
-:root[data-admin-appearance=dark] .attention-menu-panel,
 :root[data-admin-appearance=dark] .settings-choice,
 :root[data-admin-appearance=dark] .theme-card,
 :root[data-admin-appearance=dark] .theme-upload-card,
@@ -189,7 +142,6 @@
 :root[data-admin-appearance=dark] .table-wrap th,
 :root[data-admin-appearance=dark] .editor-savebar,
 :root[data-admin-appearance=dark] .writing-footer,
-:root[data-admin-appearance=dark] .attention-menu-footer,
 :root[data-admin-appearance=dark] .theme-area-empty,
 :root[data-admin-appearance=dark] .media-folder-sidebar,
 :root[data-admin-appearance=dark] .media-placement,
@@ -222,17 +174,10 @@
 }
 
 :root[data-admin-appearance=dark] .table-wrap tbody tr:hover,
-:root[data-admin-appearance=dark] .attention-menu-item:hover,
-:root[data-admin-appearance=dark] .attention-menu-item:focus-visible,
 :root[data-admin-appearance=dark] .theme-area-choices a:hover,
 :root[data-admin-appearance=dark] .history-version:hover,
 :root[data-admin-appearance=dark] .history-version.active {
     background: var(--admin-raised);
-}
-
-:root[data-admin-appearance=dark] .attention-menu > summary:hover,
-:root[data-admin-appearance=dark] .attention-menu[open] > summary {
-    background: var(--sage); border-color: #557466;
 }
 
 :root[data-admin-appearance=dark] .attention-card,

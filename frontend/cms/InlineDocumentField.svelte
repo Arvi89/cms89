@@ -19,8 +19,9 @@
         if (!document || Array.isArray(document) || document.version !== 1 || document.type !== 'doc' || !Array.isArray(document.content)) throw new Error(unreadable);
         return document;
     }
+    const initialValue = untrack(()=>field.value);
     const initial = untrack(()=>{
-        try { return {document:readDocument(field.value),error:''}; }
+        try { return {document:readDocument(initialValue),error:''}; }
         catch { return {document:emptyDocument(),error:unreadable}; }
     });
     let root;
@@ -28,12 +29,19 @@
     let request = $state.raw(null);
     let error = $state(initial.error);
     let initialized = false;
+    let savedDocument;
     function changed(document) {
+        const value = JSON.stringify(document);
         if (!initialized) {
             initialized = true;
             if (initial.error) return;
+            savedDocument = value;
         }
-        field.value = JSON.stringify(document);
+        const next = value === savedDocument ? initialValue : value;
+        if (field.value !== next) {
+            field.value = next;
+            field.dispatchEvent(new Event('change', {bubbles:true}));
+        }
         error = withinSidebarDocumentLimits(document) ? '' : 'Keep sidebar content below 25 KB and use static blocks.';
     }
     onMount(()=>{

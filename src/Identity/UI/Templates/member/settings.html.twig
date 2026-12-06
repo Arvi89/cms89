@@ -4,7 +4,7 @@
 <div class="page-heading"><div><p class="eyebrow">People and access</p><h1>Account settings.</h1><p class="muted">Choose whether visitors can join your site.</p></div></div>
 {% if mail_delivery_disabled %}<p class="form-alert" role="status">Email delivery is disabled in this environment. Configure MAILER_DSN, MAILER_FROM, and DEFAULT_URI before opening registration to visitors. Development messages can be inspected in Symfony’s profiler.</p>{% endif %}
 <div class="editor-card">
-{{ form_start(form, {attr: {class: 'member-form'}}) }}
+{{ form_start(form, {attr: {class: 'member-form', 'data-admin-unsaved': form.vars.submitted ? 'true' : 'false'}}) }}
     <div class="editor-fields">
         {{ form_errors(form) }}
         {{ form_rest(form) }}

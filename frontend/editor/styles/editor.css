@@ -2,6 +2,7 @@
 :where(.rich-text-editor) .editor-toolbars { position: sticky; top: 0; z-index: 12; background: #fff; }
 :where(.rich-text-editor) .toolbar-main-row, :where(.rich-text-editor) .toolbar-group { display: flex; align-items: center; gap: 3px; }
 :where(.rich-text-editor) .toolbar-main-row { flex-wrap: wrap; }
+:where(.rich-text-editor) .writing-toolbar .toolbar-compact-actions { display: none; }
 :where(.rich-text-editor) .toolbar-group { flex-shrink: 0; }
 :where(.rich-text-editor) .writing-toolbar .format-bold { font-weight: 750; }
 :where(.rich-text-editor) .writing-toolbar .format-italic { font-style: italic; font-family: Georgia, serif; }
@@ -145,6 +146,19 @@
     :where(.rich-text-editor) .writing-toolbar button, :where(.rich-text-editor) .writing-toolbar.rich-writing-toolbar .toolbar-main-row button, :where(.rich-text-editor) .selection-tools .shared-formatting button { min-width: 40px; height: 40px; }
     :where(.rich-text-editor) .writing-toolbar select { min-height: 40px; height: 40px; }
     :where(.rich-text-editor) .palette-grid button, :where(.rich-text-editor) .palette-reset { min-height: 44px; }
+}
+
+@media (max-width: 950px) {
+    :where(.rich-text-editor) .rich-writing-toolbar :is(.toolbar-history, .toolbar-rule, .toolbar-structure-row),
+    :where(.rich-text-editor) .rich-writing-toolbar .shared-formatting > :not(.format-bold, .format-italic) { display: none; }
+    :where(.rich-text-editor) .rich-writing-toolbar .toolbar-main-row { gap: 4px; }
+    :where(.rich-text-editor) .rich-writing-toolbar .toolbar-compact-actions { display: flex; gap: 4px; margin-inline-start: auto; }
+    :where(.rich-text-editor) .writing-toolbar.rich-writing-toolbar .toolbar-main-row button { min-width: 44px; height: 44px; }
+    :where(.rich-text-editor) .rich-writing-toolbar .text-style-select { width: 82px; min-height: 44px; padding-right: 1.5rem; }
+}
+
+@media (max-width: 720px) {
+    :where(.rich-text-editor) .action-picker-heading input { font-size: 1rem; }
 }
 
 :where(.rich-text-editor) .writing-document h1 {font:650 clamp(2.3rem,4vw,3.6rem)/1.08 var(--theme-font-heading,system-ui,sans-serif);letter-spacing:-.05em;margin:0 0 24px;overflow-wrap:anywhere;scroll-margin-top:100px;}

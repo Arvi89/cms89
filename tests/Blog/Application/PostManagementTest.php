@@ -11,6 +11,7 @@ use App\Blog\Contracts\EditConflict;
 use App\Blog\Contracts\EditorPost;
 use App\Blog\Contracts\PostMissing;
 use App\Blog\Domain\DuplicateSlug;
+use App\Blog\Domain\Post;
 use App\Blog\Domain\PostRepository;
 use App\Blog\Infrastructure\Media\PostMediaReferences;
 use App\Blog\Infrastructure\Media\PostMediaUsageProvider;
@@ -304,13 +305,15 @@ final class PostManagementTest extends KernelTestCase
     public function testNavigationProviderExposesBlogAndPublishedSnapshotsWithoutDraftLeaks(): void
     {
         $pages = new DoctrinePageRepository($this->em, new PageMediaReferences($this->em->getConnection()));
+        $provider = $this->navigationProvider($pages);
+        $index = $provider->all()[0];
+        self::assertSame('/admin/posts', $index->editUrl);
+        self::assertNull($index->url);
+        self::assertFalse($index->selectable);
+
         $landing = new Page('Blog', 'blog', 'The blog introduction.', routeKey: 'blog.index');
         $landing->publish();
         $pages->save($landing);
-        $provider = new BlogNavigationTargetProvider(
-            $this->repository, self::getContainer()->get(UrlGeneratorInterface::class),
-            new PublishedPageSource(new PageQueries($pages), $pages), new ContentPageEditor($pages, $this->documents),
-        );
         self::assertSame('blog', $provider->type());
         self::assertSame('/blog', $provider->find('index')->url);
         self::assertSame('published', $provider->find('index')->status);
@@ -324,6 +327,7 @@ final class PostManagementTest extends KernelTestCase
         self::assertSame('A post', $provider->find($post->id)->label);
         self::assertSame('/blog/a-post', $provider->find($post->id)->url);
         self::assertStringContainsString('/admin/editor/posts/'.$post->id, $provider->find($post->id)->editUrl);
+        self::assertEquals($provider->find($post->id), $provider->all()[1]);
         self::assertNull($provider->find(str_repeat('f', 32)));
         $landing->revise('Private blog title', 'blog', 'Private introduction.');
         $pages->save($landing);
@@ -332,6 +336,39 @@ final class PostManagementTest extends KernelTestCase
         $pages->save($landing);
         self::assertNull($provider->find('index')->url);
         self::assertSame('draft', $provider->find('index')->status);
+    }
+
+    public function testNavigationPickerOrdersPostMetadataWithoutHydratingPosts(): void
+    {
+        $db = $this->em->getConnection();
+        $pages = new DoctrinePageRepository($this->em, new PageMediaReferences($db));
+        $provider = $this->navigationProvider($pages);
+        $newer = str_repeat('b', 32);
+        $tied = str_repeat('a', 32);
+        $older = str_repeat('f', 32);
+        foreach ([$newer, $tied, $older] as $id) {
+            $this->editor->save($id, 0, 'Draft '.$id[0], 'post-'.$id[0], $this->document('Draft body.'));
+            $db->update('blog_posts', ['updated_at' => $id === $older ? '2026-01-01 09:30:00' : '2026-01-02 09:30:00'], ['id' => $id]);
+        }
+        $db->update('blog_posts', ['status' => 'published'], ['id' => $older]);
+        $this->em->clear();
+
+        $targets = $provider->all();
+        self::assertSame(['index', $newer, $tied, $older], array_column($targets, 'id'));
+        self::assertSame(['Blog', 'Draft b', 'Draft a', 'Untitled post'], array_column($targets, 'label'));
+        self::assertNull($targets[3]->url);
+        self::assertSame([], $this->em->getUnitOfWork()->getIdentityMap()[Post::class] ?? []);
+
+        self::assertEquals($targets[1], $provider->find($newer));
+        self::assertArrayHasKey($newer, $this->em->getUnitOfWork()->getIdentityMap()[Post::class]);
+    }
+
+    private function navigationProvider(DoctrinePageRepository $pages): BlogNavigationTargetProvider
+    {
+        return new BlogNavigationTargetProvider(
+            $this->em, self::getContainer()->get(UrlGeneratorInterface::class),
+            new PublishedPageSource(new PageQueries($pages), $pages), new ContentPageEditor($pages, $this->documents),
+        );
     }
 
     public function testUnsafeDocumentsAndOversizedExcerptsFailBeforePersistence(): void

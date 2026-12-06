@@ -1,7 +1,7 @@
 <div class="folio-site" data-title-scale="{{ settings.titleScale }}" data-content-width="{{ settings.width }}">
     <header class="folio-header">
         <a class="folio-brand" href="{{ site.homeUrl }}">{% if site.logo|default(null) %}<img class="theme-brand-logo" src="{{ site.logo.src }}" alt="{{ site.logo.alt ?: site.name }}">{% else %}<span class="folio-brand-symbol" aria-hidden="true"></span>{{ site.name }}{% endif %}</a>
-        <nav class="folio-navigation" aria-label="Main navigation" data-site-navigation>{{ slots.navigation }}{{ slots.account }}</nav>
+        <nav class="folio-navigation" aria-label="{{ site.navigationLabel|default('Main navigation') }}" data-site-navigation>{{ slots.navigation }}{{ slots.account }}</nav>
     </header>
     <main id="main" class="folio-main">{{ slots.content }}</main>
     {% if settings.footerVisible %}

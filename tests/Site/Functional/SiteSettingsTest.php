@@ -6,6 +6,7 @@ namespace App\Tests\Site\Functional;
 
 use App\Content\Contracts\PageEditor;
 use App\Identity\Application\CreateAdministrator;
+use App\Identity\Application\ManageUsers;
 use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -23,16 +24,16 @@ final class SiteSettingsTest extends WebTestCase
         static::getContainer()->get(CreateAdministrator::class)('admin@example.test', 'test-password-123');
     }
 
-    private function login(): void
+    private function login(string $email = 'admin@example.test'): void
     {
         $this->browser->request('GET', '/login');
-        $this->browser->submitForm('Sign in', ['_username' => 'admin@example.test', '_password' => 'test-password-123']);
+        $this->browser->submitForm('Sign in', ['_username' => $email, '_password' => 'test-password-123']);
         self::assertResponseRedirects();
     }
 
-    private function configuration(): array
+    private function configuration(array $query = []): array
     {
-        $crawler = $this->browser->request('GET', '/admin/site/navigation');
+        $crawler = $this->browser->request('GET', '/admin/site/navigation', $query);
         self::assertResponseIsSuccessful();
 
         return json_decode($crawler->filter('[data-navigation-config]')->attr('data-navigation-config'), true, flags: JSON_THROW_ON_ERROR);
@@ -70,6 +71,8 @@ final class SiteSettingsTest extends WebTestCase
         self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('no-store'));
         self::assertSame(0, $config['site']['version']);
         self::assertNull($config['site']['homepageId']);
+        self::assertNull($config['homepageCandidate']);
+        self::assertNull($config['homepageCandidateMessage']);
         self::assertSame([], $config['site']['items']);
         self::assertNotEmpty($config['csrf']);
         self::assertSame('/admin/site/navigation', $config['saveUrl']);
@@ -79,6 +82,103 @@ final class SiteSettingsTest extends WebTestCase
         self::assertNull($targets[$draft]['url']);
         self::assertSame('/admin/editor/pages/'.$published, $targets[$published]['editUrl']);
         self::assertSelectorExists('script[type="module"][src^="/editor/editor.js?v="]');
+    }
+
+    public function testHomepageProposalKeepsSavedSettingsUntilAnAdministratorSaves(): void
+    {
+        $this->login();
+        $candidate = $this->page('Welcome', 'candidate-home', true);
+        $other = $this->page('About', 'about-us', true);
+        $items = [['id' => str_repeat('b', 32), 'type' => 'page', 'target' => $other, 'label' => 'About', 'children' => []]];
+        $saved = $this->save($this->configuration(), ['version' => 0, 'homepageId' => null, 'items' => $items]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $saved['version']);
+
+        $proposal = $this->configuration(['homepageCandidate' => $candidate]);
+        self::assertSame($candidate, $proposal['homepageCandidate']);
+        self::assertNull($proposal['homepageCandidateMessage']);
+        self::assertSame($saved, $proposal['site']);
+        self::assertSame($saved, $this->configuration()['site']);
+
+        $applied = $this->save($proposal, ['version' => $proposal['site']['version'], 'homepageId' => $proposal['homepageCandidate'], 'items' => $proposal['site']['items']]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(2, $applied['version']);
+        self::assertSame($candidate, $applied['homepageId']);
+        self::assertSame($items, $applied['items']);
+
+        $stale = $this->configuration(['homepageCandidate' => $other]);
+        self::assertNull($stale['homepageCandidate']);
+        self::assertStringContainsString('already has a homepage', $stale['homepageCandidateMessage']);
+        self::assertSame($applied, $stale['site']);
+
+        $pages = self::getContainer()->get(PageEditor::class);
+        $pages->unpublish($candidate, $pages->get($candidate)->version);
+        $fallback = $this->configuration(['homepageCandidate' => $other]);
+        self::assertSame($other, $fallback['homepageCandidate']);
+        self::assertNull($fallback['homepageCandidateMessage']);
+        self::assertSame($applied, $fallback['site'], 'The saved homepage preference remains while the holding page is shown.');
+    }
+
+    public function testUnavailableHomepageProposalLeavesTheSavedSelectionAlone(): void
+    {
+        $this->login();
+        $candidate = $this->page('Welcome', 'candidate-home', true);
+        $proposal = $this->configuration(['homepageCandidate' => $candidate]);
+        self::assertSame($candidate, $proposal['homepageCandidate']);
+
+        $pages = self::getContainer()->get(PageEditor::class);
+        $pages->unpublish($candidate, $pages->get($candidate)->version);
+        $this->save($proposal, ['version' => $proposal['site']['version'], 'homepageId' => $candidate, 'items' => []]);
+        self::assertResponseStatusCodeSame(422);
+
+        foreach ([$candidate, str_repeat('0', 32), 'not-a-page', [$candidate]] as $invalid) {
+            $config = $this->configuration(['homepageCandidate' => $invalid]);
+            self::assertNull($config['homepageCandidate']);
+            self::assertStringContainsString('unavailable as a homepage', $config['homepageCandidateMessage']);
+            self::assertSame($proposal['site'], $config['site']);
+        }
+    }
+
+    public function testHomepageProposalRequiresAdministratorAccess(): void
+    {
+        $candidate = $this->page('Welcome', 'candidate-home', true);
+        $query = ['homepageCandidate' => $candidate];
+        $this->browser->request('GET', '/admin/site/navigation', $query);
+        self::assertResponseRedirects('http://localhost/login');
+
+        self::getContainer()->get(ManageUsers::class)->create('editor@example.test', 'test-password-123', 'editor');
+        $this->login('editor@example.test');
+        $this->browser->request('GET', '/admin/site/navigation', $query);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testPublishedPageHandoffPreselectsTheDestinationAndChangesTheMenuOnlyOnSave(): void
+    {
+        $this->login();
+        $published = $this->page('Visit the workshop', 'visit-workshop', true);
+        $draft = $this->page('Private workshop plan', 'workshop-plan', false);
+        $back = ['q' => 'workshop', 'status' => 'published'];
+        $crawler = $this->browser->request('GET', '/admin/editor/pages/'.$published, ['back' => $back]);
+        $editor = json_decode($crawler->filter('[data-editor-config]')->attr('data-editor-config'), true, flags: JSON_THROW_ON_ERROR);
+        $config = $this->configuration(['menuCandidate' => $published, 'back' => $back]);
+        self::assertStringContainsString('menuCandidate='.$published, $editor['menuSetupUrl']);
+        self::assertSame($editor['editUrl'], $config['menuCandidateEditUrl']);
+        self::assertSame($published, $config['menuCandidate']);
+        self::assertSame([], $config['site']['items']);
+        $this->browser->request('GET', '/visit-workshop');
+        self::assertSelectorNotExists('.site-navigation a[href="/visit-workshop"]');
+
+        $item = ['id' => str_repeat('b', 32), 'type' => 'page', 'target' => $published, 'label' => 'Workshop', 'children' => []];
+        $this->save($config, ['version' => $config['site']['version'], 'homepageId' => null, 'items' => [$item]]);
+        self::assertResponseIsSuccessful();
+        $this->browser->request('GET', '/visit-workshop');
+        self::assertSelectorExists('.site-navigation a[href="/visit-workshop"]');
+
+        $unavailable = $this->configuration(['menuCandidate' => $draft]);
+        self::assertNull($unavailable['menuCandidate']);
+        self::assertNull($unavailable['menuCandidateEditUrl']);
+        self::assertStringContainsString('unavailable', $unavailable['menuCandidateMessage']);
+        self::assertSame([$item], $unavailable['site']['items']);
     }
 
     public function testSavingNestedNavigationIsAtomicAndRejectsStaleVersionsAndInvalidCsrf(): void

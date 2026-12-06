@@ -13,6 +13,7 @@ use App\Identity\UI\Form\AccountEmailType;
 use App\Identity\UI\Form\ProfileType;
 use App\Identity\UI\Form\RegistrationType;
 use App\Identity\UI\Form\ResetPasswordType;
+use App\Identity\UI\MemberNavigation;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -106,7 +107,7 @@ final class MemberController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/account', name: 'member_account', methods: ['GET', 'POST'], priority: 20)]
-    public function profile(Request $request, MemberAccounts $accounts, CurrentIdentity $identity, Security $security): Response
+    public function profile(Request $request, MemberAccounts $accounts, CurrentIdentity $identity, Security $security, MemberNavigation $navigation): Response
     {
         $account = $accounts->profile($identity->id() ?? throw $this->createAccessDeniedException());
         $form = $this->createForm(ProfileType::class, ['username' => $account->username, 'displayName' => $account->displayName, 'currentPassword' => '', 'plainPassword' => '', 'version' => $account->version]);
@@ -130,7 +131,7 @@ final class MemberController extends AbstractController
             }
         }
 
-        return $this->render('@identity/member/profile.html.twig', ['account' => $account, 'form' => $form], new Response(status: $status, headers: ['Cache-Control' => 'no-store']));
+        return $this->render('@identity/member/profile.html.twig', ['account' => $account, 'form' => $form, 'member_links' => $navigation->links()], new Response(status: $status, headers: ['Cache-Control' => 'no-store']));
     }
 
     private function emailRequest(Request $request, MemberAccounts $accounts, RateLimiterFactoryInterface $limiter, RateLimiterFactoryInterface $ipLimiter, bool $reset): Response

@@ -45,12 +45,12 @@ media-library policy. Arbitrary embeds are not accepted.
 ## Checks
 
 ```sh
-php8.4 /usr/local/bin/composer check
+symfony composer check
 ```
 
 Runs PHPUnit, Deptrac, PHPStan (level 5), Symfony code style, configuration/template
 linting, container validation, and Doctrine schema validation. Run PHPStan alone with
-`php8.4 /usr/local/bin/composer analyse`; it warms the development container first.
+`symfony composer analyse`. It warms the development container first.
 Functional tests share the disposable `var/data_test.db` database through
 tests/Support/TestDatabase.php, which verifies its resolved project path before
 resetting it. Run PHP suites serially; separate PHP test processes must not reset

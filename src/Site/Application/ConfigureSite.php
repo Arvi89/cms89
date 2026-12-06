@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Site\Application;
 
 use App\Site\Contracts\NavigationTargets;
+use App\Site\Contracts\NavigationUrl;
 use App\Site\Contracts\SettingsConflict;
 use App\Site\Contracts\SiteConfiguration;
 use App\Site\Contracts\SiteIdentity;
@@ -36,7 +37,7 @@ final readonly class ConfigureSite implements SiteConfiguration
         }
         if (null !== $homepageId && $homepageId !== $current?->getHomepageId()) {
             $homepage = $this->targets->find('page', $homepageId);
-            if (null === $homepage || null === $homepage->url || 'published' !== $homepage->status || !MenuTree::safeUrl($homepage->url)) {
+            if (null === $homepage || null === $homepage->url || 'published' !== $homepage->status || !NavigationUrl::isSafe($homepage->url)) {
                 throw new \DomainException('Publish the page before choosing it as your homepage.');
             }
         }

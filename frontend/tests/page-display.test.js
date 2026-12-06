@@ -25,6 +25,21 @@ function button(target,label) {
     assert.ok(value,'Button exists: '+label);
     return value;
 }
+function storedCopies(scope) {
+    const {localStorage} = window;
+    return Array.from({length:localStorage.length}, (_, index)=>localStorage.key(index))
+        .filter(key=>key === scope || key.startsWith(scope+':copy:'))
+        .map(key=>({key,raw:localStorage.getItem(key)}));
+}
+function latestRecovery(scope) {
+    return storedCopies(scope).at(-1)?.raw ?? null;
+}
+async function enterTitle(target,title) {
+    const input=target.querySelector('.document-title');
+    input.value=title;
+    input.dispatchEvent(new window.Event('input',{bubbles:true}));
+    await settle();
+}
 function checkbox(target,label) {
     const value=[...target.querySelectorAll('.page-display-option')].find(item=>item.textContent.trim() === label)?.querySelector('input');
     assert.ok(value,'Display control exists: '+label);
@@ -85,11 +100,11 @@ test('legacy pages default to visible title/date and unchanged recovery does not
     assert.ok(target.querySelector('.recovery-banner') === null);
     assert.equal(checkbox(target,'Show page title').checked,true);
     assert.equal(checkbox(target,'Show publication date').checked,true);
-    assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+    assert.equal(latestRecovery(config.recoveryKey),null);
     await toggle(target,'Show page title',false);
     await toggle(target,'Show publication date',false);
     assert.equal(target.querySelector('.document-title').value,'Homepage');
-    const local=JSON.parse(window.localStorage.getItem(config.recoveryKey));
+    const local=JSON.parse(latestRecovery(config.recoveryKey));
     assert.equal(local.draft.showTitle,false);
     assert.equal(local.draft.showDate,false);
     await save(target);
@@ -102,7 +117,7 @@ test('legacy pages default to visible title/date and unchanged recovery does not
     assert.equal(requests[0].payload.showTitle,false);
     assert.equal(requests[0].payload.showDate,false);
     assert.equal(requests[0].payload.version,3);
-    assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+    assert.equal(latestRecovery(config.recoveryKey),null);
 });
 
 test('preview uses unsaved display choices while preserving the internal title',async()=>{
@@ -120,6 +135,172 @@ test('preview uses unsaved display choices while preserving the internal title',
     });
     assert.equal(target.querySelector('iframe').getAttribute('srcdoc'),'<html><body>Preview body</body></html>');
     assert.equal(checkbox(target,'Show page title').checked,false);
+});
+
+for (const oldResponse of ['success','failure']) {
+    test('a dismissed preview cannot replace a newer preview after a late '+oldResponse, async()=>{
+        let finishFirst;
+        const {target,requests}=create(configuration(),()=>({
+            ok:true,status:200,redirected:false,
+            text:()=>requests.length === 1
+                ? new Promise((resolve,reject)=>{
+                    finishFirst=oldResponse === 'success'
+                        ? ()=>resolve('<h1>Old preview</h1>')
+                        : ()=>reject(new Error('Old preview failed'));
+                })
+                : Promise.resolve('<h1>Latest preview</h1>'),
+        }));
+        await settle();
+        button(target,'Preview').click();
+        await settle();
+        target.querySelector('button[aria-label="Close preview"]').click();
+        assert.equal(requests[0].options.signal.aborted,true);
+        await enterTitle(target,'Revised title');
+        button(target,'Preview').click();
+        await settle();
+        assert.equal(requests[1].payload.title,'Revised title');
+        assert.equal(target.querySelector('iframe').getAttribute('srcdoc'),'<h1>Latest preview</h1>');
+        finishFirst();
+        await settle();
+        assert.equal(target.querySelector('.rich-preview-dialog').open,true);
+        assert.equal(target.querySelector('iframe').getAttribute('srcdoc'),'<h1>Latest preview</h1>');
+        assert.equal(target.querySelector('.editor-error'),null);
+    });
+}
+
+test('a private preview failure can be retried without leaving the dialog or saving',async()=>{
+    let attempt=0;
+    const {target,requests}=create(configuration(),()=>attempt++ === 0
+        ? {ok:false,status:503}
+        : {ok:true,status:200,text:async()=>'<h1>Restored connection</h1>'});
+    await settle();
+    button(target,'Preview').click();
+    await settle();
+    assert.equal(target.querySelector('.rich-preview-dialog').open,true);
+    assert.match(target.querySelector('.rich-preview-dialog [role=alert]').textContent,/could not be loaded/);
+    button(target,'Retry preview').click();
+    await settle();
+    assert.equal(target.querySelector('iframe').getAttribute('srcdoc'),'<h1>Restored connection</h1>');
+    assert.equal(target.querySelector('.editor-error'),null);
+    assert.equal(requests.length,2);
+    assert.ok(requests.every(request=>request.url === '/admin/editor/preview'));
+});
+
+test('the winning tab clears its own checkpoint and leaves the conflicting tab available to recover',async()=>{
+    const config=configuration();
+    let completeWinner;
+    const respond=({payload})=>payload.title === 'Winning tab'
+        ? new Promise(resolve=>{completeWinner=()=>resolve({
+            ok:true,status:200,json:async()=>({...config.page,...payload,version:4}),
+        });})
+        : {ok:false,status:409,json:async()=>({message:'Another editor saved this page.'})};
+    const first=create(config,respond);
+    const second=create(config,respond);
+    await settle();
+    await enterTitle(first.target,'Winning tab');
+    await save(first.target);
+    await enterTitle(second.target,'Conflicting tab');
+    await save(second.target);
+    assert.match(second.target.querySelector('.editor-save-status').textContent,/draft kept locally/);
+    assert.equal(storedCopies(config.recoveryKey).length,2);
+    completeWinner();
+    await settle();
+    assert.deepEqual(storedCopies(config.recoveryKey).map(copy=>JSON.parse(copy.raw).draft.title),['Conflicting tab']);
+
+    const reopened=create(configuration({title:'Winning tab',version:4}));
+    await settle();
+    button(reopened.target,'Restore local draft').click();
+    await settle();
+    assert.equal(reopened.target.querySelector('.document-title').value,'Conflicting tab');
+    assert.equal(reopened.requests.length,0);
+});
+
+test('first save moves only that editor’s pending checkpoint and leaves the other new draft reachable',async()=>{
+    const firstConfig={...configuration({version:0,title:'',slug:''}),recoveryKey:'test:display:new'};
+    const otherId='c'.repeat(32);
+    const secondConfig={...configuration({id:otherId,version:0,title:'',slug:''}),recoveryKey:firstConfig.recoveryKey,
+        saveUrl:firstConfig.saveUrl.replace(pageId,otherId),editUrl:firstConfig.editUrl.replace(pageId,otherId)};
+    let finishFirst;
+    let finishLatest;
+    const respond=({url,payload})=>{
+        if (url === secondConfig.saveUrl) return {ok:false,status:503,json:async()=>({message:'Could not save right now.'})};
+        if (payload.version === 0) return new Promise(resolve=>{finishFirst=()=>resolve({
+            ok:true,status:200,json:async()=>({...firstConfig.page,...payload,version:1}),
+        });});
+        return new Promise(resolve=>{finishLatest=()=>resolve({
+            ok:true,status:200,json:async()=>({...firstConfig.page,...payload,version:2}),
+        });});
+    };
+    const first=create(firstConfig,respond);
+    const second=create(secondConfig,respond);
+    await settle();
+    await enterTitle(first.target,'First new draft');
+    await save(first.target);
+    await enterTitle(first.target,'Newer edits from first tab');
+    await enterTitle(second.target,'Second new draft');
+    await save(second.target);
+    finishFirst();
+    await settle();
+    assert.equal(JSON.parse(latestRecovery(firstConfig.recoveryKey)).draft.title,'Second new draft');
+    const savedScope='test:display:'+pageId;
+    assert.equal(JSON.parse(latestRecovery(savedScope)).draft.title,'Newer edits from first tab');
+
+    const reopened=create(configuration({title:'First new draft',slug:'first-new-draft',version:1}));
+    await settle();
+    assert.match(reopened.target.querySelector('.recovery-banner').textContent,/unsaved draft on this browser/);
+    assert.equal(reopened.target.querySelector('.recovery-banner select'),null);
+    finishLatest();
+    await settle();
+    assert.equal(latestRecovery(savedScope),null);
+    assert.equal(JSON.parse(latestRecovery(firstConfig.recoveryKey)).draft.title,'Second new draft');
+});
+
+test('independent local copies can be selected and one failed restore can download its own draft',async()=>{
+    const config={...configuration({version:0,title:'',slug:''}),recoveryKey:'test:display:new'};
+    const savedCopies=[
+        {id:'b'.repeat(32),title:'Newer browser draft',time:'2026-01-01T11:00:00Z'},
+        {id:'c'.repeat(32),title:'Older browser draft',time:'2026-01-01T09:00:00Z'},
+    ];
+    for (const [index,{id,title,time}] of savedCopies.entries()) {
+        window.localStorage.setItem(config.recoveryKey+':copy:'+index,JSON.stringify({
+            id,version:0,time,draft:{...config.page,title,slug:'local-draft'},
+        }));
+    }
+    const {target,requests}=create(config,()=>({ok:false,status:503,json:async()=>({message:'Temporarily unavailable.'})}));
+    await settle();
+    const picker=target.querySelector('.recovery-banner select');
+    assert.match(picker.options[0].textContent,/Newer browser draft/);
+    assert.match(picker.options[1].textContent,/Older browser draft/);
+    picker.selectedIndex=1;
+    picker.dispatchEvent(new window.Event('change',{bubbles:true}));
+    await settle();
+    button(target,'Restore local draft').click();
+    await settle();
+    assert.match(requests[0].url,new RegExp(savedCopies[1].id+'$'));
+    assert.equal(target.querySelector('.document-title').value,'');
+    assert.match(target.querySelector('.editor-error').textContent,/Temporarily unavailable/);
+    const createObjectURL=URL.createObjectURL;
+    const anchor=window.HTMLAnchorElement.prototype;
+    const click=anchor.click;
+    let blob, filename;
+    URL.createObjectURL=file=>{blob=file;return 'blob:recovery-test';};
+    anchor.click=function () {filename=this.download;};
+    try {
+        button(target,'Download local copy').click();
+        assert.equal(JSON.parse(await blob.text()).title,'Older browser draft');
+        assert.equal(filename,'local-draft.json');
+    } finally {
+        URL.createObjectURL=createObjectURL;
+        anchor.click=click;
+    }
+    button(target,'Continue editing').click();
+    await settle();
+    assert.equal(window.document.activeElement,target.querySelector('.document-title'));
+    button(target,'Review browser drafts').click();
+    await settle();
+    assert.equal(target.querySelector('.recovery-banner select').options.length,2);
+    assert.equal(window.document.activeElement,target.querySelector('.recovery-banner select'));
+    assert.equal(storedCopies(config.recoveryKey).length,2);
 });
 
 test('recovery restores hidden title/date choices and includes them in the next save',async()=>{
@@ -149,7 +330,7 @@ test('recovery restores hidden title/date choices and includes them in the next 
     assert.equal(requests[0].payload.title,'Recovered homepage');
     assert.equal(requests[0].payload.document.content[0].content[0].text,'Recovered body');
     assert.equal(requests[0].payload.version,3);
-    assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+    assert.equal(latestRecovery(config.recoveryKey),null);
 });
 
 test('a recovered draft can be compared with newer server work and only an explicit save replaces it',async()=>{
@@ -164,7 +345,7 @@ test('a recovered draft can be compared with newer server work and only an expli
     window.dispatchEvent(new window.Event('online'));
     await new Promise(resolve=>setTimeout(resolve,1250));
     assert.equal(requests.length,0);
-    assert.equal(JSON.parse(window.localStorage.getItem(config.recoveryKey)).version,3);
+    assert.equal(JSON.parse(latestRecovery(config.recoveryKey)).version,3);
     assert.equal(button(target,'Publish').disabled,true);
     button(target,'Review saved version').click();
     await settle();
@@ -179,7 +360,7 @@ test('a recovered draft can be compared with newer server work and only an expli
     assert.equal(requests.length,1);
     assert.equal(requests[0].payload.version,4);
     assert.equal(requests[0].payload.title,'Browser revision');
-    assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+    assert.equal(latestRecovery(config.recoveryKey),null);
     assert.equal(target.querySelector('[aria-label="Review recovered draft"]'),null);
 });
 
@@ -194,12 +375,12 @@ test('choosing the server draft after reviewing the recovered copy sends no writ
     await settle();
     button(target,'Review saved version').click();
     await settle();
-    button(target,'Use saved version').click();
+    button(target,'Discard local copy').click();
     await settle();
     assert.equal(target.querySelector('.document-title').value,config.page.title);
     assert.equal(target.querySelector('.document-title').disabled,false);
     assert.equal(requests.length,0);
-    assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+    assert.equal(latestRecovery(config.recoveryKey),null);
 });
 
 for (const inspectLocal of [true,false]) {
@@ -221,11 +402,11 @@ for (const inspectLocal of [true,false]) {
             button(target,'Review saved version').click();
             await settle();
         }
-        button(target,'Use saved version').click();
+        button(target,'Discard local copy').click();
         await settle();
         assert.equal(target.querySelector('.document-title').value,'Saved copy');
         assert.equal(window.location.pathname,'/admin/editor/pages/'+recoveredId);
-        assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+        assert.equal(latestRecovery(config.recoveryKey),null);
         assert.equal(requests.length,1);
     });
 }
@@ -252,8 +433,8 @@ test('display edits made during a save remain pending and are saved with the nex
     assert.equal(requests[1].payload.version,4);
     assert.equal(checkbox(target,'Show page title').checked,false);
     assert.equal(checkbox(target,'Show publication date').checked,false);
-    assert.match(target.querySelector('.editor-save-status').textContent,/All changes saved/);
-    assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+    assert.match(target.querySelector('.editor-save-status').textContent,/Draft saved/);
+    assert.equal(latestRecovery(config.recoveryKey),null);
 });
 
 function postConfiguration(page={}) {
@@ -288,7 +469,7 @@ test('post mode reuses the editor with post labels, excerpt autosave and its own
     assert.equal(target.querySelector('.post-excerpt').getAttribute('maxlength'),'500');
     assert.equal(target.querySelector('.document-slug>span').textContent,'/blog/');
     await enterExcerpt(target,'A short introduction.');
-    const recovery=JSON.parse(window.localStorage.getItem(config.recoveryKey));
+    const recovery=JSON.parse(latestRecovery(config.recoveryKey));
     assert.equal(recovery.draft.excerpt,'A short introduction.');
     await save(target);
     assert.equal(requests[0].url,config.saveUrl);
@@ -321,7 +502,7 @@ test('post recovery restores excerpt and display choices without reading another
     await save(target);
     assert.equal(requests[0].payload.excerpt,'Recovered introduction');
     assert.equal(requests[0].payload.title,'Recovered post');
-    assert.ok(window.localStorage.getItem(pageConfig.recoveryKey));
+    assert.ok(latestRecovery(pageConfig.recoveryKey));
 });
 
 test('excerpt changes made during a post save use the next version and keep the latest introduction',async()=>{
@@ -344,7 +525,7 @@ test('excerpt changes made during a post save use the next version and keep the 
     assert.equal(requests[1].payload.excerpt,'Latest introduction');
     assert.equal(requests[1].payload.version,4);
     assert.equal(target.querySelector('.post-excerpt').value,'Latest introduction');
-    assert.match(target.querySelector('.editor-save-status').textContent,/All changes saved/);
+    assert.match(target.querySelector('.editor-save-status').textContent,/Draft saved/);
 });
 
 test('the post image picker starts with reusable images and offers an explicit current-post usage view',async()=>{
@@ -428,7 +609,7 @@ test('featured image selection reuses the library without inserting into the pos
     assert.equal(target.querySelector('.featured-image-alt').value,'A quiet mountain landscape');
     assert.equal(target.querySelector('.tiptap img'),null);
     assert.equal(target.querySelector('.tiptap').textContent,'Welcome home');
-    const cached=JSON.parse(window.localStorage.getItem(config.recoveryKey));
+    const cached=JSON.parse(latestRecovery(config.recoveryKey));
     assert.deepEqual(cached.draft.featuredImage,{
         src:featuredAsset.src,alt:'A quiet mountain landscape',naturalWidth:1600,naturalHeight:1000,
     });
@@ -465,7 +646,7 @@ test('removing a featured image during a save queues the removal with the next v
     assert.equal(requests[1].payload.featuredImage,null);
     assert.equal(requests[1].payload.version,4);
     assert.equal(target.querySelector('.featured-image-preview'),null);
-    assert.match(target.querySelector('.editor-save-status').textContent,/All changes saved/);
+    assert.match(target.querySelector('.editor-save-status').textContent,/Draft saved/);
 });
 test('post recovery restores featured-image placement and keeps it in the next versioned save',async()=>{
     const config=postConfiguration();
@@ -597,7 +778,7 @@ test('search and taxonomy controls persist through local recovery, save, and dra
     await toggle(target,'Hide from search engines',true);
     await toggle(target,'Guides',true);
     await selectTag(target,'Symfony');
-    const cached=JSON.parse(window.localStorage.getItem(config.recoveryKey));
+    const cached=JSON.parse(latestRecovery(config.recoveryKey));
     assert.deepEqual(cached.draft.taxonomyIds,[category,tag]);
     assert.deepEqual(cached.draft.seo,{...defaultSeo,title:'Search optimized title',description:'A useful description',socialTitle:'Sharing title',socialDescription:'Sharing summary',noIndex:true});
     assert.equal(target.querySelector('.search-result-preview strong').textContent,'Search optimized title');
@@ -610,7 +791,7 @@ test('search and taxonomy controls persist through local recovery, save, and dra
     assert.equal(requests[1].options.method,'PUT');
     assert.deepEqual(requests[1].payload.seo,cached.draft.seo);
     assert.deepEqual(requests[1].payload.taxonomyIds,[category,tag]);
-    assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+    assert.equal(latestRecovery(config.recoveryKey),null);
 });
 
 test('restoring older recovery data preserves current metadata and taxonomy defaults',async()=>{
@@ -654,7 +835,7 @@ test('metadata edited during a pending save survives the response and reaches th
     assert.equal(requests[1].payload.seo.title,'Latest edit');
     assert.equal(requests[1].payload.version,4);
     assert.equal(metadataField(target,'Search title').value,'Latest edit');
-    assert.match(target.querySelector('.editor-save-status').textContent,/All changes saved/);
+    assert.match(target.querySelector('.editor-save-status').textContent,/Draft saved/);
 });
 
 
@@ -690,7 +871,7 @@ test('taxonomy selection enforces the server cap and keeps overflow recovery ava
     assert.equal(selectedTagCount(target),50);
     await save(target);
     assert.deepEqual(requests[0].payload.taxonomyIds,ids.slice(2));
-    assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+    assert.equal(latestRecovery(config.recoveryKey),null);
 });
 
 
@@ -708,7 +889,7 @@ test('recovered unavailable taxonomy selections stay visible until explicitly re
     const unavailable=[...target.querySelectorAll('.taxonomy-settings fieldset')].find(fieldset=>fieldset.querySelector('legend').textContent === 'Unavailable topics');
     assert.ok(unavailable);
     assert.match(unavailable.textContent,/no longer exist.*Remove them before saving/);
-    assert.deepEqual(JSON.parse(window.localStorage.getItem(config.recoveryKey)).draft.taxonomyIds,[available,deleted]);
+    assert.deepEqual(JSON.parse(latestRecovery(config.recoveryKey)).draft.taxonomyIds,[available,deleted]);
     const remove=unavailable.querySelector('button[aria-label="Remove unavailable topic bbbbbbbb"]');
     assert.ok(remove);
     remove.click();
@@ -743,7 +924,7 @@ test('inline tags reuse existing records and create selected tags without losing
     assert.ok(removeTag(target,'Symfony'));
     assert.ok(removeTag(target,'Svelte'));
     assert.ok(!target.textContent.includes('Unavailable topics'));
-    const cached=window.localStorage.getItem(config.recoveryKey);
+    const cached=latestRecovery(config.recoveryKey);
     const ids=[category.id,existing.id,created.id];
     assert.deepEqual(JSON.parse(cached).draft.taxonomyIds,ids);
     const creation=requests.find(request=>String(request.url) === config.tagsUrl && request.options.method === 'POST');
@@ -752,7 +933,7 @@ test('inline tags reuse existing records and create selected tags without losing
     assert.equal(creation.options.headers['X-CSRF-Token'],'page-csrf');
     await save(target);
     assert.deepEqual(requests.find(request=>request.options.method === 'PUT').payload.taxonomyIds,ids);
-    assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+    assert.equal(latestRecovery(config.recoveryKey),null);
 
     // The new record is part of the server catalog after a reload, while the
     // post's assignment still follows its normal draft/recovery workflow.
@@ -803,8 +984,8 @@ test('a tag created during an in-flight post save survives its response and queu
     assert.equal(saves[1].payload.version,4);
     assert.ok(removeTag(target,'Svelte'));
     assert.equal(checkbox(target,'Guides').checked,true);
-    assert.match(target.querySelector('.editor-save-status').textContent,/All changes saved/);
-    assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+    assert.match(target.querySelector('.editor-save-status').textContent,/Draft saved/);
+    assert.equal(latestRecovery(config.recoveryKey),null);
 });
 
 test('publishing waits for a pending tag creation and publishes the resulting saved assignment',async()=>{
@@ -876,7 +1057,7 @@ test('page sidebar choices use theme permissions and reach save, recovery and pr
     assert.ok(target.querySelector('a[href="/admin/appearance/editorial/variations"]'));
     await chooseSidebar(target,'c'.repeat(32));
     const choice=config.sidebarOptions.variations[0].choice;
-    assert.deepEqual(JSON.parse(window.localStorage.getItem(config.recoveryKey)).draft.sidebar,choice);
+    assert.deepEqual(JSON.parse(latestRecovery(config.recoveryKey)).draft.sidebar,choice);
     await save(target);
     assert.deepEqual(requests[0].payload.sidebar,choice);
     button(target,'Preview').click();await settle();
@@ -941,12 +1122,12 @@ test('returning from variation management refreshes choices without touching uns
     await settle();
     const title=target.querySelector('.document-title');
     title.value='Unsaved work stays here';title.dispatchEvent(new window.Event('input',{bubbles:true}));await settle();
-    const cached=window.localStorage.getItem(config.recoveryKey);
+    const cached=latestRecovery(config.recoveryKey);
     window.dispatchEvent(new window.Event('focus'));await settle();
     assert.equal(target.querySelector('.sidebar-selection select').value,'c'.repeat(32));
     assert.ok(target.querySelector('.sidebar-selection option[value="'+company.id+'"]'));
     assert.equal(title.value,'Unsaved work stays here');
-    assert.equal(window.localStorage.getItem(config.recoveryKey),cached);
+    assert.equal(latestRecovery(config.recoveryKey),cached);
     assert.equal(requests.filter(request=>request.options.method === 'PUT').length,0);
     assert.equal(requests[0].options.credentials,'same-origin');
     await chooseSidebar(target,company.id);await save(target);
@@ -962,11 +1143,11 @@ test('failed choice refresh keeps the previous selection and supports a manual r
         return {ok:true,status:200,redirected:false,json:async()=>config.sidebarOptions};
     });
     await settle();await chooseSidebar(target,'none');
-    const before=window.localStorage.getItem(config.recoveryKey);
+    const before=latestRecovery(config.recoveryKey);
     button(target,'Refresh choices').click();await settle();
     assert.match(target.querySelector('.sidebar-selection [role="alert"]').textContent,/could not be refreshed/);
     assert.equal(target.querySelector('.sidebar-selection select').value,'none');
-    assert.equal(window.localStorage.getItem(config.recoveryKey),before);
+    assert.equal(latestRecovery(config.recoveryKey),before);
     fail=false;button(target,'Refresh choices').click();await settle();
     assert.equal(target.querySelector('.sidebar-selection [role="alert"]'),null);
     assert.equal(target.querySelector('.sidebar-selection select').value,'none');
@@ -1001,12 +1182,12 @@ test('malformed refreshed choices retain the sidebar draft and show a readable r
         return {ok:true,status:200,redirected:false,json:async()=>({...config.sidebarOptions,variations:variants})};
     });
     await settle();await chooseSidebar(target,'c'.repeat(32));
-    const before=window.localStorage.getItem(config.recoveryKey);
+    const before=latestRecovery(config.recoveryKey);
     for (const malformed of [null,[],{id:'c'.repeat(32),name:'Broken',choice:null}]) {
         variants=[malformed];button(target,'Refresh choices').click();await settle();
         assert.match(target.querySelector('.sidebar-selection [role=alert]').textContent,/Sidebar choices could not be read/);
         assert.equal(target.querySelector('.sidebar-selection select').value,'c'.repeat(32));
-        assert.equal(window.localStorage.getItem(config.recoveryKey),before);
+        assert.equal(latestRecovery(config.recoveryKey),before);
         assert.equal(button(target,'Refresh choices').disabled,false);
     }
     variants=config.sidebarOptions.variations;button(target,'Refresh choices').click();await settle();
@@ -1027,7 +1208,7 @@ test('page layout follows its content-kind default without exposing a page overr
     assert.equal(target.querySelector('.sidebar-selection option[value=default]').textContent,'Follow site default');
     assert.match(target.querySelector('.sidebar-choice-actions a').textContent,/Manage site sidebars/);
     assert.equal(requests.length,0);
-    assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+    assert.equal(latestRecovery(config.recoveryKey),null);
     details.querySelector('summary').click();
     await settle();
     assert.equal(details.open,true);
@@ -1063,14 +1244,14 @@ test('refreshing a shared default updates the inherited summary without changing
         return {ok:true,status:200,redirected:false,json:async()=>({...config.sidebarOptions,contextLabel:'Homepage',inheritedLabel:'No sidebar',inheritedMode:'none'})};
     });
     await settle();
-    const before=window.localStorage.getItem(config.recoveryKey);
+    const before=latestRecovery(config.recoveryKey);
     button(target,'Refresh choices').click();
     await settle();
     assert.equal(target.querySelector('.sidebar-inheritance strong').textContent,'No sidebar');
     assert.match(target.querySelector('.sidebar-inheritance').textContent,/Follows the homepage default/);
     assert.equal(target.querySelector('.sidebar-selection select').value,'default');
     assert.equal(target.querySelector('.sidebar-override').open,false);
-    assert.equal(window.localStorage.getItem(config.recoveryKey),before);
+    assert.equal(latestRecovery(config.recoveryKey),before);
     assert.equal(requests.length,1);
     assert.equal(requests[0].options.method,undefined);
 });
@@ -1119,7 +1300,7 @@ test('two sidebar regions inherit separately and page exceptions reset independe
     assert.equal(target.querySelectorAll('.sidebar-choice-actions a').length,1);
     await chooseRegion(target,'navigationRail','none');
     const left={mode:'none',theme:'mosaic',area:'navigationRail'};
-    assert.deepEqual(JSON.parse(window.localStorage.getItem(config.recoveryKey)).draft.sidebar,{areas:{navigationRail:left}});
+    assert.deepEqual(JSON.parse(latestRecovery(config.recoveryKey)).draft.sidebar,{areas:{navigationRail:left}});
     await chooseRegion(target,'discoveryRail','d'.repeat(32));await save(target);
     const right=config.sidebarOptions.regions[0].variations[0].choice;
     assert.deepEqual(requests[0].payload.sidebar,{areas:{discoveryRail:right,navigationRail:left}});
@@ -1219,7 +1400,7 @@ test('a full map of stale overrides keeps all metadata and shows a readable capa
     assert.match(target.querySelector('.sidebar-selection [role=alert]').textContent,/Remove unavailable overrides/);
     assert.equal(sidebarRegion(target,'navigationRail').querySelector('select').value,'default');
     assert.equal(requests.length,0);
-    assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+    assert.equal(latestRecovery(config.recoveryKey),null);
     const title=target.querySelector('.document-title');
     title.value='Updated title';
     title.dispatchEvent(new window.Event('input',{bubbles:true}));await settle();
@@ -1381,14 +1562,14 @@ test('malformed successful save responses preserve the draft and recovery until 
         assert.match(target.querySelector('.editor-error[role="alert"]').textContent,/unreadable page response/);
         assert.equal(target.querySelector('.document-title').value,'Homepage');
         assert.equal(checkbox(target,'Show page title').checked,false);
-        assert.equal(JSON.parse(window.localStorage.getItem(config.recoveryKey)).draft.showTitle,false);
+        assert.equal(JSON.parse(latestRecovery(config.recoveryKey)).draft.showTitle,false);
         assert.equal(requests[0].payload.version,3);
         fail=false;
         button(target,'Retry save').click();
         await settle();
         assert.equal(requests[1].payload.version,3);
         assert.equal(target.querySelector('.editor-error[role="alert"]'),null);
-        assert.equal(window.localStorage.getItem(config.recoveryKey),null);
+        assert.equal(latestRecovery(config.recoveryKey),null);
     }
 });
 
@@ -1425,18 +1606,22 @@ test('the settings panel preference follows the browser across pages and posts w
 test('focus mode does not replace the remembered settings preference',async()=>{
     const {target}=create();
     await settle();
+    const menu = target.querySelector('.editor-actions-menu');
+    menu.open = true;
     button(target,'Focus').click();
     await settle();
     assert.equal(target.querySelector('.writing-settings'),null);
-    button(target,'Focus').click();
+    assert.equal(document.activeElement,button(target,'Exit focus'));
+    button(target,'Exit focus').click();
     await settle();
     assert.ok(target.querySelector('.writing-settings'));
 
     target.querySelector('button[aria-label="Page settings"]').click();
     await settle();
+    menu.open = true;
     button(target,'Focus').click();
     await settle();
-    button(target,'Focus').click();
+    button(target,'Exit focus').click();
     await settle();
     assert.equal(target.querySelector('.writing-settings'),null);
     const reopened=create();
@@ -1477,7 +1662,7 @@ test('publication metadata uses its own response shape in the composed editor',a
     date.value='2030-06-01T10:00';date.dispatchEvent(new window.Event('input',{bubbles:true}));await settle();
     button(target,'Schedule publication').click();await settle();
     assert.equal(requests[0].options.method,'GET');
-    assert.deepEqual(requests[1].payload,{action:'schedule',version:3,at:'2030-06-01T10:00',days:7});
+    assert.deepEqual(requests[1].payload,{action:'schedule',version:3,at:'2030-06-01T10:00',days:7,scheduleRevision:null});
     assert.match(target.querySelector('.publication-panel').textContent,/This saved version is scheduled/);
     assert.equal(target.querySelector('.publication-panel [role=alert]'),null);
 });
@@ -1514,7 +1699,7 @@ test('recovery loads publication controls for the recovered ID and ignores a lat
     const recoveredUrl = config.publicationUrl.replace(pageId, recoveredId);
     const draft = {...config.page, title:'Local draft', slug:'saved-page'};
     window.localStorage.setItem(config.recoveryKey, JSON.stringify({id:recoveredId, version:0, draft}));
-    const schedule = {at:'2030-06-01T08:00:00Z', status:'scheduled', version:2};
+    const schedule = {at:'2030-06-01T08:00:00Z', status:'scheduled', version:2, revision:'recovered-schedule'};
     const preview = {url:'https://cms.test/preview/recovered', expiresAt:'2030-06-01T08:00:00Z', version:2};
     const response = state => ({ok:true, status:200, json:async () => state});
     let finishOriginal;
@@ -1535,7 +1720,7 @@ test('recovery loads publication controls for the recovered ID and ignores a lat
     button(target,'Cancel schedule').click();
     await settle();
     assert.equal(requests.at(-1).url, recoveredUrl);
-    assert.deepEqual(requests.at(-1).payload, {action:'cancel', version:2});
+    assert.deepEqual(requests.at(-1).payload, {action:'cancel', version:2, scheduleRevision:'recovered-schedule'});
     assert.ok(requests.every(({options}) => options.method !== 'PUT'));
 });
 
@@ -1555,4 +1740,192 @@ test('publishing refresh ignores the schedule returned by an earlier in-flight l
     await settle();
     assert.equal(target.querySelector('.badge-published').textContent.trim(), 'Published');
     assert.equal(target.querySelector('.publication-summary'), null);
+});
+
+for (const [type, configure] of [['page', configuration], ['post', postConfiguration]]) {
+    test(type + ' reviews the saved version and marks late feedback as out of date', async () => {
+        const config = {...configure(), reviewUrl: '/review/' + type + '/' + pageId};
+        const response = data => ({ok: true, status: 200, json: async () => data});
+        let finishReview;
+        const {target, requests} = create(config, ({url, options, payload}) => {
+            if (url === config.saveUrl) return response({...config.page, ...payload, version: 4});
+            assert.equal(url, config.reviewUrl);
+            if (options.method === 'GET') return response({review: {version: 2, findings: []}});
+            return new Promise(resolve => { finishReview = resolve; });
+        });
+        await settle();
+        assert.match(target.querySelector('.draft-review summary').textContent, /Version 2 · Out of date/);
+        await toggle(target, 'Show ' + type + ' title', false);
+        button(target, 'Review draft').click();
+        await settle();
+        assert.deepEqual(requests.map(request => request.options.method), ['GET', 'PUT', 'POST']);
+        assert.deepEqual(requests[2].payload, {version: 4});
+        assert.equal(requests[2].options.headers['X-CSRF-Token'], config.csrf);
+        assert.equal(button(target, 'Publish').disabled, false);
+        await toggle(target, 'Show publication date', false);
+        finishReview(response({review: {version: 4, findings: [{quote: 'Welcome home', reason: 'Unclear audience.', suggestion: 'Name the audience.'}]}}));
+        await settle();
+        assert.match(target.querySelector('.draft-review summary').textContent, /Version 4 · Out of date/);
+        assert.equal(target.querySelector('.draft-review blockquote').textContent, 'Welcome home');
+        assert.match(target.querySelector('.draft-review').textContent, /Name the audience/);
+        assert.equal(button(target, 'Publish').disabled, false);
+    });
+}
+
+test('find passage selects current review quotes without modifying or saving the post', async () => {
+    const config = {...postConfiguration({title: 'First post', excerpt: 'A short preview'}), reviewUrl: '/review/post/' + pageId};
+    const findings = ['First post', 'short preview', 'Welcome home', 'Missing quote'].map(quote => ({
+        quote, reason: 'Clarify the audience.', suggestion: 'Name the audience.',
+    }));
+    const {target, requests} = create(config, () => ({ok: true, json: async () => ({review: {version: 3, findings}})}));
+    await settle();
+    target.querySelector('.draft-review').open = true;
+    const [titleFinding, excerptFinding, bodyFinding, missingFinding] = target.querySelectorAll('.draft-review li');
+
+    button(titleFinding, 'Find passage').click();
+    const title = target.querySelector('.document-title');
+    assert.equal(window.document.activeElement, title);
+    assert.equal(title.value.slice(title.selectionStart, title.selectionEnd), 'First post');
+
+    button(target, 'Focus').click();
+    await settle();
+    assert.equal(target.querySelector('.post-excerpt'), null);
+    button(excerptFinding, 'Find passage').click();
+    await settle();
+    const excerpt = target.querySelector('.post-excerpt');
+    assert.equal(window.document.activeElement, excerpt);
+    assert.equal(excerpt.value.slice(excerpt.selectionStart, excerpt.selectionEnd), 'short preview');
+
+    button(bodyFinding, 'Find passage').click();
+    await settle();
+    const editor = target.querySelector('.tiptap').editor;
+    const {from, to} = editor.state.selection;
+    assert.equal(editor.state.doc.textBetween(from, to), 'Welcome home');
+
+    button(missingFinding, 'Find passage').click();
+    await settle();
+    assert.match(missingFinding.querySelector('[role=status]').textContent, /could not be matched/);
+    assert.deepEqual(requests.map(request => request.options.method), ['GET']);
+    await enterExcerpt(target, 'Changed preview');
+    assert.equal(target.querySelector('.draft-review button'), null);
+});
+
+
+test('find passage selects a quote across blocks and focuses a quoted media block', async () => {
+    const document = {version: 1, type: 'doc', content: [
+        {type: 'paragraph', content: [{type: 'text', text: 'Doors open at noon.'}]},
+        {type: 'paragraph', content: [{type: 'text', text: 'Bring your ticket.'}]},
+        {type: 'image', attrs: {src: '/media/images/' + 'a'.repeat(64) + '.png', alt: 'Entrance', caption: 'Steps at the west gate'}},
+    ]};
+    const config = {...configuration({document}), reviewUrl: '/review/page/' + pageId};
+    const acrossBlocks = 'at noon.\nBring your ticket';
+    const findings = [acrossBlocks, 'west gate'].map(quote => ({
+        quote, reason: 'Clarify the entrance instructions.', suggestion: 'Name the entrance.',
+    }));
+    const {target, requests} = create(config, () => ({ok: true, json: async () => ({review: {version: 3, findings}})}));
+    await settle();
+    target.querySelector('.draft-review').open = true;
+    const [textFinding, imageFinding] = target.querySelectorAll('.draft-review li');
+    const editor = target.querySelector('.tiptap').editor;
+
+    button(textFinding, 'Find passage').click();
+    await settle();
+    const selection = editor.state.selection;
+    assert.equal(editor.state.doc.textBetween(selection.from, selection.to, '\n'), acrossBlocks);
+
+    button(imageFinding, 'Find passage').click();
+    await settle();
+    assert.equal(editor.state.selection.node?.type.name, 'image');
+    assert.equal(editor.state.selection.node?.attrs.caption, 'Steps at the west gate');
+    assert.deepEqual(requests.map(request => request.options.method), ['GET']);
+});
+
+test('publishing a first page exposes the homepage handoff without changing navigation', async () => {
+    const config = configuration();
+    const setupUrl = '/admin/site/navigation?homepageCandidate=' + pageId + '#homepage';
+    const {target, requests} = create(config, ({url}) => {
+        assert.equal(url, config.saveUrl + '/publish');
+        return {ok: true, json: async () => ({
+            ...config.page, status: 'published', publishedSlug: config.page.slug, version: 4, homepageSetupUrl: setupUrl,
+        })};
+    });
+    await settle();
+    assert.equal(target.querySelector('.editor-home-setup'), null);
+    button(target, 'Publish').click();
+    await settle();
+    assert.equal(target.querySelector('.editor-home-setup a').getAttribute('href'), setupUrl);
+    assert.deepEqual(requests.map(request => request.url), [config.saveUrl + '/publish']);
+});
+
+test('a failed review can be retried and the draft can still be published', async () => {
+    const config = {...configuration(), reviewUrl: '/review/page/' + pageId};
+    const {target, requests} = create(config, ({url, options}) => {
+        if (url === config.reviewUrl && options.method === 'GET') return {ok: true, json: async () => ({review: null})};
+        if (url === config.reviewUrl) return {ok: false, status: 503, json: async () => ({message: 'Provider unavailable.'})};
+        assert.equal(url, config.saveUrl + '/publish');
+        return {ok: true, json: async () => ({...config.page, status: 'published', publishedSlug: config.page.slug, version: 4})};
+    });
+    await settle();
+    button(target, 'Review draft').click();
+    await settle();
+    assert.match(target.querySelector('.draft-review [role=alert]').textContent, /Provider unavailable/);
+    assert.equal(button(target, 'Review draft').disabled, false);
+    button(target, 'Publish').click();
+    await settle();
+    assert.deepEqual(requests.at(-1).payload, {version: 3});
+    assert.match(target.querySelector('.editor-save-status').textContent, /Published/);
+});
+
+test('an unavailable review integration adds no editor controls or requests', async () => {
+    const {target, requests} = create({...configuration(), reviewUrl: null});
+    await settle();
+    assert.ok(!target.textContent.includes('Review draft'));
+    assert.equal(target.querySelector('.draft-review'), null);
+    assert.equal(requests.length, 0);
+});
+
+test('a new draft is saved before its first review, with no review request for an empty draft', async () => {
+    const config = {...configuration({version: 0, title: '', slug: ''}), reviewUrl: '/review/page/' + pageId};
+    const {target, requests} = create(config, ({url, payload}) => ({
+        ok: true,
+        json: async () => url === config.reviewUrl
+            ? {review: {version: 1, findings: []}}
+            : {...config.page, ...payload, version: 1},
+    }));
+    await settle();
+    button(target, 'Review draft').click();
+    await settle();
+    assert.equal(requests.length, 0);
+    const title = target.querySelector('.document-title');
+    title.value = 'A new draft';
+    title.dispatchEvent(new window.Event('input', {bubbles: true}));
+    button(target, 'Review draft').click();
+    await settle();
+    assert.deepEqual(requests.map(request => request.options.method), ['PUT', 'POST']);
+    assert.deepEqual(requests[1].payload, {version: 1});
+    assert.match(target.querySelector('.draft-review').textContent, /No suggestions for version 1/);
+});
+
+test('a concurrent review leaves matching feedback current and disabling the plugin removes its controls', async () => {
+    const config = {...configuration(), reviewUrl: '/review/page/' + pageId};
+    let status = 409;
+    let draftChanged = false;
+    const {target} = create(config, ({options}) => options.method === 'GET'
+        ? {ok: true, json: async () => ({review: {version: 3, findings: []}})}
+        : {ok: false, status, json: async () => ({message: 'Review unavailable.', draftChanged})});
+    await settle();
+    button(target, 'Review draft').click();
+    await settle();
+    assert.doesNotMatch(target.querySelector('.draft-review summary').textContent, /Out of date/);
+    draftChanged = true;
+    button(target, 'Review draft').click();
+    await settle();
+    assert.match(target.querySelector('.draft-review summary').textContent, /Out of date/);
+    status = 404;
+    button(target, 'Review draft').click();
+    await settle();
+    assert.equal(target.querySelector('.draft-review'), null);
+    assert.ok(!target.textContent.includes('Review draft'));
+    assert.match(target.textContent, /Editorial review is unavailable for this draft/);
+    assert.equal(button(target, 'Publish').disabled, false);
 });

@@ -72,7 +72,7 @@ final class SidebarMediaTest extends WebTestCase
         $this->assertImageStatus(404);
 
         $this->login();
-        $this->apply();
+        $this->apply('Activate theme');
         $this->browser->restart();
         $this->browser->request('GET', '/blog/sidebar-media-story');
         self::assertResponseIsSuccessful();
@@ -95,7 +95,7 @@ final class SidebarMediaTest extends WebTestCase
         self::assertSelectorExists('.sidebar-custom img[alt="Our team portrait"]');
 
         $this->login();
-        $this->apply();
+        $this->apply('Apply saved design');
         $this->browser->restart();
         $this->assertImageStatus(404);
         self::assertFileExists($cachedPath);
@@ -120,11 +120,11 @@ final class SidebarMediaTest extends WebTestCase
         self::assertResponseRedirects();
     }
 
-    private function apply(): void
+    private function apply(string $action): void
     {
         $this->browser->request('GET', '/admin/appearance/editorial/design');
         self::assertResponseIsSuccessful();
-        $this->browser->submitForm('Apply saved design');
+        $this->browser->submitForm($action);
         self::assertResponseRedirects('/admin/appearance', 303);
     }
 }

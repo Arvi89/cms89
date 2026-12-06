@@ -3,8 +3,9 @@
 Backups in the administration exports a private ZIP and offers upload, review
 and restore. Restore replaces content rather than merging it. It requires an
 administrator, a CSRF-protected confirmation and the administrator's password.
-A change to content after review invalidates the confirmation: upload/review
-again. A private recovery archive is always created before replacement.
+If site content changes before you confirm, choose **Recheck archive** to
+review the same upload again and enter your password for the new confirmation.
+A private recovery archive is created before replacement.
 
 Included: pages and posts (draft and published), comments, taxonomies, series,
 media metadata and originals, galleries, menus, identity, patterns, revisions,
@@ -32,6 +33,7 @@ Run the commands with the site's PHP version, environment and migrations.
 php bin/console cms:backup:export /private/path/site.zip --env=prod
 php bin/console cms:backup:inspect /private/path/site.zip --env=prod
 php bin/console cms:backup:restore /private/path/site.zip --force --env=prod
+php bin/console cms:backup:prune-staged --env=prod
 ```
 
 CLI export refuses to overwrite files. Archives are private files in
@@ -39,6 +41,18 @@ var/backups_ENV; web exports are removed after download. Recovery archives remai
 there for administrators to retain or delete through their hosting/file tools.
 Keep them outside the web root. The web page links the latest recovery archive
 for the current session.
+
+Directory records and classifieds, including moderation state, belong to their
+plugins' database tables. Preserve those with your application database backup.
+Include `var/classifieds_photos_ENV` for classifieds photos and `var/images_ENV`
+for media-library images attached to directory entries. Restoring a content
+archive retains existing media attached to directory records. Media whose
+folder is absent from the archive remains available in the media library.
+
+Web restore uploads use a private `review-uploads` subdirectory. Reviews expire
+after 30 minutes. **Cancel review** removes the staged upload, and opening
+Backups prunes expired uploads. Run `cms:backup:prune-staged` from scheduled
+maintenance for sites with infrequent backup activity.
 
 Web uploads accept up to 256 MiB compressed, 1 GiB expanded, 50 MiB of database
 content, 100,000 rows per table and 20,000 files. Compression-ratio checks also

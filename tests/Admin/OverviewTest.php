@@ -9,8 +9,11 @@ use App\Blog\Application\Comments\SubmitComment;
 use App\Blog\Contracts\CommentModeration;
 use App\Blog\Contracts\PostEditor;
 use App\Blog\Domain\Comment;
+use App\Content\Contracts\PageEditor;
 use App\Identity\Application\ManageUsers;
 use App\Plugins\Contracts\PluginManager;
+use App\Publishing\Contracts\PublicationWorkflow;
+use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
 use Cms89\AiModeration\Application\AssessmentResult;
 use Cms89\AiModeration\Application\CommentClassifier;
@@ -192,7 +195,10 @@ final class OverviewTest extends WebTestCase
         self::assertSelectorNotExists('[data-review-menu]');
         self::assertSelectorNotExists('.attention-card');
         self::assertSelectorNotExists('#overview-review-title');
-        self::assertSelectorExists('.overview-shortcut[href="/admin/posts"]');
+        self::assertSelectorNotExists('#desk-homepage-title');
+        self::assertSelectorExists('.desk-panel-footer a[href="/admin/posts"]');
+        $this->browser->request('GET', '/admin/pages');
+        self::assertSelectorNotExists('main a[href="/admin/site/navigation#homepage"]');
         $this->browser->restart();
         $this->login('reader');
         self::assertResponseRedirects('/');
@@ -217,6 +223,126 @@ final class OverviewTest extends WebTestCase
             '_username' => 'overview-admin@example.test', '_password' => 'test-password-123',
         ]);
         self::assertResponseRedirects('/admin/posts');
+    }
+
+    public function testOverviewCombinesDraftsAndLiveEditsWithThePublishingQueue(): void
+    {
+        $container = self::getContainer();
+        $pages = $container->get(PageEditor::class);
+        $posts = $container->get(PostEditor::class);
+        $document = ['type' => 'doc', 'version' => 1, 'content' => [
+            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Workspace content.']]],
+        ]];
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'A new field guide', 'field-guide', $document);
+        $post = $posts->save(bin2hex(random_bytes(16)), 0, 'A live dispatch', 'live-dispatch', $document);
+        $post = $posts->publish($post->id, $post->version);
+        $post = $posts->save($post->id, $post->version, 'An edited dispatch', 'live-dispatch', $document);
+        $nextYear = new \DateTimeImmutable('+1 year', new \DateTimeZone('UTC'));
+        $container->get(PublicationWorkflow::class)->schedule('post', $post->id, $post->version, $nextYear);
+
+        $this->login('editor');
+        $this->browser->request('GET', '/admin');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('section[aria-labelledby="desk-activity-title"]', 'A new field guide');
+        self::assertSelectorTextContains('section[aria-labelledby="desk-activity-title"]', 'Unpublished changes');
+        self::assertSelectorTextContains('section[aria-labelledby="desk-publishing-title"]', 'An edited dispatch');
+        self::assertSelectorTextSame('.desk-calendar small', $nextYear->format('Y'));
+        self::assertSelectorExists('[aria-labelledby="desk-publishing-title"] a[href="/admin/editor/posts/'.$post->id.'?back%5Bfrom%5D=overview#publication"]');
+
+        $this->browser->request('GET', '/admin?view=drafts');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('section[aria-labelledby="desk-activity-title"]', 'A new field guide');
+        self::assertSelectorTextNotContains('section[aria-labelledby="desk-activity-title"]', 'An edited dispatch');
+        self::assertSelectorExists('.desk-filters a[href="/admin?view=drafts#desk-activity-title"][aria-current="page"]');
+
+        $this->browser->request('GET', '/admin/publishing');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(1, '.sidebar [aria-current="page"]');
+        self::assertSelectorExists('.sidebar a[href="/admin/publishing"][aria-current="page"]');
+        self::assertSelectorTextContains('.breadcrumbs', 'Publishing');
+    }
+
+    public function testDashboardTotalsAndLibraryLinksIncludeWorkBeyondTheSixRecentEdits(): void
+    {
+        $posts = self::getContainer()->get(PostEditor::class);
+        for ($i = 1; $i <= 7; ++$i) {
+            $posts->save(bin2hex(random_bytes(16)), 0, 'Field note '.$i, 'field-note-'.$i, [
+                'type' => 'doc', 'version' => 1, 'content' => [['type' => 'paragraph']],
+            ]);
+        }
+        $this->login('editor');
+        $crawler = $this->browser->followRedirect();
+        self::assertSelectorCount(6, '.desk-activity li');
+        self::assertSelectorTextSame('.desk-library[href="/admin/posts"] .desk-library-count', '8');
+        $drafts = $crawler->filter('.desk-filters a[href*="view=drafts"]');
+        self::assertSame('Drafts 7', $drafts->text());
+
+        $crawler = $this->browser->click($drafts->link());
+        self::assertSelectorCount(6, '.desk-activity li');
+        self::assertSelectorTextSame('.desk-library[href="/admin/posts?status=draft"] .desk-library-count', '7');
+        $this->browser->click($crawler->filter('.desk-library[href="/admin/posts?status=draft"]')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-library-filter="draft"][aria-current="page"]');
+        self::assertSelectorCount(7, '[data-library-results] tbody tr');
+    }
+
+    public function testRecentEditsUseTheSiteTimeZoneWhenPhpStoresLocalTimes(): void
+    {
+        $original = date_default_timezone_get();
+        date_default_timezone_set('America/Los_Angeles');
+        try {
+            $site = self::getContainer()->get(SiteConfiguration::class);
+            $settings = $site->get();
+            $site->saveIdentity($settings->version, [...$settings->identity, 'timezone' => 'Europe/Paris']);
+            $page = self::getContainer()->get(PageEditor::class)->save(bin2hex(random_bytes(16)), 0, 'Local time', 'local-time', [
+                'type' => 'doc', 'version' => 1, 'content' => [['type' => 'paragraph']],
+            ]);
+            $this->login('editor');
+            $crawler = $this->browser->followRedirect();
+            $date = $crawler->filter('.desk-activity-row[href^="/admin/editor/pages/'.$page->id.'?"] time');
+            $paris = new \DateTimeImmutable($page->updatedAt)->setTimezone(new \DateTimeZone('Europe/Paris'));
+            self::assertSame($paris->format('c'), $date->attr('datetime'));
+            self::assertSame($paris->format('M j, Y · H:i'), $date->text());
+        } finally {
+            date_default_timezone_set($original);
+        }
+    }
+
+    public function testHomepageHandoffReflectsTheLiveAndUnpublishedSelection(): void
+    {
+        $container = self::getContainer();
+        $pages = $container->get(PageEditor::class);
+        $site = $container->get(SiteConfiguration::class);
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Welcome page', 'welcome', [
+            'version' => 1, 'type' => 'doc', 'content' => [
+                ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Welcome to our site.']]],
+            ],
+        ]);
+        $page = $pages->publish($page->id, $page->version);
+        $this->login('admin');
+
+        $this->browser->request('GET', '/admin');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[aria-labelledby="desk-homepage-title"] a[href="/admin/site/navigation#homepage"]');
+        $this->browser->request('GET', '/admin/pages');
+        self::assertSelectorExists('main a[href="/admin/site/navigation#homepage"]');
+        self::assertSelectorExists('main a[href="/welcome"][aria-label="View Welcome page"]');
+
+        $settings = $site->get();
+        $site->save($settings->version, $page->id, $settings->items);
+        $this->browser->request('GET', '/admin');
+        self::assertSelectorNotExists('#desk-homepage-title');
+        $this->browser->request('GET', '/admin/pages?q=welcome', server: ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('.content-library-title .badge', 'Homepage');
+        self::assertSelectorExists('[data-library-results] a[href="/"][aria-label="View Welcome page"]');
+
+        $pages->unpublish($page->id, $page->version);
+        $this->browser->request('GET', '/admin');
+        self::assertSelectorExists('[aria-labelledby="desk-homepage-title"] a[href="/admin/pages?status=draft"]');
+        $this->browser->request('GET', '/admin/pages?q=welcome');
+        self::assertSelectorTextSame('.content-library-title .badge', 'Selected homepage');
+        self::assertSelectorNotExists('main a[aria-label="View Welcome page"]');
     }
 
     private function login(string $role): void

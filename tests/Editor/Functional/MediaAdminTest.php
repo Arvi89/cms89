@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Editor\Functional;
 
 use App\Identity\Application\CreateAdministrator;
+use App\Media\Contracts\MediaLibrary;
 use App\Tests\Support\TestDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -51,14 +52,14 @@ final class MediaAdminTest extends WebTestCase
         $this->login();
         $crawler = $this->browser->request('GET', '/admin/pages');
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('nav[aria-label="Workspace"] a[href="/admin/media"]:not([aria-current])');
-        self::assertSelectorExists('nav[aria-label="Workspace"] a[href="/admin/pages"][aria-current="page"]');
+        self::assertSelectorExists('nav#workspace-navigation a[href="/admin/media"]:not([aria-current])');
+        self::assertSelectorExists('nav#workspace-navigation a[href="/admin/pages"][aria-current="page"]');
 
         $crawler = $this->browser->click($crawler->selectLink('Media')->link());
         self::assertResponseIsSuccessful();
         self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('no-store'));
-        self::assertSelectorExists('nav[aria-label="Workspace"] a[href="/admin/media"][aria-current="page"]');
-        self::assertSelectorExists('nav[aria-label="Workspace"] a[href="/admin/pages"]:not([aria-current])');
+        self::assertSelectorExists('nav#workspace-navigation a[href="/admin/media"][aria-current="page"]');
+        self::assertSelectorExists('nav#workspace-navigation a[href="/admin/pages"]:not([aria-current])');
         self::assertSelectorTextContains('.breadcrumbs', 'Media');
         self::assertSelectorTextNotContains('.breadcrumbs', 'Edit page');
         self::assertSelectorExists('script[type="module"][src^="/editor/editor.js?v="]');
@@ -112,5 +113,39 @@ final class MediaAdminTest extends WebTestCase
         self::assertSame($image['src'], $this->response()['items'][0]['src']);
         $this->browser->request('GET', '/admin/pages');
         self::assertSelectorTextContains('[data-result-count]', '0 pages');
+    }
+
+    public function testSelectedAssetFindsItsPageAfterAChangeInSortPosition(): void
+    {
+        $media = self::getContainer()->get(MediaLibrary::class);
+        $entries = [];
+        foreach (range(1, 26) as $number) {
+            $entries[] = $media->addVideo('https://vimeo.com/881'.$number, sprintf('Workshop recording %02d', $number));
+        }
+        $this->login();
+        $url = '/admin/editor/media';
+        $selected = $entries[24];
+        $query = ['search' => 'Workshop', 'kind' => 'video', 'sort' => 'name', 'focus' => $selected->id];
+        $this->browser->request('GET', $url, $query);
+        self::assertResponseIsSuccessful();
+        self::assertSame(24, $this->response()['offset']);
+        self::assertSame($selected->id, $this->response()['items'][0]['id']);
+
+        self::getContainer()->get(MediaLibrary::class)->update($selected->id, $selected->version, 'Workshop recording 00');
+        $this->browser->request('GET', $url, [...$query, 'offset' => 24]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(0, $this->response()['offset']);
+        self::assertSame($selected->id, $this->response()['items'][0]['id']);
+        $this->browser->request('GET', $url, [...$query, 'search' => 'Workshop recording 26']);
+        self::assertSame([$entries[25]->id], array_column($this->response()['items'], 'id'));
+
+        foreach (['newest', 'oldest', 'size'] as $sort) {
+            $this->browser->request('GET', $url, ['sort' => $sort, 'offset' => 24]);
+            $ids = array_column($this->response()['items'], 'id');
+            $this->browser->request('GET', $url, ['sort' => $sort, 'focus' => $ids[0]]);
+            self::assertResponseIsSuccessful();
+            self::assertSame(24, $this->response()['offset']);
+            self::assertSame($ids, array_column($this->response()['items'], 'id'));
+        }
     }
 }

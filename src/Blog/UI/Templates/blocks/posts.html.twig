@@ -1,6 +1,19 @@
 {% import '_icons.html.twig' as ui %}
 {% import '@blog/blocks/_image_sources.html.twig' as images %}
-<section class="blog-feed" data-layout="{{ settings.layout }}" data-columns="{{ settings.columns }}" data-page="{{ archive.page }}" aria-label="Blog posts">
+{% set category_tabs = category_tabs|default([]) %}
+{% set interactive_categories = category_tabs and not category_tabs_preview|default(false) %}
+<section class="blog-feed" data-layout="{{ settings.layout }}" data-columns="{{ settings.columns }}" data-page="{{ archive.page }}" aria-label="Blog posts"{% if interactive_categories %} tabindex="-1" data-feed-navigation{% endif %}>
+    {% if category_tabs %}
+        <nav class="blog-category-tabs" aria-label="Categories" {% if interactive_categories %}data-feed-tabs{% endif %}>
+            {% for tab in category_tabs %}
+                {% if interactive_categories %}
+                    <a href="{{ tab.url }}"{% if tab.current %} aria-current="true"{% endif %}>{{ tab.label }}</a>
+                {% else %}
+                    <span aria-disabled="true"{% if tab.current %} aria-current="true"{% endif %}>{{ tab.label }}</span>
+                {% endif %}
+            {% endfor %}
+        </nav>
+    {% endif %}
     {% if archive.items is empty %}
         <div class="blog-empty"><span class="empty-icon">{{ ui.icon('blog', 28) }}</span><h2>Good things take a little time.</h2><p>New stories will appear here when they are published.</p>{% if is_granted('ROLE_EDITOR') %}<a class="button button-secondary" href="{{ path('admin_post_editor_new') }}">Write the first post {{ ui.icon('arrow', 16) }}</a>{% endif %}</div>
     {% else %}
@@ -33,7 +46,7 @@
         {% endfor %}
         </div>
     {% endif %}
-    {% if settings.showPagination and total_pages > 1 %}<nav class="blog-pagination" aria-label="Blog pages">
+    {% if settings.showPagination and total_pages > 1 %}<nav class="blog-pagination" aria-label="Blog pages"{% if interactive_categories %} data-feed-pagination{% endif %}>
         {% if previous_url %}<a class="button button-secondary" rel="prev" href="{{ previous_url }}">{{ ui.icon('back', 16) }} Newer posts</a>{% endif %}
         <span>Page {{ archive.page }} of {{ total_pages }}</span>
         {% if next_url %}<a class="button button-secondary" rel="next" href="{{ next_url }}">Older posts {{ ui.icon('arrow', 16) }}</a>{% endif %}

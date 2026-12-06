@@ -117,6 +117,34 @@ test('two mounted editors type and format independently, with unique accessible 
     assert.equal(new Set(ids).size,ids.length);
 });
 
+test('focus and selection keep a saved media-only document unchanged while edits still add a writing paragraph',async()=>{
+    const image={type:'image',attrs:{src:'/media/images/'+'a'.repeat(64)+'.png',alt:'Entrance'}};
+    const initialDocument={version:1,type:'doc',content:[image]};
+    const first=createEditor({initialDocument});
+    const second=createEditor({initialDocument});
+    await settle();
+    const untouched=first.api.getDocument();
+    const changes=first.changes.length;
+    first.engine.view.focus();
+    first.engine.commands.setNodeSelection(0);
+    second.engine.view.focus();
+    await settle();
+    assert.deepEqual(first.api.getDocument(),untouched);
+    assert.equal(first.changes.length,changes);
+    assert.deepEqual(untouched.content.map(block=>block.type),['image']);
+
+    first.engine.view.focus();
+    key(first.engine.view.dom,'Enter',{code:'Enter'});
+    await type(first,'More information');
+    assert.deepEqual(first.api.getDocument().content.map(block=>block.type),['image','paragraph']);
+    assert.equal(first.api.getDocument().content[1].content[0].text,'More information');
+
+    second.engine.commands.setNodeSelection(0);
+    second.engine.commands.updateAttributes('image',{caption:'West entrance'});
+    assert.deepEqual(second.api.getDocument().content.map(block=>block.type),['image','paragraph']);
+    assert.equal(second.api.getDocument().content[0].attrs.caption,'West entrance');
+});
+
 test('emoji keyboard completion uses the mounted popup and remains local to its editor',async()=>{
     const first=createEditor();
     const second=createEditor({initialDocument:documentWith('Untouched')});
@@ -414,4 +442,35 @@ test('table row actions use their measured menu height instead of clipping at th
     trigger.click();await settle();
     assert.equal(popup.style.left,(window.innerWidth - 210 - 8)+'px');
     assert.equal(popup.style.top,(anchor.top - 300 - 6)+'px');
+});
+
+
+test('compact tools announce a keyboard selection and move focus between known commands',async()=>{
+    const {target} = createEditor({initialDocument:documentWith('Sample')});
+    await settle();
+    target.querySelector('button[aria-label="More editor tools"]').click();
+    await settle();
+
+    const picker = target.querySelector('[role="dialog"][aria-label="Editor tools"]');
+    assert.ok(picker);
+    const input = picker.querySelector('input');
+    const status = picker.querySelector('[role="status"]');
+    assert.equal(window.document.activeElement,input);
+    assert.match(picker.querySelector('button[tabindex="0"]').textContent,/Find and replace/);
+    input.value = 'align';
+    input.dispatchEvent(new window.Event('input',{bubbles:true}));
+    await settle();
+    const options = [...picker.querySelectorAll('button:not(:disabled)')];
+    assert.equal(options.length,4);
+    options[0].focus();
+    key(options[0],'ArrowDown');
+    await settle();
+    assert.equal(window.document.activeElement,options[1]);
+    assert.equal(options[1].getAttribute('tabindex'),'0');
+
+    input.focus();
+    key(input,'ArrowDown');
+    await settle();
+    assert.equal(window.document.activeElement,input);
+    assert.equal(status.textContent,'Align right');
 });
