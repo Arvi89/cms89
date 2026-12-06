@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Site\Application;
 
-use App\Site\Contracts\NavigationTargets;
 use App\Site\Domain\SiteSettingsRepository;
 use App\Site\Domain\UrlHistoryRepository;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;

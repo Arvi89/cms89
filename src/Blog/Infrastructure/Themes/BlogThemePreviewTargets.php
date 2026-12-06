@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Blog\Infrastructure\Themes;
 
-use App\Blog\Contracts\BlogDiscovery;
+use App\Blog\Application\BlogDiscovery;
 use App\Content\Contracts\PageMissing;
 use App\Content\Contracts\PublishedPages;
 use App\Site\Contracts\SiteNavigation;

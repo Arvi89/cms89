@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Site\Application;
 
 use App\Shared\Error\UserFacingError;
-use App\Site\Contracts\NavigationTargets;
 use App\Site\Contracts\NavigationUrl;
 use App\Site\Contracts\SettingsConflict;
 use App\Site\Contracts\SiteConfiguration;

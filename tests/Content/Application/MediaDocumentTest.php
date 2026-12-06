@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Application;
 
-use App\Content\Contracts\DynamicBlocks;
+use App\Content\Application\DynamicBlocks;
 use App\Content\Domain\Document;
 use App\Content\Domain\Page;
 use App\Content\Domain\PageMediaReference;

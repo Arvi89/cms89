@@ -10,8 +10,8 @@ use App\Blog\Contracts\PostEditor;
 use App\Blog\UI\Twig\PostReading;
 use App\Identity\Application\CreateAdministrator;
 use App\Tests\Support\TestDatabase;
+use App\Themes\Application\ThemeManager;
 use App\Themes\Contracts\ThemeCatalog;
-use App\Themes\Contracts\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Themes\Application;
 
 use App\Shared\Error\UserFacingError;
-use App\Themes\Contracts\SidebarBlockTypes;
 use App\Themes\Contracts\SidebarMediaReferences;
 use App\Themes\Contracts\Theme;
 use App\Themes\Contracts\ThemeInvalid;
@@ -16,7 +15,7 @@ final readonly class ThemeAreaConfiguration
     private const MAX_BYTES = 500_000;
     private const MAX_BLOCKS = 40;
 
-    public function __construct(private SidebarBlockTypes $types)
+    public function __construct(private RegisteredSidebarBlockTypes $types)
     {
     }
 

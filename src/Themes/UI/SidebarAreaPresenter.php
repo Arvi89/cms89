@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Themes\UI;
 
-use App\Themes\Contracts\SidebarBlockTypes;
+use App\Themes\Application\RegisteredSidebarBlockTypes;
 use App\Themes\Contracts\Theme;
 use App\Themes\UI\Http\ThemeAreaQuery;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
@@ -18,7 +18,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 final readonly class SidebarAreaPresenter
 {
     public function __construct(
-        private SidebarBlockTypes $types,
+        private RegisteredSidebarBlockTypes $types,
         private FormFactoryInterface $forms,
         private UrlGeneratorInterface $urls,
     ) {

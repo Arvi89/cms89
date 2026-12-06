@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Content\Infrastructure\Media;
 
+use App\Content\Application\ImageLibrary;
 use App\Content\Contracts\ImageAsset;
-use App\Content\Contracts\ImageLibrary;
 use App\Media\Contracts\MediaLibrary;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 

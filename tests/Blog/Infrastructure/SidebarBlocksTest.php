@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Blog\Infrastructure;
 
-use App\Blog\Contracts\BlogDiscovery;
+use App\Blog\Application\BlogDiscovery;
 use App\Blog\Contracts\DiscoveredPost;
 use App\Blog\Contracts\PublishedCategory;
 use App\Blog\Infrastructure\Sidebar\CategoriesBlockRenderer;
@@ -14,7 +14,7 @@ use App\Blog\Infrastructure\Sidebar\RecentPostsBlockType;
 use App\Blog\Infrastructure\Sidebar\SearchBlockRenderer;
 use App\Blog\Infrastructure\Sidebar\SearchBlockType;
 use App\Shared\Error\UserFacingError;
-use App\Themes\Contracts\SidebarBlockTypes;
+use App\Themes\Application\RegisteredSidebarBlockTypes;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
 
@@ -23,7 +23,7 @@ final class SidebarBlocksTest extends KernelTestCase
     public function testModuleTypesAreRegisteredWithTheirOwnEditableFields(): void
     {
         self::bootKernel();
-        $types = self::getContainer()->get(SidebarBlockTypes::class);
+        $types = self::getContainer()->get(RegisteredSidebarBlockTypes::class);
         foreach (['blog.recentPosts', 'blog.search', 'blog.categories', 'content.custom'] as $name) {
             $type = $types->get($name);
             self::assertSame($name, $type->name());

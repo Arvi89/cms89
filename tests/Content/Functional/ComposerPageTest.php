@@ -9,7 +9,7 @@ use App\Blog\Contracts\PostEditor;
 use App\Identity\Application\CreateAdministrator;
 use App\Media\Contracts\MediaLibrary;
 use App\Tests\Support\TestDatabase;
-use App\Themes\Contracts\ThemeManager;
+use App\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

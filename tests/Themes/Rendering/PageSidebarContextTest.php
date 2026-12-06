@@ -6,6 +6,7 @@ namespace App\Tests\Themes\Rendering;
 
 use App\Themes\Application\RegisteredSidebarBlockTypes;
 use App\Themes\Application\ThemeAreaConfiguration;
+use App\Themes\Application\ThemeManager;
 use App\Themes\Application\ThemeSidebarConfiguration;
 use App\Themes\Contracts\CurrentTheme;
 use App\Themes\Contracts\SidebarBlockPresentation;
@@ -14,7 +15,6 @@ use App\Themes\Contracts\SidebarBlockType;
 use App\Themes\Contracts\Theme;
 use App\Themes\Contracts\ThemeCatalog;
 use App\Themes\Contracts\ThemeDesign;
-use App\Themes\Contracts\ThemeManager;
 use App\Themes\Contracts\ThemeView;
 use App\Themes\Infrastructure\Rendering\AvailablePageSidebarChoices;
 use App\Themes\Infrastructure\Rendering\ConfiguredThemeAreaRendering;

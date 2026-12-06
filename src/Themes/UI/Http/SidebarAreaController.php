@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Themes\UI\Http;
 
 use App\Shared\Error\UserFacingError;
+use App\Themes\Application\RegisteredSidebarBlockTypes;
+use App\Themes\Application\ThemeManager;
 use App\Themes\Application\ThemeSidebarConfiguration;
 use App\Themes\Contracts\SidebarBlockType;
-use App\Themes\Contracts\SidebarBlockTypes;
 use App\Themes\Contracts\Theme;
 use App\Themes\Contracts\ThemeCatalog;
 use App\Themes\Contracts\ThemeConflict;
-use App\Themes\Contracts\ThemeManager;
 use App\Themes\Contracts\ThemeMissing;
 use App\Themes\UI\Form\SidebarBlockSettingsType;
 use App\Themes\UI\SidebarAreaDrafts;
@@ -34,7 +34,7 @@ final class SidebarAreaController extends AbstractController
     public function __construct(
         private readonly ThemeCatalog $themes,
         private readonly ThemeManager $manager,
-        private readonly SidebarBlockTypes $types,
+        private readonly RegisteredSidebarBlockTypes $types,
         private readonly SidebarAreaDrafts $drafts,
         private readonly SidebarAreaPresenter $presenter,
         private readonly SidebarWorkspace $workspace,

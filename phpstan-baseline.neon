@@ -655,22 +655,22 @@ parameters:
 			path: src/Backups/Application/SiteBackups.php
 
 		-
-			message: '#^Method App\\Backups\\Contracts\\BackupData\:\:export\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Backups\\Application\\BackupData\:\:export\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Backups/Contracts/BackupData.php
+			path: src/Backups/Application/BackupData.php
 
 		-
-			message: '#^Method App\\Backups\\Contracts\\BackupData\:\:restore\(\) has parameter \$tables with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Backups\\Application\\BackupData\:\:restore\(\) has parameter \$tables with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Backups/Contracts/BackupData.php
+			path: src/Backups/Application/BackupData.php
 
 		-
-			message: '#^Method App\\Backups\\Contracts\\BackupData\:\:validate\(\) has parameter \$tables with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Backups\\Application\\BackupData\:\:validate\(\) has parameter \$tables with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Backups/Contracts/BackupData.php
+			path: src/Backups/Application/BackupData.php
 
 		-
 			message: '#^Method App\\Backups\\Contracts\\BackupFiles\:\:export\(\) has parameter \$tables with no value type specified in iterable type array\.$#'
@@ -1651,40 +1651,40 @@ parameters:
 			path: src/Content/Contracts/DynamicBlockType.php
 
 		-
-			message: '#^Method App\\Content\\Contracts\\DynamicBlocks\:\:hasPagination\(\) has parameter \$document with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Content\\Application\\DynamicBlocks\:\:hasPagination\(\) has parameter \$document with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Content/Contracts/DynamicBlocks.php
+			path: src/Content/Application/DynamicBlocks.php
 
 		-
-			message: '#^Method App\\Content\\Contracts\\DynamicBlocks\:\:normalize\(\) has parameter \$settings with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Content\\Application\\DynamicBlocks\:\:normalize\(\) has parameter \$settings with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Content/Contracts/DynamicBlocks.php
+			path: src/Content/Application/DynamicBlocks.php
 
 		-
-			message: '#^Method App\\Content\\Contracts\\DynamicBlocks\:\:normalize\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Content\\Application\\DynamicBlocks\:\:normalize\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Content/Contracts/DynamicBlocks.php
+			path: src/Content/Application/DynamicBlocks.php
 
 		-
-			message: '#^Method App\\Content\\Contracts\\DynamicBlocks\:\:present\(\) has parameter \$context with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Content\\Application\\DynamicBlocks\:\:present\(\) has parameter \$context with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Content/Contracts/DynamicBlocks.php
+			path: src/Content/Application/DynamicBlocks.php
 
 		-
-			message: '#^Method App\\Content\\Contracts\\DynamicBlocks\:\:present\(\) has parameter \$settings with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Content\\Application\\DynamicBlocks\:\:present\(\) has parameter \$settings with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Content/Contracts/DynamicBlocks.php
+			path: src/Content/Application/DynamicBlocks.php
 
 		-
-			message: '#^Method App\\Content\\Contracts\\DynamicBlocks\:\:validateInstances\(\) has parameter \$instances with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Content\\Application\\DynamicBlocks\:\:validateInstances\(\) has parameter \$instances with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Content/Contracts/DynamicBlocks.php
+			path: src/Content/Application/DynamicBlocks.php
 
 		-
 			message: '#^Method App\\Content\\Contracts\\EditorBlockCatalog\:\:all\(\) return type has no value type specified in iterable type array\.$#'
@@ -3469,18 +3469,6 @@ parameters:
 			path: src/Publishing/Infrastructure/Persistence/DoctrinePublications.php
 
 		-
-			message: '#^Method App\\Publishing\\UI\\PreviewLinks\:\:state\(\) has parameter \$state with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Publishing/UI/PreviewLinks.php
-
-		-
-			message: '#^Method App\\Publishing\\UI\\PreviewLinks\:\:state\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Publishing/UI/PreviewLinks.php
-
-		-
 			message: '#^Method App\\Publishing\\UI\\PreviewMedia\:\:ids\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -4093,28 +4081,28 @@ parameters:
 			path: src/Themes/Contracts/PageSidebarChoices.php
 
 		-
-			message: '#^Method App\\Themes\\Contracts\\PageSidebarContext\:\:all\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Themes\\Application\\PageSidebarContext\:\:all\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Themes/Contracts/PageSidebarContext.php
+			path: src/Themes/Application/PageSidebarContext.php
 
 		-
-			message: '#^Method App\\Themes\\Contracts\\PageSidebarContext\:\:get\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Themes\\Application\\PageSidebarContext\:\:get\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Themes/Contracts/PageSidebarContext.php
+			path: src/Themes/Application/PageSidebarContext.php
 
 		-
-			message: '#^Method App\\Themes\\Contracts\\PageSidebarContext\:\:select\(\) has parameter \$choice with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Themes\\Application\\PageSidebarContext\:\:select\(\) has parameter \$choice with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Themes/Contracts/PageSidebarContext.php
+			path: src/Themes/Application/PageSidebarContext.php
 
 		-
-			message: '#^Method App\\Themes\\Contracts\\PageSidebarContext\:\:select\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Themes\\Application\\PageSidebarContext\:\:select\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Themes/Contracts/PageSidebarContext.php
+			path: src/Themes/Application/PageSidebarContext.php
 
 		-
 			message: '#^Method App\\Themes\\Contracts\\SidebarBlockPresentation\:\:__construct\(\) has parameter \$parameters with no value type specified in iterable type array\.$#'
@@ -4309,52 +4297,52 @@ parameters:
 			path: src/Themes/Contracts/ThemeDesign.php
 
 		-
-			message: '#^Method App\\Themes\\Contracts\\ThemeManager\:\:publishSidebars\(\) has parameter \$assignments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Themes\\Application\\ThemeManager\:\:publishSidebars\(\) has parameter \$assignments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Themes/Contracts/ThemeManager.php
+			path: src/Themes/Application/ThemeManager.php
 
 		-
-			message: '#^Method App\\Themes\\Contracts\\ThemeManager\:\:saveAreas\(\) has parameter \$areas with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Themes\\Application\\ThemeManager\:\:saveAreas\(\) has parameter \$areas with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Themes/Contracts/ThemeManager.php
+			path: src/Themes/Application/ThemeManager.php
 
 		-
-			message: '#^Method App\\Themes\\Contracts\\ThemeManager\:\:saveSettings\(\) has parameter \$settings with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Themes\\Application\\ThemeManager\:\:saveSettings\(\) has parameter \$settings with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Themes/Contracts/ThemeManager.php
+			path: src/Themes/Application/ThemeManager.php
 
 		-
-			message: '#^Method App\\Themes\\Contracts\\ThemeManager\:\:saveSidebarAssignments\(\) has parameter \$assignments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Themes\\Application\\ThemeManager\:\:saveSidebarAssignments\(\) has parameter \$assignments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Themes/Contracts/ThemeManager.php
+			path: src/Themes/Application/ThemeManager.php
 
 		-
-			message: '#^Method App\\Themes\\Contracts\\ThemeManager\:\:saveVariation\(\) has parameter \$blocks with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Themes\\Application\\ThemeManager\:\:saveVariation\(\) has parameter \$blocks with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Themes/Contracts/ThemeManager.php
+			path: src/Themes/Application/ThemeManager.php
 
 		-
-			message: '#^Method App\\Themes\\Contracts\\ThemeRendering\:\:info\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Themes\\Application\\ThemeRendering\:\:info\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Themes/Contracts/ThemeRendering.php
+			path: src/Themes/Application/ThemeRendering.php
 
 		-
-			message: '#^Method App\\Themes\\Contracts\\ThemeRendering\:\:render\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Themes\\Application\\ThemeRendering\:\:render\(\) has parameter \$data with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Themes/Contracts/ThemeRendering.php
+			path: src/Themes/Application/ThemeRendering.php
 
 		-
-			message: '#^Method App\\Themes\\Contracts\\ThemeRendering\:\:render\(\) has parameter \$fragments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Themes\\Application\\ThemeRendering\:\:render\(\) has parameter \$fragments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: src/Themes/Contracts/ThemeRendering.php
+			path: src/Themes/Application/ThemeRendering.php
 
 		-
 			message: '#^Method App\\Themes\\Contracts\\ThemeState\:\:__construct\(\) has parameter \$activeAreas with no value type specified in iterable type array\.$#'

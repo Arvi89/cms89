@@ -11,7 +11,7 @@ use App\Content\Domain\Page;
 use App\Content\Domain\PageRepository;
 use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
-use App\Themes\Contracts\ThemeManager;
+use App\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;

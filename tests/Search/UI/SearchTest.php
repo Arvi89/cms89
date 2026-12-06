@@ -6,10 +6,10 @@ namespace App\Tests\Search\UI;
 
 use App\Blog\Contracts\PostEditor;
 use App\Content\Contracts\PageEditor;
-use App\Site\Contracts\NavigationTargets;
+use App\Site\Application\NavigationTargets;
 use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
-use App\Themes\Contracts\ThemeManager;
+use App\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Blog\UI\Http;
 
-use App\Blog\Contracts\BlogDiscovery;
+use App\Blog\Application\BlogDiscovery;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;

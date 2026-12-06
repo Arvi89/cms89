@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Themes\Contracts;
+namespace App\Themes\Application;
 
 interface ThemeRendering
 {

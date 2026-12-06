@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Backups;
 
 use App\Backups\Application\ArchiveReader;
+use App\Backups\Application\BackupData;
 use App\Backups\Application\RestoreReviewArchives;
 use App\Backups\Application\RestoreReviewUnavailable;
 use App\Backups\Application\SiteBackups;
-use App\Backups\Contracts\BackupData;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;

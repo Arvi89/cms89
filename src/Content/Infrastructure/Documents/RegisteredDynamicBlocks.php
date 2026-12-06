@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Content\Infrastructure\Documents;
 
+use App\Content\Application\DynamicBlocks;
 use App\Content\Contracts\BlockPresentation;
 use App\Content\Contracts\DynamicBlockRenderer;
-use App\Content\Contracts\DynamicBlocks;
 use App\Content\Contracts\DynamicBlockType;
 use App\Content\Contracts\PaginatedBlockType;
 use App\Plugins\Contracts\PluginContribution;

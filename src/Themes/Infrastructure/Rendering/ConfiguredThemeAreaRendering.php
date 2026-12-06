@@ -4,26 +4,23 @@ declare(strict_types=1);
 
 namespace App\Themes\Infrastructure\Rendering;
 
+use App\Themes\Application\PageSidebarContext;
+use App\Themes\Application\RegisteredSidebarBlockTypes;
 use App\Themes\Contracts\CurrentTheme;
-use App\Themes\Contracts\PageSidebarContext;
 use App\Themes\Contracts\SidebarBlockRenderer;
-use App\Themes\Contracts\SidebarBlockTypes;
-use App\Themes\Contracts\ThemeAreaRendering;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Twig\Environment;
 
-#[AsAlias(ThemeAreaRendering::class)]
-final class ConfiguredThemeAreaRendering implements ThemeAreaRendering
+final class ConfiguredThemeAreaRendering
 {
     private array $rendering = [];
 
     /** @param iterable<SidebarBlockRenderer> $renderers */
     public function __construct(
         private readonly CurrentTheme $current,
-        private readonly SidebarBlockTypes $types,
+        private readonly RegisteredSidebarBlockTypes $types,
         #[AutowireIterator('app.sidebar_block_renderer')] private readonly iterable $renderers,
         #[AutowireServiceClosure('twig')] private readonly \Closure $twig,
         private readonly LoggerInterface $logger,
@@ -31,6 +28,7 @@ final class ConfiguredThemeAreaRendering implements ThemeAreaRendering
     ) {
     }
 
+    /** @param array<string, mixed> $context Public scalar data only. */
     public function render(string $area, array $context = []): string
     {
         $view = $this->current->get();

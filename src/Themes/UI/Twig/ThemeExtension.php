@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Themes\UI\Twig;
 
-use App\Themes\Contracts\PageSidebarContext;
-use App\Themes\Contracts\ThemeRendering;
+use App\Themes\Application\PageSidebarContext;
+use App\Themes\Application\ThemeRendering;
 use Twig\Extension\AbstractExtension;
 use Twig\Markup;
 use Twig\TwigFunction;

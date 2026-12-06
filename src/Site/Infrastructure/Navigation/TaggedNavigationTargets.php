@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Site\Infrastructure\Navigation;
 
+use App\Site\Application\NavigationTargets;
 use App\Site\Contracts\NavigationTarget;
 use App\Site\Contracts\NavigationTargetProvider;
-use App\Site\Contracts\NavigationTargets;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 

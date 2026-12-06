@@ -19,6 +19,13 @@ cases/contracts; Infrastructure implements persistence; UI adapts forms and HTTP
 Doctrine XML mappings live in each module's Infrastructure directory. There are no
 cross-module ORM relations. Deptrac enforces the PHP boundaries.
 
+Contracts is a module's public API: put a class or interface there only when
+another module or a plugin uses it. An interface that only the module itself
+needs, because Application or UI code calls something Infrastructure implements,
+is a port and lives in Application. Repository interfaces live in Domain. Code
+that needs a single Application service type-hints the class; it gets an
+interface only when tests must replace it, as with ThemeManager.
+
 Content exposes DocumentFormat for document normalization, plain text, and image IDs.
 Blog depends on that contract, so it uses the same safe document format without
 importing Content entities or duplicating the schema. Blog maintains its own

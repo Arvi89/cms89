@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Themes\UI;
 
 use App\Themes\Application\ThemeAreaConfiguration;
+use App\Themes\Application\ThemeHomepageKind;
+use App\Themes\Application\ThemePreviewTargets;
 use App\Themes\Application\ThemeSidebarAssignments;
 use App\Themes\Application\ThemeSidebarConfiguration;
 use App\Themes\Contracts\Theme;
-use App\Themes\Contracts\ThemeHomepageKind;
-use App\Themes\Contracts\ThemePreviewTargets;
 use App\Themes\Contracts\ThemeState;
 use App\Themes\UI\Form\SidebarAssignmentsType;
 use Symfony\Component\Form\FormFactoryInterface;

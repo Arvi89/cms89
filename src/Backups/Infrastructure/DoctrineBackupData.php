@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Backups\Infrastructure;
 
-use App\Backups\Contracts\BackupData;
+use App\Backups\Application\BackupData;
 use App\Backups\Contracts\BackupReviewChanged;
 use App\Backups\Contracts\RetainedMediaAssets;
 use App\Shared\Error\UserFacingError;

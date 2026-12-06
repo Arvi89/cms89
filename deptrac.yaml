@@ -267,7 +267,7 @@ deptrac:
         McpUI: [McpApplication, McpDomain, SiteContracts, ContentContracts, BlogContracts, MediaContracts, ThemesContracts, PatternsContracts, PublishingContracts, IdentityContracts, Symfony, McpSdk, SharedErrors]
         BackupsContracts: [Symfony, SharedErrors]
         BackupsApplication: [BackupsContracts, Symfony, PsrLog, SharedErrors]
-        BackupsInfrastructure: [BackupsContracts, Symfony, Doctrine, SharedErrors]
+        BackupsInfrastructure: [BackupsContracts, BackupsApplication, Symfony, Doctrine, SharedErrors]
         BackupsUI: [BackupsApplication, BackupsContracts, Symfony, PsrLog, SharedErrors]
         PublishingContracts: [SharedErrors]
         PublishingDomain: [SharedErrors]
@@ -309,7 +309,7 @@ deptrac:
         SiteContracts: [SharedErrors]
         SiteDomain: [SiteContracts, SharedErrors]
         SiteApplication: [SiteContracts, SiteDomain, Symfony, SharedErrors]
-        SiteInfrastructure: [SiteContracts, SiteDomain, MediaContracts, Doctrine, Symfony, SharedErrors]
+        SiteInfrastructure: [SiteContracts, SiteApplication, SiteDomain, MediaContracts, Doctrine, Symfony, SharedErrors]
         SiteUI: [SharedHttp, SiteContracts, SiteApplication, Symfony, Twig, SharedErrors]
         # Public comment-form extensions intentionally use Symfony Form; business contracts remain plain PHP.
         BlogContracts: [Symfony, SharedErrors]
@@ -338,4 +338,4 @@ deptrac:
         SearchContracts: [SharedErrors]
         SearchApplication: [SearchContracts, Symfony, SharedErrors]
         SearchInfrastructure: [SearchContracts, ThemesContracts, SiteContracts, Symfony, SharedErrors]
-        SearchUI: [SearchContracts, Symfony, Twig, SharedErrors]
+        SearchUI: [SearchContracts, SearchApplication, Symfony, Twig, SharedErrors]

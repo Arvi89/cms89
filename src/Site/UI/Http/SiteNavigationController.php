@@ -6,8 +6,8 @@ namespace App\Site\UI\Http;
 
 use App\Shared\Error\UserFacingError;
 use App\Shared\Http\EditorOriginQuery;
+use App\Site\Application\NavigationTargets;
 use App\Site\Contracts\NavigationTarget;
-use App\Site\Contracts\NavigationTargets;
 use App\Site\Contracts\SettingsConflict;
 use App\Site\Contracts\SiteConfiguration;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;

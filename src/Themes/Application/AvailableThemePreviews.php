@@ -6,7 +6,6 @@ namespace App\Themes\Application;
 
 use App\Themes\Contracts\ThemePreviewTarget;
 use App\Themes\Contracts\ThemePreviewTargetProvider;
-use App\Themes\Contracts\ThemePreviewTargets;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;

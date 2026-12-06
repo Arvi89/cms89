@@ -6,8 +6,8 @@ namespace App\Themes\Infrastructure\Backups;
 
 use App\Backups\Contracts\BackupFiles;
 use App\Shared\Error\UserFacingError;
+use App\Themes\Application\ThemeTemplateValidator;
 use App\Themes\Contracts\ThemeCatalog;
-use App\Themes\Contracts\ThemeTemplateValidator;
 use App\Themes\Infrastructure\Packages\ThemeDirectories;
 use App\Themes\Infrastructure\Packages\ThemeFiles;
 use App\Themes\Infrastructure\Packages\ThemeManifest;

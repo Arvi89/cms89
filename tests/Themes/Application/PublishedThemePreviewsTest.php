@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Application;
 
-use App\Blog\Contracts\BlogDiscovery;
+use App\Blog\Application\BlogDiscovery;
 use App\Blog\Contracts\DiscoveredPost;
 use App\Blog\Contracts\PostSearchResults;
 use App\Blog\Infrastructure\Themes\BlogThemePreviewTargets;

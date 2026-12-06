@@ -6,9 +6,9 @@ namespace App\Themes\Infrastructure\Rendering;
 
 use App\Site\Contracts\SiteIdentity;
 use App\Themes\Application\ThemeAreaConfiguration;
+use App\Themes\Application\ThemeTemplateValidator;
 use App\Themes\Contracts\Theme;
 use App\Themes\Contracts\ThemeInvalid;
-use App\Themes\Contracts\ThemeTemplateValidator;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Twig\Markup;
 use Twig\Node\Expression\ConstantExpression;

@@ -6,11 +6,11 @@ namespace App\Themes\UI\Http;
 
 use App\Shared\Error\UserFacingError;
 use App\Themes\Application\ThemeAreaConfiguration;
+use App\Themes\Application\ThemeManager;
 use App\Themes\Application\ThemeSidebarConfiguration;
 use App\Themes\Contracts\Theme;
 use App\Themes\Contracts\ThemeCatalog;
 use App\Themes\Contracts\ThemeConflict;
-use App\Themes\Contracts\ThemeManager;
 use App\Themes\Contracts\ThemeMissing;
 use App\Themes\UI\Form\SidebarVariationType;
 use App\Themes\UI\SidebarWorkspace;

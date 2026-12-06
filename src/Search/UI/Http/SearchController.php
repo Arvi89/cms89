@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Search\UI\Http;
 
+use App\Search\Application\RegisteredSiteSearch;
 use App\Search\Contracts\SearchPage;
-use App\Search\Contracts\SiteSearch;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
@@ -16,7 +16,7 @@ final class SearchController extends AbstractController
 {
     #[Route('/search/results', name: 'site_search', methods: ['GET'])]
     public function __invoke(
-        SiteSearch $search,
+        RegisteredSiteSearch $search,
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] SearchQuery $query = new SearchQuery(),
     ): Response {
         try {

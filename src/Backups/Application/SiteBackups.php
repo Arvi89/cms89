@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Backups\Application;
 
-use App\Backups\Contracts\BackupData;
 use App\Backups\Contracts\BackupReviewChanged;
 use App\Shared\Error\UserFacingError;
 use Psr\Log\LoggerInterface;

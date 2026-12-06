@@ -12,7 +12,7 @@ use App\Identity\Contracts\ActiveAccounts;
 use App\Identity\Domain\User;
 use App\Media\Contracts\MediaLibrary;
 use App\Plugins\Contracts\PluginManager;
-use App\Site\Contracts\NavigationTargets;
+use App\Site\Application\NavigationTargets;
 use App\Site\Contracts\SiteConfiguration;
 use Cms89\Directory\Contracts\OwnerBusinesses;
 use Cms89\Directory\Domain\Category;

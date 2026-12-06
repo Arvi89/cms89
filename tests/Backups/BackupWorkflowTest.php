@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Backups;
 
+use App\Backups\Application\BackupData;
 use App\Backups\Application\SiteBackups;
-use App\Backups\Contracts\BackupData;
 use App\Backups\Contracts\BackupReviewChanged;
 use App\Blog\Application\ManageSeries;
 use App\Blog\Contracts\PostEditor;

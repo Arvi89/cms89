@@ -6,7 +6,7 @@ namespace App\Tests\Site\Application;
 
 use App\Shared\Error\UserFacingError;
 use App\Site\Application\ConfigureSite;
-use App\Site\Contracts\NavigationTargets;
+use App\Site\Application\NavigationTargets;
 use App\Site\Contracts\SettingsConflict;
 use App\Site\Contracts\SiteIdentity;
 use App\Site\Infrastructure\Identity\PublicSiteIdentity;

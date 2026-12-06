@@ -7,7 +7,7 @@ namespace App\Themes\Infrastructure\Rendering;
 use App\Content\Contracts\PageMissing;
 use App\Content\Contracts\PublishedPages;
 use App\Site\Contracts\SiteNavigation;
-use App\Themes\Contracts\ThemeHomepageKind;
+use App\Themes\Application\ThemeHomepageKind;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 #[AsAlias(ThemeHomepageKind::class)]

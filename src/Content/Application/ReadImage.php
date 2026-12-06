@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Content\Application;
 
 use App\Content\Contracts\ImageAsset;
-use App\Content\Contracts\ImageLibrary;
 use App\Media\Contracts\MediaUsageLookup;
 
 final readonly class ReadImage

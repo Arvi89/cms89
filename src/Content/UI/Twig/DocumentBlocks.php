@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Content\UI\Twig;
 
-use App\Content\Contracts\DynamicBlocks;
+use App\Content\Application\DynamicBlocks;
 use App\Media\Contracts\ExternalEmbed;
 use App\Media\Contracts\ExternalVideo;
 use App\Shared\Error\UserFacingError;

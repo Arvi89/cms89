@@ -8,7 +8,7 @@ use App\Blog\Application\ManageTaxonomy;
 use App\Blog\Contracts\PostEditor;
 use App\Content\Contracts\PageEditor;
 use App\Tests\Support\TestDatabase;
-use App\Themes\Contracts\ThemeManager;
+use App\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Filesystem\Filesystem;

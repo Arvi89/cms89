@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Content\Infrastructure\Documents;
 
+use App\Content\Application\DynamicBlocks;
 use App\Content\Contracts\DocumentFormat;
-use App\Content\Contracts\DynamicBlocks;
 use App\Content\Domain\Document;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 

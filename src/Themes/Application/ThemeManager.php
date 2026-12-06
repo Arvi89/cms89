@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Themes\Contracts;
+namespace App\Themes\Application;
+
+use App\Themes\Contracts\Theme;
+use App\Themes\Contracts\ThemeState;
 
 interface ThemeManager
 {

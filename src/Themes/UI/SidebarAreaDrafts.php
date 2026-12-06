@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Themes\UI;
 
 use App\Themes\Application\ThemeAreaConfiguration;
+use App\Themes\Application\ThemeManager;
 use App\Themes\Application\ThemeSidebarConfiguration;
 use App\Themes\Contracts\Theme;
-use App\Themes\Contracts\ThemeManager;
 use App\Themes\Contracts\ThemeState;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 

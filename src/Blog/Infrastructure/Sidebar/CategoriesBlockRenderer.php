@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Blog\Infrastructure\Sidebar;
 
-use App\Blog\Contracts\BlogDiscovery;
+use App\Blog\Application\BlogDiscovery;
 use App\Themes\Contracts\SidebarBlockPresentation;
 use App\Themes\Contracts\SidebarBlockRenderer;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;

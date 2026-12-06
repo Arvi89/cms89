@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Themes\Infrastructure\Rendering;
 
+use App\Themes\Application\PageSidebarContext;
 use App\Themes\Application\ThemeSidebarConfiguration;
 use App\Themes\Contracts\CurrentTheme;
 use App\Themes\Contracts\PageSidebarChoices;
-use App\Themes\Contracts\PageSidebarContext;
 use App\Themes\Contracts\ThemeView;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\HttpFoundation\Request;

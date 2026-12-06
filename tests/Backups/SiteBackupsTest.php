@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Backups;
 
 use App\Backups\Application\ArchiveReader;
+use App\Backups\Application\BackupData;
 use App\Backups\Application\SiteBackups;
-use App\Backups\Contracts\BackupData;
 use App\Backups\Contracts\BackupReviewChanged;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;

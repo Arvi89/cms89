@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Themes\Infrastructure\Packages;
 
+use App\Themes\Application\ThemeDeveloperTools;
+use App\Themes\Application\ThemeTemplateValidator;
 use App\Themes\Contracts\Theme;
-use App\Themes\Contracts\ThemeDeveloperTools;
 use App\Themes\Contracts\ThemeInvalid;
-use App\Themes\Contracts\ThemeTemplateValidator;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;

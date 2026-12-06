@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Themes\UI\Console;
 
-use App\Themes\Contracts\ThemeDeveloperTools;
+use App\Themes\Application\ThemeDeveloperTools;
 use App\Themes\Contracts\ThemeInvalid;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;

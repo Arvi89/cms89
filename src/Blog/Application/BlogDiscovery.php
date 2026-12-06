@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Blog\Contracts;
+namespace App\Blog\Application;
+
+use App\Blog\Contracts\DiscoveredPost;
+use App\Blog\Contracts\PostSearchResults;
+use App\Blog\Contracts\PublishedCategory;
 
 /** Lightweight public discovery without loading full editor documents. */
 interface BlogDiscovery

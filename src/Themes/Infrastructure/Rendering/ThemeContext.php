@@ -6,13 +6,13 @@ namespace App\Themes\Infrastructure\Rendering;
 
 use App\Themes\Application\RegisteredSidebarBlockTypes;
 use App\Themes\Application\ThemeAreaConfiguration;
+use App\Themes\Application\ThemeManager;
 use App\Themes\Application\ThemeSidebarAssignments;
 use App\Themes\Application\ThemeSidebarConfiguration;
 use App\Themes\Contracts\CurrentTheme;
 use App\Themes\Contracts\ThemeCatalog;
 use App\Themes\Contracts\ThemeDesign;
 use App\Themes\Contracts\ThemeInvalid;
-use App\Themes\Contracts\ThemeManager;
 use App\Themes\Contracts\ThemeMissing;
 use App\Themes\Contracts\ThemeView;
 use Psr\Log\LoggerInterface;

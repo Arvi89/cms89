@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Rendering;
 
+use App\Themes\Application\ThemeManager;
 use App\Themes\Contracts\CurrentTheme;
 use App\Themes\Contracts\Theme;
 use App\Themes\Contracts\ThemeCatalog;
 use App\Themes\Contracts\ThemeDesign;
 use App\Themes\Contracts\ThemeInvalid;
-use App\Themes\Contracts\ThemeManager;
 use App\Themes\Contracts\ThemeState;
 use App\Themes\Contracts\ThemeView;
 use App\Themes\Infrastructure\Rendering\SandboxedThemeRendering;

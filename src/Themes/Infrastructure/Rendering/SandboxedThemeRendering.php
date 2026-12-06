@@ -7,11 +7,10 @@ namespace App\Themes\Infrastructure\Rendering;
 use App\Shared\Error\UserFacingError;
 use App\Site\Contracts\SiteIdentity;
 use App\Site\Contracts\SiteIdentityProvider;
+use App\Themes\Application\PageSidebarContext;
+use App\Themes\Application\ThemeRendering;
 use App\Themes\Contracts\CurrentTheme;
-use App\Themes\Contracts\PageSidebarContext;
 use App\Themes\Contracts\Theme;
-use App\Themes\Contracts\ThemeAreaRendering;
-use App\Themes\Contracts\ThemeRendering;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
@@ -30,7 +29,7 @@ final class SandboxedThemeRendering implements ThemeRendering
         private readonly ThemeSandboxFactory $factory,
         private readonly ThemeAssets $assets,
         private readonly LoggerInterface $logger,
-        #[AutowireServiceClosure(ThemeAreaRendering::class)] private readonly ?\Closure $areas = null,
+        #[AutowireServiceClosure(ConfiguredThemeAreaRendering::class)] private readonly ?\Closure $areas = null,
         private readonly ?PageSidebarContext $sidebars = null,
         private readonly ?SiteIdentityProvider $siteIdentity = null,
     ) {

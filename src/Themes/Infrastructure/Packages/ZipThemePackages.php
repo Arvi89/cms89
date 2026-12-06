@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Themes\Infrastructure\Packages;
 
+use App\Themes\Application\ThemePackages;
+use App\Themes\Application\ThemeTemplateValidator;
 use App\Themes\Contracts\Theme;
 use App\Themes\Contracts\ThemeConflict;
 use App\Themes\Contracts\ThemeInvalid;
-use App\Themes\Contracts\ThemePackages;
-use App\Themes\Contracts\ThemeTemplateValidator;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;

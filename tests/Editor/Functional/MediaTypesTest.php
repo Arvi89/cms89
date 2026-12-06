@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Editor\Functional;
 
 use App\Blog\Contracts\PostEditor;
-use App\Content\Contracts\ImageLibrary;
+use App\Content\Application\ImageLibrary;
 use App\Identity\Application\CreateAdministrator;
 use App\Identity\Application\ManageUsers;
 use App\Tests\Support\TestDatabase;
-use App\Themes\Contracts\ThemeManager;
+use App\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

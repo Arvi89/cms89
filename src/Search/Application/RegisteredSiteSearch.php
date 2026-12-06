@@ -8,12 +8,9 @@ use App\Search\Contracts\SearchItem;
 use App\Search\Contracts\SearchPage;
 use App\Search\Contracts\SearchProvider;
 use App\Search\Contracts\SearchText;
-use App\Search\Contracts\SiteSearch;
-use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
-#[AsAlias(SiteSearch::class)]
-final readonly class RegisteredSiteSearch implements SiteSearch
+final readonly class RegisteredSiteSearch
 {
     /** @var array<string, SearchProvider> */
     private array $providers;
@@ -33,6 +30,7 @@ final readonly class RegisteredSiteSearch implements SiteSearch
         $this->providers = $registered;
     }
 
+    /** @return array<string, string> Type => readable filter label. */
     public function types(): array
     {
         return array_map(static fn (SearchProvider $provider): string => $provider->label(), $this->providers);

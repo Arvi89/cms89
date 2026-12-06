@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Site\Contracts;
+namespace App\Site\Application;
+
+use App\Site\Contracts\NavigationTarget;
 
 interface NavigationTargets
 {

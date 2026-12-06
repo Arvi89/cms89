@@ -5,13 +5,10 @@ declare(strict_types=1);
 namespace App\Themes\Application;
 
 use App\Themes\Contracts\SidebarBlockType;
-use App\Themes\Contracts\SidebarBlockTypes;
 use App\Themes\Contracts\ThemeInvalid;
-use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
-#[AsAlias(SidebarBlockTypes::class)]
-final class RegisteredSidebarBlockTypes implements SidebarBlockTypes
+final class RegisteredSidebarBlockTypes
 {
     /** @var array<string, SidebarBlockType>|null */
     private ?array $types = null;
@@ -21,6 +18,7 @@ final class RegisteredSidebarBlockTypes implements SidebarBlockTypes
     {
     }
 
+    /** @return list<SidebarBlockType> */
     public function all(): array
     {
         return array_values($this->map());
