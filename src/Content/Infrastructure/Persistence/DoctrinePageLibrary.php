@@ -6,6 +6,7 @@ namespace App\Content\Infrastructure\Persistence;
 
 use App\Content\Contracts\PageLibrary;
 use App\Content\Domain\Document;
+use App\Shared\Persistence\JsonText;
 use App\Shared\Persistence\LibraryPagination;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -25,17 +26,20 @@ final readonly class DoctrinePageLibrary implements PageLibrary
 
     public function list(string $search, string $status, int $page): array
     {
+        // PostgreSQL lowercases unquoted aliases.
+        $as = $this->db->getDatabasePlatform()->quoteSingleIdentifier(...);
+        $json = fn (string $column): string => JsonText::of($this->db->getDatabasePlatform(), $column);
         $rows = $this->db->createQueryBuilder()->from('content_pages')->select(
-            'id', 'title', 'slug', 'status', 'draft_version AS version', 'route_key AS routeKey',
-            'updated_at AS updatedAt', 'published_slug AS publishedSlug',
+            'id', 'title', 'slug', 'status', 'draft_version AS version', 'route_key AS '.$as('routeKey'),
+            'updated_at AS '.$as('updatedAt'), 'published_slug AS '.$as('publishedSlug'),
             "CASE
                 WHEN status <> 'published' THEN 0
-                WHEN title <> published_title OR slug <> published_slug OR sidebar <> published_sidebar
-                    OR seo <> published_seo OR show_title <> published_show_title OR show_date <> published_show_date THEN 1
-                WHEN draft_document = published_document THEN 0
+                WHEN title <> published_title OR slug <> published_slug OR {$json('sidebar')} <> {$json('published_sidebar')}
+                    OR {$json('seo')} <> {$json('published_seo')} OR show_title <> published_show_title OR show_date <> published_show_date THEN 1
+                WHEN {$json('draft_document')} = {$json('published_document')} THEN 0
                 WHEN draft_document IS NOT NULL AND published_document IS NOT NULL AND content <> published_content THEN 1
                 WHEN draft_document IS NULL AND published_document IS NULL AND content = published_content THEN 0
-                ELSE NULL END AS hasUnpublishedChanges",
+                ELSE NULL END AS {$as('hasUnpublishedChanges')}",
         );
         $result = $this->pagination->read($rows, $search, $status, $page);
         // Older pages can use plain text or an earlier JSON representation. Resolve

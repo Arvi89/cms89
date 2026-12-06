@@ -22,7 +22,9 @@ are advanced so an old open editor cannot overwrite restored content. Reload
 open editors after restoring.
 
 Use archives only from a trusted site. Checksums detect damage, not authenticity.
-The archive schema and theme versions must match the destination. Existing theme
+The archive schema and theme versions must match the destination. The schema
+check compares column types as the database reports them, so an archive restores
+only into the same kind of database (SQLite, PostgreSQL or MySQL). Existing theme
 or immutable media files must have identical contents. Missing theme/media files
 are copied; existing originals are never deleted. A missing original on the
 current site prevents creation of its recovery copy: repair it before restoring.

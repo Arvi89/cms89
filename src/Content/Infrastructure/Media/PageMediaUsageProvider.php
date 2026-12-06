@@ -8,6 +8,7 @@ use App\Media\Contracts\MediaUsageProvider;
 use App\Media\Contracts\MediaUse;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
@@ -45,8 +46,8 @@ final readonly class PageMediaUsageProvider implements MediaUsageProvider
     {
         return false !== $this->connection->createQueryBuilder()
             ->select('1')->from('content_media_references', 'r')
-            ->where('r.asset_id = :asset')->andWhere('r.published = 1')
-            ->setParameter('asset', $assetId)->setMaxResults(1)->executeQuery()->fetchOne();
+            ->where('r.asset_id = :asset')->andWhere('r.published = :published')
+            ->setParameter('asset', $assetId)->setParameter('published', true, ParameterType::BOOLEAN)->setMaxResults(1)->executeQuery()->fetchOne();
     }
 
     private function query(): QueryBuilder

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Blog\Infrastructure\Persistence;
 
 use App\Blog\Contracts\PostLibrary;
+use App\Shared\Persistence\JsonText;
 use App\Shared\Persistence\LibraryPagination;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
@@ -18,15 +19,18 @@ final readonly class DoctrinePostLibrary implements PostLibrary
 
     public function list(string $search, string $status, int $page): array
     {
+        // PostgreSQL lowercases unquoted aliases.
+        $as = $this->db->getDatabasePlatform()->quoteSingleIdentifier(...);
+        $json = fn (string $column): string => JsonText::of($this->db->getDatabasePlatform(), $column);
         $rows = $this->db->createQueryBuilder()->from('blog_posts')->select(
-            'id', 'title', 'slug', 'status', 'draft_version AS version', 'updated_at AS updatedAt', 'published_slug AS publishedSlug',
+            'id', 'title', 'slug', 'status', 'draft_version AS version', 'updated_at AS '.$as('updatedAt'), 'published_slug AS '.$as('publishedSlug'),
             "CASE WHEN status = 'published' AND (title <> published_title OR slug <> published_slug
-                OR document <> published_document OR excerpt <> published_excerpt
-                OR COALESCE(featured_image, '') <> COALESCE(published_featured_image, '')
+                OR {$json('document')} <> {$json('published_document')} OR excerpt <> published_excerpt
+                OR COALESCE({$json('featured_image')}, '') <> COALESCE({$json('published_featured_image')}, '')
                 OR show_title <> published_show_title OR show_date <> published_show_date
-                OR seo <> published_seo OR taxonomy_ids <> published_taxonomy_ids
+                OR {$json('seo')} <> {$json('published_seo')} OR {$json('taxonomy_ids')} <> {$json('published_taxonomy_ids')}
                 OR COALESCE(series_id, '') <> COALESCE(published_series_id, '') OR show_toc <> published_show_toc)
-                THEN 1 ELSE 0 END AS hasUnpublishedChanges",
+                THEN 1 ELSE 0 END AS {$as('hasUnpublishedChanges')}",
         );
 
         return $this->pagination->read($rows, $search, $status, $page);

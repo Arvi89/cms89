@@ -10,6 +10,7 @@ use App\Blog\Contracts\PostSearchResults;
 use App\Blog\Contracts\PublishedCategory;
 use App\Blog\Domain\TagName;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 #[AsAlias(BlogDiscovery::class)]
@@ -40,10 +41,12 @@ final readonly class DoctrineBlogDiscovery implements BlogDiscovery
         $rows = $this->connection->fetchAllAssociative(
             "SELECT t.id, t.name, t.slug, COUNT(DISTINCT p.id) AS post_count
              FROM blog_taxonomy_terms t
-             INNER JOIN blog_post_taxonomies r ON r.term_id = t.id AND r.published = 1
+             INNER JOIN blog_post_taxonomies r ON r.term_id = t.id AND r.published = :published
              INNER JOIN blog_posts p ON p.id = r.post_id AND p.status = 'published'
              WHERE t.type = 'category'
              GROUP BY t.id, t.name, t.slug ORDER BY t.name, t.id",
+            ['published' => true],
+            ['published' => ParameterType::BOOLEAN],
         );
 
         return array_map(static fn (array $row): PublishedCategory => new PublishedCategory(

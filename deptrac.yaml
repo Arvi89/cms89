@@ -304,7 +304,7 @@ deptrac:
         MediaContracts: [SharedErrors]
         MediaDomain: [MediaContracts, SharedErrors]
         MediaApplication: [MediaContracts, MediaDomain, Symfony, SharedErrors]
-        MediaInfrastructure: [BackupsContracts, MediaContracts, MediaDomain, Doctrine, Symfony, SharedErrors]
+        MediaInfrastructure: [SharedPersistence, BackupsContracts, MediaContracts, MediaDomain, Doctrine, Symfony, SharedErrors]
         MediaUI: [MediaContracts, MediaApplication, Symfony, SharedErrors]
         SiteContracts: [SharedErrors]
         SiteDomain: [SiteContracts, SharedErrors]

@@ -7,6 +7,7 @@ namespace App\Media\Infrastructure\Persistence;
 use App\Media\Contracts\GalleryConflict;
 use App\Media\Domain\Gallery;
 use App\Media\Domain\GalleryRepository;
+use App\Shared\Persistence\JsonText;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\OptimisticLockException;
 use Doctrine\ORM\QueryBuilder;
@@ -59,7 +60,7 @@ final readonly class DoctrineGalleryRepository implements GalleryRepository
             if (null !== $batch) {
                 $where = [];
                 foreach ($batch as $index => $id) {
-                    $where[] = 'images LIKE :image'.$index;
+                    $where[] = JsonText::of($this->em->getConnection()->getDatabasePlatform(), 'images').' LIKE :image'.$index;
                     $query->setParameter('image'.$index, '%'.$id.'%');
                 }
                 $query->where($query->expr()->or(...$where));

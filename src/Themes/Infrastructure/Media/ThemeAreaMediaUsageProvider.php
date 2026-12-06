@@ -11,6 +11,7 @@ use App\Themes\Contracts\ThemeInvalid;
 use App\Themes\Contracts\ThemeMissing;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
@@ -40,8 +41,8 @@ final readonly class ThemeAreaMediaUsageProvider implements MediaUsageProvider
     {
         return false !== $this->connection->createQueryBuilder()
             ->select('1')->from('theme_area_media_references', 'r')
-            ->where('r.asset_id = :asset')->andWhere('r.published = 1')
-            ->setParameter('asset', $assetId)->setMaxResults(1)->executeQuery()->fetchOne();
+            ->where('r.asset_id = :asset')->andWhere('r.published = :published')
+            ->setParameter('asset', $assetId)->setParameter('published', true, ParameterType::BOOLEAN)->setMaxResults(1)->executeQuery()->fetchOne();
     }
 
     private function query(): QueryBuilder

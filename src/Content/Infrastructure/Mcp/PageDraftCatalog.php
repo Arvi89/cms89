@@ -22,12 +22,14 @@ final readonly class PageDraftCatalog implements DraftCatalog
 
     public function search(string $query, int $offset, int $limit): array
     {
+        // PostgreSQL lowercases unquoted aliases.
+        $as = $this->db->getDatabasePlatform()->quoteSingleIdentifier(...);
         $q = $this->db->createQueryBuilder()->from('content_pages');
         if ('' !== $query) {
             $q->where("LOWER(title) LIKE :query ESCAPE '!' OR LOWER(slug) LIKE :query ESCAPE '!'")->setParameter('query', '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($query)).'%');
         }
         $total = (int) (clone $q)->select('COUNT(*)')->executeQuery()->fetchOne();
-        $rows = $q->select('id', 'title', 'slug', 'status', 'draft_version AS version', 'updated_at AS updatedAt', 'route_key AS routeKey')->orderBy('updated_at', 'DESC')->addOrderBy('id', 'ASC')->setFirstResult($offset)->setMaxResults($limit)->executeQuery()->fetchAllAssociative();
+        $rows = $q->select('id', 'title', 'slug', 'status', 'draft_version AS version', 'updated_at AS '.$as('updatedAt'), 'route_key AS '.$as('routeKey'))->orderBy('updated_at', 'DESC')->addOrderBy('id', 'ASC')->setFirstResult($offset)->setMaxResults($limit)->executeQuery()->fetchAllAssociative();
         foreach ($rows as &$row) {
             $row['version'] = (int) $row['version'];
         }

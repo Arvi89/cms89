@@ -11,6 +11,8 @@ use App\Shared\Error\UserFacingError;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
+use Doctrine\DBAL\Types\BooleanType;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
@@ -175,6 +177,10 @@ final readonly class DoctrineBackupData implements BackupData
             }
             $db->executeStatement('DELETE FROM publishing_previews');
             foreach (self::TABLES as $table) {
+                // Booleans need their type: PostgreSQL rejects false bound as an empty string.
+                $types = array_map(static fn (): string => Types::BOOLEAN, array_filter(
+                    $schema[$table], static fn (array $column): bool => is_a($column['type'], BooleanType::class, true),
+                ));
                 foreach ($tables[$table] as $row) {
                     foreach ($floors[$table] ?? [] as $column => $floor) {
                         $row[$column] = max($floor, (int) $row[$column]) + 1;
@@ -190,7 +196,7 @@ final readonly class DoctrineBackupData implements BackupData
                         }
                         unset($retainedMedia[$row['id']]);
                     }
-                    $db->insert($table, $row);
+                    $db->insert($table, $row, $types);
                 }
                 if ('media_assets' === $table && [] !== $retainedMedia) {
                     $folders = array_fill_keys($db->fetchFirstColumn('SELECT id FROM media_folders'), true);
@@ -199,7 +205,7 @@ final readonly class DoctrineBackupData implements BackupData
                             $row['folder_id'] = null;
                         }
                         $row['version'] = max((int) $row['version'], $floors[$table]['version']) + 1;
-                        $db->insert($table, $row);
+                        $db->insert($table, $row, $types);
                     }
                 }
             }
