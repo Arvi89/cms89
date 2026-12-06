@@ -280,6 +280,8 @@
 .block-editor-shell kbd {
     font:
         0.62rem 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     background: #edf1e7;
     border: 1px solid #d7dfce;
@@ -645,7 +647,11 @@
 .rich-text-editor .blog-feed-example-date,
 .rich-text-editor .blog-feed-example-excerpt {
     display: block;
-    font-family: 'Segoe UI', sans-serif;
+    font-family:
+        'Segoe UI',
+        system-ui,
+        -apple-system,
+        sans-serif;
     font-size: 0.63rem;
     line-height: 1.7;
     color: #7d8b74;
@@ -656,7 +662,11 @@
 }
 .rich-text-editor .blog-feed-example-note {
     grid-column: 1/-1;
-    font-family: 'Segoe UI', sans-serif;
+    font-family:
+        'Segoe UI',
+        system-ui,
+        -apple-system,
+        sans-serif;
     font-size: 0.65rem;
     margin: 0;
     color: #7f8b76;

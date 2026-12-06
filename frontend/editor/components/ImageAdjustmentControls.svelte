@@ -119,6 +119,8 @@
         color: #6d835e;
         font:
             600 0.71rem/1.5 'Segoe UI',
+            system-ui,
+            -apple-system,
             sans-serif;
     }
     .image-adjustments .image-width-heading {
@@ -129,6 +131,8 @@
         margin: 0;
         font:
             0.67rem/1.5 'Segoe UI',
+            system-ui,
+            -apple-system,
             sans-serif;
         color: #7c8e6d;
     }
@@ -181,6 +185,8 @@
         margin: 15px 0 7px;
         font:
             0.67rem/1.5 'Segoe UI',
+            system-ui,
+            -apple-system,
             sans-serif;
         color: #7c8e6d;
     }
@@ -203,6 +209,8 @@
         padding: 5px 4px;
         font:
             0.61rem/1.4 'Segoe UI',
+            system-ui,
+            -apple-system,
             sans-serif;
     }
     .image-orientation-controls button span {
@@ -228,6 +236,8 @@
         margin: 7px 0 0;
         font:
             0.6rem/1.5 'Segoe UI',
+            system-ui,
+            -apple-system,
             sans-serif;
         color: #9aa98b;
     }
@@ -244,6 +254,8 @@
         padding: 4px 0;
         font:
             0.63rem/1.5 'Segoe UI',
+            system-ui,
+            -apple-system,
             sans-serif;
         text-decoration: underline;
         text-underline-offset: 3px;

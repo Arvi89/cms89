@@ -514,8 +514,6 @@
                 {locked}
                 {findOpen}
                 imageEnabled={!!(onRequestImage || onRequestMedia)}
-                mediaEnabled={!!onRequestMedia}
-                patternsEnabled={!!onRequestPatterns}
                 onaction={(id) => chooseAction(id, createActionContext(editor.state))}
                 oninsert={openBlocks}
                 ontools={(event) => openActions(event, 'toolbar')}

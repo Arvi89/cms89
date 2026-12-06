@@ -1,6 +1,7 @@
 import { after, afterEach, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compileModule, createTestDom } from './helpers/svelte.js';
+import { insertBlock, insertChoices } from './helpers/editor.js';
 
 let compiled, dom, window, api;
 const handles = new Set();
@@ -52,8 +53,12 @@ after(async () => {
 
 test('media insertion stays host-owned and the legacy image callback retains precedence', async () => {
     const standalone = mount();
-    assert.equal(standalone.target.querySelector('button[aria-label="File"]'), null);
-    assert.equal(standalone.target.querySelector('button[aria-label="Video"]'), null);
+    standalone.target.querySelector('button[aria-label="Insert block"]').click();
+    await settle();
+    const offered = insertChoices(standalone.target).map((button) => button.querySelector('strong').textContent);
+    assert.ok(offered.includes('Table'));
+    assert.equal(offered.includes('File'), false);
+    assert.equal(offered.includes('Video'), false);
     const requests = [],
         images = [];
     const editor = mount({
@@ -61,7 +66,7 @@ test('media insertion stays host-owned and the legacy image callback retains pre
         onRequestImage: (request) => images.push(request),
     });
     const before = editor.handle.getDocument();
-    editor.target.querySelector('button[aria-label="File"]').click();
+    await insertBlock(editor.target, 'File', settle);
     await settle();
     assert.equal(requests[0].kind, 'file');
     assert.equal(requests[0].index, null);

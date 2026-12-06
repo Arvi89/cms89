@@ -108,6 +108,8 @@
     color: var(--callout-accent);
     font:
         600 0.65rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     text-transform: uppercase;
     letter-spacing: 0.12em;
@@ -282,6 +284,8 @@
     text-align: center;
     font:
         0.8rem/1.6 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     margin: 10px 0 0;
     white-space: pre-wrap;

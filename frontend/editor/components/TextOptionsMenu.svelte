@@ -8,7 +8,7 @@
     let x = $state(0);
     let y = $state(0);
     const groups = [
-        ['Text formatting', ['superscript', 'subscript', 'unlink', 'clearFormatting']],
+        ['Text formatting', ['strike', 'code', 'superscript', 'subscript', 'unlink', 'clearFormatting']],
         ['Change case', ['upperCase', 'lowerCase', 'titleCase']],
     ];
     function open(event) {

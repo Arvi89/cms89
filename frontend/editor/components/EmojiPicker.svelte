@@ -69,6 +69,8 @@
         box-shadow: 0 8px 32px #172c2224;
         font:
             13px/1.5 'Segoe UI',
+            system-ui,
+            -apple-system,
             sans-serif;
         overflow: hidden;
     }
@@ -99,6 +101,8 @@
         border-radius: 4px;
         font:
             20px/1 'Segoe UI',
+            system-ui,
+            -apple-system,
             sans-serif;
     }
     .emoji-picker-heading button:hover {
@@ -144,6 +148,8 @@
         display: block;
         font:
             500 12px/1.4 'Segoe UI',
+            system-ui,
+            -apple-system,
             sans-serif;
         overflow-wrap: anywhere;
     }
@@ -151,6 +157,8 @@
         display: block;
         font:
             11px/1.4 'Segoe UI',
+            system-ui,
+            -apple-system,
             sans-serif;
         color: #8c9b7d;
         overflow-wrap: anywhere;

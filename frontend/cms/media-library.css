@@ -31,6 +31,8 @@
     color: var(--muted, #67745f);
     font:
         0.76rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-library-tabs {
@@ -48,6 +50,8 @@
     color: var(--muted, #67745f);
     font:
         0.8rem/1.3 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     white-space: nowrap;
 }
@@ -98,6 +102,8 @@
     color: var(--muted, #67745f);
     font:
         600 0.62rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -123,6 +129,8 @@
     text-align: left;
     font:
         0.76rem/1.4 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-folder-sidebar > button span {
@@ -156,6 +164,8 @@
     cursor: pointer;
     font:
         500 0.73rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-folder-create {
@@ -188,6 +198,8 @@
     min-height: 32px;
     font:
         0.75rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-outline-button:hover:not(:disabled) {
@@ -201,6 +213,8 @@
     padding: 5px 0;
     font:
         0.75rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-text-button:hover:not(:disabled) {
@@ -232,6 +246,8 @@
     margin: 0;
     font:
         600 0.9rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     overflow-wrap: anywhere;
 }
@@ -249,6 +265,8 @@
     color: var(--muted, #67745f);
     font:
         0.73rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     margin: 0 0 12px;
 }
@@ -269,6 +287,8 @@
     color: var(--muted, #53684b);
     font:
         500 0.73rem/1.4 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-kind-filters button[aria-pressed='true'],
@@ -395,6 +415,8 @@
     white-space: nowrap;
     font:
         600 0.75rem/1.4 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     padding: 7px 3px 0;
 }
@@ -419,6 +441,8 @@
     padding: 2px 5px;
     font:
         0.62rem/1.35 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     white-space: nowrap;
 }
@@ -473,6 +497,8 @@
     margin-top: 14px;
     font:
         0.72rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     color: var(--muted, #67745f);
 }
@@ -496,12 +522,16 @@
     color: var(--ink, #55704c);
     font:
         600 0.9rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     margin: 0 0 6px;
 }
 .media-library-empty p {
     font:
         0.76rem/1.6 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     margin: 0 auto 14px;
     max-width: 320px;
@@ -523,6 +553,8 @@
     color: var(--ink, #8e714b);
     font:
         0.74rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     overflow-wrap: anywhere;
 }
@@ -560,6 +592,8 @@
     margin: 0 0 4px;
     font:
         600 0.95rem/1.4 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     color: var(--ink, #42623e);
 }
@@ -568,6 +602,8 @@
     color: var(--muted, #67745f);
     font:
         0.75rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-upload-dropzone {
@@ -605,6 +641,8 @@
     color: var(--ink, #35543a);
     font:
         600 0.82rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-upload-drop-copy p,
@@ -613,6 +651,8 @@
     color: var(--muted, #67745f);
     font:
         0.71rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-upload-limits {
@@ -639,6 +679,8 @@
 .media-upload-explainer {
     font:
         0.72rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     color: var(--muted, #67745f);
     margin: 12px 0 0;
@@ -661,6 +703,8 @@
     color: var(--ink, #35543a);
     font:
         600 0.82rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-upload-summary p {
@@ -668,6 +712,8 @@
     color: var(--muted, #67745f);
     font:
         0.71rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-upload-summary progress {
@@ -706,6 +752,8 @@
 .media-upload-file-preview > span {
     font:
         600 0.65rem/1 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-upload-file-preview img {
@@ -722,6 +770,8 @@
     color: var(--ink, #35543a);
     font:
         0.76rem/1.45 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     font-weight: 600;
     overflow-wrap: anywhere;
@@ -730,6 +780,8 @@
     display: block;
     font:
         0.68rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     color: var(--muted, #67745f);
     margin-top: 2px;
@@ -738,6 +790,8 @@
     margin: 4px 0 0;
     font:
         0.72rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     color: var(--muted, #67745f);
     overflow-wrap: anywhere;
@@ -751,6 +805,8 @@
 .media-upload-file-status > span {
     font:
         0.7rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     color: var(--muted, #67745f);
 }
@@ -807,6 +863,8 @@
 .media-selected-info {
     font:
         0.77rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     margin: 0 0 12px;
     overflow-wrap: anywhere;
@@ -851,6 +909,8 @@
 .media-placement-note {
     font:
         0.7rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     margin: 5px 0 0;
     color: var(--muted, #67745f);
@@ -889,6 +949,8 @@
     color: var(--ink, #376342);
     font:
         500 0.76rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-usage li small,
@@ -897,6 +959,8 @@
     color: var(--muted, #67745f);
     font:
         0.69rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     margin: 0;
 }
@@ -913,6 +977,8 @@
 .media-placement-empty h3 {
     font:
         600 0.88rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     margin: 0 0 7px;
     color: var(--ink, #7c906c);
@@ -920,6 +986,8 @@
 .media-placement-empty p {
     font:
         0.76rem/1.6 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     margin: 0;
 }
@@ -941,6 +1009,8 @@
     margin: 0;
     font:
         0.73rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     color: var(--muted, #67745f);
 }
@@ -953,6 +1023,8 @@
     color: var(--danger, #a95740);
     font:
         0.74rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     overflow-wrap: anywhere;
     margin: 8px 0 0;
@@ -977,6 +1049,8 @@
 .media-kind-thumbnail > span {
     font:
         700 1.3rem/1 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     letter-spacing: 0.04em;
 }
@@ -1012,11 +1086,15 @@
     color: var(--green, #98583d);
     font:
         700 0.75rem/1 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-document-preview strong {
     font:
         600 0.8rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     color: var(--ink, #38543c);
 }
@@ -1056,6 +1134,8 @@
     color: var(--green, #385e40);
     font:
         500 0.77rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-video-preview > button > span {
@@ -1072,6 +1152,8 @@
     margin: 12px 0;
     font:
         0.73rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-file-details > div {
@@ -1101,6 +1183,8 @@
     color: var(--green, #376342);
     font:
         0.73rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-access-note,
@@ -1110,6 +1194,8 @@
     color: var(--muted, #67745f);
     font:
         0.7rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     margin: 7px 0 11px;
 }
@@ -1128,6 +1214,8 @@
     color: var(--ink, #38543c);
     font:
         600 0.8rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-library-dialog .media-metadata-fields label:first-of-type {
@@ -1150,6 +1238,8 @@
     margin: 0 0 8px;
     font:
         600 0.9rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-bulk-selection {
@@ -1166,6 +1256,8 @@
     margin: 10px 0;
     font:
         0.73rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .media-bulk-names li {
@@ -1629,6 +1721,8 @@
         box-shadow: 0 2px 8px #00000014;
         font:
             0.76rem/1.5 'Segoe UI',
+            system-ui,
+            -apple-system,
             sans-serif;
     }
     .media-mobile-selection > span {

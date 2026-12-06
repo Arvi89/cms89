@@ -1562,6 +1562,8 @@ textarea {
     color: var(--muted);
     font:
         0.76rem 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     vertical-align: middle;
 }

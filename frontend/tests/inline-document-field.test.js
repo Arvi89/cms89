@@ -1,6 +1,7 @@
 import { after, afterEach, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compileComponent, createTestDom } from './helpers/svelte.js';
+import { insertBlock } from './helpers/editor.js';
 
 const mounted = new Set();
 const settle = () => new Promise((resolve) => setTimeout(resolve, 25));
@@ -49,7 +50,7 @@ async function patterns(handle, pattern) {
         String(url).includes('?')
             ? response({ items: [{ id: 'a'.repeat(32), name: 'Reusable introduction', blocks: 1 }], total: 1 })
             : response({ document: pattern });
-    handle.target.querySelector('button[aria-label="Patterns"]').click();
+    await insertBlock(handle.target, 'Patterns', settle);
     await settle();
     handle.target.querySelector('.pattern-choice').click();
     await settle();
@@ -189,7 +190,7 @@ test('a media-enabled inline field inserts a reusable PDF and updates the submit
         mediaUploadUrl: '/uploads',
         mediaVideoUrl: '/videos',
     });
-    handle.target.querySelector('button[aria-label="File"]').click();
+    await insertBlock(handle.target, 'File', settle);
     await settle();
     handle.target.querySelector('button[aria-label="Choose Guide.pdf"]').click();
     await settle();

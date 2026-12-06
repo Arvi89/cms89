@@ -253,6 +253,8 @@
 .theme-design-card .form-section h3 {
     font:
         600 0.7rem/1.4 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     text-transform: uppercase;
     letter-spacing: 0.1em;

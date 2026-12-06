@@ -31,6 +31,8 @@
     color: #9a9f94;
     font:
         19px/1 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 :where(.rich-text-editor) .block-gutter .block-grip {
@@ -78,6 +80,8 @@
     color: #596451;
     font:
         13px/1.4 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 :where(.rich-text-editor) .block-announcement {
@@ -117,7 +121,11 @@
     background: #fff;
     color: #3e4738;
     box-shadow: 0 8px 32px #172c2226;
-    font-family: 'Segoe UI', sans-serif;
+    font-family:
+        'Segoe UI',
+        system-ui,
+        -apple-system,
+        sans-serif;
 }
 :where(.rich-text-editor) .table-context-menu {
     width: 210px;
@@ -136,6 +144,8 @@
     color: inherit;
     font:
         0.75rem/1.4 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     text-align: left;
 }
@@ -194,6 +204,8 @@
     transition: opacity 0.1s;
     font:
         15px/1 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     z-index: 3;
 }

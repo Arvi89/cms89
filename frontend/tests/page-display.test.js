@@ -1,6 +1,7 @@
 import { after, afterEach, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compileComponent, createTestDom } from './helpers/svelte.js';
+import { insertBlock } from './helpers/editor.js';
 import { updateDynamicBlock, canInsertDynamicBlock } from '../editor/core/dynamic-block.js';
 
 const pageId = 'a'.repeat(32);
@@ -2154,7 +2155,7 @@ test('a reusable PDF inserts a document card and reaches the versioned page save
         };
     });
     await settle();
-    target.querySelector('button[aria-label="File"]').click();
+    await insertBlock(target, 'File', settle);
     await settle();
     const query = new URL(
         requests.find((request) => request.url.startsWith(config.mediaLibraryUrl + '?')).url,
@@ -2205,7 +2206,7 @@ test('saving a video link from the editor reuses the library and inserts a light
         };
     });
     await settle();
-    target.querySelector('button[aria-label="Video"]').click();
+    await insertBlock(target, 'Video', settle);
     await settle();
     target.querySelector('[data-media-tab="video"]').click();
     await settle();
@@ -2250,7 +2251,7 @@ test('the mounted page editor discovers a plugin block and saves its document no
     await settle();
     const editor = target.querySelector('.tiptap').editor;
     assert.equal(canInsertDynamicBlock(editor, 'contact.form'), true);
-    target.querySelector('button[aria-label="Contact form"]').click();
+    await insertBlock(target, 'Contact form', settle);
     await settle();
     assert.equal(target.querySelector('.dynamic-block-heading strong').textContent, 'Contact form');
     assert.match(target.querySelector('.dynamic-block-preview').textContent, /private inbox/);

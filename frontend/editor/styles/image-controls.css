@@ -25,6 +25,8 @@
     transition: opacity 0.1s;
     font:
         13px/1.3 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 :where(.rich-text-editor) .content-image[data-image-align='left'] .image-tools {
@@ -49,6 +51,8 @@
     color: inherit;
     font:
         18px/1 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 :where(.rich-text-editor) .image-tools button:hover,
@@ -157,6 +161,8 @@
     color: #53664e;
     font:
         12px/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 :where(.rich-text-editor) .image-caption-editor[hidden] {
@@ -181,6 +187,8 @@
     color: #254435;
     font:
         13px/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 :where(.rich-text-editor) .image-caption-actions {
@@ -198,6 +206,8 @@
     color: #426139;
     font:
         12px/1.4 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 :where(.rich-text-editor) .image-caption-actions button:first-child {

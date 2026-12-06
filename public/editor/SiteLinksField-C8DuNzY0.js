@@ -1,7 +1,7 @@
-import { p as z, i as B, c as k, f as _, s as n, e as N } from "./disclose-version-BFgD_46C.js";
-import { j as C, m as D, a as G, b as O, h as u, i as H, p as K, s as r, g as t, f as y, c as i, d as P } from "./main-D6uRxX3I.js";
-import { e as Q } from "./each-B77oBsye.js";
-import { p as V } from "./props-CkCw5OF2.js";
+import { p as z, i as B, c as k, f as _, s as n, e as N } from "./disclose-version-sMFylMtK.js";
+import { j as C, m as D, a as G, b as O, h as u, i as H, p as K, s as r, g as t, f as y, c as i, d as P } from "./main-D1SNM3Tj.js";
+import { e as Q } from "./each-sBgdWjt4.js";
+import { p as V } from "./props-DActbi63.js";
 var X = _('<p class="microcopy">Add the contact or social links your visitors should see.</p>'), Y = _('<div class="site-link-row svelte-57owpx"><div><label class="svelte-57owpx">Label<input maxlength="60" placeholder="For example, Instagram" class="svelte-57owpx"/></label></div> <div><label class="svelte-57owpx">Web address<input type="url" maxlength="2048" placeholder="https://example.com/profile" class="svelte-57owpx"/></label></div> <div class="site-link-actions svelte-57owpx"><button type="button" class="icon-button svelte-57owpx">↑</button><button type="button" class="icon-button svelte-57owpx">↓</button><button type="button" class="text-link">Remove</button></div></div>'), Z = _('<div class="site-links-field"><!> <!> <button type="button" class="button button-secondary button-small">Add link</button> <p class="microcopy">Up to eight links, in the order shown. Themes choose their placement.</p></div>');
 function lt(j, g) {
   const p = z();

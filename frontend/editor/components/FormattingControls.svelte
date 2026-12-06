@@ -3,7 +3,8 @@
     import TextOptionsMenu from './TextOptionsMenu.svelte';
     import { getAction, canRunAction } from '../core/actions.js';
     let { editor, transaction, locked, onaction } = $props();
-    const primary = ['bold', 'italic', 'underline', 'strike', 'code', 'link'];
+    // Strikethrough and inline code sit in the More text formatting menu to keep the toolbar on one row.
+    const primary = ['bold', 'italic', 'underline', 'link'];
 </script>
 
 <div class="toolbar-group shared-formatting">
@@ -14,8 +15,6 @@
             class:format-bold={id === 'bold'}
             class:format-italic={id === 'italic'}
             class:format-underline={id === 'underline'}
-            class:format-strike={id === 'strike'}
-            class:format-code={id === 'code'}
             aria-label={action.label}
             title={action.label}
             aria-pressed={id !== 'link' ? transaction >= 0 && !!editor?.isActive(id) : undefined}

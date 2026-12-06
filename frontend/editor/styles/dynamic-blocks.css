@@ -19,6 +19,8 @@
     gap: 12px;
     font:
         0.85rem 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     margin-bottom: 16px;
 }
@@ -33,6 +35,8 @@
 .rich-text-editor .dynamic-block-preview {
     font:
         0.78rem/1.6 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     color: #7a8971;
 }
@@ -45,6 +49,8 @@
     padding-top: 11px;
     font:
         0.73rem/1.5 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
 }
 .rich-text-editor .dynamic-block-settings > summary {

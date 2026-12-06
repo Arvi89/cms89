@@ -1,6 +1,7 @@
 import { after, afterEach, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compileModule, createTestDom } from './helpers/svelte.js';
+import { insertBlock, insertChoices } from './helpers/editor.js';
 
 const paragraph = (text) => ({ type: 'paragraph', ...(text ? { content: [{ type: 'text', text }] } : {}) });
 const documentWith = (text) => ({ version: 1, type: 'doc', content: [paragraph(text)] });
@@ -293,11 +294,22 @@ function testBlock(name = 'example.cards', label = 'Example cards') {
     };
 }
 
+async function offersExampleCards(handle) {
+    handle.target.querySelector('button[aria-label="Insert block"]').click();
+    await settle();
+    const offered = insertChoices(handle.target).some((button) => button.textContent.includes('Example cards'));
+    handle.target
+        .querySelector('.action-picker input')
+        .dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
+    return offered;
+}
+
 test('custom blocks are local to an editor and slash insertion opens undoable local settings', async () => {
     const first = createEditor({ customBlocks: [testBlock()] });
     const second = createEditor();
-    assert.ok(first.target.querySelector('button[aria-label="Example cards"]'));
-    assert.equal(second.target.querySelector('button[aria-label="Example cards"]'), null);
+    assert.equal(await offersExampleCards(first), true);
+    assert.equal(await offersExampleCards(second), false);
     await type(first, '/collection');
     const popup = first.target.querySelector('.action-picker');
     assert.ok(popup);
@@ -322,7 +334,17 @@ test('custom blocks are local to an editor and slash insertion opens undoable lo
     await settle();
     assert.equal(first.api.getDocument().content[0].attrs.settings.layout, 'grid');
     assert.equal(layout.value, 'grid');
-    assert.equal(first.target.querySelector('button[aria-label="Example cards"]').disabled, true);
+    first.target.querySelector('button[aria-label="Insert block"]').click();
+    await settle();
+    assert.equal(
+        insertChoices(first.target).find((button) => button.textContent.includes('Example cards')).disabled,
+        true,
+        'one instance per document',
+    );
+    first.target
+        .querySelector('.action-picker input')
+        .dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
     const serialized = JSON.stringify(first.api.getDocument());
     first.api.setEditable(false);
     await settle();
@@ -407,14 +429,25 @@ test('custom instance limits reject pasted duplicates and custom node groups rem
     assert.equal(JSON.stringify(handle.api.getDocument()), before);
     handle.engine.commands.setNodeSelection(0);
     await settle();
-    const duplicate = handle.target.querySelector('button[aria-label="Example cards"]');
+    handle.target.querySelector('button[aria-label="Insert block"]').click();
+    await settle();
+    const duplicate = insertChoices(handle.target).find((button) => button.textContent.includes('Example cards'));
     assert.equal(duplicate.disabled, true);
 });
 
 test('pattern surfaces stay hidden unless the embedding app supplies callbacks', async () => {
     const handle = createEditor();
     await settle();
-    assert.equal(handle.target.querySelector('button[aria-label="Patterns"]'), null);
+    handle.target.querySelector('button[aria-label="Insert block"]').click();
+    await settle();
+    assert.equal(
+        insertChoices(handle.target).some((button) => button.textContent.includes('Patterns')),
+        false,
+    );
+    handle.target
+        .querySelector('.action-picker input')
+        .dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
     assert.equal(
         [...handle.target.querySelectorAll('[role="menuitem"]')].some((button) =>
             button.textContent.includes('Save as pattern'),
@@ -435,7 +468,7 @@ test('toolbar and slash pattern callbacks preserve the document until the host c
     const requests = [];
     const handle = createEditor({ onRequestPatterns: (request) => requests.push(request) });
     await settle();
-    handle.target.querySelector('button[aria-label="Patterns"]').click();
+    await insertBlock(handle.target, 'Patterns', settle);
     await settle();
     assert.equal(requests.length, 1);
     assert.equal(requests[0].editor, handle.engine);

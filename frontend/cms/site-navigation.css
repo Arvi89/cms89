@@ -209,6 +209,8 @@
 .navigation-item-type {
     font:
         600 0.59rem/1.4 'Segoe UI',
+        system-ui,
+        -apple-system,
         sans-serif;
     text-transform: uppercase;
     letter-spacing: 0.07em;
