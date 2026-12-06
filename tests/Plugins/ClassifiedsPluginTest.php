@@ -254,7 +254,9 @@ final class ClassifiedsPluginTest extends WebTestCase
 
         $this->browser->request('POST', $postUrl, $form);
         self::assertResponseRedirects('/account/classifieds', 303);
-        $listing = self::getContainer()->get(ListingRepository::class)->mine($owner, 1)['items'][0];
+        // Both listings can share a submission second, so pick this one by title rather than by position.
+        $records = self::getContainer()->get(ListingRepository::class)->mine($owner, 1)['items'];
+        $listing = array_values(array_filter($records, static fn (Listing $listing): bool => 'Looking for an apartment' === $listing->getTitle()))[0];
         $id = $listing->getId();
         self::assertSame('housing', $listing->getTopic()?->getSlug());
         self::assertSame([
