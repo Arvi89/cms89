@@ -110,7 +110,9 @@ symfony console messenger:consume ai_moderation --time-limit=3600 --memory-limit
 ~~~
 
 For production, supervise this command and restart workers after deployment.
-A scheduled short worker is also supported using --time-limit=60. The Doctrine
+A scheduled short worker is also supported using --time-limit=60. If checks stay queued
+or in progress for more than 15 minutes, the admin overview shows **Stalled comment
+checks** with a link to the queued reviews. The Doctrine
 queue shares the comment transaction, so a failed submission cannot leave an AI
 job for a comment that was rolled back. Queue tables are created through the
 application migration, never on the first public request. Request processing runs

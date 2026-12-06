@@ -14,6 +14,9 @@ publication date. Scheduled updates keep the original publication date. If an
 item fails, the publisher records it in Publishing and the application log
 and continues with the other due items. Correct the draft and schedule it again.
 Restored schedules are paused until explicitly rescheduled.
+If scheduled items are still waiting five minutes after their time, the admin
+overview shows **Overdue scheduled publications**. That usually means
+cron is not running the command above.
 
 Shared previews are signed, expiring links to a saved snapshot. Creating a new
 link revokes the old one. Anyone holding a valid link can read its snapshot and

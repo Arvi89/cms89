@@ -8,6 +8,7 @@ use App\Blog\Contracts\CommentReviewAvailability;
 use App\Plugins\Contracts\PluginManager;
 use Cms89\AiModeration\Application\ReviewQueue;
 use Cms89\AiModeration\Domain\Assessment;
+use Cms89\AiModeration\Infrastructure\Admin\StalledChecksAttention;
 use Cms89\AiModeration\Infrastructure\CommentReviewQueue;
 use Cms89\AiModeration\Infrastructure\Persistence\DoctrineAssessmentRepository;
 use Cms89\ContactForm\Domain\Submission;
@@ -19,6 +20,7 @@ use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
 use Doctrine\ORM\ORMSetup;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
 
 final class PluginAttentionProvidersTest extends KernelTestCase
 {
@@ -124,6 +126,42 @@ final class PluginAttentionProvidersTest extends KernelTestCase
         $unread->markRead();
         $repository->save($unread);
         self::assertSame([], $provider->items());
+    }
+
+    public function testChecksWaitingPastTheGracePeriodAreReportedAsStalled(): void
+    {
+        $repository = new DoctrineAssessmentRepository($this->em);
+        $clock = new MockClock('2030-01-01 12:00:00 UTC');
+        $provider = new StalledChecksAttention($repository, $this->plugins(true), $clock);
+        $queued = $this->assessment(0);
+        $checking = $this->assessment(1);
+        $checking->start();
+        $recent = $this->assessment(2);
+        $finished = $this->assessment(3);
+        $finished->complete(false, [], 'Clear.');
+        foreach ([$queued, $checking, $recent, $finished] as $assessment) {
+            $repository->save($assessment);
+        }
+        $age = fn (Assessment $assessment, string $updatedAt) => $this->em->getConnection()->update(
+            'plugin_ai_comment_reviews', ['updated_at' => $updatedAt], ['comment_id' => $assessment->getCommentId()],
+        );
+        $age($queued, '2030-01-01 11:00:00');
+        $age($checking, '2030-01-01 11:40:00');
+        $age($recent, '2030-01-01 11:50:00');
+        $age($finished, '2030-01-01 10:00:00');
+
+        $items = $provider->items();
+        self::assertCount(1, $items);
+        self::assertSame('ai-moderation.stalled', $items[0]->id);
+        self::assertSame(2, $items[0]->count, 'Queued and in-progress checks older than 15 minutes; not recent or finished ones.');
+        self::assertSame(['filter' => 'queued'], $items[0]->parameters);
+        self::assertSame('ai-moderation', $items[0]->pluginId);
+        self::assertStringContainsString('messenger:consume ai_moderation', $items[0]->description);
+
+        self::assertSame([], (new StalledChecksAttention($repository, $this->plugins(false), $clock))->items(), 'A disabled plugin leaves its queue alone.');
+
+        $clock->modify('2030-01-01 11:10:00');
+        self::assertSame([], $provider->items(), 'Nothing has waited 15 minutes yet.');
     }
 
     private function assessment(int $index): Assessment

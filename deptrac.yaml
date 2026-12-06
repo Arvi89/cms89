@@ -272,7 +272,7 @@ deptrac:
         PublishingContracts: [SharedErrors]
         PublishingDomain: [SharedErrors]
         PublishingApplication: [PublishingContracts, PublishingDomain, Symfony, PsrLog, SharedErrors]
-        PublishingInfrastructure: [PublishingContracts, PublishingDomain, Doctrine, Symfony, SharedErrors]
+        PublishingInfrastructure: [AdminContracts, PublishingContracts, PublishingDomain, Doctrine, Symfony, SharedErrors]
         PublishingUI: [PublishingContracts, PublishingApplication, PublishingDomain, ContentContracts, MediaContracts, SiteContracts, Symfony, Twig, SharedErrors]
         AdminContracts: [SharedErrors]
         AdminUI: [AdminContracts, BlogContracts, ContentContracts, MediaContracts, PatternsContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, Twig, PsrLog, SharedErrors]
