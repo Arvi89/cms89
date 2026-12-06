@@ -20,6 +20,44 @@ jobs:
       - run: php bin/console doctrine:migrations:migrate --no-interaction
       - run: composer check
 
+  # SQLite is the default; this job keeps PostgreSQL installs working.
+  php-postgresql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: cms89
+          POSTGRES_PASSWORD: cms89
+          POSTGRES_DB: cms89
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cms89"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://cms89:cms89@127.0.0.1:5432/cms89?serverVersion=17&charset=utf8
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ctype, dom, exif, fileinfo, gd, iconv, mbstring, pdo_pgsql, pdo_sqlite, zip
+          tools: composer:v2
+          coverage: none
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Migrate a fresh PostgreSQL database
+        run: |
+          php bin/console doctrine:migrations:migrate --no-interaction
+          php bin/console doctrine:migrations:up-to-date
+          php bin/console doctrine:schema:validate
+      - name: Run the PHP tests against PostgreSQL
+        run: |
+          php bin/console doctrine:database:create --env=test --if-not-exists
+          php vendor/bin/phpunit
+
   frontend:
     runs-on: ubuntu-latest
     steps:

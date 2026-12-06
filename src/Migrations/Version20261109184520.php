@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Migrations;
 
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
@@ -19,6 +20,9 @@ final class Version20261109184520 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        if (!$this->platform instanceof SQLitePlatform) {
+            return; // Other databases get this schema from the baseline migration.
+        }
         // this up() migration is auto-generated, please modify it to your needs
         $this->addSql('CREATE TABLE mcp_actions (id VARCHAR(32) NOT NULL, connection_id VARCHAR(32) NOT NULL, actor_id VARCHAR(32) NOT NULL, request_id VARCHAR(80) NOT NULL, input_hash VARCHAR(64) NOT NULL, tool VARCHAR(50) NOT NULL, result CLOB NOT NULL, created_at DATETIME NOT NULL, PRIMARY KEY (id))');
         $this->addSql('CREATE INDEX mcp_action_connection ON mcp_actions (connection_id, created_at)');
@@ -30,6 +34,9 @@ final class Version20261109184520 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
+        if (!$this->platform instanceof SQLitePlatform) {
+            return; // Other databases get this schema from the baseline migration.
+        }
         // this down() migration is auto-generated, please modify it to your needs
         $this->addSql('DROP TABLE mcp_actions');
         $this->addSql('DROP TABLE mcp_connections');

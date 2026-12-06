@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Migrations;
 
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
@@ -16,6 +17,9 @@ final class Version20261102213652 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        if (!$this->platform instanceof SQLitePlatform) {
+            return; // Other databases get this schema from the baseline migration.
+        }
         $this->addSql('ALTER TABLE content_pages ADD COLUMN show_title BOOLEAN DEFAULT 1 NOT NULL');
         $this->addSql('ALTER TABLE content_pages ADD COLUMN show_date BOOLEAN DEFAULT 1 NOT NULL');
         $this->addSql('ALTER TABLE content_pages ADD COLUMN published_show_title BOOLEAN DEFAULT 1 NOT NULL');
@@ -28,6 +32,9 @@ final class Version20261102213652 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
+        if (!$this->platform instanceof SQLitePlatform) {
+            return; // Other databases get this schema from the baseline migration.
+        }
         $this->addSql('CREATE TEMPORARY TABLE __temp__content_pages AS SELECT title, slug, content, draft_document, published_title, published_slug, published_content, published_document, draft_version, status, created_at, updated_at, published_at, id FROM content_pages');
         $this->addSql('DROP TABLE content_pages');
         $this->addSql('CREATE TABLE content_pages (title VARCHAR(200) NOT NULL, slug VARCHAR(160) NOT NULL, content CLOB NOT NULL, draft_document CLOB DEFAULT NULL, published_title VARCHAR(200) DEFAULT NULL, published_slug VARCHAR(160) DEFAULT NULL, published_content CLOB DEFAULT NULL, published_document CLOB DEFAULT NULL, draft_version INTEGER DEFAULT 1 NOT NULL, status VARCHAR(20) NOT NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, published_at DATETIME DEFAULT NULL, id VARCHAR(32) NOT NULL, PRIMARY KEY (id))');

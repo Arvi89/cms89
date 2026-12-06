@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Migrations;
 
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
@@ -19,6 +20,9 @@ final class Version20261102160726 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        if (!$this->platform instanceof SQLitePlatform) {
+            return; // Other databases get this schema from the baseline migration.
+        }
         // this up() migration is auto-generated, please modify it to your needs
         $this->addSql('CREATE TEMPORARY TABLE __temp__content_pages AS SELECT title, slug, content, status, created_at, updated_at, published_at, id FROM content_pages');
         $this->addSql('DROP TABLE content_pages');
@@ -32,6 +36,9 @@ final class Version20261102160726 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
+        if (!$this->platform instanceof SQLitePlatform) {
+            return; // Other databases get this schema from the baseline migration.
+        }
         // this down() migration is auto-generated, please modify it to your needs
         $this->addSql('CREATE TEMPORARY TABLE __temp__content_pages AS SELECT title, slug, content, status, created_at, updated_at, published_at, id FROM content_pages');
         $this->addSql('DROP TABLE content_pages');

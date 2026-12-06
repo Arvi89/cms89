@@ -55,10 +55,16 @@ linting, container validation, and Doctrine schema validation. Run PHPStan alone
 types. New code must pass without adding to it; remove entries as you fix them.
 Functional tests share the disposable `var/data_test.db` database through
 tests/Support/TestDatabase.php, which verifies its resolved project path before
-resetting it. Run PHP suites serially; separate PHP test processes must not reset
+resetting it. With a PostgreSQL or MySQL `DATABASE_URL`, the test environment uses
+a database named after it with a `_test` suffix (create it once with
+`php bin/console doctrine:database:create --env=test`), and TestDatabase refuses
+any other name. Run PHP suites serially; separate PHP test processes must not reset
 that same database concurrently. Migration and overlapping-writer tests use
-isolated temporary SQLite databases. Migration coverage includes fresh installs,
-legacy snapshot preservation, and indexed draft/published media references.
+isolated temporary SQLite databases. Migrations written after the December 2026
+baselines run on every supported database, so check new ones on SQLite and
+PostgreSQL (the CI job does); use `$this->platform` for statements that differ.
+Migration coverage includes fresh installs, legacy snapshot preservation, and
+indexed draft/published media references.
 Credential storage is also checked with PHP opcode caching enabled, protecting
 immediate key replacement/removal even when timestamp validation is disabled.
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Migrations;
 
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
@@ -19,6 +20,9 @@ final class Version20261109010627 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        if (!$this->platform instanceof SQLitePlatform) {
+            return; // Other databases get this schema from the baseline migration.
+        }
         // this up() migration is auto-generated, please modify it to your needs
         $this->addSql('CREATE TABLE blog_series (title VARCHAR(100) NOT NULL, slug VARCHAR(100) NOT NULL, description CLOB NOT NULL, post_ids CLOB NOT NULL, version INTEGER DEFAULT 1 NOT NULL, id VARCHAR(32) NOT NULL, PRIMARY KEY (id))');
         $this->addSql('CREATE UNIQUE INDEX UNIQ_AF5FA4EC989D9B62 ON blog_series (slug)');
@@ -35,6 +39,9 @@ final class Version20261109010627 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
+        if (!$this->platform instanceof SQLitePlatform) {
+            return; // Other databases get this schema from the baseline migration.
+        }
         // this down() migration is auto-generated, please modify it to your needs
         $this->addSql('DROP TABLE blog_series');
         $this->addSql('CREATE TEMPORARY TABLE __temp__blog_posts AS SELECT title, slug, document, text, excerpt, featured_image, published_featured_image, show_title, show_date, published_title, published_slug, published_document, published_text, published_excerpt, published_show_title, published_show_date, seo, published_seo, taxonomy_ids, published_taxonomy_ids, draft_version, status, created_at, updated_at, published_updated_at, published_at, id FROM blog_posts');

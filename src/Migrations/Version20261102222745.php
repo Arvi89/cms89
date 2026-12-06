@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Migrations;
 
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
@@ -16,6 +17,9 @@ final class Version20261102222745 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        if (!$this->platform instanceof SQLitePlatform) {
+            return; // Other databases get this schema from the baseline migration.
+        }
         $this->addSql('CREATE TABLE blog_comments (post_id VARCHAR(32) NOT NULL, author_id VARCHAR(32) NOT NULL, author_name VARCHAR(80) NOT NULL, body CLOB NOT NULL, status VARCHAR(20) NOT NULL, version INTEGER DEFAULT 1 NOT NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, id VARCHAR(32) NOT NULL, PRIMARY KEY (id))');
         $this->addSql('CREATE INDEX blog_comment_post_status_date ON blog_comments (post_id, status, created_at, id)');
         $this->addSql('CREATE INDEX blog_comment_moderation_date ON blog_comments (status, created_at, id)');
@@ -54,6 +58,9 @@ final class Version20261102222745 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
+        if (!$this->platform instanceof SQLitePlatform) {
+            return; // Other databases get this schema from the baseline migration.
+        }
         $this->addSql('DROP TABLE blog_comments');
         $this->addSql('CREATE TEMPORARY TABLE __temp__content_pages AS SELECT title, slug, content, draft_document, published_title, published_slug, published_content, published_document, show_title, show_date, published_show_title, published_show_date, draft_version, status, created_at, updated_at, published_at, id FROM content_pages');
         $this->addSql('DROP TABLE content_pages');

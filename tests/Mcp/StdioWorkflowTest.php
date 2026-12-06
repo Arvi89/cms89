@@ -29,7 +29,7 @@ final class StdioWorkflowTest extends KernelTestCase
         TestDatabase::reset($em);
         $user = self::getContainer()->get(ManageUsers::class)->create('stdio@mcp.test', 'test-password-123', 'editor', 'Local editor', 'stdio-editor');
         $connection = self::getContainer()->get(Connections::class)->create($user->id, 'Desktop client', ['read', 'draft', 'preview'], 7, 'https://cms.example.test/site');
-        $client = new McpStdioClient($connection['token'], $em->getConnection()->getParams()['path']);
+        $client = new McpStdioClient($connection['token'], $em->getConnection());
         try {
             $list = $client->request('tools/list')['result']['tools'];
             $names = array_column($list, 'name');

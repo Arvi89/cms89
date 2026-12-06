@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Migrations;
 
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
@@ -16,6 +17,9 @@ final class Version20261102232856 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        if (!$this->platform instanceof SQLitePlatform) {
+            return; // Other databases get this schema from the baseline migration.
+        }
         $this->addSql('CREATE TABLE blog_post_taxonomies (draft BOOLEAN NOT NULL, published BOOLEAN NOT NULL, post_id VARCHAR(32) NOT NULL, term_id VARCHAR(32) NOT NULL, PRIMARY KEY (post_id, term_id))');
         $this->addSql('CREATE INDEX blog_term_published ON blog_post_taxonomies (term_id, published, post_id)');
         $this->addSql('CREATE TABLE blog_taxonomy_terms (type VARCHAR(20) NOT NULL, name VARCHAR(100) NOT NULL, slug VARCHAR(100) NOT NULL, version INTEGER DEFAULT 1 NOT NULL, id VARCHAR(32) NOT NULL, PRIMARY KEY (id))');
@@ -78,6 +82,9 @@ final class Version20261102232856 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
+        if (!$this->platform instanceof SQLitePlatform) {
+            return; // Other databases get this schema from the baseline migration.
+        }
         $this->addSql('DROP TABLE blog_post_taxonomies');
         $this->addSql('DROP TABLE blog_taxonomy_terms');
         $this->addSql('DROP TABLE content_patterns');

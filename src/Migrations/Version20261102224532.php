@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Migrations;
 
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
@@ -16,6 +17,9 @@ final class Version20261102224532 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        if (!$this->platform instanceof SQLitePlatform) {
+            return; // Other databases get this schema from the baseline migration.
+        }
         $this->addSql('ALTER TABLE blog_posts ADD COLUMN featured_image CLOB DEFAULT NULL');
         $this->addSql('ALTER TABLE blog_posts ADD COLUMN published_featured_image CLOB DEFAULT NULL');
         foreach ($this->connection->fetchAllAssociative("SELECT id, content, published_content, draft_document, published_document, status FROM content_pages WHERE route_key = 'blog.index'") as $row) {
@@ -61,6 +65,9 @@ final class Version20261102224532 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
+        if (!$this->platform instanceof SQLitePlatform) {
+            return; // Other databases get this schema from the baseline migration.
+        }
         $this->addSql('CREATE TEMPORARY TABLE __temp__blog_posts AS SELECT title, slug, document, text, excerpt, show_title, show_date, published_title, published_slug, published_document, published_text, published_excerpt, published_show_title, published_show_date, draft_version, status, created_at, updated_at, published_at, id FROM blog_posts');
         $this->addSql('DROP TABLE blog_posts');
         $this->addSql('CREATE TABLE blog_posts (title VARCHAR(200) NOT NULL, slug VARCHAR(160) NOT NULL, document CLOB NOT NULL, text CLOB NOT NULL, excerpt VARCHAR(500) NOT NULL, show_title BOOLEAN NOT NULL, show_date BOOLEAN NOT NULL, published_title VARCHAR(200) DEFAULT NULL, published_slug VARCHAR(160) DEFAULT NULL, published_document CLOB DEFAULT NULL, published_text CLOB DEFAULT NULL, published_excerpt VARCHAR(500) DEFAULT NULL, published_show_title BOOLEAN NOT NULL, published_show_date BOOLEAN NOT NULL, draft_version INTEGER DEFAULT 1 NOT NULL, status VARCHAR(20) NOT NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, published_at DATETIME DEFAULT NULL, id VARCHAR(32) NOT NULL, PRIMARY KEY (id))');

@@ -22,6 +22,7 @@ use App\Publishing\Contracts\PublicationWorkflow;
 use App\Publishing\Domain\PublicationRepository;
 use App\Shared\Error\UserFacingError;
 use App\Tests\Support\TestDatabase;
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -215,7 +216,11 @@ final class BackupWorkflowTest extends WebTestCase
     public function testExistingVersionOneArchiveCanStillBeReviewedAndRestored(): void
     {
         self::bootKernel();
-        TestDatabase::reset(self::getContainer()->get(EntityManagerInterface::class));
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        if (!$em->getConnection()->getDatabasePlatform() instanceof SQLitePlatform) {
+            self::markTestSkipped('The fixture was exported from SQLite; archives restore into the same kind of database.');
+        }
+        TestDatabase::reset($em);
         // Exported by d98a7a8 from a site with one published page and no bundled files.
         $archive = __DIR__.'/fixtures/content-v1.zip';
         $backups = self::getContainer()->get(SiteBackups::class);

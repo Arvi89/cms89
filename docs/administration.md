@@ -13,6 +13,15 @@ saving through that fallback deliberately replaces rich formatting with paragrap
 SQLite is the development default. Database files, sessions, and local backups
 live under `var/` and are ignored by Git. No default account is seeded.
 
+PostgreSQL and MySQL 8 also work. Set `DATABASE_URL`, including `serverVersion`,
+in `.env.local` before the first `doctrine:migrations:migrate`. On those databases
+a baseline migration for the core and one for each plugin create the current
+schema in one step; the older migrations only run on SQLite. CI runs the PHP tests
+on PostgreSQL 17; MySQL is not tested in CI. Moving an existing SQLite site to
+another database is not automated. On SQLite, the first `migrate` after this change
+records the baselines with a "did not result in any SQL statements" warning; that
+is expected.
+
 Sign-ins use a CMS89-specific browser-session cookie and native file storage in
 `var/sessions/<environment>/`, outside the disposable cache and the shared system
 session directory. Idle session data is retained for eight hours, with PHP's

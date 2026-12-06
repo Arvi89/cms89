@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Migrations;
 
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
@@ -19,6 +20,9 @@ final class Version20261108001426 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        if (!$this->platform instanceof SQLitePlatform) {
+            return; // Other databases get this schema from the baseline migration.
+        }
         // this up() migration is auto-generated, please modify it to your needs
         $this->addSql('ALTER TABLE blog_comment_settings ADD COLUMN cooldown_seconds INTEGER DEFAULT 10 NOT NULL');
         $this->addSql('ALTER TABLE blog_comment_settings ADD COLUMN minute_limit INTEGER DEFAULT 5 NOT NULL');
@@ -30,6 +34,9 @@ final class Version20261108001426 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
+        if (!$this->platform instanceof SQLitePlatform) {
+            return; // Other databases get this schema from the baseline migration.
+        }
         // this down() migration is auto-generated, please modify it to your needs
         $this->addSql('CREATE TEMPORARY TABLE __temp__blog_comment_settings AS SELECT require_approval, version, id FROM blog_comment_settings');
         $this->addSql('DROP TABLE blog_comment_settings');

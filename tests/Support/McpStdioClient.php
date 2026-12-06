@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Symfony\Component\Process\InputStream;
 use Symfony\Component\Process\Process;
 
@@ -16,14 +18,22 @@ final class McpStdioClient
     private int $id = 0;
     private array $responses = [];
 
-    public function __construct(string $token, string $databasePath)
+    public function __construct(string $token, Connection $database)
     {
-        $expected = realpath(dirname(__DIR__, 2).'/var/data_test.db');
-        if (false === $expected || realpath($databasePath) !== $expected) {
+        $environment = ['CMS_MCP_TOKEN' => $token, 'APP_ENV' => 'test', 'APP_DEBUG' => '0'];
+        if ($database->getDatabasePlatform() instanceof SQLitePlatform) {
+            $path = (string) ($database->getParams()['path'] ?? '');
+            $expected = realpath(dirname(__DIR__, 2).'/var/data_test.db');
+            if (false === $expected || realpath($path) !== $expected) {
+                throw new \RuntimeException('Refusing to launch MCP against a non-test database.');
+            }
+            $environment['DATABASE_URL'] = 'sqlite:///'.$path;
+        } elseif (!str_ends_with((string) ($database->getParams()['dbname'] ?? ''), '_test')) {
             throw new \RuntimeException('Refusing to launch MCP against a non-test database.');
         }
+        // A server database is inherited through DATABASE_URL; the test environment adds "_test".
         $this->input = new InputStream();
-        $this->process = new Process([PHP_BINARY, 'bin/console', 'mcp:server', 'cms', '--env=test', '--no-debug', '--no-ansi'], dirname(__DIR__, 2), ['CMS_MCP_TOKEN' => $token, 'DATABASE_URL' => 'sqlite:///'.$databasePath, 'APP_ENV' => 'test', 'APP_DEBUG' => '0']);
+        $this->process = new Process([PHP_BINARY, 'bin/console', 'mcp:server', 'cms', '--env=test', '--no-debug', '--no-ansi'], dirname(__DIR__, 2), $environment);
         $this->process->setInput($this->input);
         $this->process->setTimeout(20);
         $this->process->start();
