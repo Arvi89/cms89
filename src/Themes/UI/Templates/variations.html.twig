@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 {% block title %}{{ theme.name }} sidebars · CMS89{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{{ app.request.basePath }}/theme-admin.css?v=20261108d"><script src="{{ app.request.basePath }}/theme-areas.js?v=2" defer></script>{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ asset('theme-admin.css') }}"><script src="{{ asset('theme-areas.js') }}" defer></script>{% endblock %}
 {% block body %}
 <a class="back-link" href="{{ path('admin_themes') }}">← All themes</a>
 <div class="page-heading"><div><p class="eyebrow">{{ theme.name }} · Site structure</p><h1>Sidebars<span class="heading-dot">.</span></h1><p class="muted">Choose the sidebar arrangement for each kind of content. Every page following those rules updates together.</p></div></div>

@@ -48,9 +48,11 @@ media-library policy. Arbitrary embeds are not accepted.
 symfony composer check
 ```
 
-Runs PHPUnit, Deptrac, PHPStan (level 5), Symfony code style, configuration/template
+Runs PHPUnit, Deptrac, PHPStan (level 6), Symfony code style, configuration/template
 linting, container validation, and Doctrine schema validation. Run PHPStan alone with
 `symfony composer analyse`. It warms the development container first.
+`phpstan-baseline.neon` lists the existing level 6 findings, mostly missing array value
+types. New code must pass without adding to it; remove entries as you fix them.
 Functional tests share the disposable `var/data_test.db` database through
 tests/Support/TestDatabase.php, which verifies its resolved project path before
 resetting it. Run PHP suites serially; separate PHP test processes must not reset
@@ -94,7 +96,9 @@ whitespace from its output, so source formatting does not change what browsers d
 The build caps initial JavaScript at 50,000 gzip bytes for site navigation and 45,000 for site settings.
 It measures the admin shell scripts, shared entry point, and each screen's widgets with their static imports.
 When adding a widget that mounts on either screen at page load, add it to that screen in `vite.config.js`.
-The editor URLs include a content-derived asset version. No Vite server, Node
+Templates link files under `public/` with `asset('cms.css')`. The URL carries a hash of the
+file's content, so an edited stylesheet or script reaches browsers without a manual `?v=` bump.
+No Vite server, Node
 runtime, CDN, or frontend dependency installation is required to run/deploy the CMS.
 Composer installation does not invoke npm.
 

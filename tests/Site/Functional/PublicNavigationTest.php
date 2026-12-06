@@ -211,7 +211,7 @@ final class PublicNavigationTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('nav[aria-label="Main navigation"] details>summary .site-menu-label', 'Welcome');
         self::assertSelectorExists('nav[aria-label="Main navigation"] details a[aria-label="Welcome overview"][href="/"][aria-current="page"]');
-        self::assertSelectorExists('script[type="module"][src="/navigation.js?v=2"]');
+        self::assertSelectorExists('script[type="module"][src^="/navigation.js?v="]');
         $this->browser->request('GET', '/nested-public');
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('.article-end');

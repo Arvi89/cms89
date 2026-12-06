@@ -2,7 +2,7 @@
 {% import '_icons.html.twig' as ui %}
 {% block title %}Overview · CMS89{% endblock %}
 {% block page_styles %}
-<link rel="stylesheet" href="{{ app.request.basePath }}/workspace-overview.css?v=4">
+<link rel="stylesheet" href="{{ asset('workspace-overview.css') }}">
 {% endblock %}
 {% block body %}
 {% set timezone = identity.timezone ?? 'UTC' %}

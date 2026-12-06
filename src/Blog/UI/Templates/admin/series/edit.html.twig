@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 {% block title %}{{ item ? item.title : 'New series' }} · CMS89{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{{ app.request.basePath }}/series.css?v=1">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ asset('series.css') }}">{% endblock %}
 {% block body %}
 <div class="page-heading"><div><p class="eyebrow">Connected stories</p><h1>{{ item ? 'Edit series' : 'Create a series' }}</h1></div><a class="button button-secondary" href="{{ path('admin_series') }}">All series</a></div>
 {{ form_start(form,{attr:{class:'series-editor'}}) }}{{ form_errors(form) }}
@@ -12,5 +12,5 @@
 </ol>{% if members is empty %}<p class="microcopy">No posts assigned yet. Save this series, then select it in a post's Reading settings.</p>{% endif %}<p class="sr-only" data-order-announcement aria-live="polite"></p>
 </section><button class="button" type="submit">Save series</button>{{ form_end(form) }}
 {% if item %}<form class="series-remove" action="{{ path('admin_series_delete',{id:item.id}) }}" method="post"><input type="hidden" name="_token" value="{{ csrf_token('delete_series_'~item.id) }}"><input type="hidden" name="version" value="{{ item.version }}"><button class="text-link danger-text" type="submit"{% if members %} disabled{% endif %}>Remove empty series</button></form>{% endif %}
-<script type="module" src="{{ app.request.basePath }}/series-order.js?v=1"></script>
+<script type="module" src="{{ asset('series-order.js') }}"></script>
 {% endblock %}

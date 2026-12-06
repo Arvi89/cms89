@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 {% block title %}{{ editing ? 'Edit' : 'Add' }} {{ block_type.label }} · CMS89{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{{ app.request.basePath }}/theme-admin.css?v=20261108d">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ asset('theme-admin.css') }}">{% endblock %}
 {% block body %}
 <a class="back-link" href="{{ path('admin_theme_areas', {id:theme.id,variation:variation ? variation.id : null,sidebar:sidebar_query,region:sidebar_region_query}) }}">← {{ sidebar_editing ? (variation ? variation.name : (sidebar_multi ? area.label : 'Default sidebar')) : 'Theme areas' }}</a>
 <div class="page-heading"><div><p class="eyebrow">{{ theme.name }} · {{ variation ? variation.name : area.label }}</p><h1>{{ editing ? 'Edit' : 'Add' }} {{ block_type.label|lower }}<span class="heading-dot">.</span></h1><p class="muted">Make it useful for your readers. {{ sidebar_editing ? 'Save this block, then publish sidebars from the block list when ready.' : 'Save to preview before applying your design.' }}</p></div></div>

@@ -3,8 +3,8 @@
 {% set account_locale = site_identity().language %}
 {% block title %}{{ 'Sign in'|trans({}, 'site_member', account_locale) }} · {{ site_identity().name }}{% endblock %}
 {% block page_styles %}
-    <link rel="stylesheet" href="{{ app.request.basePath }}/sign-in.css?v=1">
-    <script src="{{ app.request.basePath }}/sign-in.js?v=2" defer></script>
+    <link rel="stylesheet" href="{{ asset('sign-in.css') }}">
+    <script src="{{ asset('sign-in.js') }}" defer></script>
 {% endblock %}
 {% block body %}
 <div class="sign-in-layout">

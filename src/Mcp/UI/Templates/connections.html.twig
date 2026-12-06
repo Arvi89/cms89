@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 {% block title %}AI connections · CMS89{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{{ app.request.basePath }}/mcp-connections.css?v=2">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ asset('mcp-connections.css') }}">{% endblock %}
 {% block body %}
 <div class="page-heading"><div><p class="eyebrow">Your editorial assistants</p><h1>AI connections</h1><p class="muted">Connect a local desktop or editor client. Each connection uses your editor account and only the access you choose.</p></div></div>
 {% if created %}
@@ -25,5 +25,5 @@
 {% if actions %}<section class="library mcp-library" aria-label="AI activity"><div class="library-toolbar"><h2>Recent activity</h2><p class="microcopy">Successful draft changes and preview actions. Draft edits also appear in revision history under your account.</p></div><div class="table-wrap" tabindex="0" role="region" aria-label="AI activity table"><table><thead><tr><th scope="col">Connection</th><th scope="col">Action</th><th scope="col">Content</th><th scope="col">When</th></tr></thead><tbody>
 {% for action in actions %}<tr><td>{{ names[action.connectionId]|default('Previous connection') }}</td><td>{{ action.tool|replace({'_':' '})|capitalize }}</td><td>{% if action.result.id|default(null) and action.result.type|default(null) in ['page','post'] %}<a href="{{ path(action.result.type=='page'?'admin_editor_edit':'admin_post_editor_edit',{id:action.result.id}) }}">{{ action.result.title|default(action.result.type|capitalize) }}{% if action.result.version|default(null) %} · v{{ action.result.version }}{% endif %}</a>{% endif %}</td><td>{{ action.createdAt|date('M j, Y, H:i') }}</td></tr>{% endfor %}
 </tbody></table></div></section>{% endif %}
-<script type="module" src="{{ app.request.basePath }}/mcp-connections.js?v=1"></script>
+<script type="module" src="{{ asset('mcp-connections.js') }}"></script>
 {% endblock %}

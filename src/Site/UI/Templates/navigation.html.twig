@@ -1,12 +1,11 @@
 {% extends 'base.html.twig' %}
-{% set asset_version = editor_asset_version() %}
 {% block title %}Site navigation · CMS89{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{{ app.request.basePath }}/editor/editor.css?v={{ asset_version }}">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ asset('editor/editor.css') }}">{% endblock %}
 {% block body %}
 <div data-navigation-config="{{ navigation_config|json_encode|e('html_attr') }}">
     <p class="eyebrow">Site structure</p><h1>Site navigation</h1>
     <p>Opening your homepage and menu settings…</p>
     <noscript><p>Enable JavaScript to organize navigation.</p></noscript>
 </div>
-<script type="module" src="{{ app.request.basePath }}/editor/editor.js?v={{ asset_version }}"></script>
+<script type="module" src="{{ asset('editor/editor.js') }}"></script>
 {% endblock %}

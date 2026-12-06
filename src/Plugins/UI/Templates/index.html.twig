@@ -2,8 +2,8 @@
 {% import '_icons.html.twig' as icons %}
 {% block title %}Plugins · CMS89{% endblock %}
 {% block page_styles %}
-    <link rel="stylesheet" href="{{ app.request.basePath }}/content-library.css?v=1">
-    <link rel="stylesheet" href="{{ app.request.basePath }}/plugin-admin.css?v=1">
+    <link rel="stylesheet" href="{{ asset('content-library.css') }}">
+    <link rel="stylesheet" href="{{ asset('plugin-admin.css') }}">
 {% endblock %}
 {% block body %}
     <div class="page-heading content-library-heading">

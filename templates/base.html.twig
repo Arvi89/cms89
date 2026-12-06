@@ -14,23 +14,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#173c36">
-    {% if is_admin %}<script src="{{ app.request.basePath }}/admin-appearance.js?v=1"></script>{% endif %}
+    {% if is_admin %}<script src="{{ asset('admin-appearance.js') }}"></script>{% endif %}
     <title>{% block title %}CMS89{% endblock %}</title>
     {% if identity.icon %}<link rel="icon" href="{{ path('content_image',{id:identity.icon.src|split('/')|last}) }}">{% endif %}
     {% block page_meta %}{% endblock %}
-    <link rel="stylesheet" href="{{ app.request.basePath }}/foundation.css?v=3">
-    <link rel="stylesheet" href="{{ app.request.basePath }}/cms.css?v=23">
-    <link rel="stylesheet" href="{{ app.request.basePath }}/document.css?v=11">
-    <link rel="stylesheet" href="{{ app.request.basePath }}/breadcrumbs.css?v=1">
-    {% if is_admin %}{% for stylesheet in plugin_styles(true) %}<link rel="stylesheet" href="{{ app.request.basePath }}/{{ stylesheet.path }}?v={{ stylesheet.version|url_encode }}">{% endfor %}{% endif %}
+    <link rel="stylesheet" href="{{ asset('foundation.css') }}">
+    <link rel="stylesheet" href="{{ asset('cms.css') }}">
+    <link rel="stylesheet" href="{{ asset('document.css') }}">
+    <link rel="stylesheet" href="{{ asset('breadcrumbs.css') }}">
+    {% if is_admin %}{% for stylesheet in plugin_styles(true) %}<link rel="stylesheet" href="{{ asset(stylesheet.path) }}">{% endfor %}{% endif %}
     {% block page_styles %}{% endblock %}
-    <link rel="stylesheet" href="{{ app.request.basePath }}/controls.css?v=3">
-    {% if is_admin %}<link rel="stylesheet" href="{{ app.request.basePath }}/admin-appearance.css?v=4">{% endif %}
+    <link rel="stylesheet" href="{{ asset('controls.css') }}">
+    {% if is_admin %}<link rel="stylesheet" href="{{ asset('admin-appearance.css') }}">{% endif %}
     {% if is_admin %}
-        <link rel="stylesheet" href="{{ app.request.basePath }}/workspace-search.css?v=2">
-        <link rel="stylesheet" href="{{ app.request.basePath }}/workspace-shell.css?v=3">
-        <script src="{{ app.request.basePath }}/cms.js?v=18" defer></script>
-        <script src="{{ app.request.basePath }}/workspace-search.js?v=6" defer></script>
+        <link rel="stylesheet" href="{{ asset('workspace-search.css') }}">
+        <link rel="stylesheet" href="{{ asset('workspace-shell.css') }}">
+        <script src="{{ asset('cms.js') }}" defer></script>
+        <script src="{{ asset('workspace-search.js') }}" defer></script>
     {% endif %}
 </head>
 <body class="{{ is_admin ? 'admin-layout' : (is_auth ? 'auth-layout' : 'public-layout') }}">
@@ -74,8 +74,8 @@
     <footer class="site-footer"><a class="brand-word" href="{{ path('app_home') }}">{{ identity.name }}<span class="status-dot"></span></a>{% if identity.tagline|trim %}<span>{{ identity.tagline }}</span>{% endif %}{% if is_granted('ROLE_EDITOR') %}<a href="{{ path('admin_home') }}">{{ 'Workspace'|trans({}, 'site_navigation', public_locale) }} {{ icons.icon('arrow', 14) }}</a>{% elseif not app.user %}<a href="{{ path('app_login') }}">{{ 'Sign in'|trans({}, 'site_navigation', public_locale) }} {{ icons.icon('arrow', 14) }}</a>{% endif %}</footer>
 {% endif %}
 {% if public_menu is defined and public_menu|filter(item => item.children is not empty)|length > 0 and not (force_public_layout|default(false)) %}
-    <script type="module" src="{{ app.request.basePath }}/navigation.js?v=2"></script>
+    <script type="module" src="{{ asset('navigation.js') }}"></script>
 {% endif %}
-{% if not is_admin and not (force_public_layout|default(false)) and ('data-gallery-lightbox="true"' in rendered_body or 'data-gallery-layout="slideshow"' in rendered_body) %}<script type="module" src="{{ app.request.basePath }}/galleries.js?v=1"></script>{% endif %}
+{% if not is_admin and not (force_public_layout|default(false)) and ('data-gallery-lightbox="true"' in rendered_body or 'data-gallery-layout="slideshow"' in rendered_body) %}<script type="module" src="{{ asset('galleries.js') }}"></script>{% endif %}
 </body>
 </html>

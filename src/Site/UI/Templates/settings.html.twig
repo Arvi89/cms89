@@ -1,7 +1,6 @@
 {% extends 'base.html.twig' %}
-{% set asset_version = editor_asset_version() %}
 {% block title %}Site settings · CMS89{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{{ app.request.basePath }}/editor/editor.css?v={{ asset_version }}"><link rel="stylesheet" href="{{ app.request.basePath }}/site-settings.css?v=20261108">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ asset('editor/editor.css') }}"><link rel="stylesheet" href="{{ asset('site-settings.css') }}">{% endblock %}
 {% block body %}
 <div class="page-heading"><div><p class="eyebrow">Your website</p><h1>Site settings<span class="heading-dot">.</span></h1><p class="muted">Set your site's identity once. Every theme uses these values in its own design.</p></div><a class="button button-secondary" href="{{ path('app_home') }}" target="_blank" rel="noopener">View website ↗</a></div>
 <nav class="theme-section-nav" aria-label="Site configuration"><a href="{{ path('admin_site_settings') }}" aria-current="page">Identity</a><a href="{{ path('admin_site_navigation') }}">Navigation</a></nav>
@@ -22,5 +21,5 @@
 <section class="site-settings-card"><h2>Contact and social links</h2><p class="muted">Add LinkedIn, Instagram, X, or any other profile with a label and its full web address. The included themes show these links in their footer; the Contact page also presents your profiles. Your list and its order stay the same when you switch themes.</p>{{ form_row(form.contactEmail) }}{{ form_widget(form.socialLinks) }}{{ form_errors(form.socialLinks) }}<div data-site-links-field="{{ form.socialLinks.vars.id }}"></div></section>
 <div class="site-settings-save"><button class="button" type="submit">Save site settings</button><p class="microcopy">Changes apply to your website immediately. Navigation, content and theme settings keep their own choices.</p></div>
 {{ form_end(form) }}
-<script type="module" src="{{ app.request.basePath }}/editor/editor.js?v={{ asset_version }}"></script>
+<script type="module" src="{{ asset('editor/editor.js') }}"></script>
 {% endblock %}

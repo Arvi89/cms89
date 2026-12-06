@@ -1,4 +1,4 @@
 {{ form_widget(field, {attr:{'data-document-field-value':''}}) }}
 <div class="inline-document-field" data-document-field="{{ field.vars.id }}" data-document-config="{{ editor_media_config()|json_encode|e('html_attr') }}"><p class="microcopy">Loading editor…</p></div>
-<link rel="stylesheet" href="{{ app.request.basePath }}/editor/editor.css?v={{ editor_asset_version() }}">
-<script type="module" src="{{ app.request.basePath }}/editor/editor.js?v={{ editor_asset_version() }}"></script>
+<link rel="stylesheet" href="{{ asset('editor/editor.css') }}">
+<script type="module" src="{{ asset('editor/editor.js') }}"></script>

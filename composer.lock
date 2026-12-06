@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b9741e1f35df69e48eb8bf9cf524e5ec",
+    "content-hash": "98228f49257c07267e15ec35d0c413c2",
     "packages": [
         {
             "name": "cms89/ai-moderation",
@@ -58,12 +58,13 @@
             "dist": {
                 "type": "path",
                 "url": "packages/captcha",
-                "reference": "30ef59945a812bdef63e2ce204badff5d7bd9af8"
+                "reference": "9577d5acf96a46b422a74a46977589e160f633a6"
             },
             "require": {
                 "cms89/plugin-api": "^1.6",
                 "ext-sodium": "*",
                 "php": ">=8.4",
+                "symfony/asset": "^8.1",
                 "symfony/filesystem": "^8.1",
                 "symfony/form": "^8.1",
                 "symfony/framework-bundle": "^8.1",
@@ -94,7 +95,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/classifieds",
-                "reference": "5a8c9a8c8314244b55f8603c51d0be9d34456d40"
+                "reference": "9f4267d97fba0187af699e8c0ef99a0809ac1cc1"
             },
             "require": {
                 "cms89/plugin-api": "^1.6",
@@ -102,6 +103,7 @@
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
                 "php": ">=8.4",
+                "symfony/asset": "^8.1",
                 "symfony/form": "^8.2",
                 "symfony/framework-bundle": "^8.2",
                 "symfony/mailer": "^8.2",
@@ -167,7 +169,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/directory",
-                "reference": "5c848d6926b9b2f9e3c399f6550c0de7debd73a4"
+                "reference": "0853959a03c689389c54c11bfad27f792ae36e1f"
             },
             "require": {
                 "cms89/plugin-api": "^1.6",
@@ -175,6 +177,7 @@
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
                 "php": ">=8.4",
+                "symfony/asset": "^8.1",
                 "symfony/form": "^8.1",
                 "symfony/framework-bundle": "^8.1",
                 "symfony/mailer": "^8.1",
@@ -246,7 +249,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/events",
-                "reference": "59baefd63b43256fa61923f29f72840513641021"
+                "reference": "fedf7076e5ce2e12a870d23f51570661103b37f5"
             },
             "require": {
                 "cms89/plugin-api": "^1.6",
@@ -254,6 +257,7 @@
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
                 "php": ">=8.4",
+                "symfony/asset": "^8.1",
                 "symfony/form": "^8.2",
                 "symfony/framework-bundle": "^8.2",
                 "symfony/security-bundle": "^8.2",
@@ -3201,6 +3205,82 @@
                 }
             ],
             "time": "2026-10-22T23:08:39+00:00"
+        },
+        {
+            "name": "symfony/asset",
+            "version": "v8.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/asset.git",
+                "reference": "e0d70806c99139c9931b2c2741cf13d494c81e0c"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/asset/zipball/e0d70806c99139c9931b2c2741cf13d494c81e0c",
+                "reference": "e0d70806c99139c9931b2c2741cf13d494c81e0c",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.4.1"
+            },
+            "conflict": {
+                "symfony/config": "<8.2",
+                "symfony/dependency-injection": "<8.2"
+            },
+            "require-dev": {
+                "symfony/config": "^8.2",
+                "symfony/dependency-injection": "^8.2",
+                "symfony/http-client": "^7.4|^8.0",
+                "symfony/http-foundation": "^7.4|^8.0",
+                "symfony/http-kernel": "^7.4|^8.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Symfony\\Component\\Asset\\": ""
+                },
+                "exclude-from-classmap": [
+                    "/Tests/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Fabien Potencier",
+                    "email": "fabien@symfony.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "Manages URL generation and versioning of web assets such as CSS stylesheets, JavaScript files and image files",
+            "homepage": "https://symfony.com",
+            "support": {
+                "source": "https://github.com/symfony/asset/tree/v8.2.0"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-11-24T16:45:40+00:00"
         },
         {
             "name": "symfony/cache",

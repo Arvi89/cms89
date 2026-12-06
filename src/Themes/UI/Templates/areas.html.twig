@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 {% block title %}{{ variation ? variation.name : theme.name }} theme areas · CMS89{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{{ app.request.basePath }}/theme-admin.css?v=20261108d"><script src="{{ app.request.basePath }}/theme-areas.js?v=2" defer></script>{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ asset('theme-admin.css') }}"><script src="{{ asset('theme-areas.js') }}" defer></script>{% endblock %}
 {% block body %}
 {% if sidebar_editing %}<a class="back-link" href="{{ path('admin_theme_variations', {id:theme.id}) }}">← Sidebars</a>{% else %}<a class="back-link" href="{{ path('admin_themes') }}">← All themes</a>{% endif %}
 <div class="page-heading">

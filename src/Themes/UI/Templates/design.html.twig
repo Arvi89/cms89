@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 {% import '_icons.html.twig' as ui %}
 {% block title %}{{ theme.name }} design · CMS89{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{{ app.request.basePath }}/theme-admin.css?v=20261130c"><script src="{{ app.request.basePath }}/theme-preview.js?v=10" defer></script>{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ asset('theme-admin.css') }}"><script src="{{ asset('theme-preview.js') }}" defer></script>{% endblock %}
 {% block body %}
 {% set live = state.activeId == theme.id %}
 {% set can_publish = not live or has_saved_changes %}

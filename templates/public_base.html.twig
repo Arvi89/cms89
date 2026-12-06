@@ -20,15 +20,15 @@
     {% if identity.icon %}<link rel="icon" type="image/{{ identity.icon.src ends with '.png' ? 'png' : (identity.icon.src ends with '.webp' ? 'webp' : 'jpeg') }}" href="{{ path('content_image',{id:identity.icon.src|split('/')|last}) }}">{% endif %}
     {% block page_meta %}{% endblock %}
     {% if theme.preview %}<meta name="robots" content="noindex,nofollow">{% endif %}
-    <link rel="stylesheet" href="{{ app.request.basePath }}/foundation.css?v=3">
-    <link rel="stylesheet" href="{{ app.request.basePath }}/site.css?v=12">
-    <link rel="stylesheet" href="{{ app.request.basePath }}/document.css?v=11">
-    <link rel="stylesheet" href="{{ app.request.basePath }}/breadcrumbs.css?v=1">
-    {% for stylesheet in plugin_styles() %}<link rel="stylesheet" href="{{ app.request.basePath }}/{{ stylesheet.path }}?v={{ stylesheet.version|url_encode }}">{% endfor %}
+    <link rel="stylesheet" href="{{ asset('foundation.css') }}">
+    <link rel="stylesheet" href="{{ asset('site.css') }}">
+    <link rel="stylesheet" href="{{ asset('document.css') }}">
+    <link rel="stylesheet" href="{{ asset('breadcrumbs.css') }}">
+    {% for stylesheet in plugin_styles() %}<link rel="stylesheet" href="{{ asset(stylesheet.path) }}">{% endfor %}
     {% for stylesheet in theme_styles() %}<link rel="stylesheet" href="{{ stylesheet }}">{% endfor %}
     <style>:root{ {{ theme_tokens() }} }</style>
     {% block page_styles %}{% endblock %}
-    <link rel="stylesheet" href="{{ app.request.basePath }}/controls.css?v=3">
+    <link rel="stylesheet" href="{{ asset('controls.css') }}">
 </head>
 <body class="public-layout theme-{{ theme.id }}" data-base-path="{{ app.request.basePath }}" data-theme="{{ theme.id }}"{% if theme.preview %} data-theme-preview="{{ theme.id }}"{% endif %}>
 <a class="skip-link" href="#main">{{ 'Skip to content'|trans({}, 'site_navigation', public_locale) }}</a>
@@ -63,9 +63,9 @@
 {% if theme.error|default(null) %}<p class="form-alert" role="status">{{ theme.error }}</p>{% endif %}
 {% set rendered_theme = theme_render('layout',{site:theme_site,mediaPreview:force_public_layout|default(false)},{brand:theme_brand,navigation:theme_navigation,account:theme_account,header:theme_header,content:theme_content,footer:theme_footer,contactLinks:theme_contact},theme_fallback) %}
 {{ rendered_theme }}
-{% if (public_menu|filter(item=>item.children is not empty)|length > 0 or 'data-navigation-toggle' in rendered_theme) and not (force_public_layout|default(false)) %}<script type="module" src="{{ app.request.basePath }}/navigation.js?v=2"></script>{% endif %}
-{% if not theme.preview and not (force_public_layout|default(false)) and ('data-gallery-lightbox="true"' in rendered_theme or 'data-gallery-layout="slideshow"' in rendered_theme) %}<script type="module" src="{{ app.request.basePath }}/galleries.js?v=1"></script>{% endif %}
-{% if 'data-feed-navigation' in rendered_theme and not theme.preview and not (force_public_layout|default(false)) %}<script type="module" src="{{ app.request.basePath }}/feed-navigation.js?v=1"></script>{% endif %}
-{% if theme.preview %}<script src="{{ app.request.basePath }}/theme-preview.js?v=10" defer></script>{% endif %}
+{% if (public_menu|filter(item=>item.children is not empty)|length > 0 or 'data-navigation-toggle' in rendered_theme) and not (force_public_layout|default(false)) %}<script type="module" src="{{ asset('navigation.js') }}"></script>{% endif %}
+{% if not theme.preview and not (force_public_layout|default(false)) and ('data-gallery-lightbox="true"' in rendered_theme or 'data-gallery-layout="slideshow"' in rendered_theme) %}<script type="module" src="{{ asset('galleries.js') }}"></script>{% endif %}
+{% if 'data-feed-navigation' in rendered_theme and not theme.preview and not (force_public_layout|default(false)) %}<script type="module" src="{{ asset('feed-navigation.js') }}"></script>{% endif %}
+{% if theme.preview %}<script src="{{ asset('theme-preview.js') }}" defer></script>{% endif %}
 </body>
 </html>
