@@ -179,6 +179,11 @@
 .sidebar-count {
     margin-inline-start: auto;
 }
+.sidebar-off {
+    margin-inline-start: auto;
+    font-size: 0.72rem;
+    opacity: 0.72;
+}
 
 .sidebar-account {
     position: relative;

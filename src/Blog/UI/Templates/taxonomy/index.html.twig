@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 {% block title %}{{ type == 'category' ? 'Categories' : 'Tags' }} · CMS89{% endblock %}
 {% block body %}
-<div class="page-heading"><div><p class="eyebrow">Organize your blog</p><h1>{{ type == 'category' ? 'Categories' : 'Tags' }}<span class="heading-dot">.</span></h1><p class="muted">Give readers a way to explore related posts.</p></div><a class="button" href="{{ path('admin_taxonomy_new', {type: type}) }}">Add {{ type }}</a></div>
+<div class="page-heading"><div><h1>{{ type == 'category' ? 'Categories' : 'Tags' }}</h1><p class="muted">Give readers a way to explore related posts.</p></div><a class="button" href="{{ path('admin_taxonomy_new', {type: type}) }}">Add {{ type }}</a></div>
 <nav class="filters taxonomy-tabs" aria-label="Topic types"><a class="filter" href="{{ path('admin_taxonomy_index', {type:'category'}) }}"{% if type == 'category' %} aria-current="page"{% endif %}>Categories</a><a class="filter" href="{{ path('admin_taxonomy_index', {type:'tag'}) }}"{% if type == 'tag' %} aria-current="page"{% endif %}>Tags</a></nav>
 <section class="library" aria-label="Topics">
 <div class="table-wrap" tabindex="0" role="region" aria-label="Topics table"><table><thead><tr><th scope="col">Name</th><th scope="col">Slug</th><th scope="col" class="align-right">Actions</th></tr></thead><tbody>

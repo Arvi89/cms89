@@ -4,7 +4,7 @@
 {% block body %}
 {% set active = users|filter(user => user.active)|length %}
 <div class="page-heading">
-    <div><p class="eyebrow">People and access</p><h1>Users<span class="heading-dot">.</span></h1><p class="muted">Choose who can work on your site.</p></div>
+    <div><h1>Users</h1><p class="muted">Choose who can work on your site.</p></div>
     <a class="button" href="{{ path('admin_user_new') }}">{{ ui.icon('plus', 18) }} Add user</a>
 </div>
 <section class="library user-library" aria-label="Users" data-library data-library-singular="user" data-library-plural="users">

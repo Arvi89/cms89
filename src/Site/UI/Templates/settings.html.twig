@@ -2,7 +2,7 @@
 {% block title %}Site settings · CMS89{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{{ asset('editor/editor.css') }}"><link rel="stylesheet" href="{{ asset('site-settings.css') }}">{% endblock %}
 {% block body %}
-<div class="page-heading"><div><p class="eyebrow">Your website</p><h1>Site settings<span class="heading-dot">.</span></h1><p class="muted">Set your site's identity once. Every theme uses these values in its own design.</p></div><a class="button button-secondary" href="{{ path('app_home') }}" target="_blank" rel="noopener">View website ↗</a></div>
+<div class="page-heading"><div><h1>Site settings</h1><p class="muted">Set your site's identity once. Every theme uses these values in its own design.</p></div><a class="button button-secondary" href="{{ path('app_home') }}" target="_blank" rel="noopener">View website ↗</a></div>
 <nav class="theme-section-nav" aria-label="Site configuration"><a href="{{ path('admin_site_settings') }}" aria-current="page">Identity</a><a href="{{ path('admin_site_navigation') }}">Navigation</a></nav>
 {{ form_start(form, {attr:{class:'site-settings-form', 'data-admin-unsaved': form.vars.submitted ? 'true' : 'false'}}) }}
 {{ form_errors(form) }}

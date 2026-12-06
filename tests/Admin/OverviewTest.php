@@ -327,6 +327,7 @@ final class OverviewTest extends WebTestCase
         $this->browser->request('GET', '/admin/pages');
         self::assertSelectorExists('main a[href="/admin/site/navigation#homepage"]');
         self::assertSelectorExists('main a[href="/welcome"][aria-label="View Welcome page"]');
+        self::assertSelectorTextContains('main .row-actions a[href="/admin/editor/pages/'.$page->id.'"][aria-label="Edit Welcome page"]', 'Edit');
 
         $settings = $site->get();
         $site->save($settings->version, $page->id, $settings->items);

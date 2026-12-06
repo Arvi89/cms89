@@ -39,6 +39,8 @@ final class CreateAdministratorCommandTest extends KernelTestCase
             self::assertSame('admin@example.test', $user->getEmail());
             self::assertSame('hashed-password', $user->getPasswordHash());
             self::assertSame(['ROLE_ADMIN'], $user->getRoles());
+            self::assertSame('Admin', $user->getDisplayName());
+            self::assertSame('admin', $user->getUsername());
 
             return true;
         }));
@@ -47,6 +49,26 @@ final class CreateAdministratorCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $this->command->execute(['email' => 'admin@example.test'], ['interactive' => true]));
         self::assertStringContainsString('Administrator created.', $this->command->getDisplay());
         self::assertStringNotContainsString($password, $this->command->getDisplay());
+    }
+
+    public function testNamesTheAdministratorAfterTheEmailAndAvoidsTakenUsernames(): void
+    {
+        $this->users->method('findByEmail')->willReturn(null);
+        $this->users->method('findByUsername')->willReturnCallback(static fn (string $username): ?User => 'jane-doe' === $username ? new User('taken@example.test', 'hash', username: 'jane-doe') : null);
+        $this->hasher->expects(self::exactly(2))->method('hash')->willReturn('hashed-password');
+        $saved = [];
+        $this->users->expects(self::exactly(2))->method('save')->willReturnCallback(static function (User $user) use (&$saved): void {
+            $saved[] = [$user->getDisplayName(), $user->getUsername()];
+        });
+
+        foreach (['Jane.Doe@example.test', 'site.editor@example.test'] as $email) {
+            $this->command->setInputs(['test-password-123', 'test-password-123']);
+            self::assertSame(Command::SUCCESS, $this->command->execute(['email' => $email], ['interactive' => true]));
+        }
+
+        self::assertSame('Jane Doe', $saved[0][0]);
+        self::assertMatchesRegularExpression('/\Auser-[a-f0-9]{32}\z/', $saved[0][1]);
+        self::assertSame(['Site Editor', 'site-editor'], $saved[1]);
     }
 
     public static function validPasswords(): iterable

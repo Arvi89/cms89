@@ -216,6 +216,8 @@
         destination.hash = window.location.hash;
         if (destination.href !== window.location.href) history.replaceState(history.state, '', destination);
         window.document.title = 'Edit ' + contentLabel + ' · CMS89';
+        const crumb = window.document.querySelector('.breadcrumbs [aria-current="page"]');
+        if (crumb) crumb.textContent = 'Edit ' + contentLabel;
     }
 
     function changed() {
@@ -620,9 +622,13 @@
     function ready(instance) {
         editor = instance;
         document = serializeDocument(instance);
+        // A plugin screen can open a new page that already holds its block and a title.
+        const prefilled = savedVersion === 0 && title.trim() !== '';
+        if (prefilled && suggestSlug && slug === '') slug = slugify(title);
         queue = new SaveQueue({
             read: payload,
             version: savedVersion,
+            unsaved: prefilled,
             send: (data) => request(endpoint(), 'PUT', data),
             onSaving: () => {
                 saving = true;
@@ -675,6 +681,7 @@
             },
         });
         showBrowserCopies();
+        if (prefilled) changed();
     }
 
     function documentChanged(value, stats) {

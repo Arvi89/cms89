@@ -242,7 +242,7 @@ final class PluginModerationAdviceTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('no-store'));
         self::assertSelectorExists('#workspace-sidebar a.active[href="/admin/ai"]');
-        self::assertSelectorTextContains('#workspace-sidebar a[href="/admin/connections"]', 'MCP connections');
+        self::assertSelectorTextContains('#workspace-sidebar a[href="/admin/connections"]', 'AI connections');
         self::assertSelectorExists('main a[href="/admin/ai/keys"]');
         self::assertSelectorNotExists('main .table-wrap');
         self::assertSelectorCount(4, 'main .plugin-workspace .plugin-records > li[data-ai-usage]');

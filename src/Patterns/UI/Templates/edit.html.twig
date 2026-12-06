@@ -3,7 +3,7 @@
 {% block title %}{{ pattern.name }} · Patterns · CMS89{% endblock %}
 {% block body %}
 <a class="back-link" href="{{ path('admin_patterns') }}">← All patterns</a>
-<div class="page-heading"><div><p class="eyebrow">Saved pattern</p><h1>{{ pattern.name }}</h1><p class="muted">To update future insertions, select blocks in the editor and choose Save selected blocks, then Replace a saved pattern.</p></div></div>
+<div class="page-heading"><div><h1>{{ pattern.name }}</h1><p class="muted">To update future insertions, select blocks in the editor and choose Save selected blocks, then Replace a saved pattern.</p></div></div>
 <div class="editor-grid"><section class="editor-card"><div class="editor-fields">
 {{ form_start(form) }}{{ form_errors(form) }}{{ form_row(form.name) }}{{ form_widget(form.version) }}<button class="button" type="submit">Rename pattern</button>{{ form_end(form) }}
 <p class="eyebrow pattern-preview-heading">Content preview</p><div class="rich-document">{{ rich.node(pattern.document) }}</div>

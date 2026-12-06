@@ -82,6 +82,7 @@
                                 </td>
                                 <td class="content-library-actions" role="cell">
                                     <div class="row-actions">
+                                        <a class="button button-secondary button-small" href="{{ path(edit_route, edit_parameters) }}" data-library-focus="open-{{ item.id }}" aria-label="Edit {{ item.title }}">{{ ui.icon('edit', 15) }} Edit</a>
                                         {% if schedule %}
                                             <a class="button button-secondary button-small" href="{{ path(edit_route, edit_parameters|merge({_fragment: 'publication'})) }}" data-library-focus="schedule-{{ item.id }}" aria-label="Manage schedule for {{ item.title }}">Manage schedule</a>
                                         {% elseif not published or item.hasUnpublishedChanges %}
@@ -98,9 +99,6 @@
                                                 <input type="hidden" name="version" value="{{ item.version }}">
                                                 <button class="button button-secondary button-small" data-library-focus="unpublish-{{ item.id }}" type="submit">Unpublish</button>
                                             </form>
-                                        {% endif %}
-                                        {% if is_page %}
-                                            <a class="content-library-plain" data-library-focus="plain-{{ item.id }}" href="{{ path('admin_page_edit', edit_parameters) }}">Plain-text editor</a>
                                         {% endif %}
                                         {% if not is_blog_page %}
                                             <a class="icon-button danger-text" href="{{ path(delete_route, action_parameters) }}" data-library-focus="delete-{{ item.id }}" aria-label="Delete {{ item.title }}" title="Delete">{{ ui.icon('trash', 17) }}</a>

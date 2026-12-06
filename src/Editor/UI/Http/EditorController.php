@@ -24,6 +24,7 @@ use App\Themes\Contracts\PageSidebarChoices;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
@@ -66,13 +67,18 @@ final class EditorController extends AbstractController
         return $this->json($this->sidebarOptionsValues($page['sidebar'] ?? [], $page), headers: ['Cache-Control' => 'private, no-store']);
     }
 
+    /** A plugin screen can open a new page that already holds its block, named after it. */
     #[Route('/new', name: 'admin_editor_new', methods: ['GET'])]
     public function create(
         #[MapQueryString(key: 'back', validationFailedStatusCode: 400)] EditorOriginQuery $back = new EditorOriginQuery(),
+        #[MapQueryParameter] ?string $block = null,
     ): Response {
+        $definition = null === $block ? null : array_find($this->blocks->all(), static fn (array $candidate): bool => $block === ($candidate['name'] ?? null));
+        $content = null === $definition ? [] : [['type' => 'dynamicBlock', 'attrs' => ['name' => $definition['name'], 'settings' => $definition['defaults'] ?? []]]];
+
         return $this->screen([
-            'id' => bin2hex(random_bytes(16)), 'title' => '', 'slug' => '',
-            'document' => ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'paragraph']]],
+            'id' => bin2hex(random_bytes(16)), 'title' => $definition['label'] ?? '', 'slug' => '',
+            'document' => ['version' => 1, 'type' => 'doc', 'content' => [...$content, ['type' => 'paragraph']]],
             'version' => 0, 'status' => 'draft', 'hasUnpublishedChanges' => false,
             'publishedSlug' => null, 'updatedAt' => null, 'showTitle' => true, 'showDate' => true, 'sidebar' => [],
         ], $back);

@@ -136,6 +136,26 @@
     border-top: 1px solid var(--line);
     padding-top: 16px;
 }
+.plugin-placements-untitled {
+    margin-top: 0;
+    border-top: 0;
+    padding-top: 0;
+}
 .plugin-placements h3 {
     margin: 0 0 8px;
+}
+.plugin-placements p {
+    margin: 0 0 12px;
+}
+.plugin-placements .plugin-records {
+    margin-bottom: 12px;
+}
+.plugin-placements .text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    overflow-wrap: anywhere;
+}
+.plugin-settings-link {
+    margin: 16px 0 0;
 }

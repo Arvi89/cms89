@@ -1,8 +1,8 @@
-import { i as B, c as I, f as R, s as G } from "./disclose-version-abGBuEnm.js";
-import { a as U, j as s, m as x, b as z, h as L, i as A, p as E, g as e, c as M, s as _, f as i, d as H } from "./main-CaP1NY6E.js";
-import { a as C } from "./index-client-Cc0F6QiR.js";
-import { r as J, w as m, M as K } from "./MediaLibrary-DuwYBT1Q.js";
-import { G as N, g as O } from "./GalleriesWorkspace-Bv4YJyE0.js";
+import { i as B, c as I, f as R, s as G } from "./disclose-version-BFgD_46C.js";
+import { a as U, j as s, m as x, b as z, h as L, i as A, p as E, g as e, c as M, s as _, f as i, d as H } from "./main-D6uRxX3I.js";
+import { a as C } from "./index-client-DoBvQUHg.js";
+import { r as J, w as m, M as K } from "./MediaLibrary-DI8eAB84.js";
+import { G as N, g as O } from "./GalleriesWorkspace-CZBYzu06.js";
 var P = R('<div class="media-workspace"><nav class="media-workspace-tabs" aria-label="Media views"><button type="button">Files</button><button type="button">Galleries</button></nav> <!></div>');
 function Z(q, c) {
   E(c, !0);

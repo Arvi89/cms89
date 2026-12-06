@@ -32,11 +32,11 @@
         {% set queues = admin_review.plugins[link.id]|default([])|filter(queue => queue.navigationRoute == link.route) %}
         {% set plugin_links = plugin_links|merge([{
             id: link.id, label: link.name, route: link.route, prefixes: [link.route ~ '_'], icon: 'plug',
-            url: link.url, queues: queues, parent: 'admin_plugins',
+            url: link.url, queues: queues, parent: 'admin_plugins', enabled: link.enabled,
         }]) %}
     {% endfor %}
 {% endif %}
-{% set extensions = extensions|merge([{label: 'MCP connections'|trans({}, 'ai_plugin_moderation'), route: 'admin_mcp_connections', prefixes: ['admin_mcp_'], icon: 'link'}]) %}
+{% set extensions = extensions|merge([{label: 'AI connections'|trans({}, 'ai_plugin_moderation'), route: 'admin_mcp_connections', prefixes: ['admin_mcp_'], icon: 'link'}]) %}
 {% set groups = groups|merge([{id: 'extension-navigation', label: 'Extensions', items: extensions}]) %}
 {% if administrator %}
     {% set groups = groups|merge([{id: 'administration-navigation', label: 'Administration', items: [
@@ -97,7 +97,7 @@
                                                 {% set active_queue = plugin.queues|filter(queue => queue.routeMatch > 0)|sort((a, b) => b.routeMatch <=> a.routeMatch)|first %}
                                                 {% if plugin_section %}
                                                     {% set selected_plugin = current.route == plugin.route and not active_queue %}
-                                                    <li><a class="sidebar-link{{ selected_plugin ? ' active' : '' }}" href="{{ plugin.url }}"{% if selected_plugin %} aria-current="page"{% endif %}><span>{{ plugin.label }}</span></a></li>
+                                                    <li><a class="sidebar-link{{ selected_plugin ? ' active' : '' }}" href="{{ plugin.url }}"{% if selected_plugin %} aria-current="page"{% endif %}><span>{{ plugin.label }}</span>{% if not plugin.enabled %}<small class="sidebar-off">Off</small>{% endif %}</a></li>
                                                 {% endif %}
                                                 {% for queue in plugin.queues %}
                                                     {% set selected_queue = active_queue and queue.id == active_queue.id %}

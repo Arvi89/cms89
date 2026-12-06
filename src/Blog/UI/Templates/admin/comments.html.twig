@@ -2,7 +2,7 @@
 {% import '_icons.html.twig' as ui %}
 {% block title %}Comments · CMS89{% endblock %}
 {% block body %}
-<div class="page-heading"><div><h1>Comments<span class="heading-dot">.</span></h1><p class="muted">Pending comments and moderation concerns, in one place.</p></div><a class="button button-secondary" href="{{ path('admin_comment_settings') }}">Comment settings</a></div>
+<div class="page-heading"><div><h1>Comments</h1><p class="muted">Pending comments and moderation concerns, in one place.</p></div><a class="button button-secondary" href="{{ path('admin_comment_settings') }}">Comment settings</a></div>
 {% if single_comment|default(false) %}<p class="microcopy">Showing one comment. <a href="{{ path('admin_comments', {status: 'review'}) }}">Back to Needs review</a> · <a href="{{ path('admin_comments', {status: 'all'}) }}">Show all comments</a></p>{% endif %}
 <section class="library moderation-library" aria-label="Comment moderation">
     <div class="library-toolbar moderation-filters">

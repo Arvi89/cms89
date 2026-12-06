@@ -240,15 +240,6 @@
     padding-inline: 10px;
 }
 
-.content-library-plain {
-    display: inline-flex;
-    align-items: center;
-    min-height: 36px;
-    padding-inline: 6px;
-    color: var(--green);
-    font-size: 0.78rem;
-}
-
 .content-library .content-library-footer {
     border-top: 1px solid var(--line);
     color: var(--muted);
@@ -372,7 +363,7 @@
     .content-library-toolbar .button,
     .content-library-blog .text-link,
     .content-library-footer .button,
-    .content-library-actions :is(.button, .icon-button, .content-library-plain) {
+    .content-library-actions :is(.button, .icon-button) {
         min-height: 44px;
     }
 

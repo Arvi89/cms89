@@ -3,7 +3,7 @@
 {% block title %}{{ account ? 'Edit user' : 'Add user' }} · CMS89{% endblock %}
 {% block body %}
 <a class="back-link" href="{{ path('admin_users') }}">{{ ui.icon('back', 16) }} All users</a>
-<div class="page-heading editor-heading"><div><p class="eyebrow">People and access</p><h1>{{ account ? 'Edit user' : 'Add user' }}<span class="heading-dot">.</span></h1></div></div>
+<div class="page-heading editor-heading"><div><h1>{{ account ? 'Edit user' : 'Add user' }}</h1></div></div>
 <div class="editor-grid user-editor">
     <section class="editor-card">
         {{ form_start(form, {attr: {class: 'user-form', 'data-admin-unsaved': form.vars.submitted ? 'true' : 'false'}}) }}

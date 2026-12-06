@@ -60,6 +60,19 @@ final readonly class PublishedBlockPages implements BlockPages
         return $placements;
     }
 
+    public function drafts(string $block): array
+    {
+        $live = array_map(static fn (BlockPage $mount): string => $mount->page->id, $this->placements($block));
+        $drafts = [];
+        foreach ($this->repository->all() as $page) {
+            if (!in_array($page->getId(), $live, true) && null !== $this->settings($page->getDocument()->toArray(), $block)) {
+                $drafts[] = ['id' => $page->getId(), 'title' => $page->getTitle()];
+            }
+        }
+
+        return $drafts;
+    }
+
     private function forPage(PublishedPage $page, string $block): ?BlockPage
     {
         $settings = $this->settings($page->document, $block);

@@ -122,6 +122,41 @@ final class EventsPluginTest extends WebTestCase
         self::assertSame('Agenda du quartier', self::getContainer()->get(PluginManager::class)->settings('events')['heading']);
     }
 
+    public function testThePluginScreenSetsUpAPageThatShowsTheCalendar(): void
+    {
+        $plugins = self::getContainer()->get(PluginManager::class);
+        $plugins->enable('events', $plugins->get('events')->version);
+        self::getContainer()->get(ManageUsers::class)->create('events-admin@example.test', 'test-password-123', 'admin');
+        $this->login('events-admin@example.test');
+
+        $screen = $this->browser->request('GET', '/admin/plugins/events');
+        self::assertSelectorTextContains('.plugin-placements', 'Add the “Event calendar” block to a page');
+        $this->browser->click($screen->selectLink('Create a page with this block')->link());
+        self::assertResponseIsSuccessful();
+        $config = json_decode($this->browser->getCrawler()->filter('[data-editor-config]')->attr('data-editor-config') ?? '', true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('Event calendar', $config['page']['title']);
+        self::assertSame(0, $config['page']['version']);
+        self::assertSame(['name' => 'events.calendar', 'settings' => ['showGrid' => true]], $config['page']['document']['content'][0]['attrs']);
+
+        $editor = self::getContainer()->get(PageEditor::class);
+        $page = $editor->save($config['page']['id'], 0, $config['page']['title'], 'event-calendar', $config['page']['document']);
+        $this->browser->request('GET', '/admin/plugins/events');
+        self::assertSelectorTextContains('.plugin-placements', 'Publish this page to show it to visitors');
+        self::assertSelectorExists('.plugin-placements a[href="/admin/editor/pages/'.$page->id.'"]');
+        self::assertSelectorNotExists('.plugin-placements a[href^="/admin/editor/new"]');
+
+        $editor->publish($page->id, $page->version);
+        $this->browser->request('GET', '/admin/plugins/events');
+        self::assertSelectorTextContains('.plugin-placements .status-badge', 'Live');
+        self::assertSelectorExists('.plugin-placements a[href="/event-calendar"]');
+
+        $plugins->disable('events', $plugins->get('events')->version);
+        $blank = $this->browser->request('GET', '/admin/editor/new?block=events.calendar');
+        $config = json_decode($blank->filter('[data-editor-config]')->attr('data-editor-config') ?? '', true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('', $config['page']['title']);
+        self::assertSame([['type' => 'paragraph']], $config['page']['document']['content']);
+    }
+
     public function testAssociationPublishesAnEventInTheEmbeddedMonthlyCalendar(): void
     {
         $this->browser->request('GET', '/features/events');

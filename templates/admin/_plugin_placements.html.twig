@@ -1,18 +1,36 @@
-<section class="plugin-placements" aria-label="{{ 'Published pages'|trans({}, 'plugin_workspace', language) }}">
-    <h3>{{ 'Published pages'|trans({}, 'plugin_workspace', language) }}</h3>
-    {% if placements %}
+{# Expects setup = block_setup('<block name>') and the screen's language; titled: false when the surrounding panel already introduces it. #}
+{% import '_icons.html.twig' as ui %}
+<section class="plugin-placements{{ titled ?? true ? '' : ' plugin-placements-untitled' }}" aria-label="{{ 'On your website'|trans({}, 'plugin_workspace', language) }}">
+    {% if titled ?? true %}<h3>{{ 'On your website'|trans({}, 'plugin_workspace', language) }}</h3>{% endif %}
+    {% if setup.published %}
         <ul class="plugin-records">
-            {% for placement in placements %}
+            {% for placement in setup.published %}
                 <li>
-                    <div class="plugin-record-title">
-                        <a href="{{ path('admin_editor_edit', {id: placement.page.id}) }}">{{ placement.page.title }}</a>
+                    <a class="plugin-record-title" href="{{ path('admin_editor_edit', {id: placement.page.id}) }}">{{ placement.page.title }}</a>
+                    <div class="plugin-record-meta">
+                        <span class="status-badge">{{ 'Live'|trans({}, 'plugin_workspace', language) }}</span>
+                        <a class="text-link" href="{{ placement.url }}">{{ ui.icon('external', 14) }} {{ placement.url }}</a>
                     </div>
-                    <a href="{{ placement.url }}">{{ placement.url }}</a>
                 </li>
             {% endfor %}
         </ul>
-    {% else %}
-        <p class="muted">{{ 'Add the plugin block to a page and publish it to choose its address.'|trans({}, 'plugin_workspace', language) }}</p>
-        <a href="{{ path('admin_pages') }}">{{ 'Open Pages'|trans({}, 'plugin_workspace', language) }}</a>
+    {% endif %}
+    {% if setup.drafts %}
+        <p class="muted">{{ 'Publish this page to show it to visitors:'|trans({}, 'plugin_workspace', language) }}</p>
+        <ul class="plugin-records">
+            {% for draft in setup.drafts %}
+                <li>
+                    <a class="plugin-record-title" href="{{ path('admin_editor_edit', {id: draft.id}) }}">{{ draft.title }}</a>
+                    <div class="plugin-record-meta"><span class="status-badge">{{ 'Not live yet'|trans({}, 'plugin_workspace', language) }}</span></div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% if not setup.published and not setup.drafts %}
+        {% if titled ?? true %}<p class="muted">{{ 'Add the “%block%” block to a page and publish it so visitors can see it.'|trans({'%block%': setup.label}, 'plugin_workspace', language) }}</p>{% endif %}
+        {% if setup.available %}
+            <p><a class="button" href="{{ path('admin_editor_new', {block: setup.name}) }}">{{ ui.icon('plus', 16) }} {{ 'Create a page with this block'|trans({}, 'plugin_workspace', language) }}</a></p>
+            <p class="muted">{{ 'Or open an existing page, type / and choose “%block%”.'|trans({'%block%': setup.label}, 'plugin_workspace', language) }} <a class="text-link" href="{{ path('admin_pages') }}">{{ 'Open Pages'|trans({}, 'plugin_workspace', language) }}</a></p>
+        {% endif %}
     {% endif %}
 </section>

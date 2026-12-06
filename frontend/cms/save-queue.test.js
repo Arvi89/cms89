@@ -36,6 +36,23 @@ test('in-flight edits are serialized with the new server version', async () => {
     assert.equal(queue.dirty, false);
 });
 
+test('a prefilled new draft starts unsaved and saves once', async () => {
+    const sent = [];
+    const queue = new SaveQueue({
+        read: () => ({ title: 'Event calendar' }),
+        version: 0,
+        unsaved: true,
+        send: async (payload) => {
+            sent.push(payload);
+            return { version: payload.version + 1 };
+        },
+    });
+    assert.equal(queue.dirty, true);
+    await queue.flush();
+    assert.deepEqual(sent, [{ title: 'Event calendar', version: 0 }]);
+    assert.equal(queue.dirty, false);
+});
+
 test('failed saves keep the dirty draft and are retryable', async () => {
     let content = 'initial';
     let fail = true;

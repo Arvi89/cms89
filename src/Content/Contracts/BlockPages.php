@@ -11,5 +11,12 @@ interface BlockPages
     /** @return list<BlockPage> */
     public function placements(string $block): array;
 
+    /**
+     * Pages whose draft holds the block while their live version does not show it yet.
+     *
+     * @return list<array{id: string, title: string}>
+     */
+    public function drafts(string $block): array;
+
     public function present(BlockPage $mount, string $title, BlockPresentation $block): PagePresentation;
 }

@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 {% block title %}Patterns · CMS89{% endblock %}
 {% block body %}
-<div class="page-heading"><div><p class="eyebrow">Reusable sections</p><h1>Patterns<span class="heading-dot">.</span></h1><p class="muted">Save sections and groups of blocks to reuse across your site. Each insertion creates an independent copy.</p></div></div>
+<div class="page-heading"><div><h1>Patterns</h1><p class="muted">Save sections and groups of blocks to reuse across your site. Each insertion creates an independent copy.</p></div></div>
 <section class="library pattern-library" aria-label="Saved patterns">
 <form method="get" class="library-toolbar"><label>Search patterns<input type="search" name="search" value="{{ query.search }}" maxlength="100"></label><button class="button button-secondary" type="submit">Search</button></form>
 {% if patterns.items is empty %}<div class="empty-state"><h2>{{ query.search ? 'No matching patterns.' : 'Keep a good idea close.' }}</h2>{% if query.search %}<p>Try another name or clear your search.</p><a class="button button-secondary" href="{{ path('admin_patterns') }}">Clear search</a>{% else %}<p>Open a page or post, choose a block’s settings, and select Save as pattern.</p>{% endif %}</div>

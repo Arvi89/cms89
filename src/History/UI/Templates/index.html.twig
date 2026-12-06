@@ -4,7 +4,7 @@
 {% block body %}
 {% set history_params = {type: type, id: current.id}|merge(origin_params) %}
 <a class="back-link" href="{{ editor_url }}">{{ ui.icon('back', 16) }} Back to editor</a>
-<div class="page-heading"><div><p class="eyebrow">Your work, kept safe</p><h1>Revision history<span class="heading-dot">.</span></h1><p class="muted">{{ current.title }} · Current draft version {{ current.version }}</p></div></div>
+<div class="page-heading"><div><h1>Revision history</h1><p class="muted">{{ current.title }} · Current draft version {{ current.version }}</p></div></div>
 {% if error %}<div class="form-alert" role="alert">{{ error }} <a href="{{ path('admin_history', history_params) }}">Reload history</a></div>{% endif %}
 <p class="notice">Restoring creates a draft. Your published {{ type }} stays unchanged until you publish.</p>
 {% if revisions is empty %}

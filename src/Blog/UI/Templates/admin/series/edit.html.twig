@@ -2,7 +2,7 @@
 {% block title %}{{ item ? item.title : 'New series' }} · CMS89{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{{ asset('series.css') }}">{% endblock %}
 {% block body %}
-<div class="page-heading"><div><p class="eyebrow">Connected stories</p><h1>{{ item ? 'Edit series' : 'Create a series' }}</h1></div><a class="button button-secondary" href="{{ path('admin_series') }}">All series</a></div>
+<div class="page-heading"><div><h1>{{ item ? 'Edit series' : 'Create a series' }}</h1></div><a class="button button-secondary" href="{{ path('admin_series') }}">All series</a></div>
 {{ form_start(form,{attr:{class:'series-editor'}}) }}{{ form_errors(form) }}
 <section class="settings-panel">{{ form_row(form.title) }}{{ form_row(form.slug) }}{{ form_row(form.description) }}</section>
 <section class="settings-panel"><h2>Reading order</h2><p class="muted">Drag a handle or use the arrows. Choose this series in a post's editor to add it here. Drafts stay private and are skipped in public navigation.</p>

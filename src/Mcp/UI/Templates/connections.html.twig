@@ -2,7 +2,7 @@
 {% block title %}AI connections · CMS89{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{{ asset('mcp-connections.css') }}">{% endblock %}
 {% block body %}
-<div class="page-heading"><div><p class="eyebrow">Your editorial assistants</p><h1>AI connections</h1><p class="muted">Connect a local desktop or editor client. Each connection uses your editor account and only the access you choose.</p></div></div>
+<div class="page-heading"><div><h1>AI connections</h1><p class="muted">Connect a local desktop or editor client. Each connection uses your editor account and only the access you choose.</p></div></div>
 {% if created %}
 <section class="settings-panel" aria-label="New AI connection"><h2>Save your connection token</h2><p>This token is shown once. Store it in your AI client’s private environment configuration.</p>
 <label for="mcp-new-token">Token for {{ created.connection.name }}</label><input id="mcp-new-token" data-mcp-token type="password" readonly value="{{ created.token }}" autocomplete="off" spellcheck="false" aria-describedby="mcp-token-help">

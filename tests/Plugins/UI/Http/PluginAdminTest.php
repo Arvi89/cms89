@@ -123,7 +123,7 @@ final class PluginAdminTest extends WebTestCase
         self::assertInputValueSame('contact_settings[heading]', 'Write to the workshop');
         $crawler = $this->browser->click($crawler->selectLink('Inbox')->link());
         self::assertResponseIsSuccessful();
-        $crawler = $this->browser->click($crawler->selectLink('Form settings')->link());
+        $crawler = $this->browser->click($crawler->filter('.settings-tabs')->selectLink('Settings')->link());
         $crawler = $this->browser->click($crawler->selectLink('Back to Plugins')->link());
         self::assertSelectorCount(1, '[data-plugin-id]');
         self::assertSelectorTextContains('.filters [aria-current="page"]', 'Disabled 1');

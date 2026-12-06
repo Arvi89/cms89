@@ -7,7 +7,7 @@
 {% set library_params = destination.route == 'admin_pages' ? destination.parameters : {} %}
 <a class="back-link" href="{{ path(destination.route, destination.parameters) }}">{{ ui.icon('back', 16) }} Back to {{ destination.label }}</a>
 <p class="notice">Saving in the plain-text editor replaces rich formatting with plain text. {% if page %}<a href="{{ path('admin_editor_edit', {id: page.id}|merge(editor_origin)) }}">Open block editor</a>{% else %}<a href="{{ path('admin_editor_new') }}">Open block editor</a>{% endif %}</p>
-<div class="page-heading editor-heading"><div><p class="eyebrow">{{ page ? 'Make it your own' : 'Room for a new idea' }}</p><h1>{{ page ? 'Edit page' : 'Create page' }}<span class="heading-dot">.</span></h1></div><span class="badge badge-{{ page ? page.status.value : 'draft' }}"><span class="status-dot"></span>{{ page ? page.status.value|capitalize : 'New draft' }}</span></div>
+<div class="page-heading editor-heading"><div><h1>{{ page ? 'Edit page' : 'Create page' }}</h1></div><span class="badge badge-{{ page ? page.status.value : 'draft' }}"><span class="status-dot"></span>{{ page ? page.status.value|capitalize : 'New draft' }}</span></div>
 <div class="editor-grid">
     <section class="editor-card">
         {{ form_start(form, {attr: {id: 'page-editor', 'data-page-editor': '', 'data-new-page': page ? 'false' : 'true', 'data-unsaved': form.vars.submitted ? 'true' : 'false'}}) }}

@@ -97,9 +97,6 @@ small {
     text-transform: uppercase;
     margin-bottom: 12px;
 }
-.heading-dot {
-    color: var(--green, #609373);
-}
 .status-dot {
     width: 6px;
     height: 6px;

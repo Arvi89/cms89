@@ -3,7 +3,7 @@
 {% block page_styles %}<link rel="stylesheet" href="{{ asset('theme-admin.css') }}"><script src="{{ asset('theme-areas.js') }}" defer></script>{% endblock %}
 {% block body %}
 <a class="back-link" href="{{ path('admin_themes') }}">← All themes</a>
-<div class="page-heading"><div><p class="eyebrow">{{ theme.name }} · Site structure</p><h1>Sidebars<span class="heading-dot">.</span></h1><p class="muted">Choose the sidebar arrangement for each kind of content. Every page following those rules updates together.</p></div></div>
+<div class="page-heading"><div><h1>Sidebars</h1><p class="muted">Choose the sidebar arrangement for each kind of content. Every page following those rules updates together.</p></div></div>
 <nav class="theme-section-nav" aria-label="Theme customization"><a href="{{ path('admin_theme_design', {id:theme.id}) }}">Design</a><a href="{{ path('admin_theme_areas', {id:theme.id}) }}">Theme areas</a><a href="{{ path('admin_theme_variations', {id:theme.id}) }}" aria-current="page">Sidebars</a></nav>
 {% include '@themes/_sidebar_toolbar.html.twig' %}
 <section class="theme-design-card sidebar-assignment-card" id="sidebar-assignments" aria-labelledby="sidebar-assignments-heading">

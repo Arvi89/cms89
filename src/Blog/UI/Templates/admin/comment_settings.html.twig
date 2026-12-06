@@ -2,7 +2,7 @@
 {% block title %}Comment settings · CMS89{% endblock %}
 {% block body %}
 <a class="back-link" href="{{ path('admin_comments') }}">← Comments</a>
-<div class="page-heading settings-heading"><div><p class="eyebrow">Conversations, with care</p><h1>Comment settings</h1><p class="muted">Control publication and protect conversations from rapid or repeated submissions.</p></div></div>
+<div class="page-heading settings-heading"><div><h1>Comment settings</h1><p class="muted">Control publication and protect conversations from rapid or repeated submissions.</p></div></div>
 <section class="card settings-panel">
     {{ form_start(form, {attr: {class: 'comment-protection-settings', 'data-admin-unsaved': form.vars.submitted ? 'true' : 'false'}}) }}
         {% if not form.vars.valid %}<div class="form-alert" role="alert">{{ form_errors(form) }}</div>{% endif %}

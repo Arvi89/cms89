@@ -1,9 +1,10 @@
 // One in-flight save, with a follow-up save for edits made during the request.
 // The same version is never sent concurrently by this editor instance.
 export class SaveQueue {
-    constructor({ read, send, version, onSaving = () => {}, onSaved = () => {}, onError = () => {} }) {
+    // A draft that opens with content nobody has saved yet (unsaved) starts dirty.
+    constructor({ read, send, version, unsaved = false, onSaving = () => {}, onSaved = () => {}, onError = () => {} }) {
         Object.assign(this, { read, send, version, onSaving, onSaved, onError });
-        this.saved = JSON.stringify(read());
+        this.saved = unsaved ? null : JSON.stringify(read());
         this.running = null;
         this.blocked = false;
     }
