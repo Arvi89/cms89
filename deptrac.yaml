@@ -264,7 +264,7 @@ deptrac:
         McpDomain: [SharedErrors]
         McpApplication: [McpContracts, McpDomain, IdentityContracts, ContentContracts, BlogContracts, Symfony, SharedErrors]
         McpInfrastructure: [McpDomain, McpApplication, IdentityContracts, Doctrine, Symfony, SharedErrors]
-        McpUI: [McpApplication, McpDomain, SiteContracts, ContentContracts, BlogContracts, MediaContracts, ThemesContracts, PatternsContracts, PublishingContracts, PublishingUI, IdentityContracts, Symfony, McpSdk, SharedErrors]
+        McpUI: [McpApplication, McpDomain, SiteContracts, ContentContracts, BlogContracts, MediaContracts, ThemesContracts, PatternsContracts, PublishingContracts, IdentityContracts, Symfony, McpSdk, SharedErrors]
         BackupsContracts: [Symfony, SharedErrors]
         BackupsApplication: [BackupsContracts, Symfony, PsrLog, SharedErrors]
         BackupsInfrastructure: [BackupsContracts, Symfony, Doctrine, SharedErrors]

@@ -8,7 +8,6 @@ use App\Publishing\Application\PublicationSources;
 use App\Publishing\Contracts\PublicationQueue;
 use App\Publishing\Contracts\PublicationWorkflow;
 use App\Publishing\Contracts\ScheduleConflict;
-use App\Publishing\UI\PreviewLinks;
 use App\Shared\Error\UserFacingError;
 use App\Site\Contracts\SiteConfiguration;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -54,12 +53,11 @@ final class PublishingController extends AbstractController
         string $id,
         Request $request,
         PublicationWorkflow $workflow,
-        PreviewLinks $links,
         SiteConfiguration $site,
         #[MapRequestPayload] ?PublishingPayload $payload = null,
     ): JsonResponse {
         if ($request->isMethod('GET')) {
-            return $this->json($links->state($workflow->state($type, $id)), headers: ['Cache-Control' => 'private, no-store']);
+            return $this->json($workflow->state($type, $id), headers: ['Cache-Control' => 'private, no-store']);
         }
         if (!$this->isCsrfTokenValid('page_editor', $request->headers->get('X-CSRF-Token'))) {
             throw $this->createAccessDeniedException('Reload the editor before changing publication settings.');
@@ -76,7 +74,7 @@ final class PublishingController extends AbstractController
                 default => throw new UserFacingError('Choose a supported publication action.'),
             };
 
-            return $this->json($links->state($workflow->state($type, $id)), headers: ['Cache-Control' => 'private, no-store']);
+            return $this->json($workflow->state($type, $id), headers: ['Cache-Control' => 'private, no-store']);
         } catch (ScheduleConflict $e) {
             return $this->json(['code' => 'schedule_conflict', 'message' => $e->getMessage(), 'schedule' => $e->schedule], Response::HTTP_CONFLICT, headers: ['Cache-Control' => 'private, no-store']);
         } catch (UserFacingError $e) {

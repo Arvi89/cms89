@@ -121,7 +121,7 @@ final class PublicationWorkflowTest extends WebTestCase
         $doc['content'][] = ['type' => 'image', 'attrs' => ['src' => '/media/images/'.$image->id, 'alt' => 'Only this draft']];
         $doc['content'][] = ['type' => 'dynamicBlock', 'attrs' => ['name' => 'contact.form', 'settings' => []]];
         $page = self::getContainer()->get(PageEditor::class)->save(bin2hex(random_bytes(16)), 0, 'Private draft', 'private-preview', $doc);
-        $state = self::getContainer()->get(PreviewLinks::class)->state($this->workflow()->share('page', $page->id, $page->version));
+        $state = $this->workflow()->share('page', $page->id, $page->version);
         $url = $state['preview']['url'];
         $this->browser->request('GET', '/private-preview');
         self::assertResponseStatusCodeSame(404);
@@ -154,7 +154,7 @@ final class PublicationWorkflowTest extends WebTestCase
     {
         $pages = self::getContainer()->get(PageEditor::class);
         $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Shared version', 'shared-version', $this->doc('Shared text.'));
-        $state = self::getContainer()->get(PreviewLinks::class)->state($this->workflow()->share('page', $page->id, $page->version, 1));
+        $state = $this->workflow()->share('page', $page->id, $page->version, 1);
         $url = $state['preview']['url'];
         $pages->save($page->id, $page->version, 'PRIVATE new version', $page->slug, $this->doc('PRIVATE unshared text.'));
         $this->browser->request('GET', $url);
@@ -265,7 +265,7 @@ final class PublicationWorkflowTest extends WebTestCase
         $pages = self::getContainer()->get(PageEditor::class);
         $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Document preview', 'document-preview', $doc);
         $links = self::getContainer()->get(PreviewLinks::class);
-        $state = $links->state($this->workflow()->share('page', $page->id, $page->version));
+        $state = $this->workflow()->share('page', $page->id, $page->version);
         $first = $state['preview']['url'];
         $record = self::getContainer()->get(PublicationRepository::class)->preview('page', $page->id);
         $this->browser->request('GET', $links->media($record, $pdf->id));
@@ -273,7 +273,7 @@ final class PublicationWorkflowTest extends WebTestCase
         self::assertResponseHeaderSame('Content-Type', 'application/pdf');
         $this->browser->request('GET', $links->media($record, $unrelated->id));
         self::assertResponseStatusCodeSame(404);
-        $second = $links->state($this->workflow()->share('page', $page->id, $page->version))['preview']['url'];
+        $second = $this->workflow()->share('page', $page->id, $page->version)['preview']['url'];
         self::assertNotSame($first, $second);
         $this->browser->request('GET', $first);
         self::assertResponseStatusCodeSame(404);

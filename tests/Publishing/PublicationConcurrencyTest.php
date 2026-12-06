@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Publishing;
 
 use App\Publishing\Application\ManagePublications;
+use App\Publishing\Application\PreviewUrls;
 use App\Publishing\Application\PublicationSources;
 use App\Publishing\Contracts\PublicationDraft;
 use App\Publishing\Contracts\PublicationSource;
@@ -39,7 +40,7 @@ final class PublicationConcurrencyTest extends KernelTestCase
         $records->expects(self::never())->method('saveSchedule');
         $records->expects(self::never())->method('savePreview');
         $clock = new MockClock('2030-01-01 12:00:00 UTC');
-        $workflow = new ManagePublications(new PublicationSources([$source]), $records, $clock, new LockFactory(new InMemoryStore()), new NullLogger());
+        $workflow = new ManagePublications(new PublicationSources([$source]), $records, $clock, new LockFactory(new InMemoryStore()), new NullLogger(), $this->createStub(PreviewUrls::class));
         $records->method('transaction')->willReturnCallback(static function (callable $action) use ($id, &$version, $workflow): mixed {
             // A manual publication completes before the scheduling or sharing transaction starts.
             $version = 2;

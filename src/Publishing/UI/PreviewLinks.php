@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Publishing\UI;
 
+use App\Publishing\Application\PreviewUrls;
 use App\Publishing\Domain\DraftPreview;
 use App\Publishing\Domain\PublicationRepository;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
-final readonly class PreviewLinks
+#[AsAlias(PreviewUrls::class)]
+final readonly class PreviewLinks implements PreviewUrls
 {
     public function __construct(
         private UriSigner $signer,
@@ -39,14 +42,5 @@ final readonly class PreviewLinks
         $preview = $this->records->previewById($id);
 
         return null !== $preview && $preview->expiresAt > $this->clock->now() ? $preview : null;
-    }
-
-    public function state(array $state): array
-    {
-        if (null !== $state['preview']) {
-            $state['preview']['url'] = $this->url($state['preview']['id'], new \DateTimeImmutable($state['preview']['expiresAt']));
-        }
-
-        return $state;
     }
 }

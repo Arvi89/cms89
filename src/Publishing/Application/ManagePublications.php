@@ -27,6 +27,7 @@ final class ManagePublications implements PublicationWorkflow
         private readonly ClockInterface $clock,
         private readonly LockFactory $locks,
         private readonly LoggerInterface $logger,
+        private readonly PreviewUrls $previewUrls,
     ) {
     }
 
@@ -37,7 +38,12 @@ final class ManagePublications implements PublicationWorkflow
 
         return [
             'schedule' => self::scheduleState($schedule),
-            'preview' => null === $preview || $preview->expiresAt <= $this->clock->now() ? null : ['id' => $preview->id, 'expiresAt' => $preview->expiresAt->format(DATE_ATOM), 'version' => $preview->sourceVersion],
+            'preview' => null === $preview || $preview->expiresAt <= $this->clock->now() ? null : [
+                'id' => $preview->id,
+                'expiresAt' => $preview->expiresAt->format(DATE_ATOM),
+                'version' => $preview->sourceVersion,
+                'url' => $this->previewUrls->url($preview->id, $preview->expiresAt),
+            ],
         ];
     }
 
