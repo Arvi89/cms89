@@ -30,8 +30,7 @@
     >
         <include>
             <directory>src</directory>
-            <directory>packages/contact-form/src</directory>
-            <directory>packages/ai-moderation/src</directory>
+            <directory>packages/*/src</directory>
         </include>
 
         <deprecationTrigger>

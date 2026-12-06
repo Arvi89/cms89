@@ -1,16 +1,11 @@
 deptrac:
     paths:
         - ./src
-        - ./packages/contact-form/src
-        - ./packages/ai-moderation/src
-        - ./packages/captcha/src
-        - ./packages/editorial-review/src
-        - ./packages/directory/src
-        - ./packages/events/src
-        - ./packages/classifieds/src
+        - ./packages
     exclude_files:
         - '#src/Kernel.php$#'
         - '#src/Migrations/.*#'
+        - '#packages/[^/]+/(migrations|config|translations|public|templates)/.*#'
     layers:
         - name: SharedHttp
           collectors:

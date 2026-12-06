@@ -98,7 +98,7 @@
             "@style",
             "@php bin/console lint:container",
             "@php bin/console lint:yaml config deptrac.yaml",
-            "@php bin/console lint:twig templates src/Mcp/UI/Templates src/Backups/UI/Templates src/Publishing/UI/Templates src/Content/UI/Templates src/Identity/UI/Templates src/Editor/UI/Templates src/Site/UI/Templates src/Blog/UI/Templates src/History/UI/Templates src/Patterns/UI/Templates src/Themes/UI/Templates src/Search/UI/Templates src/Plugins/UI/Templates packages/contact-form/templates packages/ai-moderation/templates packages/captcha/templates packages/editorial-review/templates packages/classifieds/templates packages/directory/templates packages/events/templates",
+            "@php bin/console lint:twig templates src packages",
             "@php bin/console doctrine:schema:validate"
         ],
         "auto-scripts": {

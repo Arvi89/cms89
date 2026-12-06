@@ -1,18 +1,14 @@
 includes:
+    # Level 6 debt recorded on 2026-12-06; new code must type its arrays. Shrink, never regenerate wholesale.
+    - phpstan-baseline.neon
     - vendor/phpstan/phpstan-symfony/extension.neon
     - vendor/phpstan/phpstan-doctrine/extension.neon
 
 parameters:
-    level: 5
+    level: 6
     paths:
         - src
-        - packages/contact-form/src
-        - packages/ai-moderation/src
-        - packages/captcha/src
-        - packages/editorial-review/src
-        - packages/directory/src
-        - packages/events/src
-        - packages/classifieds/src
+        - packages
     tmpDir: var/phpstan
     symfony:
         containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
