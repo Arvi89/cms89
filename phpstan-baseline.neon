@@ -2617,12 +2617,6 @@ parameters:
 			path: src/Editor/UI/Http/PreviewPayload.php
 
 		-
-			message: '#^Method App\\Editor\\UI\\Twig\\EditorAssets\:\:mediaConfiguration\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Editor/UI/Twig/EditorAssets.php
-
-		-
 			message: '#^Method App\\History\\Application\\RevisionComparison\:\:compare\(\) has parameter \$after with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
