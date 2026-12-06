@@ -23,15 +23,21 @@ use App\Site\Contracts\SiteNavigation;
 use App\Themes\Contracts\PageSidebarChoices;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted('ROLE_EDITOR')]
 #[Route('/admin/editor')]
+#[IsCsrfTokenValid(
+    'page_editor',
+    tokenKey: 'X-CSRF-Token',
+    methods: ['POST', 'PUT', 'PATCH', 'DELETE'],
+    tokenSource: IsCsrfTokenValid::SOURCE_HEADER,
+)]
 final class EditorController extends AbstractController
 {
     public function __construct(
@@ -80,10 +86,8 @@ final class EditorController extends AbstractController
     }
 
     #[Route('/api/pages/{id}', name: 'admin_editor_save', methods: ['PUT'], format: 'json', requirements: ['id' => '[a-f0-9]{32}'])]
-    public function save(string $id, Request $request, #[MapRequestPayload] DraftPayload $payload, PageEditor $pages): JsonResponse
+    public function save(string $id, #[MapRequestPayload] DraftPayload $payload, PageEditor $pages): JsonResponse
     {
-        $this->csrf($request);
-
         return $this->result(fn () => $pages->save($id, $payload->version, $payload->title, $payload->slug, $payload->document, $payload->showTitle, $payload->showDate, $payload->seo, $payload->sidebar));
     }
 
@@ -94,10 +98,8 @@ final class EditorController extends AbstractController
     }
 
     #[Route('/api/pages/{id}/{action}', name: 'admin_editor_publish', methods: ['POST'], format: 'json', requirements: ['id' => '[a-f0-9]{32}', 'action' => 'publish|unpublish'])]
-    public function publish(string $id, string $action, Request $request, #[MapRequestPayload] PublicationPayload $payload, PageEditor $pages): JsonResponse
+    public function publish(string $id, string $action, #[MapRequestPayload] PublicationPayload $payload, PageEditor $pages): JsonResponse
     {
-        $this->csrf($request);
-
         return $this->result(function () use ($id, $action, $payload, $pages): EditorPage|array {
             if ('unpublish' === $action) {
                 return $pages->unpublish($id, $payload->version);
@@ -110,9 +112,8 @@ final class EditorController extends AbstractController
     }
 
     #[Route('/preview', name: 'admin_editor_preview', methods: ['POST'])]
-    public function preview(Request $request, #[MapRequestPayload] PreviewPayload $payload, PageEditor $pages, PagePresentations $views): Response
+    public function preview(#[MapRequestPayload] PreviewPayload $payload, PageEditor $pages, PagePresentations $views): Response
     {
-        $this->csrf($request);
         try {
             $document = $pages->validateDocument($payload->document);
             $page = null === $payload->pageId ? null : $pages->get($payload->pageId);
@@ -144,13 +145,6 @@ final class EditorController extends AbstractController
             throw $this->createNotFoundException();
         } catch (UserFacingError $e) {
             return $this->json(['message' => $e->getMessage()], 422);
-        }
-    }
-
-    private function csrf(Request $request): void
-    {
-        if (!$this->isCsrfTokenValid('page_editor', $request->headers->get('X-CSRF-Token'))) {
-            throw $this->createAccessDeniedException('Invalid CSRF token. Reload the editor and try again.');
         }
     }
 

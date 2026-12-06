@@ -421,6 +421,12 @@ final class EditorTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
         $this->send('POST', '/admin/editor/preview', ['title' => 'Bad', 'document' => $this->document('Bad')], 'invalid');
         self::assertResponseStatusCodeSame(403);
+        $this->browser->jsonRequest('PUT', '/admin/editor/api/pages/'.$this->id, [
+            'title' => 'Bad', 'slug' => 'bad', 'document' => $this->document('Bad'), 'version' => 1,
+        ]);
+        self::assertResponseStatusCodeSame(403, 'A missing token is refused, not answered with a sign-in redirect.');
+        $this->browser->request('GET', '/admin/editor/api/pages/'.$this->id);
+        self::assertSame('Original', json_decode($this->browser->getResponse()->getContent(), true)['title']);
         $this->browser->restart();
         foreach (['/admin/editor/new', '/admin/editor/pages/'.$this->id, '/admin/editor/api/pages/'.$this->id] as $path) {
             $this->browser->request('GET', $path);

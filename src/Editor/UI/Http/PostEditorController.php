@@ -18,15 +18,21 @@ use App\Shared\Http\EditorOriginQuery;
 use App\Site\Contracts\SiteConfiguration;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted('ROLE_EDITOR')]
 #[Route('/admin/editor')]
+#[IsCsrfTokenValid(
+    'page_editor',
+    tokenKey: 'X-CSRF-Token',
+    methods: ['POST', 'PUT', 'PATCH', 'DELETE'],
+    tokenSource: IsCsrfTokenValid::SOURCE_HEADER,
+)]
 final class PostEditorController extends AbstractController
 {
     public function __construct(
@@ -62,10 +68,8 @@ final class PostEditorController extends AbstractController
     }
 
     #[Route('/api/posts/{id}', name: 'admin_post_editor_save', methods: ['PUT'], format: 'json', requirements: ['id' => '[a-f0-9]{32}'])]
-    public function save(string $id, Request $request, #[MapRequestPayload] PostDraftPayload $payload, PostEditor $posts): JsonResponse
+    public function save(string $id, #[MapRequestPayload] PostDraftPayload $payload, PostEditor $posts): JsonResponse
     {
-        $this->csrf($request);
-
         return $this->result(fn () => $posts->save($id, $payload->version, $payload->title, $payload->slug, $payload->document, $payload->showTitle, $payload->showDate, $payload->excerpt, $payload->featuredImage, $payload->taxonomyIds, $payload->seo, $payload->reading));
     }
 
@@ -76,19 +80,16 @@ final class PostEditorController extends AbstractController
     }
 
     #[Route('/api/posts/{id}/{action}', name: 'admin_post_editor_publish', methods: ['POST'], format: 'json', requirements: ['id' => '[a-f0-9]{32}', 'action' => 'publish|unpublish'])]
-    public function publish(string $id, string $action, Request $request, #[MapRequestPayload] PublicationPayload $payload, PostEditor $posts): JsonResponse
+    public function publish(string $id, string $action, #[MapRequestPayload] PublicationPayload $payload, PostEditor $posts): JsonResponse
     {
-        $this->csrf($request);
-
         return $this->result(fn () => 'publish' === $action
             ? $this->workflow->publishNow('post', $id, $payload->scheduleRevision, fn () => $posts->publish($id, $payload->version))
             : $posts->unpublish($id, $payload->version));
     }
 
     #[Route('/posts/preview', name: 'admin_post_editor_preview', methods: ['POST'])]
-    public function preview(Request $request, #[MapRequestPayload] PostPreviewPayload $payload, PostEditor $posts): Response
+    public function preview(#[MapRequestPayload] PostPreviewPayload $payload, PostEditor $posts): Response
     {
-        $this->csrf($request);
         try {
             if (!array_is_list($payload->taxonomyIds)) {
                 throw new UserFacingError('Choose a list of categories and tags.');
@@ -113,13 +114,6 @@ final class PostEditorController extends AbstractController
             ], new Response(headers: ['Cache-Control' => 'no-store']));
         } catch (UserFacingError $e) {
             return $this->json(['message' => $e->getMessage()], 422);
-        }
-    }
-
-    private function csrf(Request $request): void
-    {
-        if (!$this->isCsrfTokenValid('page_editor', $request->headers->get('X-CSRF-Token'))) {
-            throw $this->createAccessDeniedException('Invalid CSRF token. Reload the editor and try again.');
         }
     }
 

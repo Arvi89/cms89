@@ -10,14 +10,20 @@ use App\Patterns\Contracts\PatternMissing;
 use App\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted('ROLE_EDITOR')]
 #[Route('/admin/editor/patterns')]
+#[IsCsrfTokenValid(
+    'page_editor',
+    tokenKey: 'X-CSRF-Token',
+    methods: ['POST', 'PUT', 'PATCH', 'DELETE'],
+    tokenSource: IsCsrfTokenValid::SOURCE_HEADER,
+)]
 final class PatternApiController extends AbstractController
 {
     #[Route('', name: 'admin_patterns_api', methods: ['GET'], format: 'json')]
@@ -33,26 +39,15 @@ final class PatternApiController extends AbstractController
     }
 
     #[Route('', name: 'admin_pattern_api_create', methods: ['POST'], format: 'json')]
-    public function create(Request $request, #[MapRequestPayload] PatternPayload $payload, PatternLibrary $patterns): JsonResponse
+    public function create(#[MapRequestPayload] PatternPayload $payload, PatternLibrary $patterns): JsonResponse
     {
-        $this->csrf($request);
-
         return $this->result(fn () => $patterns->save(null, $payload->version, $payload->name, $payload->document), 201);
     }
 
     #[Route('/{id}', name: 'admin_pattern_api_update', methods: ['PUT'], format: 'json', requirements: ['id' => '[a-f0-9]{32}'])]
-    public function update(string $id, Request $request, #[MapRequestPayload] PatternPayload $payload, PatternLibrary $patterns): JsonResponse
+    public function update(string $id, #[MapRequestPayload] PatternPayload $payload, PatternLibrary $patterns): JsonResponse
     {
-        $this->csrf($request);
-
         return $this->result(fn () => $patterns->save($id, $payload->version, $payload->name, $payload->document));
-    }
-
-    private function csrf(Request $request): void
-    {
-        if (!$this->isCsrfTokenValid('page_editor', $request->headers->get('X-CSRF-Token'))) {
-            throw $this->createAccessDeniedException('Invalid CSRF token.');
-        }
     }
 
     private function result(callable $action, int $status = 200): JsonResponse

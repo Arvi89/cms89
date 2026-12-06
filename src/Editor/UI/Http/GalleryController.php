@@ -14,10 +14,17 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted('ROLE_EDITOR')]
 #[Route('/admin/editor/galleries', format: 'json')]
+#[IsCsrfTokenValid(
+    'page_editor',
+    tokenKey: 'X-CSRF-Token',
+    methods: ['POST', 'PUT', 'PATCH', 'DELETE'],
+    tokenSource: IsCsrfTokenValid::SOURCE_HEADER,
+)]
 final class GalleryController extends AbstractController
 {
     public function __construct(private readonly GalleryLibrary $galleries, private readonly GalleryPresenter $presenter)
@@ -40,8 +47,6 @@ final class GalleryController extends AbstractController
     #[Route('', name: 'admin_media_gallery_create', methods: ['POST'])]
     public function create(Request $request, #[MapRequestPayload] GalleryPayload $payload): JsonResponse
     {
-        $this->csrf($request);
-
         return $this->result(fn (): array => ['gallery' => $this->presenter->item($this->galleries->create(
             $payload->name, $this->images($payload->images, $request), $payload->layout, $payload->columns, $payload->lightbox,
         ))], 201);
@@ -60,26 +65,20 @@ final class GalleryController extends AbstractController
     #[Route('/{id}', name: 'admin_media_gallery_update', methods: ['PUT'], requirements: ['id' => '[a-f0-9]{32}'])]
     public function update(string $id, Request $request, #[MapRequestPayload] GalleryPayload $payload): JsonResponse
     {
-        $this->csrf($request);
-
         return $this->result(fn (): array => ['gallery' => $this->presenter->item($this->galleries->update(
             $id, $payload->version, $payload->name, $this->images($payload->images, $request), $payload->layout, $payload->columns, $payload->lightbox,
         ))]);
     }
 
     #[Route('/{id}/archive', name: 'admin_media_gallery_archive', methods: ['POST'], requirements: ['id' => '[a-f0-9]{32}'])]
-    public function archive(string $id, Request $request, #[MapRequestPayload] GalleryVersionPayload $payload): JsonResponse
+    public function archive(string $id, #[MapRequestPayload] GalleryVersionPayload $payload): JsonResponse
     {
-        $this->csrf($request);
-
         return $this->result(fn (): array => ['gallery' => $this->presenter->item($this->galleries->archive($id, $payload->version))]);
     }
 
     #[Route('/{id}/restore', name: 'admin_media_gallery_restore', methods: ['POST'], requirements: ['id' => '[a-f0-9]{32}'])]
-    public function restore(string $id, Request $request, #[MapRequestPayload] GalleryVersionPayload $payload): JsonResponse
+    public function restore(string $id, #[MapRequestPayload] GalleryVersionPayload $payload): JsonResponse
     {
-        $this->csrf($request);
-
         return $this->result(fn (): array => ['gallery' => $this->presenter->item($this->galleries->restore($id, $payload->version))]);
     }
 
@@ -97,13 +96,6 @@ final class GalleryController extends AbstractController
 
             return $image;
         }, $images);
-    }
-
-    private function csrf(Request $request): void
-    {
-        if (!$this->isCsrfTokenValid('page_editor', $request->headers->get('X-CSRF-Token'))) {
-            throw $this->createAccessDeniedException('Invalid CSRF token. Reload the media library and try again.');
-        }
     }
 
     private function result(callable $action, int $status = 200): JsonResponse
