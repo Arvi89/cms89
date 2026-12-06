@@ -4849,43 +4849,7 @@ parameters:
 			path: src/Themes/UI/Form/ThemeUploadType.php
 
 		-
-			message: '#^Method App\\Themes\\UI\\Http\\SidebarAreaController\:\:actionForm\(\) return type with generic interface Symfony\\Component\\Form\\FormInterface does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: src/Themes/UI/Http/SidebarAreaController.php
-
-		-
 			message: '#^Method App\\Themes\\UI\\Http\\SidebarAreaController\:\:area\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Themes/UI/Http/SidebarAreaController.php
-
-		-
-			message: '#^Method App\\Themes\\UI\\Http\\SidebarAreaController\:\:availableArea\(\) has parameter \$areas with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Themes/UI/Http/SidebarAreaController.php
-
-		-
-			message: '#^Method App\\Themes\\UI\\Http\\SidebarAreaController\:\:blockIndex\(\) has parameter \$blocks with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Themes/UI/Http/SidebarAreaController.php
-
-		-
-			message: '#^Method App\\Themes\\UI\\Http\\SidebarAreaController\:\:context\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Themes/UI/Http/SidebarAreaController.php
-
-		-
-			message: '#^Method App\\Themes\\UI\\Http\\SidebarAreaController\:\:save\(\) has parameter \$areas with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Themes/UI/Http/SidebarAreaController.php
-
-		-
-			message: '#^Method App\\Themes\\UI\\Http\\SidebarAreaController\:\:save\(\) has parameter \$variation with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
 			path: src/Themes/UI/Http/SidebarAreaController.php
