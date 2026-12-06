@@ -82,30 +82,31 @@ deptrac:
         - name: PluginsUI
           collectors:
               - { type: classLike, value: '^App\\Plugins\\UI\\.*' }
-        - name: AiModerationPlugin
+        # Plugins (packages/*) follow the core layering. Each may use the core modules' Contracts only.
+        - name: PluginDefinition
           collectors:
-              - { type: classLike, value: '^Cms89\\AiModeration\\.*' }
-        - name: EditorialReviewPlugin
+              - { type: classLike, value: '^Cms89\\[A-Za-z]+\\[A-Za-z]+Plugin$' }
+        - name: PluginBundle
           collectors:
-              - { type: classLike, value: '^Cms89\\EditorialReview\\.*' }
+              - { type: classLike, value: '^Cms89\\[A-Za-z]+\\Cms89[A-Za-z]+Bundle$' }
+        - name: PluginContracts
+          collectors:
+              - { type: classLike, value: '^Cms89\\[A-Za-z]+\\Contracts\\.*' }
+        - name: PluginDomain
+          collectors:
+              - { type: classLike, value: '^Cms89\\[A-Za-z]+\\Domain\\.*' }
+        - name: PluginApplication
+          collectors:
+              - { type: classLike, value: '^Cms89\\[A-Za-z]+\\Application\\.*' }
+        - name: PluginInfrastructure
+          collectors:
+              - { type: classLike, value: '^Cms89\\[A-Za-z]+\\Infrastructure\\.*' }
+        - name: PluginUI
+          collectors:
+              - { type: classLike, value: '^Cms89\\[A-Za-z]+\\UI\\.*' }
         - name: EditorContracts
           collectors:
               - { type: classLike, value: '^App\\Editor\\Contracts\\.*' }
-        - name: CaptchaPlugin
-          collectors:
-              - { type: classLike, value: '^Cms89\\Captcha\\.*' }
-        - name: ContactFormPlugin
-          collectors:
-              - { type: classLike, value: '^Cms89\\ContactForm\\.*' }
-        - name: DirectoryPlugin
-          collectors:
-              - { type: classLike, value: '^Cms89\\Directory\\.*' }
-        - name: EventsPlugin
-          collectors:
-              - { type: classLike, value: '^Cms89\\Events\\.*' }
-        - name: ClassifiedsPlugin
-          collectors:
-              - { type: classLike, value: '^Cms89\\Classifieds\\.*' }
         - name: ContentContracts
           collectors:
               - { type: classLike, value: '^App\\Content\\Contracts\\.*' }
@@ -252,90 +253,97 @@ deptrac:
               - { type: classLike, value: '^Twig\\.*' }
         - name: Symfony
           collectors:
-              - { type: classLike, value: '^Symfony\\.*' }
+              - { type: classLike, value: '^Symfony\\(?!Component\\(Validator|String)\\).*' }
+        # Validation constraints and string helpers: the only Symfony code plugin domain classes may use.
+        - name: SymfonyValidatorString
+          collectors:
+              - { type: classLike, value: '^Symfony\\Component\\(Validator|String)\\.*' }
         - name: Doctrine
           collectors:
-              - { type: classLike, value: '^Doctrine\\.*' }
+              - { type: classLike, value: '^Doctrine\\(?!Common\\Collections\\).*' }
+        - name: DoctrineCollections
+          collectors:
+              - { type: classLike, value: '^Doctrine\\Common\\Collections\\.*' }
     ruleset:
         SharedErrors: []
-        SharedHttp: [Symfony, SharedErrors]
-        SharedPersistence: [Doctrine, SharedErrors]
+        SharedHttp: [Symfony, SymfonyValidatorString, SharedErrors]
+        SharedPersistence: [Doctrine, DoctrineCollections, SharedErrors]
         McpContracts: [SharedErrors]
         McpDomain: [SharedErrors]
-        McpApplication: [McpContracts, McpDomain, IdentityContracts, ContentContracts, BlogContracts, Symfony, SharedErrors]
-        McpInfrastructure: [McpDomain, McpApplication, IdentityContracts, Doctrine, Symfony, SharedErrors]
-        McpUI: [McpApplication, McpDomain, SiteContracts, ContentContracts, BlogContracts, MediaContracts, ThemesContracts, PatternsContracts, PublishingContracts, IdentityContracts, Symfony, McpSdk, SharedErrors]
-        BackupsContracts: [Symfony, SharedErrors]
-        BackupsApplication: [BackupsContracts, Symfony, PsrLog, SharedErrors]
-        BackupsInfrastructure: [BackupsContracts, BackupsApplication, Symfony, Doctrine, SharedErrors]
-        BackupsUI: [BackupsApplication, BackupsContracts, Symfony, PsrLog, SharedErrors]
+        McpApplication: [McpContracts, McpDomain, IdentityContracts, ContentContracts, BlogContracts, Symfony, SymfonyValidatorString, SharedErrors]
+        McpInfrastructure: [McpDomain, McpApplication, IdentityContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, SharedErrors]
+        McpUI: [McpApplication, McpDomain, SiteContracts, ContentContracts, BlogContracts, MediaContracts, ThemesContracts, PatternsContracts, PublishingContracts, IdentityContracts, Symfony, SymfonyValidatorString, McpSdk, SharedErrors]
+        BackupsContracts: [Symfony, SymfonyValidatorString, SharedErrors]
+        BackupsApplication: [BackupsContracts, Symfony, SymfonyValidatorString, PsrLog, SharedErrors]
+        BackupsInfrastructure: [BackupsContracts, BackupsApplication, Symfony, SymfonyValidatorString, Doctrine, DoctrineCollections, SharedErrors]
+        BackupsUI: [BackupsApplication, BackupsContracts, Symfony, SymfonyValidatorString, PsrLog, SharedErrors]
         PublishingContracts: [SharedErrors]
         PublishingDomain: [SharedErrors]
-        PublishingApplication: [PublishingContracts, PublishingDomain, Symfony, PsrLog, SharedErrors]
-        PublishingInfrastructure: [AdminContracts, PublishingContracts, PublishingDomain, Doctrine, Symfony, SharedErrors]
-        PublishingUI: [PublishingContracts, PublishingApplication, PublishingDomain, ContentContracts, MediaContracts, SiteContracts, Symfony, Twig, SharedErrors]
+        PublishingApplication: [PublishingContracts, PublishingDomain, Symfony, SymfonyValidatorString, PsrLog, SharedErrors]
+        PublishingInfrastructure: [AdminContracts, PublishingContracts, PublishingDomain, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, SharedErrors]
+        PublishingUI: [PublishingContracts, PublishingApplication, PublishingDomain, ContentContracts, MediaContracts, SiteContracts, Symfony, SymfonyValidatorString, Twig, SharedErrors]
         AdminContracts: [SharedErrors]
-        AdminUI: [AdminContracts, BlogContracts, ContentContracts, MediaContracts, PatternsContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, Twig, PsrLog, SharedErrors]
-        PluginsContracts: [Symfony, SharedErrors]
+        AdminUI: [AdminContracts, BlogContracts, ContentContracts, MediaContracts, PatternsContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SymfonyValidatorString, Twig, PsrLog, SharedErrors]
+        PluginsContracts: [Symfony, SymfonyValidatorString, SharedErrors]
+        PluginBundle: [PluginDefinition, PluginsContracts, Symfony, SharedErrors]
+        PluginDefinition: [PluginApplication, AdminContracts, BackupsContracts, BlogContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SharedErrors]
+        PluginContracts: [PluginDefinition, AdminContracts, BackupsContracts, BlogContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, SharedErrors]
+        PluginDomain: [PluginContracts, PluginDefinition, SymfonyValidatorString, DoctrineCollections, SharedErrors]
+        PluginApplication: [PluginDefinition, PluginDomain, PluginContracts, AdminContracts, BackupsContracts, BlogContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SymfonyValidatorString, PsrLog, SharedErrors]
+        PluginInfrastructure: [PluginDefinition, PluginDomain, PluginApplication, PluginContracts, AdminContracts, BackupsContracts, BlogContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, Twig, PsrLog, PhpRuntime, SharedErrors]
+        PluginUI: [PluginDefinition, PluginApplication, PluginDomain, PluginContracts, AdminContracts, BackupsContracts, BlogContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SymfonyValidatorString, Twig, PsrLog, SharedErrors]
         PluginsDomain: [SharedErrors]
-        PluginsApplication: [PluginsContracts, PluginsDomain, Symfony, SharedErrors]
-        PluginsInfrastructure: [PluginsContracts, PluginsDomain, Doctrine, Symfony, SharedErrors]
-        PluginsUI: [PluginsContracts, Symfony, Twig, SharedErrors]
-        AiModerationPlugin: [AdminContracts, PluginsContracts, BlogContracts, Symfony, Doctrine, Twig, SharedErrors]
-        ContactFormPlugin: [AdminContracts, PluginsContracts, ContentContracts, ThemesContracts, IdentityContracts, Symfony, Doctrine, Twig, SharedErrors]
-        EventsPlugin: [BackupsContracts, ContentContracts, DirectoryPlugin, IdentityContracts, MediaContracts, PluginsContracts, SiteContracts, Symfony, Doctrine, PhpRuntime, SharedErrors]
-        DirectoryPlugin: [AdminContracts, BackupsContracts, PluginsContracts, ContentContracts, ThemesContracts, IdentityContracts, MediaContracts, SiteContracts, Symfony, Doctrine, Twig, PhpRuntime, SharedErrors]
-        ClassifiedsPlugin: [AdminContracts, PluginsContracts, ContentContracts, ThemesContracts, IdentityContracts, MediaContracts, SiteContracts, Symfony, Doctrine, Twig, PsrLog, SharedErrors]
+        PluginsApplication: [PluginsContracts, PluginsDomain, Symfony, SymfonyValidatorString, SharedErrors]
+        PluginsInfrastructure: [PluginsContracts, PluginsDomain, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, SharedErrors]
+        PluginsUI: [PluginsContracts, Symfony, SymfonyValidatorString, Twig, SharedErrors]
         EditorContracts: [SharedErrors]
-        EditorialReviewPlugin: [EditorContracts, ContentContracts, BlogContracts, PluginsContracts, PublishingContracts, Symfony, Doctrine, Twig, SharedErrors]
-        CaptchaPlugin: [PluginsContracts, BlogContracts, Symfony, Twig, PsrLog, SharedErrors]
         ContentContracts: [SharedErrors]
         # The CMS adapter reads current account identity to resume uploads safely after sign-in.
-        EditorUI: [SharedHttp, EditorContracts, ContentContracts, BlogContracts, PublishingContracts, MediaContracts, ThemesContracts, SiteContracts, IdentityContracts, Symfony, Twig, SharedErrors]
+        EditorUI: [SharedHttp, EditorContracts, ContentContracts, BlogContracts, PublishingContracts, MediaContracts, ThemesContracts, SiteContracts, IdentityContracts, Symfony, SymfonyValidatorString, Twig, SharedErrors]
         ContentDomain: [MediaContracts, SharedErrors]
         ContentApplication: [ContentDomain, ContentContracts, MediaContracts, SharedErrors]
-        ContentInfrastructure: [SharedPersistence, McpContracts, PublishingContracts, PluginsContracts, ContentDomain, ContentApplication, ContentContracts, MediaContracts, SiteContracts, HistoryContracts, IdentityContracts, ThemesContracts, SearchContracts, Doctrine, Symfony, SharedErrors]
-        ContentUI: [SharedHttp, ContentApplication, ContentContracts, PublishingContracts, MediaContracts, SiteContracts, Symfony, Twig, SharedErrors]
+        ContentInfrastructure: [SharedPersistence, McpContracts, PublishingContracts, PluginsContracts, ContentDomain, ContentApplication, ContentContracts, MediaContracts, SiteContracts, HistoryContracts, IdentityContracts, ThemesContracts, SearchContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, SharedErrors]
+        ContentUI: [SharedHttp, ContentApplication, ContentContracts, PublishingContracts, MediaContracts, SiteContracts, Symfony, SymfonyValidatorString, Twig, SharedErrors]
         IdentityContracts: [SharedErrors]
         IdentityDomain: [SharedErrors]
-        IdentityApplication: [IdentityContracts, IdentityDomain, Symfony, SharedErrors]
-        IdentityInfrastructure: [IdentityContracts, IdentityDomain, IdentityApplication, Doctrine, Symfony, PsrLog, SharedErrors]
-        IdentityUI: [IdentityApplication, IdentityContracts, Symfony, Twig, SharedErrors]
+        IdentityApplication: [IdentityContracts, IdentityDomain, Symfony, SymfonyValidatorString, SharedErrors]
+        IdentityInfrastructure: [IdentityContracts, IdentityDomain, IdentityApplication, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, PsrLog, SharedErrors]
+        IdentityUI: [IdentityApplication, IdentityContracts, Symfony, SymfonyValidatorString, Twig, SharedErrors]
         MediaContracts: [SharedErrors]
         MediaDomain: [MediaContracts, SharedErrors]
-        MediaApplication: [MediaContracts, MediaDomain, Symfony, SharedErrors]
-        MediaInfrastructure: [SharedPersistence, BackupsContracts, MediaContracts, MediaDomain, Doctrine, Symfony, SharedErrors]
-        MediaUI: [MediaContracts, MediaApplication, Symfony, SharedErrors]
+        MediaApplication: [MediaContracts, MediaDomain, Symfony, SymfonyValidatorString, SharedErrors]
+        MediaInfrastructure: [SharedPersistence, BackupsContracts, MediaContracts, MediaDomain, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, SharedErrors]
+        MediaUI: [MediaContracts, MediaApplication, Symfony, SymfonyValidatorString, SharedErrors]
         SiteContracts: [SharedErrors]
         SiteDomain: [SiteContracts, SharedErrors]
-        SiteApplication: [SiteContracts, SiteDomain, Symfony, SharedErrors]
-        SiteInfrastructure: [SiteContracts, SiteApplication, SiteDomain, MediaContracts, Doctrine, Symfony, SharedErrors]
-        SiteUI: [SharedHttp, SiteContracts, SiteApplication, Symfony, Twig, SharedErrors]
-        # Public comment-form extensions intentionally use Symfony Form; business contracts remain plain PHP.
-        BlogContracts: [Symfony, SharedErrors]
+        SiteApplication: [SiteContracts, SiteDomain, Symfony, SymfonyValidatorString, SharedErrors]
+        SiteInfrastructure: [SiteContracts, SiteApplication, SiteDomain, MediaContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, SharedErrors]
+        SiteUI: [SharedHttp, SiteContracts, SiteApplication, Symfony, SymfonyValidatorString, Twig, SharedErrors]
+        # Public comment-form extensions intentionally use Symfony, SymfonyValidatorString Form; business contracts remain plain PHP.
+        BlogContracts: [Symfony, SymfonyValidatorString, SharedErrors]
         BlogDomain: [SharedErrors]
-        BlogApplication: [BlogDomain, BlogContracts, ContentContracts, IdentityContracts, Symfony, SharedErrors]
-        BlogInfrastructure: [SharedPersistence, McpContracts, PublishingContracts, AdminContracts, BlogDomain, BlogApplication, BlogContracts, ContentContracts, MediaContracts, SiteContracts, HistoryContracts, IdentityContracts, ThemesContracts, SearchContracts, Doctrine, Symfony, PsrLog, SharedErrors]
-        BlogUI: [SharedHttp, Twig, BlogApplication, BlogContracts, ContentContracts, PublishingContracts, SiteContracts, IdentityContracts, Symfony, SharedErrors]
+        BlogApplication: [BlogDomain, BlogContracts, ContentContracts, IdentityContracts, Symfony, SymfonyValidatorString, SharedErrors]
+        BlogInfrastructure: [SharedPersistence, McpContracts, PublishingContracts, AdminContracts, BlogDomain, BlogApplication, BlogContracts, ContentContracts, MediaContracts, SiteContracts, HistoryContracts, IdentityContracts, ThemesContracts, SearchContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, PsrLog, SharedErrors]
+        BlogUI: [SharedHttp, Twig, BlogApplication, BlogContracts, ContentContracts, PublishingContracts, SiteContracts, IdentityContracts, Symfony, SymfonyValidatorString, SharedErrors]
 
         HistoryContracts: [SharedErrors]
         HistoryDomain: [SharedErrors]
         HistoryApplication: [HistoryDomain, HistoryContracts, ContentContracts, SharedErrors]
-        HistoryInfrastructure: [HistoryDomain, HistoryApplication, HistoryContracts, ContentContracts, BlogContracts, Doctrine, Symfony, SharedErrors]
-        HistoryUI: [SharedHttp, HistoryApplication, HistoryContracts, Symfony, SharedErrors]
+        HistoryInfrastructure: [HistoryDomain, HistoryApplication, HistoryContracts, ContentContracts, BlogContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, SharedErrors]
+        HistoryUI: [SharedHttp, HistoryApplication, HistoryContracts, Symfony, SymfonyValidatorString, SharedErrors]
         PatternsContracts: [SharedErrors]
         PatternsDomain: [SharedErrors]
-        PatternsApplication: [PatternsContracts, PatternsDomain, ContentContracts, Symfony, SharedErrors]
-        PatternsInfrastructure: [SharedPersistence, PatternsContracts, PatternsDomain, ContentContracts, MediaContracts, Doctrine, Symfony, SharedErrors]
-        PatternsUI: [PatternsContracts, Symfony, SharedErrors]
+        PatternsApplication: [PatternsContracts, PatternsDomain, ContentContracts, Symfony, SymfonyValidatorString, SharedErrors]
+        PatternsInfrastructure: [SharedPersistence, PatternsContracts, PatternsDomain, ContentContracts, MediaContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, SharedErrors]
+        PatternsUI: [PatternsContracts, Symfony, SymfonyValidatorString, SharedErrors]
 
         ThemesContracts: [SharedErrors]
         ThemesDomain: [SharedErrors]
-        ThemesApplication: [ThemesContracts, ThemesDomain, Symfony, SharedErrors]
-        ThemesInfrastructure: [BackupsContracts, ThemesContracts, ThemesDomain, ThemesApplication, ContentContracts, SiteContracts, MediaContracts, Doctrine, Symfony, Twig, PsrLog, SharedErrors]
-        ThemesUI: [ThemesContracts, ThemesApplication, Symfony, Twig, SharedErrors]
+        ThemesApplication: [ThemesContracts, ThemesDomain, Symfony, SymfonyValidatorString, SharedErrors]
+        ThemesInfrastructure: [BackupsContracts, ThemesContracts, ThemesDomain, ThemesApplication, ContentContracts, SiteContracts, MediaContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, Twig, PsrLog, SharedErrors]
+        ThemesUI: [ThemesContracts, ThemesApplication, Symfony, SymfonyValidatorString, Twig, SharedErrors]
 
         SearchContracts: [SharedErrors]
-        SearchApplication: [SearchContracts, Symfony, SharedErrors]
-        SearchInfrastructure: [SearchContracts, ThemesContracts, SiteContracts, Symfony, SharedErrors]
-        SearchUI: [SearchContracts, SearchApplication, Symfony, Twig, SharedErrors]
+        SearchApplication: [SearchContracts, Symfony, SymfonyValidatorString, SharedErrors]
+        SearchInfrastructure: [SearchContracts, ThemesContracts, SiteContracts, Symfony, SymfonyValidatorString, SharedErrors]
+        SearchUI: [SearchContracts, SearchApplication, Symfony, SymfonyValidatorString, Twig, SharedErrors]

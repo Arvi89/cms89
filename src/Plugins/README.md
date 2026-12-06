@@ -56,6 +56,25 @@ Keep owned Doctrine mappings and migrations in the bundle; Contact form register
 XML mappings and its own migration namespace. Namespace routes, tables and assets.
 Prefer endpoints such as /forms/contact over claiming editable page slugs.
 
+Bundled plugins use the same layers as the core modules, and Deptrac checks them
+(`deptrac.yaml`, the Plugin* layers):
+
+- **Domain** holds entities, value objects and repository interfaces, with no
+  Doctrine or Symfony code beyond Validator constraints. Doctrine maps the
+  entities from `config/doctrine/*.orm.xml`.
+- **Application** holds use cases, and the ports that Infrastructure implements
+  (`AiReviewer`, `PhotoStorage`, Directory's `UnitOfWork`).
+- **Infrastructure** implements them with Doctrine, the filesystem or a mailer,
+  and registers the implementation with `#[AsAlias(TheInterface::class)]`. It
+  turns Doctrine's lock and constraint errors into the plugin's own exceptions,
+  such as `ListingConflict`, so controllers never catch Doctrine exceptions.
+- **UI** holds controllers, form types and block renderers. It uses Application
+  and Domain, never Infrastructure.
+- The `*Plugin` class holds identifiers every layer shares: the plugin ID and
+  the names of its editor blocks.
+
+Any layer may use the core modules' Contracts and another plugin's Contracts.
+
 The CMS runs on PHP only. Existing declarative editor controls need no Node
 process or editor rebuild. PHP plugins are trusted application code; the theme
 Twig sandbox does not sandbox their PHP.

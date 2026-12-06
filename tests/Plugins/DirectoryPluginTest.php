@@ -15,10 +15,10 @@ use App\Plugins\Contracts\PluginManager;
 use App\Site\Application\NavigationTargets;
 use App\Site\Contracts\SiteConfiguration;
 use Cms89\Directory\Contracts\OwnerBusinesses;
+use Cms89\Directory\Domain\Categories;
 use Cms89\Directory\Domain\Category;
 use Cms89\Directory\Domain\Entry;
 use Cms89\Directory\Domain\EntryData;
-use Cms89\Directory\Infrastructure\Categories;
 use Cms89\Directory\Infrastructure\DirectoryBlock;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -643,6 +643,10 @@ final class DirectoryPluginTest extends WebTestCase
         $this->browser->restart();
         $this->login('directory-admin@example.test');
         $this->browser->request('GET', '/admin/plugins/directory/blue-cafe/edit');
+        $this->browser->submitForm('Save entry', ['entry_form[ownerEmail]' => 'directory-owner@example.test', 'entry_form[version]' => '999']);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSelectorTextContains('main', 'The entry changed. Reload before editing again.');
+        $this->browser->request('GET', '/admin/plugins/directory/blue-cafe/edit');
         $this->browser->submitForm('Save entry', ['entry_form[ownerEmail]' => 'directory-owner@example.test']);
         self::assertResponseRedirects('/admin/plugins/directory', 303);
 
@@ -703,7 +707,11 @@ final class DirectoryPluginTest extends WebTestCase
 
         $staleForm = $this->browser->request('GET', $url)->selectButton('Delete category')->form();
         $this->browser->request('GET', '/admin/plugins/directory/categories/'.$category->id().'/edit');
+        $staleRename = $this->browser->getCrawler()->selectButton('Save category')->form();
         $this->browser->submitForm('Save category', ['form[name]' => 'Renamed in the meantime']);
+        $this->browser->submit($staleRename, ['form[name]' => 'Renamed twice']);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSelectorTextContains('main', 'The category changed. Reload before editing it.');
         $this->browser->submit($staleForm);
         self::assertResponseStatusCodeSame(409);
         self::assertSelectorExists('.plugin-form-panel a[href="'.$url.'"]');

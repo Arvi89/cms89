@@ -11,15 +11,15 @@ use App\Identity\Contracts\CurrentIdentity;
 use App\Plugins\Contracts\PluginManager;
 use App\Site\Contracts\SiteConfiguration;
 use Cms89\Classifieds\Application\ContactRelay;
+use Cms89\Classifieds\Application\PhotoStorage;
 use Cms89\Classifieds\Domain\Category;
 use Cms89\Classifieds\Domain\Listing;
 use Cms89\Classifieds\Domain\ListingContent;
+use Cms89\Classifieds\Domain\ListingRepository;
 use Cms89\Classifieds\Domain\ListingStatus;
 use Cms89\Classifieds\Domain\Topic;
+use Cms89\Classifieds\Domain\TopicRepository;
 use Cms89\Classifieds\Infrastructure\ClassifiedsAiModeration;
-use Cms89\Classifieds\Infrastructure\ListingRepository;
-use Cms89\Classifieds\Infrastructure\PhotoStorage;
-use Cms89\Classifieds\Infrastructure\TopicRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -158,6 +158,10 @@ final class ClassifiedsPluginTest extends WebTestCase
 
         $this->login(self::OWNER);
         $this->browser->request('GET', '/account/classifieds/'.$id.'/edit');
+        $this->browser->submitForm('Save listing', ['classifieds_listing[title]' => 'Stale bicycle', 'classifieds_listing[version]' => '99']);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('Vintage bicycle', self::getContainer()->get(ListingRepository::class)->find($id)->content()->title);
+        $this->browser->request('GET', '/account/classifieds/'.$id.'/edit');
         $this->browser->submitForm('Save listing', ['classifieds_listing[title]' => 'Blue vintage bicycle']);
         self::assertResponseRedirects('/account/classifieds', 303);
         self::assertSame(ListingStatus::Pending, self::getContainer()->get(ListingRepository::class)->find($id)->getStatus());
@@ -193,6 +197,8 @@ final class ClassifiedsPluginTest extends WebTestCase
         self::assertResponseRedirects($admin.'/housing', 303);
         $this->browser->followRedirect();
         self::assertSelectorExists('a[href="'.$admin.'/housing/fields/new"]');
+        $this->browser->submitForm('Save topic', ['topic_settings[label]' => 'Stale housing', 'topic_settings[version]' => '99']);
+        self::assertResponseStatusCodeSame(409);
 
         foreach ([
             ['Property type', 'choice', "Apartment\nHouse", true],

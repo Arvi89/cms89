@@ -91,24 +91,6 @@ parameters:
 			path: packages/captcha/src/Cms89CaptchaBundle.php
 
 		-
-			message: '#^Method Cms89\\Captcha\\Infrastructure\\CommentCaptcha\:\:activeSettings\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/captcha/src/Infrastructure/CommentCaptcha.php
-
-		-
-			message: '#^Method Cms89\\Captcha\\Infrastructure\\CommentCaptcha\:\:buildForm\(\) has parameter \$builder with generic interface Symfony\\Component\\Form\\FormBuilderInterface but does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: packages/captcha/src/Infrastructure/CommentCaptcha.php
-
-		-
-			message: '#^Method Cms89\\Captcha\\Infrastructure\\CommentCaptcha\:\:validate\(\) has parameter \$form with generic interface Symfony\\Component\\Form\\FormInterface but does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: packages/captcha/src/Infrastructure/CommentCaptcha.php
-
-		-
 			message: '#^Class Cms89\\Captcha\\UI\\Form\\SettingsType extends generic class Symfony\\Component\\Form\\AbstractType but does not specify its types\: TData$#'
 			identifier: missingType.generics
 			count: 1
@@ -397,12 +379,6 @@ parameters:
 			path: packages/directory/src/Infrastructure/DirectoryBlock.php
 
 		-
-			message: '#^Method Cms89\\Directory\\UI\\Catalogue\:\:renderData\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/directory/src/UI/Catalogue.php
-
-		-
 			message: '#^Method Cms89\\Directory\\UI\\CatalogueBlock\:\:present\(\) has parameter \$context with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -515,24 +491,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: packages/events/src/Infrastructure/CalendarBlock.php
-
-		-
-			message: '#^Method Cms89\\Events\\Infrastructure\\CalendarBlockRenderer\:\:present\(\) has parameter \$context with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/events/src/Infrastructure/CalendarBlockRenderer.php
-
-		-
-			message: '#^Method Cms89\\Events\\Infrastructure\\CalendarBlockRenderer\:\:present\(\) has parameter \$settings with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/events/src/Infrastructure/CalendarBlockRenderer.php
-
-		-
-			message: '#^Method Cms89\\Events\\UI\\Calendar\:\:present\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/events/src/UI/Calendar.php
 
 		-
 			message: '#^Class Cms89\\Events\\UI\\EventCoverPickerType extends generic class Symfony\\Component\\Form\\AbstractType but does not specify its types\: TData$#'

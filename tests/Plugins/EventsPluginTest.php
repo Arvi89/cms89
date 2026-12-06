@@ -16,8 +16,8 @@ use Cms89\Directory\Domain\Entry;
 use Cms89\Directory\Domain\EntryData;
 use Cms89\Events\Domain\Event;
 use Cms89\Events\Domain\EventDetails;
+use Cms89\Events\Domain\Events;
 use Cms89\Events\Domain\EventStatus;
-use Cms89\Events\Infrastructure\Events;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -95,6 +95,31 @@ final class EventsPluginTest extends WebTestCase
         self::assertSelectorExists('.events-detail time[datetime="2031-12-05"]');
         self::assertSelectorCount(1, '.events-detail time');
         self::assertSelectorTextContains('.events-detail-info', 'Horaire à confirmer');
+    }
+
+    public function testAdministratorSavesCalendarSettings(): void
+    {
+        $plugins = self::getContainer()->get(PluginManager::class);
+        $plugins->enable('events', $plugins->get('events')->version);
+        self::getContainer()->get(ManageUsers::class)->create('events-admin@example.test', 'test-password-123', 'admin');
+
+        $this->login('events-admin@example.test');
+        $this->browser->request('GET', '/admin/plugins/events');
+        $this->browser->submitForm('Save settings', [
+            'calendar_settings_form[heading]' => 'Agenda du quartier',
+            'calendar_settings_form[organizer]' => 'Maison de quartier',
+            'calendar_settings_form[language]' => 'fr',
+            'calendar_settings_form[timezone]' => 'Europe/Paris',
+        ]);
+        self::assertResponseRedirects('/admin/plugins/events', 303);
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('body', 'Paramètres de l’agenda enregistrés.');
+        $settings = self::getContainer()->get(PluginManager::class)->settings('events');
+        self::assertSame(['Agenda du quartier', 'Maison de quartier', 'fr', 'Europe/Paris'], [$settings['heading'], $settings['organizer'], $settings['language'], $settings['timezone']]);
+
+        $this->browser->submitForm('Enregistrer les paramètres', ['calendar_settings_form[heading]' => str_repeat('x', 121)]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Agenda du quartier', self::getContainer()->get(PluginManager::class)->settings('events')['heading']);
     }
 
     public function testAssociationPublishesAnEventInTheEmbeddedMonthlyCalendar(): void
