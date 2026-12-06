@@ -5,55 +5,29 @@ services:
 
     App\:
         resource: '../src/'
+        # Value objects are created by code, never by the container. Request DTOs in particular
+        # must stay out: a #[MapRequestPayload] argument whose class is also a service makes the
+        # container try to autowire it. New classes following these names are excluded automatically.
         exclude:
             - '../src/Kernel.php'
-            - '../src/Mcp/Contracts/'
-            - '../src/Backups/Contracts/'
-            - '../src/Publishing/Contracts/'
-            - '../src/Publishing/UI/Http/*Payload.php'
-            - '../src/Admin/Contracts/'
-            - '../src/Plugins/Contracts/'
-            - '../src/Search/Contracts/'
-            - '../src/Search/UI/Http/*Query.php'
-            - '../src/Themes/Contracts/'
-            - '../src/Themes/UI/Http/*Query.php'
-            - '../src/Themes/UI/Http/SidebarAreaOrder.php'
-            - '../src/Themes/UI/Http/*Payload.php'
-            - '../src/Blog/UI/Form/TaxonomyInput.php'
-            - '../src/Blog/UI/Form/SeriesInput.php'
-            - '../src/Identity/UI/Http/AccountTokenQuery.php'
-            - '../src/Identity/Application/AccountSettingsView.php'
-            - '../src/Patterns/UI/Http/*Payload.php'
-            - '../src/Patterns/UI/Http/*Query.php'
-            - '../src/Patterns/Contracts/'
-            - '../src/History/UI/Http/*Query.php'
-            - '../src/History/Contracts/'
             - '../src/*/Domain/'
+            - '../src/*/Contracts/'
+            - '../src/*/UI/Http/*Payload.php'
+            - '../src/*/UI/Http/*Query.php'
+            - '../src/*/UI/Form/*Input.php'
+            - '../src/*/Application/**/*View.php'
+            - '../src/Blog/Application/Comments/CommentPage.php'
+            - '../src/Blog/Application/PublishedPost.php'
+            - '../src/Blog/Application/PublishedPosts.php'
             - '../src/Content/Application/PageInput.php'
             - '../src/Content/Application/PageNotFound.php'
             - '../src/Identity/Infrastructure/Security/SecurityUser.php'
-            - '../src/Identity/Application/UserView.php'
-            - '../src/Identity/Contracts/'
-            - '../src/Content/UI/Http/*Query.php'
-            - '../src/Blog/Application/Comments/CommentView.php'
-            - '../src/Blog/Application/Comments/CommentPage.php'
-            - '../src/Blog/UI/Form/CommentInput.php'
-            - '../src/Blog/Contracts/'
-            - '../src/Blog/Application/Comments/CommentSettingsView.php'
-            - '../src/Blog/Application/PublishedPost.php'
-            - '../src/Blog/Application/PublishedPosts.php'
-            - '../src/Blog/UI/Http/*Query.php'
-            - '../src/Blog/UI/Http/*Payload.php'
-            - '../src/Content/Contracts/'
-            - '../src/Media/Contracts/'
-            - '../src/Site/Contracts/'
-            - '../src/Site/UI/Http/*Payload.php'
-            - '../src/Editor/UI/Http/*Payload.php'
-            - '../src/Editor/UI/Http/MediaQuery.php'
+            - '../src/Themes/UI/Http/SidebarAreaOrder.php'
 
+    # Content and Blog application code stays framework-free, so these aliases live here
+    # rather than in #[AsAlias] attributes.
     App\Content\Contracts\PageEditor:
         alias: App\Content\Application\Editing\ContentPageEditor
-
 
     App\Blog\Contracts\PostEditor:
         alias: App\Blog\Application\EditPosts
