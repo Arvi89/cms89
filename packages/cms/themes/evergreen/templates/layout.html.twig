@@ -4,7 +4,7 @@
             <a class="evergreen-wordmark" href="{{ site.homeUrl }}">{% if site.logo|default(null) %}<img class="theme-brand-logo" src="{{ site.logo.src }}" alt="{{ site.logo.alt ?: site.name }}">{% else %}<span class="evergreen-mark" aria-hidden="true"></span>{{ site.name }}{% endif %}</a>
             {% if site.tagline|trim %}<p>{{ site.tagline }}</p>{% endif %}
         </div>
-        <nav class="site-navigation evergreen-navigation" aria-label="{{ site.navigationLabel|default('Main navigation') }}" data-site-navigation>{{ slots.navigation }}{{ slots.account }}</nav>
+        <nav class="site-navigation evergreen-navigation" aria-label="{{ site.navigationLabel|default('Main navigation') }}" data-site-navigation>{{ slots.navigation }}<a class="evergreen-search" href="{{ site.homeUrl }}search/results"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>Search</a>{{ slots.account }}</nav>
     </header>
     <main id="main" class="site-main evergreen-main">{{ slots.content }}</main>
     {{ slots.footer }}

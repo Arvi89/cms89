@@ -18,7 +18,11 @@
         {% if note|trim %}<div class="after-footer-note">{{ note }}</div>{% endif %}
         <footer class="after-footer-line">
             <a class="after-footer-brand" href="{{ site.homeUrl }}">{{ settings.wordmark|trim ?: site.name }}</a>
-            {{ slots.contactLinks|default('') }}
+            <div class="after-footer-end">
+                {{ slots.contactLinks|default('') }}
+                {% set account_link %}{{ slots.accountLink|default('') }}{% endset %}
+                {% if account_link|trim %}<div class="after-footer-account">{{ account_link }}</div>{% endif %}
+            </div>
         </footer>
     </div>
 </div>

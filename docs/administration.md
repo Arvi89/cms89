@@ -368,9 +368,20 @@ Choose **Activate theme** to switch the public site to a different theme, or
 **Apply saved design** to publish changes to the current theme.
 Switching themes preserves content, navigation and preferences.
 
-**Upload a theme** installs a CMS89 theme ZIP for preview. An inactive uploaded
-theme can be removed after confirming its name. After Hours, Evergreen,
-Editorial, Atlas, Mosaic and Folio are included with CMS89.
+**Upload or update a theme** installs a CMS89 theme ZIP for preview. Uploading
+the ZIP of a theme that is already installed updates it in place: your design
+choices, theme areas and sidebars are kept, and if it is the live theme the
+website uses the new files at once. This also works for the themes included
+with CMS89 when the upload has a newer version number; **Use included version**
+on its card goes back to the copy that came with CMS89, and a later CMS89
+release that includes a newer copy takes over by itself. No Git push or
+redeploy is needed. After Hours, Evergreen and Mosaic are included with CMS89.
+
+**Remove** on a theme card takes away a theme you don't want, after you confirm
+its name. An uploaded theme is deleted with its saved design. An included theme
+is only hidden, because it comes with CMS89: it moves to **Removed themes** at the
+bottom of Appearance, where **Add back** returns it with its saved design. The
+live theme can't be removed; activate another one first.
 
 Public layouts/styles are separate from workspace, login and account screens.
 Themes provide body slots and static assets; the core retains metadata, queries,
@@ -399,8 +410,7 @@ become public. Categories and tags together remain limited to 50 per post.
 ### Theme-owned layouts and customization
 
 Themes declare their user-facing controls in theme.json. Appearance renders only
-those controls, with author-defined choices and validation. Evergreen starts with a quiet reading layout and offers an optional sidebar;
-Editorial offers complete reading/sidebar
+those controls, with author-defined choices and validation. Evergreen starts with a quiet reading layout and offers optional sidebar
 variants with post details and navigation. Custom settings can be color, select,
 boolean or bounded text. Fixed values are enforced on the server.
 
@@ -432,11 +442,13 @@ themes/theme.schema.json for the manifest and extension contracts.
 
 ## Explore different designs
 
-Open Appearance to compare six included themes. Atlas demonstrates a navigation
-rail and closing note; Mosaic demonstrates a magazine layout, discovery rail and
-three independent footer columns; Folio demonstrates split headings, featured
-post imagery and an editable feature band. Their regions appear by default so
-you can explore them immediately with your published content.
+Open Appearance to compare the three included themes. After Hours is a dark
+journal with a photographic introduction; Evergreen is a quiet personal journal
+with an optional sidebar; Mosaic is a magazine with a discovery rail and three
+footer columns. They look different, but they show posts and pages the same way:
+a back link, the category and date, the title, the excerpt, the featured image,
+the text, its categories and tags, and comments. Each has a search link in its
+header. Write a few posts and pages, then preview each theme to choose.
 
 Choose Customize, switch the preview between pages and posts, and inspect Theme
 areas to edit each region's blocks. Each theme exposes its own useful layout
@@ -445,9 +457,8 @@ See themes/README.md for the overview and each theme's README.md for a walkthrou
 
 ## Polished theme controls and previews
 
-Atlas, Mosaic and Folio 1.1 include complete styling for rich documents, featured
-images and captions, navigation, forms, search, comments, pagination and custom
-area content. Their own controls expose palette, reading typeface/width, corners
+Every included theme styles rich documents, featured images and captions,
+navigation, forms, search, comments, pagination and custom area content. Their own controls expose palette, reading typeface/width, corners
 and post-topic visibility where appropriate. Existing theme settings and block
 arrangements remain compatible.
 
@@ -480,9 +491,8 @@ defaults again. Existing explicit choices keep working. Their changes use normal
 page publication, while shared sidebar updates have their own publication step.
 
 Themes decide the supported contexts, region, allowed blocks and choices.
-Evergreen, Editorial, Atlas and Mosaic support shared sidebar defaults.
-Atlas retains its essential navigation rail when sidebar tools are hidden.
-Folio deliberately keeps a sidebar-free layout. Missing arrangements or a changed
+Evergreen and Mosaic support shared sidebar defaults.
+After Hours deliberately keeps a sidebar-free layout. Missing arrangements or a changed
 theme fall back to the current site default, with a warning in the page editor.
 
 Publishing sidebars preserves unrelated color, typography, layout-setting and
@@ -538,6 +548,15 @@ files can be bookmarked. Use **Previous file** and **Next file** in the inspecto
 to review the current results. When you follow a page or post link under
 **Used in**, **Media** in the editor returns to that file and its filters.
 Files and Galleries remember their searches as you switch between them.
+
+**Archive media** hides a file from new selections and keeps existing content
+working; you can restore it later. **Delete permanently** removes a file from
+the library and the server, after a confirmation. It is only available for files
+that nothing uses, drafts included, so remove the file from its pages, posts and
+galleries first, or archive it instead. To clean up several files, filter by
+**Usage: Unused**, choose **Select files**, then **Delete selected…**. To delete
+a collection, open it and choose **Delete collection**; its files stay in the
+library with no collection.
 
 From any admin screen, **Search workspace** (Ctrl+K or ⌘K) finds active media
 by file name, library name, alternative text or caption, plus saved galleries

@@ -5,12 +5,6 @@
         <div class="cover-evergreen-page"><small>Notes &amp; discoveries</small><p>A journal<br>of good ideas.</p><div class="cover-paragraph"><i></i><i></i></div><div class="cover-evergreen-entry"><b></b><span><i></i><i></i></span></div></div>
     </div>
     <span class="theme-cover-layout-label">Personal journal</span>
-    {% elseif theme.id == 'editorial' %}
-    <div class="layout-cover cover-editorial">
-        <div class="cover-editorial-nameplate"><small>Independent stories &amp; ideas</small><strong>The Editorial</strong><span><i></i><i></i><i></i></span></div>
-        <div class="cover-editorial-stories"><div class="cover-editorial-lead"><b></b><p>A story worth<br>a closer look.</p></div><div class="cover-editorial-columns"><i></i><i></i><i></i></div></div>
-    </div>
-    <span class="theme-cover-layout-label">Newspaper + lead story</span>
     {% elseif theme.id == 'after-hours' %}
     <div class="layout-cover cover-after-hours">
         <div class="cover-after-header"><strong>After Hours</strong><span><i></i><i></i><i></i></span><b></b></div>
@@ -18,12 +12,6 @@
         <div class="cover-after-index"><span>Latest entries</span><i></i><i></i><i></i></div>
     </div>
     <span class="theme-cover-layout-label">Editorial cover + writing index</span>
-    {% elseif theme.id == 'atlas' %}
-    <div class="layout-cover cover-atlas">
-        <div class="cover-atlas-rail"><strong>Atlas</strong><div class="cover-mini-search"></div><i></i><i></i><i></i><div class="cover-rail-note"><b></b><b></b></div></div>
-        <div class="cover-atlas-page"><small>A place to explore</small><p>Find your<br>next idea.</p><div class="cover-paragraph"><i></i><i></i><i></i></div><div class="cover-paragraph"><i></i><i></i></div><div class="cover-bottom-note"></div></div>
-    </div>
-    <span class="theme-cover-layout-label">Navigation rail</span>
     {% elseif theme.id == 'mosaic' %}
     <div class="layout-cover cover-mosaic">
         <div class="cover-mosaic-masthead"><strong>MOSAIC</strong><span>Stories &amp; perspectives</span></div>
@@ -31,14 +19,6 @@
         <div class="cover-mosaic-footer"><i></i><i></i><i></i></div>
     </div>
     <span class="theme-cover-layout-label">Discovery rail + footer columns</span>
-    {% elseif theme.id == 'folio' %}
-    <div class="layout-cover cover-folio">
-        <div class="cover-folio-header"><strong>Folio<span>•</span></strong><i></i></div>
-        <div class="cover-folio-body"><p>A different<br>point of view<span>.</span></p><div class="cover-folio-copy"><div class="cover-paragraph"><i></i><i></i><i></i></div><div class="cover-paragraph"><i></i><i></i></div></div></div>
-        <div class="cover-folio-band"><b></b><span>Room for something more.</span></div>
-        <div class="cover-folio-footer"><i></i><i></i><i></i></div>
-    </div>
-    <span class="theme-cover-layout-label">Split content + feature band</span>
     {% else %}
     <div class="theme-cover-inner">
         <div class="theme-cover-bar"><span class="theme-cover-brand">{{ theme.name }}</span><span class="theme-cover-nav"><i></i><i></i><i></i></span></div>

@@ -29,7 +29,7 @@ final class PageSidebarMetadataTest extends KernelTestCase
         self::assertSame($choice, $page->sidebar);
         $page = $editor->publish($page->id, $page->version);
         self::assertFalse($page->hasUnpublishedChanges);
-        $none = ['mode' => 'none', 'theme' => 'editorial', 'area' => 'mainSidebar'];
+        $none = ['mode' => 'none', 'theme' => 'evergreen', 'area' => 'mainSidebar'];
         $page = $editor->save($page->id, $page->version, 'Guide', 'guide', $this->document(), sidebar: $none);
         self::assertTrue($page->hasUnpublishedChanges);
         self::assertSame($choice, (new PageQueries($repository))->publishedById($page->id)->sidebar);
@@ -89,15 +89,15 @@ final class PageSidebarMetadataTest extends KernelTestCase
         self::assertSame([], SidebarPreference::normalize([]));
         self::assertSame([], SidebarPreference::normalize(['mode' => 'default']));
         self::assertSame($this->variation(), SidebarPreference::normalize(array_reverse($this->variation(), true)));
-        self::assertSame(['mode' => 'none', 'theme' => 'editorial', 'area' => 'mainSidebar'], SidebarPreference::normalize([
-            'area' => 'mainSidebar', 'theme' => 'editorial', 'mode' => 'none',
+        self::assertSame(['mode' => 'none', 'theme' => 'evergreen', 'area' => 'mainSidebar'], SidebarPreference::normalize([
+            'area' => 'mainSidebar', 'theme' => 'evergreen', 'mode' => 'none',
         ]));
     }
 
     public function testRegionPreferencesNormalizeIndependentlyAndKeepLegacyChoicesPortable(): void
     {
         $right = [...$this->variation(), 'area' => 'rightSidebar'];
-        $left = ['mode' => 'none', 'theme' => 'editorial', 'area' => 'leftSidebar'];
+        $left = ['mode' => 'none', 'theme' => 'evergreen', 'area' => 'leftSidebar'];
         $expected = ['areas' => ['leftSidebar' => $left, 'rightSidebar' => $right]];
         self::assertSame($expected, SidebarPreference::normalize(['areas' => ['rightSidebar' => $right, 'leftSidebar' => $left]]));
         self::assertSame(['mainSidebar' => $this->variation()], SidebarPreference::areas($this->variation()));
@@ -124,7 +124,7 @@ final class PageSidebarMetadataTest extends KernelTestCase
 
         [, $editor] = $this->editor();
         $page = $editor->save(str_repeat('a', 32), 0, 'Guide', 'guide', $this->document());
-        $left = ['mode' => 'none', 'theme' => 'editorial', 'area' => 'leftSidebar'];
+        $left = ['mode' => 'none', 'theme' => 'evergreen', 'area' => 'leftSidebar'];
         $right = [...$this->variation(), 'area' => 'rightSidebar'];
         $policy = new class implements PageSidebarPolicy {
             public function validate(array $choice, ?string $pageId = null, ?string $routeKey = null, array $previous = []): array
@@ -150,23 +150,23 @@ final class PageSidebarMetadataTest extends KernelTestCase
 
     public static function invalidPreferences(): iterable
     {
-        yield 'missing type' => [['theme' => 'editorial']];
+        yield 'missing type' => [['theme' => 'evergreen']];
         yield 'unknown mode' => [['mode' => 'hidden']];
-        yield 'unknown key' => [['mode' => 'none', 'theme' => 'editorial', 'area' => 'mainSidebar', 'unexpected' => true]];
-        yield 'invalid theme' => [['mode' => 'none', 'theme' => '../editorial', 'area' => 'mainSidebar']];
-        yield 'invalid area' => [['mode' => 'none', 'theme' => 'editorial', 'area' => 'main-sidebar']];
-        yield 'invalid variation' => [['mode' => 'variation', 'theme' => 'editorial', 'area' => 'mainSidebar', 'variationId' => 'not-a-uuid']];
-        yield 'missing variation' => [['mode' => 'variation', 'theme' => 'editorial', 'area' => 'mainSidebar']];
-        yield 'default extra fields' => [['mode' => 'default', 'theme' => 'editorial']];
+        yield 'unknown key' => [['mode' => 'none', 'theme' => 'evergreen', 'area' => 'mainSidebar', 'unexpected' => true]];
+        yield 'invalid theme' => [['mode' => 'none', 'theme' => '../evergreen', 'area' => 'mainSidebar']];
+        yield 'invalid area' => [['mode' => 'none', 'theme' => 'evergreen', 'area' => 'main-sidebar']];
+        yield 'invalid variation' => [['mode' => 'variation', 'theme' => 'evergreen', 'area' => 'mainSidebar', 'variationId' => 'not-a-uuid']];
+        yield 'missing variation' => [['mode' => 'variation', 'theme' => 'evergreen', 'area' => 'mainSidebar']];
+        yield 'default extra fields' => [['mode' => 'default', 'theme' => 'evergreen']];
         yield 'regions must be a map' => [['areas' => [['mode' => 'default']]]];
         yield 'region must contain a preference' => [['areas' => ['leftSidebar' => 'none']]];
-        yield 'region key must match choice area' => [['areas' => ['leftSidebar' => ['mode' => 'none', 'theme' => 'editorial', 'area' => 'rightSidebar']]]];
+        yield 'region key must match choice area' => [['areas' => ['leftSidebar' => ['mode' => 'none', 'theme' => 'evergreen', 'area' => 'rightSidebar']]]];
         yield 'nested regions are rejected' => [['areas' => ['leftSidebar' => ['areas' => []]]]];
         yield 'region envelope rejects extra metadata' => [['areas' => [], 'mode' => 'none']];
         $areas = [];
         for ($i = 0; $i < 9; ++$i) {
             $area = 'sidebar'.$i;
-            $areas[$area] = ['mode' => 'none', 'theme' => 'editorial', 'area' => $area];
+            $areas[$area] = ['mode' => 'none', 'theme' => 'evergreen', 'area' => $area];
         }
         yield 'region preference bound' => [['areas' => $areas]];
     }
@@ -254,6 +254,6 @@ final class PageSidebarMetadataTest extends KernelTestCase
 
     private function variation(): array
     {
-        return ['mode' => 'variation', 'theme' => 'editorial', 'area' => 'mainSidebar', 'variationId' => str_repeat('c', 32)];
+        return ['mode' => 'variation', 'theme' => 'evergreen', 'area' => 'mainSidebar', 'variationId' => str_repeat('c', 32)];
     }
 }

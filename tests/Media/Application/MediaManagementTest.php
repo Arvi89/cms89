@@ -7,7 +7,10 @@ namespace App\Tests\Media\Application;
 use App\Tests\Support\TestDatabase;
 use Cms89\Cms\Media\Application\SiteMediaLibrary;
 use Cms89\Cms\Media\Contracts\Event\MediaMoved;
+use Cms89\Cms\Media\Contracts\ImageVariants;
 use Cms89\Cms\Media\Contracts\MediaConflict;
+use Cms89\Cms\Media\Contracts\MediaFile;
+use Cms89\Cms\Media\Contracts\MediaMissing;
 use Cms89\Cms\Media\Contracts\MediaUsageLookup;
 use Cms89\Cms\Media\Contracts\MediaUse;
 use Cms89\Cms\Media\Domain\Asset;
@@ -33,6 +36,8 @@ final class MediaManagementTest extends KernelTestCase
     private EventDispatcher $events;
     /** @var list<MediaUse> */
     private array $uses = [];
+    /** @var list<string> */
+    private array $forgotten = [];
 
     protected function setUp(): void
     {
@@ -53,7 +58,24 @@ final class MediaManagementTest extends KernelTestCase
         $usage->method('forAssets')->willReturnCallback(fn (array $ids): array => array_values(array_filter($this->uses, static fn (MediaUse $use): bool => in_array($use->assetId, $ids, true))));
         $usage->method('forContent')->willReturnCallback(fn (string $type, string $id): array => array_values(array_filter($this->uses, static fn (MediaUse $use): bool => $use->type === $type && $use->id === $id)));
         $this->events = new EventDispatcher();
-        $this->library = new SiteMediaLibrary(new DoctrineMediaRepository($this->em, $this->events), new LocalImageStorage($filesystem, $this->directory.'/images'), $usage, new LocalDocumentStorage($filesystem, $this->directory.'/files'));
+        $forgotten = &$this->forgotten;
+        $variants = new class($forgotten) implements ImageVariants {
+            /** @param list<string> $forgotten */
+            public function __construct(private array &$forgotten)
+            {
+            }
+
+            public function get(MediaFile $source, int $width): MediaFile
+            {
+                throw new \LogicException('Not used here.');
+            }
+
+            public function forget(string $id): void
+            {
+                $this->forgotten[] = $id;
+            }
+        };
+        $this->library = new SiteMediaLibrary(new DoctrineMediaRepository($this->em, $this->events), new LocalImageStorage($filesystem, $this->directory.'/images'), $usage, new LocalDocumentStorage($filesystem, $this->directory.'/files'), $variants);
     }
 
     protected function tearDown(): void
@@ -245,6 +267,118 @@ final class MediaManagementTest extends KernelTestCase
         } finally {
             $other->close();
             $other->getConnection()->close();
+        }
+    }
+
+    public function testDeletingAnUnusedItemRemovesItsRecordSizesAndFileButKeepsFilesStillNeeded(): void
+    {
+        $first = $this->library->upload($this->image, 'First.png');
+        $copy = $this->library->upload($this->image, 'Same bytes.png');
+        $file = $this->library->binary($first->id)?->path;
+        self::assertIsString($file);
+        self::assertSame($file, $this->library->binary($copy->id)?->path, 'Identical uploads share one stored file.');
+        try {
+            $this->library->delete($first->id, 2);
+            self::fail('A stale delete must not remove a changed item.');
+        } catch (MediaConflict) {
+            self::assertNotNull($this->library->find($first->id));
+        }
+
+        $this->library->delete($first->id, 1);
+        self::assertNull($this->library->find($first->id));
+        self::assertSame([$first->id], $this->forgotten);
+        self::assertFileExists($file, 'Another library item still uses this file.');
+        self::assertSame($file, $this->library->binary($copy->id)?->path);
+
+        $blob = basename($file);
+        $this->uses = [new MediaUse($blob, 'page', str_repeat('d', 32), 'Old page', false, true)];
+        $this->library->delete($copy->id, 1);
+        self::assertNull($this->library->find($copy->id));
+        self::assertFileExists($file, 'Content that links the stored file by name keeps it.');
+
+        $this->uses = [];
+        $last = $this->library->upload($this->image, 'Last.png');
+        $this->library->delete($last->id, 1);
+        self::assertFileDoesNotExist($file);
+        self::assertSame(0, $this->library->list(status: 'all')->total);
+        try {
+            $this->library->delete($last->id, 1);
+            self::fail('A deleted item is gone.');
+        } catch (MediaMissing) {
+            self::assertSame([$first->id, $copy->id, $last->id], $this->forgotten);
+        }
+
+        file_put_contents($this->image, "%PDF-1.7\ntrailer\n<<>>\n%%EOF\n");
+        $pdf = $this->library->upload($this->image, 'Guide.pdf');
+        $document = $this->library->binary($pdf->id)?->path;
+        self::assertIsString($document);
+        $this->library->delete($pdf->id, 1);
+        self::assertFileDoesNotExist($document);
+    }
+
+    public function testItemsStillInUseAreNeverDeletedAloneOrAsPartOfABatch(): void
+    {
+        $used = $this->library->upload($this->image, 'Used.png');
+        $unused = $this->library->upload($this->image, 'Unused.png');
+        $file = $this->library->binary($used->id)?->path;
+        $owner = str_repeat('d', 32);
+        $this->uses = [
+            new MediaUse($used->id, 'post', $owner, 'Draft post', true, false),
+            new MediaUse($used->id, 'post', $owner, 'Draft post', true, false),
+        ];
+        try {
+            $this->library->delete($used->id, 1);
+            self::fail('Deleting an item in use would break content.');
+        } catch (UserFacingError $error) {
+            self::assertSame('This item is still used in 1 place. Remove it from there first, or archive it instead.', $error->getMessage());
+            self::assertNotNull($this->library->find($used->id));
+        }
+        $items = [['id' => $used->id, 'version' => 1], ['id' => $unused->id, 'version' => 1]];
+        try {
+            $this->library->batch($items, 'delete');
+            self::fail('A batch with an item in use must not delete anything.');
+        } catch (UserFacingError $error) {
+            self::assertStringStartsWith('1 of the selected files is still used, so nothing was deleted.', $error->getMessage());
+            self::assertSame(2, $this->library->list()->total);
+        }
+        try {
+            $this->library->batch($items, 'delete', str_repeat('e', 32));
+            self::fail('Deleting does not take a collection.');
+        } catch (UserFacingError) {
+            self::assertSame(2, $this->library->list()->total);
+        }
+        self::assertSame([], $this->forgotten);
+        self::assertFileExists((string) $file);
+
+        $this->uses = [];
+        self::assertSame([], $this->library->batch($items, 'delete'));
+        self::assertSame(0, $this->library->list(status: 'all')->total);
+        self::assertSame([$used->id, $unused->id], $this->forgotten);
+        self::assertFileDoesNotExist((string) $file);
+    }
+
+    public function testDeletingACollectionKeepsItsItemsInTheLibraryWithoutACollection(): void
+    {
+        $collection = $this->library->createFolder('Holiday');
+        $kept = $this->library->upload($this->image, 'Beach.png', $collection->id);
+        $archived = $this->library->archive($this->library->upload($this->image, 'Old beach.png', $collection->id)->id, 1);
+        $moves = [];
+        $this->events->addListener(MediaMoved::class, static function (MediaMoved $event) use (&$moves): void {
+            $moves[] = $event;
+        });
+        $this->library->deleteFolder($collection->id);
+        self::assertSame([], $this->library->folders());
+        $this->em->clear();
+        self::assertNull($this->library->find($kept->id)?->folderId);
+        self::assertNull($this->library->find($archived->id)?->folderId);
+        self::assertTrue($this->library->find($archived->id)?->archived);
+        self::assertSame(2, $this->library->list(status: 'all')->total);
+        self::assertCount(2, $moves);
+        try {
+            $this->library->deleteFolder($collection->id);
+            self::fail('A deleted collection is gone.');
+        } catch (UserFacingError) {
+            self::assertSame([], $this->forgotten, 'Deleting a collection never deletes files.');
         }
     }
 

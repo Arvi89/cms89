@@ -53,10 +53,21 @@ public access still requires a published owner. Archive changes library discover
 not file visibility or renderability of existing content. Generated image variants
 serve compact cards and previews without changing canonical image URLs.
 
-Metadata, move, archive and restore operations check the expected asset version.
-Bulk collection/archive/restore actions use a single transaction and reject the
-whole batch on stale versions. API controllers use validated DTOs and the shared
-editor authorization/CSRF policy. PDF downloads retain the original filename.
+Metadata, move, archive, restore and delete operations check the expected asset
+version. Bulk collection/archive/restore/delete actions use a single transaction
+and reject the whole batch on stale versions. API controllers use validated DTOs
+and the shared editor authorization/CSRF policy. PDF downloads retain the
+original filename.
+
+Deleting is permanent and only allowed for unused items: any saved usage, drafts
+and gallery membership included, refuses the whole request, and archive remains
+the safe choice for files that content still references. The record is removed
+in a transaction first; generated sizes are then forgotten through
+`ImageVariants::forget()`, and the stored file is removed only when no other
+asset shares its blob and no content links it by its storage name. A failure
+after the commit can only leave an unreachable file behind, never a broken
+reference. Deleting a collection keeps its items, which move to no collection
+through the usual `MediaMoved` events.
 
 The browser upload queue assigns a random upload key to each file and retains it
 on retries. The server derives the asset identity from that key and verifies the

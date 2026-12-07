@@ -112,7 +112,7 @@ final class ThemeAreasTest extends KernelTestCase
         $design = $this->manager->saveSettings('evergreen', ['accent' => '#112233'], $draft->version);
         self::assertSame($draft->areasById, $design->areasById);
         self::assertSame($draft->activeAreas, $design->activeAreas);
-        $other = $this->manager->activate('editorial', $design->version);
+        $other = $this->manager->activate('mosaic', $design->version);
         self::assertSame($draft->areasById['evergreen'], $other->areasById['evergreen']);
         self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM theme_area_media_references WHERE published = 1'));
         $restored = $this->manager->activate('evergreen', $other->version);
@@ -151,7 +151,7 @@ final class ThemeAreasTest extends KernelTestCase
         $b = str_repeat('b', 64).'.png';
         $saved = $this->manager->saveAreas('evergreen', ['sidebar' => [$this->placement('2', ['image' => $a])]], 0);
         $active = $this->manager->activate('evergreen', $saved->version);
-        $this->manager->saveAreas('editorial', ['sidebar' => [$this->placement('3', ['image' => $b])]], $active->version);
+        $this->manager->saveAreas('mosaic', ['sidebar' => [$this->placement('3', ['image' => $b])]], $active->version);
         $usage = new ThemeAreaMediaUsageProvider($this->em->getConnection(), $this->catalog);
         self::assertCount(2, $usage->all());
         self::assertSame([], $usage->forAssets([]));
@@ -165,8 +165,8 @@ final class ThemeAreasTest extends KernelTestCase
         self::assertSame('Evergreen', $uses[0]->title);
         self::assertTrue($uses[0]->draft);
         self::assertTrue($uses[0]->published);
-        self::assertSame($b, $usage->forContent('theme', 'editorial')[0]->assetId);
-        self::assertFalse($usage->forContent('theme', 'editorial')[0]->published);
+        self::assertSame($b, $usage->forContent('theme', 'mosaic')[0]->assetId);
+        self::assertFalse($usage->forContent('theme', 'mosaic')[0]->published);
         self::assertTrue($usage->isPublished($a));
         self::assertFalse($usage->isPublished($b));
         self::assertFalse($usage->isPublished('absent.png'));

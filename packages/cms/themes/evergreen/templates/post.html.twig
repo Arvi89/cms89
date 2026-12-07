@@ -1,12 +1,18 @@
 {% set sidebar_mode = pageSidebar.mode|default('default') %}
 {% set post_layout = sidebar_mode in ['area','variation'] ? 'sidebar' : (sidebar_mode == 'none' ? 'reading' : settings.postLayout) %}
 {% set sidebar = post_layout == 'sidebar' %}
+{% set category = settings.showTopics ? post.categories|default([])|first : null %}
+{% set show_date = post.showDate and not sidebar %}
 <article class="reading blog-reading theme-post{{ sidebar ? ' has-sidebar' : '' }}" data-post-layout="{{ post_layout }}">
     {% if not sidebar %}{{ slots.backLink }}{% endif %}
-    {% if post.showTitle or (post.showDate and not sidebar) %}
-        <header class="article-header">
-            {% if post.showDate and not sidebar %}<p class="eyebrow"><time datetime="{{ post.publishedAt }}">{{ post.publishedDate }}</time></p>{% endif %}
+    {% if post.showTitle or show_date %}
+        <header class="article-header post-heading">
+            {% if show_date or category %}<p class="eyebrow post-kicker">
+                {% if category %}<a class="post-category" href="{{ category.url }}">{{ category.name }}</a>{% endif %}
+                {% if show_date %}<time datetime="{{ post.publishedAt }}">{{ post.publishedDate }}</time>{% endif %}
+            </p>{% endif %}
             {% if post.showTitle %}<h1>{{ post.title }}</h1>{% endif %}
+            {% if post.showTitle and post.summary|default('')|trim %}<p class="post-deck">{{ post.summary }}</p>{% endif %}
         </header>
     {% endif %}
     {{ slots.featuredImage }}

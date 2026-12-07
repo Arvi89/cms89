@@ -109,7 +109,7 @@ final class GalleryTest extends WebTestCase
             'version' => 1, 'type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Words without a gallery.']]]],
         ]);
         $pages->publish($plain->id, $plain->version);
-        foreach (['evergreen', 'editorial', 'atlas', 'mosaic', 'folio'] as $theme) {
+        foreach (['after-hours', 'evergreen', 'mosaic'] as $theme) {
             $themes = self::getContainer()->get(ThemeManager::class);
             $themes->activate($theme, $themes->state()->version);
             $this->browser->request('GET', '/gallery');

@@ -58,6 +58,20 @@ final readonly class DoctrineMediaRepository implements MediaRepository
         }
     }
 
+    public function remove(Asset $asset): void
+    {
+        try {
+            $this->em->getConnection()->transactional(function () use ($asset): void {
+                $this->em->remove($asset);
+                $this->em->flush();
+            });
+        } catch (\Throwable $error) {
+            $this->em->clear();
+
+            throw $error;
+        }
+    }
+
     public function transactional(callable $operation): mixed
     {
         try {
@@ -245,5 +259,26 @@ final readonly class DoctrineMediaRepository implements MediaRepository
     {
         $this->em->persist($folder);
         $this->em->flush();
+    }
+
+    public function removeFolder(Folder $folder): void
+    {
+        try {
+            $this->em->getConnection()->transactional(function () use ($folder): void {
+                $assets = $this->em->getRepository(Asset::class)->findBy(['folderId' => $folder->getId()]);
+                foreach ($assets as $asset) {
+                    $asset->move(null);
+                }
+                $this->em->remove($folder);
+                $this->em->flush();
+                foreach ($assets as $asset) {
+                    $this->events?->dispatch(new MediaMoved($asset->getId(), $folder->getId(), null));
+                }
+            });
+        } catch (\Throwable $error) {
+            $this->em->clear();
+
+            throw $error instanceof OptimisticLockException ? new MediaConflict() : $error;
+        }
     }
 }

@@ -48,7 +48,7 @@ final class DistinctReadingThemesTest extends WebTestCase
     public static function shells(): iterable
     {
         yield 'personal journal' => ['evergreen', '.evergreen-header', 'nav', '.evergreen-card'];
-        yield 'newspaper' => ['editorial', '.editorial-masthead', '.editorial-topline + .editorial-wordmark + nav.editorial-navigation', '.editorial-card'];
+        yield 'magazine' => ['mosaic', '.mosaic-masthead', 'nav.mosaic-navigation', '.mosaic-card'];
     }
 
     #[DataProvider('shells')]

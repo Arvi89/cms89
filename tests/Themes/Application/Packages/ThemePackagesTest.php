@@ -19,6 +19,7 @@ use Cms89\Cms\Themes\Infrastructure\Packages\DirectoryThemeCatalog;
 use Cms89\Cms\Themes\Infrastructure\Packages\ThemeDirectories;
 use Cms89\Cms\Themes\Infrastructure\Packages\ThemeManifest;
 use Cms89\Cms\Themes\Infrastructure\Packages\ZipThemePackages;
+use Cms89\Cms\Themes\Infrastructure\Persistence\DoctrineRemovedThemes;
 use Cms89\Cms\Themes\Infrastructure\Persistence\DoctrineThemeSettingsRepository;
 use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\EntityManager;
@@ -49,7 +50,7 @@ final class ThemePackagesTest extends KernelTestCase
         $this->files = new Filesystem();
         $this->paths = new ThemeDirectories($this->directory.'/bundled', $this->directory.'/installed');
         $this->files->mkdir([$this->paths->bundled, $this->paths->installed]);
-        foreach (['evergreen', 'editorial'] as $id) {
+        foreach (['evergreen', 'mosaic'] as $id) {
             foreach ($this->package($id) as $name => $content) {
                 $this->files->dumpFile($this->paths->bundled.'/'.$id.'/'.$name, $content);
             }
@@ -176,33 +177,110 @@ final class ThemePackagesTest extends KernelTestCase
         $this->manager->install($this->zip($files));
     }
 
-    public static function protectedThemeIds(): iterable
-    {
-        yield 'installed theme' => ['custom-theme'];
-        yield 'bundled theme' => ['evergreen'];
-    }
-
-    #[DataProvider('protectedThemeIds')]
-    public function testAnInstalledOrBundledIdCannotBeOverwrittenEvenWithANewerVersion(string $id): void
+    public function testUploadingAnInstalledThemeAgainUpdatesItInPlaceAndKeepsItsDesign(): void
     {
         $this->manager->install($this->zip($this->package('custom-theme')));
-        $theme = $this->catalog->get($id);
-        $originalStyles = file_get_contents($theme->directory.'/assets/theme.css');
-        $originalManifest = file_get_contents($theme->directory.'/theme.json');
-        $state = $this->manager->state();
-        $files = $this->package($id);
-        $manifest = json_decode($files['theme.json'], true, flags: JSON_THROW_ON_ERROR);
-        $manifest['version'] = '2.0.0';
-        $files['theme.json'] = json_encode($manifest, JSON_THROW_ON_ERROR);
-        $this->expectException(ThemeConflict::class);
+        $saved = $this->manager->saveSettings('custom-theme', ['radius' => 'round'], 0);
+        $active = $this->manager->activate('custom-theme', $saved->version);
+        $before = $this->catalog->get('custom-theme');
+
+        $updated = $this->manager->install($this->zip($this->version('custom-theme', '1.1.0', 'body{color:red}')));
+
+        self::assertSame('1.1.0', $updated->version);
+        self::assertFalse($updated->bundled);
+        self::assertNull($updated->bundledVersion);
+        self::assertNotSame($before->fingerprint, $updated->fingerprint);
+        self::assertSame($this->paths->installed.'/custom-theme/1.1.0', $updated->directory);
+        self::assertSame('body{color:red}', file_get_contents($updated->directory.'/assets/theme.css'));
+        self::assertDirectoryDoesNotExist($before->directory);
+        self::assertSame($updated->fingerprint, (new DirectoryThemeCatalog($this->paths, new ThemeManifest()))->get('custom-theme')->fingerprint);
+        self::assertEquals($active, $this->manager->state(), 'The live choice and saved design survive an update.');
+        self::assertSame([], glob($this->paths->installed.'/.*-*'));
+
+        // Any version is accepted, so the previous ZIP rolls the update back.
+        $rolledBack = $this->manager->install($this->zip($this->package('custom-theme')));
+        self::assertSame('1.0.0', $rolledBack->version);
+        self::assertSame($before->fingerprint, $rolledBack->fingerprint);
+        self::assertSame('round', $this->manager->state()->activeSettings['radius']);
+    }
+
+    public function testAFailedUpdateKeepsTheInstalledVersion(): void
+    {
+        $installed = $this->manager->install($this->zip($this->package('custom-theme')));
+        $files = $this->version('custom-theme', '2.0.0');
+        $files['templates/page.html.twig'] = '{{ forbidden_function() }}';
+
         try {
             $this->manager->install($this->zip($files));
-        } finally {
-            self::assertSame($originalStyles, file_get_contents($theme->directory.'/assets/theme.css'));
-            self::assertSame($originalManifest, file_get_contents($theme->directory.'/theme.json'));
-            self::assertEquals($state, $this->manager->state());
-            self::assertSame([], glob($this->paths->installed.'/.staging-*'));
+            self::fail('An invalid update must be rejected.');
+        } catch (ThemeInvalid) {
         }
+
+        $this->catalog->forget('custom-theme');
+        self::assertSame('1.0.0', $this->catalog->get('custom-theme')->version);
+        self::assertSame($installed->fingerprint, $this->catalog->get('custom-theme')->fingerprint);
+        self::assertSame([], glob($this->paths->installed.'/.*-*'));
+    }
+
+    public function testANewerUploadUpdatesAnIncludedThemeUntilTheOwnerGoesBack(): void
+    {
+        $saved = $this->manager->saveSettings('evergreen', ['accent' => '#aa1122'], 0);
+        $active = $this->manager->activate('evergreen', $saved->version);
+
+        $updated = $this->manager->install($this->zip($this->version('evergreen', '1.1.0', 'body{color:blue}')));
+        self::assertSame('1.1.0', $updated->version);
+        self::assertFalse($updated->bundled);
+        self::assertSame('1.0.0', $updated->bundledVersion);
+        self::assertSame($updated->fingerprint, $this->catalog->get('evergreen')->fingerprint);
+        self::assertCount(2, $this->catalog->installed(), 'The update replaces the included theme instead of adding a second one.');
+        self::assertEquals($active, $this->manager->state());
+
+        // A second upload replaces the first update.
+        $again = $this->manager->install($this->zip($this->version('evergreen', '1.2.0')));
+        self::assertSame('1.2.0', $again->version);
+        self::assertSame('1.0.0', $again->bundledVersion);
+
+        // Going back is allowed while live and keeps the saved design.
+        $reverted = $this->manager->remove('evergreen', $active->version);
+        self::assertSame('evergreen', $reverted->activeId);
+        self::assertSame('#aa1122', $reverted->settingsById['evergreen']['accent']);
+        self::assertSame('#aa1122', $reverted->activeSettings['accent']);
+        $included = $this->catalog->get('evergreen');
+        self::assertTrue($included->bundled);
+        self::assertSame('1.0.0', $included->version);
+        self::assertDirectoryDoesNotExist($this->paths->installed.'/evergreen');
+        self::assertDirectoryExists($this->paths->bundled.'/evergreen');
+    }
+
+    public function testAnIncludedThemeTakesOverAgainOnceItsBundledCopyIsAsNew(): void
+    {
+        $this->manager->install($this->zip($this->version('evergreen', '1.1.0')));
+        self::assertSame('1.1.0', $this->catalog->get('evergreen')->version);
+
+        $this->files->dumpFile($this->paths->bundled.'/evergreen/theme.json', $this->version('evergreen', '1.1.0')['theme.json']);
+        $catalog = new DirectoryThemeCatalog($this->paths, new ThemeManifest());
+        self::assertTrue($catalog->get('evergreen')->bundled);
+        self::assertSame('1.1.0', $catalog->get('evergreen')->version);
+        self::assertCount(2, $catalog->installed());
+    }
+
+    public function testAnUploadThatIsNotNewerThanAnIncludedThemeIsRefused(): void
+    {
+        $included = $this->catalog->get('evergreen');
+        $state = $this->manager->state();
+        foreach (['1.0.0', '0.9.0'] as $version) {
+            try {
+                $this->manager->install($this->zip($this->version('evergreen', $version)));
+                self::fail('Only a newer version can update an included theme.');
+            } catch (ThemeConflict $error) {
+                self::assertSame('Evergreen 1.0.0 is already included with CMS89. Upload a newer version to update it.', $error->getMessage());
+            }
+        }
+        $this->catalog->forget('evergreen');
+        self::assertSame($included->fingerprint, $this->catalog->get('evergreen')->fingerprint);
+        self::assertDirectoryDoesNotExist($this->paths->installed.'/evergreen');
+        self::assertEquals($state, $this->manager->state());
+        self::assertSame([], glob($this->paths->installed.'/.staging-*'));
     }
 
     public function testSavingDesignIsDraftOnlyAndActivationSnapshotsItUntilExplicitlyApplied(): void
@@ -218,8 +296,8 @@ final class ThemePackagesTest extends KernelTestCase
         $applied = $this->manager->activate('evergreen', $changed->version);
         self::assertSame('#2244aa', $applied->activeSettings['accent']);
         self::assertSame('sans', $applied->activeSettings['font']);
-        $other = $this->manager->activate('editorial', $applied->version);
-        self::assertSame('editorial', $other->activeId);
+        $other = $this->manager->activate('mosaic', $applied->version);
+        self::assertSame('mosaic', $other->activeId);
         self::assertSame('#2244aa', $other->settingsById['evergreen']['accent']);
         $restored = $this->manager->activate('evergreen', $other->version);
         self::assertSame('#2244aa', $restored->activeSettings['accent']);
@@ -231,7 +309,7 @@ final class ThemePackagesTest extends KernelTestCase
     {
         $first = $this->manager->saveSettings('evergreen', ['font' => 'sans'], 0);
         try {
-            $this->manager->activate('editorial', 0);
+            $this->manager->activate('mosaic', 0);
             self::fail('Stale actions must conflict.');
         } catch (ThemeConflict) {
             self::assertSame('evergreen', $this->manager->state()->activeId);
@@ -239,12 +317,12 @@ final class ThemePackagesTest extends KernelTestCase
         $secondEm = $this->entityManager();
         $second = $this->manager($secondEm);
         self::assertSame($first->version, $second->state()->version);
-        $updated = $this->manager->activate('editorial', $first->version);
+        $updated = $this->manager->activate('mosaic', $first->version);
         try {
             $second->saveSettings('evergreen', ['accent' => '#111111'], $first->version);
             self::fail('Concurrent updates must conflict.');
         } catch (ThemeConflict) {
-            self::assertSame('editorial', $this->manager->state()->activeId);
+            self::assertSame('mosaic', $this->manager->state()->activeId);
             self::assertSame($updated->version, $this->manager->state()->version);
         } finally {
             $secondEm->close();
@@ -312,10 +390,10 @@ final class ThemePackagesTest extends KernelTestCase
         $this->manager->install($this->zip($this->package('custom-theme')));
         $saved = $this->manager->saveSettings('custom-theme', ['radius' => 'round'], 0);
         $active = $this->manager->activate('custom-theme', $saved->version);
-        foreach (['custom-theme', 'evergreen'] as $id) {
+        foreach (['custom-theme'] as $id) {
             try {
                 $this->manager->remove($id, $active->version);
-                self::fail('Active or bundled themes cannot be removed.');
+                self::fail('The live theme cannot be removed.');
             } catch (ThemeInvalid) {
                 self::assertEquals($active, $this->manager->state());
                 self::assertDirectoryExists($this->catalog->get($id)->directory);
@@ -328,6 +406,50 @@ final class ThemePackagesTest extends KernelTestCase
         self::assertDirectoryDoesNotExist($this->paths->installed.'/custom-theme');
         $this->expectException(ThemeMissing::class);
         $this->catalog->get('custom-theme');
+    }
+
+    public function testRemovingAnIncludedThemeHidesItAndKeepsItsDesignUntilItIsAddedBack(): void
+    {
+        $saved = $this->manager->saveSettings('mosaic', ['radius' => 'round'], 0);
+        try {
+            $this->manager->remove('evergreen', $saved->version);
+            self::fail('The live theme cannot be removed.');
+        } catch (ThemeInvalid) {
+            self::assertSame([], $this->manager->state()->hiddenIds);
+        }
+
+        $removed = $this->manager->remove('mosaic', $saved->version);
+        self::assertSame(['mosaic'], $removed->hiddenIds);
+        self::assertSame('round', $removed->settingsById['mosaic']['radius']);
+        self::assertDirectoryExists($this->catalog->get('mosaic')->directory);
+        try {
+            $this->manager->restore('evergreen', $removed->version);
+            self::fail('Only removed themes can be added back.');
+        } catch (ThemeInvalid) {
+            self::assertSame(['mosaic'], $this->manager->state()->hiddenIds);
+        }
+        $this->expectStaleVersion(fn () => $this->manager->restore('mosaic', $removed->version + 1));
+
+        $restored = $this->manager->restore('mosaic', $removed->version);
+        self::assertSame([], $restored->hiddenIds);
+        self::assertSame('round', $restored->settingsById['mosaic']['radius']);
+
+        // Activating or uploading a removed theme brings it back as well.
+        $hidden = $this->manager->remove('mosaic', $restored->version);
+        self::assertSame([], $this->manager->activate('mosaic', $hidden->version)->hiddenIds);
+        $hidden = $this->manager->remove('evergreen', $this->manager->state()->version);
+        self::assertSame(['evergreen'], $hidden->hiddenIds);
+        $this->manager->install($this->zip($this->version('evergreen', '9.0.0')));
+        self::assertSame([], $this->manager->state()->hiddenIds);
+    }
+
+    private function expectStaleVersion(callable $action): void
+    {
+        try {
+            $action();
+            self::fail('A stale version must be refused.');
+        } catch (ThemeConflict) {
+        }
     }
 
     public function testUnsupportedTemplateCapabilitiesFailBeforeInstallation(): void
@@ -592,7 +714,7 @@ final class ThemePackagesTest extends KernelTestCase
 
     private function manager(EntityManager $em): ManageThemes
     {
-        return new ManageThemes(new DoctrineThemeSettingsRepository($em), $this->catalog, $this->packages, $this->validator, $this->locks);
+        return new ManageThemes(new DoctrineThemeSettingsRepository($em), $this->catalog, $this->packages, $this->validator, $this->locks, removed: new DoctrineRemovedThemes($em));
     }
 
     private function package(string $id): array
@@ -602,6 +724,17 @@ final class ThemePackagesTest extends KernelTestCase
             'assets/theme.css' => 'body{color:var(--theme-text)}',
             'templates/page.html.twig' => '<article>{{ page.title }}</article>',
         ];
+    }
+
+    private function version(string $id, string $version, string $css = 'body{color:var(--theme-text)}'): array
+    {
+        $files = $this->package($id);
+        $manifest = json_decode($files['theme.json'], true, flags: JSON_THROW_ON_ERROR);
+        $manifest['version'] = $version;
+        $files['theme.json'] = json_encode($manifest, JSON_THROW_ON_ERROR);
+        $files['assets/theme.css'] = $css;
+
+        return $files;
     }
 
     private function zip(array $files, string $prefix = ''): string

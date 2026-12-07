@@ -152,7 +152,7 @@ final class WorkspaceSearchTest extends WebTestCase
             ['label' => 'Workshop photos', 'detail' => 'Gallery', 'url' => '/admin/media?view=galleries&gallery='.$gallery->id.'&q=Workshop'],
             ['label' => 'Workshop callout', 'detail' => 'Pattern', 'url' => '/admin/patterns/'.$pattern->id],
         ], $this->response()['items']);
-        foreach (['CAPTCHA', 'Atlas'] as $query) {
+        foreach (['CAPTCHA', 'Mosaic'] as $query) {
             $this->browser->request('GET', self::URL, ['q' => $query]);
             self::assertSame([], $this->response()['items']);
         }
@@ -162,8 +162,8 @@ final class WorkspaceSearchTest extends WebTestCase
         $this->login('admin');
         $this->browser->request('GET', self::URL, ['q' => 'CAPTCHA']);
         self::assertContains('/admin/plugins?q=CAPTCHA#plugin-captcha', array_column($this->response()['items'], 'url'));
-        $this->browser->request('GET', self::URL, ['q' => 'Atlas']);
-        self::assertContains('/admin/appearance/atlas/design', array_column($this->response()['items'], 'url'));
+        $this->browser->request('GET', self::URL, ['q' => 'Mosaic']);
+        self::assertContains('/admin/appearance/mosaic/design', array_column($this->response()['items'], 'url'));
         $crawler = $this->browser->request('GET', '/admin');
         $this->browser->click($crawler->filter('[data-workspace-search] a[href$="#restore-backup"]')->link());
         self::assertResponseIsSuccessful();

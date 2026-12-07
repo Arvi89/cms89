@@ -58,17 +58,26 @@ final readonly class ZipThemePackages implements ThemePackages
                 $this->files->dumpFile($staging.'/'.$path, $content);
             }
             $theme = $this->manifests->read($staging, false);
-            if (file_exists($this->paths->bundled.'/'.$theme->id) || file_exists($this->paths->installed.'/'.$theme->id)) {
-                throw new ThemeConflict('A theme with this ID is already installed. Use a different ID or remove the inactive version first.');
+            $bundled = $this->paths->bundled.'/'.$theme->id;
+            if (file_exists($bundled) || is_link($bundled)) {
+                $included = $this->manifests->read($bundled, true);
+                if (!version_compare($theme->version, $included->version, '>')) {
+                    throw new ThemeConflict(sprintf('%s %s is already included with CMS89. Upload a newer version to update it.', $included->name, $included->version));
+                }
             }
             $this->validator->validate($theme);
-            $target = $this->paths->installed.'/'.$theme->id.'/'.$theme->version;
-            $this->files->mkdir(dirname($target), 0o750);
-            try {
-                $this->files->rename($staging, $target);
-            } catch (\Throwable $error) {
-                $this->files->remove(dirname($target));
-                throw $error;
+            $directory = $this->paths->installed.'/'.$theme->id;
+            if (file_exists($directory) || is_link($directory)) {
+                $this->replace($directory, $staging, $theme);
+            } else {
+                $target = $directory.'/'.$theme->version;
+                $this->files->mkdir($directory, 0o750);
+                try {
+                    $this->files->rename($staging, $target);
+                } catch (\Throwable $error) {
+                    $this->files->remove($directory);
+                    throw $error;
+                }
             }
             $this->catalog->forget($theme->id);
 
@@ -122,6 +131,47 @@ final readonly class ZipThemePackages implements ThemePackages
         } catch (IOExceptionInterface $error) {
             // The package is already outside the catalog and the settings change is committed.
             $this->logger->warning('Could not remove the files of an uninstalled theme.', [
+                'theme' => $theme->id,
+                'exception' => $error,
+            ]);
+        }
+    }
+
+    /**
+     * Swaps an uploaded theme for its validated new version. Saved designs are keyed by theme ID, so
+     * they carry over. Same-directory renames keep the swap short, and a failure puts the old version back.
+     */
+    private function replace(string $directory, string $staging, Theme $theme): void
+    {
+        $base = realpath($this->paths->installed);
+        $current = realpath($directory);
+        if (false === $base || false === $current || dirname($current) !== $base || is_link($directory)) {
+            throw new ThemeInvalid('The theme installation path is invalid.');
+        }
+        $suffix = $theme->id.'-'.bin2hex(random_bytes(12));
+        $next = $base.'/.updating-'.$suffix;
+        $previous = $base.'/.replaced-'.$suffix;
+        try {
+            $this->files->mkdir($next, 0o750);
+            $this->files->rename($staging, $next.'/'.$theme->version);
+            if (!@rename($current, $previous)) {
+                throw new ThemeInvalid('The installed theme could not be replaced. Check its files and try again.');
+            }
+            if (!@rename($next, $current)) {
+                if (!@rename($previous, $current)) {
+                    $this->logger->critical('Could not restore a theme after a failed update.', ['theme' => $theme->id, 'directory' => $previous]);
+                }
+                throw new ThemeInvalid('The installed theme could not be replaced. Check its files and try again.');
+            }
+        } finally {
+            $this->files->remove($next);
+        }
+        $this->catalog->forget($theme->id);
+        try {
+            $this->files->remove($previous);
+        } catch (IOExceptionInterface $error) {
+            // The new version is live; only disk space is lost.
+            $this->logger->warning('Could not remove the files of a replaced theme version.', [
                 'theme' => $theme->id,
                 'exception' => $error,
             ]);

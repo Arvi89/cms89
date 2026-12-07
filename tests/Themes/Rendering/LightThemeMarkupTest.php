@@ -9,6 +9,7 @@ use Cms89\Cms\Content\Contracts\PageEditor;
 use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Cms89\Cms\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -51,23 +52,30 @@ final class LightThemeMarkupTest extends WebTestCase
         self::assertSelectorTextContains('.mosaic-navigation a[href="/guide"]', 'Field guide');
     }
 
-    public function testAtlasOnlyRendersItsTaglineWhenTheSiteProvidesOne(): void
+    public static function taglines(): iterable
+    {
+        yield 'Evergreen' => ['evergreen', '.evergreen-identity', '.evergreen-identity > p'];
+        yield 'Mosaic' => ['mosaic', '.mosaic-wordmark', '.mosaic-topline > p'];
+    }
+
+    #[DataProvider('taglines')]
+    public function testThemesOnlyRenderTheTaglineWhenTheSiteProvidesOne(string $theme, string $brand, string $tagline): void
     {
         $themes = self::getContainer()->get(ThemeManager::class);
-        $themes->activate('atlas', $themes->state()->version);
+        $themes->activate($theme, $themes->state()->version);
         $configuration = self::getContainer()->get(SiteConfiguration::class);
         $state = $configuration->get();
         $configuration->saveIdentity($state->version, [...$state->identity, 'tagline' => '']);
         $this->browser->request('GET', '/guide');
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('.atlas-identity .brand');
-        self::assertSelectorNotExists('.atlas-identity > p');
+        self::assertSelectorExists($brand);
+        self::assertSelectorNotExists($tagline);
 
         $configuration = self::getContainer()->get(SiteConfiguration::class);
         $state = $configuration->get();
         $configuration->saveIdentity($state->version, [...$state->identity, 'tagline' => 'A concise site introduction.']);
         $this->browser->request('GET', '/guide');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.atlas-identity > p', 'A concise site introduction.');
+        self::assertSelectorTextContains($tagline, 'A concise site introduction.');
     }
 }

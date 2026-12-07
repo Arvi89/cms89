@@ -7,7 +7,7 @@
 {% set has_navigation = navigation_rail|trim is not empty %}
 <div class="mosaic-shell mosaic-site" data-mosaic-layout="{{ has_navigation and has_rail ? 'both' : (has_navigation ? 'navigation' : (has_rail ? 'discovery' : 'full')) }}" data-mosaic-footer="{{ settings.footerLayout }}">
     <header class="mosaic-masthead">
-        <div class="mosaic-topline"><p>{{ site.tagline }}</p><div class="mosaic-account">{{ slots.account }}</div></div>
+        <div class="mosaic-topline">{% if site.tagline|trim %}<p>{{ site.tagline }}</p>{% endif %}<div class="mosaic-account"><a class="mosaic-search" href="{{ site.homeUrl }}search/results"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>Search</a>{{ slots.account }}</div></div>
         <div class="mosaic-brandline"><a class="mosaic-wordmark" href="{{ site.homeUrl }}">{% if site.logo|default(null) %}<img class="theme-brand-logo" src="{{ site.logo.src }}" alt="{{ site.logo.alt ?: site.name }}">{% else %}{{ site.name }}{% endif %}</a><span class="mosaic-stamp" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
         {% if slots.navigation|trim %}<nav class="mosaic-navigation" aria-label="{{ site.navigationLabel|default('Main navigation') }}" data-site-navigation>{{ slots.navigation }}</nav>{% endif %}
     </header>

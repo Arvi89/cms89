@@ -1,7 +1,15 @@
 <script>
     import { tick, untrack } from 'svelte';
     import { mediaKind } from './media-picker.js';
-    let { item, media, onupdated, onreload, ondirtychange = () => {}, onbusychange = () => {} } = $props();
+    let {
+        item,
+        media,
+        onupdated,
+        onreload,
+        ondeleted = null,
+        ondirtychange = () => {},
+        onbusychange = () => {},
+    } = $props();
     const initial = untrack(() => ({ name: item.name || '', alt: item.alt || '', caption: item.caption || '' }));
     const id = $props.id();
     let name = $state(initial.name),
@@ -11,13 +19,17 @@
         error = $state(''),
         conflict = $state(false),
         discard = $state(null),
+        confirmDelete = $state(false),
         copyNotice = $state('');
     let copyField = $state(),
         keepButton = $state(),
+        cancelDeleteButton = $state(),
+        deleteButton = $state(),
         nameField = $state();
     const kind = $derived(mediaKind(item));
     const dirty = $derived(name !== initial.name || alt !== initial.alt || caption !== initial.caption);
     const published = $derived((item.usages || []).some((use) => use.published));
+    const usedPlaces = $derived(new Set((item.usages || []).map((use) => use.type + ':' + use.id)).size);
     const link = $derived(new URL(item.src, window.location.href).href);
     $effect(() => {
         ondirtychange(dirty);
@@ -75,6 +87,30 @@
         } catch (reason) {
             conflict = reason.status === 409;
             error = reason.message || 'The item could not be updated.';
+        } finally {
+            saving = false;
+        }
+    }
+    function askDelete() {
+        if (saving || dirty || usedPlaces) return;
+        confirmDelete = true;
+        tick().then(() => cancelDeleteButton?.focus());
+    }
+    function cancelDelete() {
+        confirmDelete = false;
+        tick().then(() => deleteButton?.focus());
+    }
+    async function remove() {
+        if (saving || dirty || usedPlaces) return;
+        saving = true;
+        error = '';
+        try {
+            await media.deleteItem(item.id, item.version);
+            ondeleted?.(item);
+        } catch (reason) {
+            confirmDelete = false;
+            conflict = reason.status === 409;
+            error = reason.message || 'The item could not be deleted.';
         } finally {
             saving = false;
         }
@@ -168,6 +204,36 @@
                 : 'Hide from new selections. Existing content keeps working.'}</p
         ></div
     >
+    {#if ondeleted}<div class="media-asset-delete"
+            >{#if confirmDelete}<div class="media-discard media-delete-confirm" role="alert"
+                    ><strong>Delete “{item.name}” for good?</strong><p
+                        >The file is removed from the library and from the server. This cannot be undone.</p
+                    ><div
+                        ><button type="button" class="media-danger-button" disabled={saving} onclick={remove}
+                            >{saving ? 'Deleting…' : 'Delete permanently'}</button
+                        ><button
+                            type="button"
+                            class="media-text-button"
+                            disabled={saving}
+                            bind:this={cancelDeleteButton}
+                            onclick={cancelDelete}>Keep file</button
+                        ></div
+                    ></div
+                >{:else}<button
+                    type="button"
+                    class="media-text-button media-danger-text"
+                    bind:this={deleteButton}
+                    disabled={saving || dirty || conflict || usedPlaces > 0}
+                    onclick={askDelete}>Delete permanently</button
+                ><p
+                    >{usedPlaces
+                        ? 'Used in ' +
+                          usedPlaces +
+                          (usedPlaces === 1 ? ' place' : ' places') +
+                          '. Remove it from there first, or archive it instead.'
+                        : 'Not used anywhere. Removes the file for good.'}</p
+                >{/if}</div
+        >{/if}
     {#if error}<div class="media-metadata-error" role="alert"
             ><p>{error}</p>{#if conflict}<button
                     type="button"

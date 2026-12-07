@@ -31,18 +31,18 @@ final class SidebarVariationTest extends WebTestCase
 
     public function testOnlyAdministratorsAndThemesAllowingVariationsCanManageThem(): void
     {
-        $this->browser->request('GET', '/admin/appearance/editorial/sidebars');
+        $this->browser->request('GET', '/admin/appearance/evergreen/sidebars');
         self::assertResponseRedirects('http://localhost/login');
         self::getContainer()->get(ManageUsers::class)->create('editor@example.test', 'test-password-123', 'editor');
         $this->login('editor@example.test');
-        $this->browser->request('GET', '/admin/appearance/editorial/sidebars');
+        $this->browser->request('GET', '/admin/appearance/evergreen/sidebars');
         self::assertResponseStatusCodeSame(403);
-        $this->browser->request('POST', '/admin/appearance/editorial/sidebars', ['sidebar_variation' => ['name' => 'Forged', 'version' => '0']]);
+        $this->browser->request('POST', '/admin/appearance/evergreen/sidebars', ['sidebar_variation' => ['name' => 'Forged', 'version' => '0']]);
         self::assertResponseStatusCodeSame(403);
         self::assertSame([], $this->manager()->state()->variationsById);
         $this->browser->restart();
         $this->login();
-        $this->browser->request('GET', '/admin/appearance/folio/sidebars');
+        $this->browser->request('GET', '/admin/appearance/after-hours/sidebars');
         self::assertResponseStatusCodeSame(404);
         $this->browser->request('GET', '/admin/appearance/missing/sidebars');
         self::assertResponseStatusCodeSame(404);
@@ -51,30 +51,30 @@ final class SidebarVariationTest extends WebTestCase
     public function testCreatingClonesTheDefaultAndOnlyAppliedVariationsBecomePageChoices(): void
     {
         $this->login();
-        $this->apply('editorial');
-        $defaults = self::getContainer()->get(ThemeAreaConfiguration::class)->resolve(self::getContainer()->get(ThemeCatalog::class)->get('editorial'))['mainSidebar'];
-        $id = $this->create('editorial', 'Support <team>');
+        $this->apply('evergreen');
+        $defaults = self::getContainer()->get(ThemeAreaConfiguration::class)->resolve(self::getContainer()->get(ThemeCatalog::class)->get('evergreen'))['mainSidebar'];
+        $id = $this->create('evergreen', 'Support <team>');
         $state = $this->manager()->state();
-        $variation = $state->variationsById['editorial'][$id];
+        $variation = $state->variationsById['evergreen'][$id];
         self::assertSame('Support <team>', $variation['name']);
         self::assertSame('mainSidebar', $variation['area']);
         self::assertSame(array_column($defaults, 'type'), array_column($variation['blocks'], 'type'));
         self::assertSame(array_column($defaults, 'settings'), array_column($variation['blocks'], 'settings'));
         self::assertSame([], array_intersect(array_column($defaults, 'id'), array_column($variation['blocks'], 'id')));
         self::assertSame([], self::getContainer()->get(PageSidebarChoices::class)->options()['variations']);
-        $this->browser->request('GET', '/admin/appearance/editorial/sidebars');
+        $this->browser->request('GET', '/admin/appearance/evergreen/sidebars');
         self::assertSelectorTextContains('[data-sidebar-variation="'.$id.'"]', 'Support <team>');
         self::assertSelectorNotExists('[data-sidebar-variation] team');
         self::assertSelectorTextContains('[data-sidebar-variation="'.$id.'"]', 'Draft');
-        $this->browser->request('GET', '/admin/appearance/editorial/design');
+        $this->browser->request('GET', '/admin/appearance/evergreen/design');
         self::assertSelectorTextContains('.theme-publishbar', 'Saved changes ready to apply');
         $this->browser->submitForm('Apply saved design');
         self::assertResponseRedirects('/admin/appearance', 303);
         $choices = self::getContainer()->get(PageSidebarChoices::class)->options();
         self::assertSame($id, $choices['variations'][0]['id']);
         self::assertSame('Support <team>', $choices['variations'][0]['name']);
-        self::assertSame(['mode' => 'variation', 'theme' => 'editorial', 'area' => 'mainSidebar', 'variationId' => $id], $choices['variations'][0]['choice']);
-        $this->browser->request('GET', '/admin/appearance/editorial/sidebars');
+        self::assertSame(['mode' => 'variation', 'theme' => 'evergreen', 'area' => 'mainSidebar', 'variationId' => $id], $choices['variations'][0]['choice']);
+        $this->browser->request('GET', '/admin/appearance/evergreen/sidebars');
         self::assertSelectorTextContains('[data-sidebar-variation="'.$id.'"]', 'Published');
     }
 
@@ -140,48 +140,48 @@ final class SidebarVariationTest extends WebTestCase
     public function testRenameRemovalValidationCsrfAndStaleVersionsDoNotChangeAppliedVariations(): void
     {
         $this->login();
-        $this->apply('editorial');
-        $id = $this->create('editorial', 'Support', false);
-        self::assertSame([], $this->manager()->state()->variationsById['editorial'][$id]['blocks']);
-        $this->apply('editorial');
-        $crawler = $this->browser->request('GET', '/admin/appearance/editorial/sidebars');
+        $this->apply('evergreen');
+        $id = $this->create('evergreen', 'Support', false);
+        self::assertSame([], $this->manager()->state()->variationsById['evergreen'][$id]['blocks']);
+        $this->apply('evergreen');
+        $crawler = $this->browser->request('GET', '/admin/appearance/evergreen/sidebars');
         $card = $crawler->filter('[data-sidebar-variation="'.$id.'"]');
         $stale = $card->filter('form[action$="/remove"]')->form()->getPhpValues();
         $form = $card->filter('form[action$="/rename"]')->form();
         $form['sidebar_rename_'.$id.'[name]'] = 'Customer support';
         $this->browser->submit($form);
-        self::assertResponseRedirects('/admin/appearance/editorial/sidebars', 303);
+        self::assertResponseRedirects('/admin/appearance/evergreen/sidebars', 303);
         self::assertSame('Support', $this->manager()->state()->activeVariations[$id]['name']);
-        self::assertSame('Customer support', $this->manager()->state()->variationsById['editorial'][$id]['name']);
-        $this->browser->request('POST', '/admin/appearance/editorial/sidebars/'.$id.'/remove', $stale);
+        self::assertSame('Customer support', $this->manager()->state()->variationsById['evergreen'][$id]['name']);
+        $this->browser->request('POST', '/admin/appearance/evergreen/sidebars/'.$id.'/remove', $stale);
         self::assertResponseStatusCodeSame(409);
-        self::assertArrayHasKey($id, $this->manager()->state()->variationsById['editorial']);
-        $this->browser->request('POST', '/admin/appearance/editorial/sidebars/'.$id.'/remove', ['sidebar_remove_'.$id => ['version' => $this->manager()->state()->version, '_token' => 'forged']]);
+        self::assertArrayHasKey($id, $this->manager()->state()->variationsById['evergreen']);
+        $this->browser->request('POST', '/admin/appearance/evergreen/sidebars/'.$id.'/remove', ['sidebar_remove_'.$id => ['version' => $this->manager()->state()->version, '_token' => 'forged']]);
         self::assertResponseStatusCodeSame(403);
 
-        $crawler = $this->browser->request('GET', '/admin/appearance/editorial/sidebars');
+        $crawler = $this->browser->request('GET', '/admin/appearance/evergreen/sidebars');
         $form = $crawler->selectButton('Create sidebar')->form();
         $values = $form->getPhpValues();
         $values['sidebar_variation']['name'] = ' CUSTOMER SUPPORT ';
         $this->browser->request('POST', $form->getUri(), $values);
         self::assertResponseStatusCodeSame(422);
-        self::assertCount(1, $this->manager()->state()->variationsById['editorial']);
-        $crawler = $this->browser->request('GET', '/admin/appearance/editorial/sidebars');
+        self::assertCount(1, $this->manager()->state()->variationsById['evergreen']);
+        $crawler = $this->browser->request('GET', '/admin/appearance/evergreen/sidebars');
         $form = $crawler->selectButton('Create sidebar')->form();
         $values = $form->getPhpValues();
         $values['sidebar_variation']['name'] = str_repeat('a', 81);
         $this->browser->request('POST', $form->getUri(), $values);
         self::assertResponseStatusCodeSame(422);
-        $this->browser->request('POST', '/admin/appearance/editorial/sidebars', ['sidebar_variation' => ['name' => 'Forged', 'copyDefault' => '1', 'version' => $this->manager()->state()->version, '_token' => 'forged']]);
+        $this->browser->request('POST', '/admin/appearance/evergreen/sidebars', ['sidebar_variation' => ['name' => 'Forged', 'copyDefault' => '1', 'version' => $this->manager()->state()->version, '_token' => 'forged']]);
         self::assertResponseStatusCodeSame(422);
-        self::assertCount(1, $this->manager()->state()->variationsById['editorial']);
+        self::assertCount(1, $this->manager()->state()->variationsById['evergreen']);
 
-        $crawler = $this->browser->request('GET', '/admin/appearance/editorial/sidebars');
+        $crawler = $this->browser->request('GET', '/admin/appearance/evergreen/sidebars');
         $this->browser->submit($crawler->filter('[data-sidebar-variation="'.$id.'"] form[action$="/remove"]')->form());
-        self::assertResponseRedirects('/admin/appearance/editorial/sidebars', 303);
-        self::assertSame([], $this->manager()->state()->variationsById['editorial']);
+        self::assertResponseRedirects('/admin/appearance/evergreen/sidebars', 303);
+        self::assertSame([], $this->manager()->state()->variationsById['evergreen']);
         self::assertArrayHasKey($id, $this->manager()->state()->activeVariations);
-        $this->apply('editorial');
+        $this->apply('evergreen');
         self::assertSame([], $this->manager()->state()->activeVariations);
         self::assertSame([], self::getContainer()->get(PageSidebarChoices::class)->options()['variations']);
     }
@@ -233,9 +233,9 @@ final class SidebarVariationTest extends WebTestCase
     public function testPrimaryPublishIncludesCurrentAssignmentSelectionsInOneSubmission(): void
     {
         $this->login();
-        $this->apply('editorial');
-        $id = $this->create('editorial', 'All articles');
-        $hub = '/admin/appearance/editorial/sidebars';
+        $this->apply('evergreen');
+        $id = $this->create('evergreen', 'All articles');
+        $hub = '/admin/appearance/evergreen/sidebars';
         $crawler = $this->browser->request('GET', $hub);
         $before = $this->manager()->state();
         $publish = $crawler->selectButton('Publish sidebars');
@@ -254,7 +254,7 @@ final class SidebarVariationTest extends WebTestCase
         self::assertSame($id, $state->activeSidebarAssignments['post']['mainSidebar']);
         self::assertSame('area', $state->activeSidebarAssignments['archive']['mainSidebar']);
         self::assertSame('none', $state->activeSidebarAssignments['home']['mainSidebar']);
-        self::assertSame($state->activeSidebarAssignments, $state->sidebarAssignmentsById['editorial']);
+        self::assertSame($state->activeSidebarAssignments, $state->sidebarAssignmentsById['evergreen']);
         self::assertArrayHasKey($id, $state->activeVariations);
         $this->browser->request('GET', $hub);
         self::assertSelectorTextContains('.sidebar-publishbar', 'Sidebars are up to date');
@@ -299,13 +299,13 @@ final class SidebarVariationTest extends WebTestCase
     public function testSidebarAssignmentsAndPublicationRejectStaleForgedAndUnsafeForms(): void
     {
         $this->login();
-        $this->apply('editorial');
-        $id = $this->create('editorial', 'Support');
-        $hub = '/admin/appearance/editorial/sidebars';
+        $this->apply('evergreen');
+        $id = $this->create('evergreen', 'Support');
+        $hub = '/admin/appearance/evergreen/sidebars';
         $crawler = $this->browser->request('GET', $hub);
         $form = $crawler->selectButton('Save assignments')->form();
         $stale = $form->getPhpValues();
-        $this->manager()->saveSettings('editorial', ['accent' => '#623422'], $this->manager()->state()->version);
+        $this->manager()->saveSettings('evergreen', ['accent' => '#623422'], $this->manager()->state()->version);
         $this->browser->request('POST', $form->getUri(), $stale);
         self::assertResponseStatusCodeSame(409);
         $unchanged = $this->manager()->state();
@@ -344,7 +344,7 @@ final class SidebarVariationTest extends WebTestCase
         $crawler = $this->browser->request('GET', $hub);
         $form = $crawler->selectButton('Publish sidebars')->form();
         $values = $form->getPhpValues();
-        $this->manager()->saveVariation('editorial', $id, 'Renamed Support', [], $this->manager()->state()->version);
+        $this->manager()->saveVariation('evergreen', $id, 'Renamed Support', [], $this->manager()->state()->version);
         $this->browser->request('POST', $form->getUri(), $values);
         self::assertResponseStatusCodeSame(409);
         self::assertArrayNotHasKey($id, $this->manager()->state()->activeVariations);
@@ -353,24 +353,24 @@ final class SidebarVariationTest extends WebTestCase
     public function testInactiveThemeCanBePreparedWithoutAnAccidentalThemeSwitch(): void
     {
         $this->login();
-        $this->apply('evergreen');
-        $this->create('editorial', 'Future sidebar');
-        $this->browser->request('GET', '/admin/appearance/editorial/sidebars');
+        $this->apply('after-hours');
+        $this->create('evergreen', 'Future sidebar');
+        $this->browser->request('GET', '/admin/appearance/evergreen/sidebars');
         self::assertSelectorTextContains('.sidebar-publishbar', 'Editing an inactive theme');
         self::assertSelectorNotExists('button[name="sidebar_assignments[publish]"]');
         self::assertSelectorExists('form[action$="/sidebars/assignments"]');
-        self::assertSelectorExists('a[href="/admin/appearance/editorial/design"]');
+        self::assertSelectorExists('a[href="/admin/appearance/evergreen/design"]');
         $this->browser->submitForm('Save assignments', ['sidebar_assignments[page]' => 'area']);
-        self::assertResponseRedirects('/admin/appearance/editorial/sidebars', 303);
-        self::assertSame('evergreen', $this->manager()->state()->activeId);
-        self::assertSame('area', $this->manager()->state()->sidebarAssignmentsById['editorial']['page']['mainSidebar']);
-        $crawler = $this->browser->request('GET', '/admin/appearance/editorial/sidebars');
+        self::assertResponseRedirects('/admin/appearance/evergreen/sidebars', 303);
+        self::assertSame('after-hours', $this->manager()->state()->activeId);
+        self::assertSame('area', $this->manager()->state()->sidebarAssignmentsById['evergreen']['page']['mainSidebar']);
+        $crawler = $this->browser->request('GET', '/admin/appearance/evergreen/sidebars');
         $form = $crawler->selectButton('Save assignments')->form();
         $values = $form->getPhpValues();
         $values['sidebar_assignments']['publish'] = '';
         $this->browser->request('POST', $form->getUri(), $values);
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('evergreen', $this->manager()->state()->activeId);
+        self::assertSame('after-hours', $this->manager()->state()->activeId);
     }
 
     private function create(string $theme, string $name, bool $copy = true): string

@@ -13,13 +13,13 @@ function presentation(t, width, editing) {
               'packages/cms/public/site.css',
               'frontend/editor/styles/document.css',
               ...JSON.parse(
-                  readFileSync(new URL('../../packages/cms/themes/editorial/theme.json', import.meta.url), 'utf8'),
-              ).styles.map((path) => 'packages/cms/themes/editorial/' + path),
+                  readFileSync(new URL('../../packages/cms/themes/evergreen/theme.json', import.meta.url), 'utf8'),
+              ).styles.map((path) => 'packages/cms/themes/evergreen/' + path),
           ];
     window.document.head.innerHTML = styles
         .map((path) => '<style>' + readFileSync(new URL('../../' + path, import.meta.url), 'utf8') + '</style>')
         .join('');
-    window.document.body.className = 'theme-editorial editorial-site';
+    window.document.body.className = 'theme-evergreen';
     const grid = (layout) =>
         '<div class="composer-columns" data-layout="' +
         layout +

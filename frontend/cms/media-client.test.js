@@ -8,6 +8,7 @@ const config = {
     mediaFoldersUrl: '/prefix/admin/editor/media/folders',
     mediaFolderUrl: '/prefix/admin/editor/media/folders/{id}',
     mediaMoveUrl: '/prefix/admin/editor/media/items/{id}',
+    mediaDeleteUrl: '/prefix/admin/editor/media/items/{id}/delete',
     imageUploadUrl: '/prefix/admin/editor/images',
 };
 const response = (data, status = 200) => ({
@@ -75,6 +76,25 @@ test('folder and move requests encode route IDs and send only their JSON payload
         ],
     );
     assert.ok(requests.every(({ options }) => options.headers['Content-Type'] === 'application/json'));
+});
+
+test('delete requests send the item version and leave the folder request without a body', async () => {
+    const requests = [];
+    const media = createMediaClient(config, {
+        fetch: async (url, options) => {
+            requests.push({ url, options });
+            return response({ deleted: true });
+        },
+    });
+    assert.deepEqual(await media.deleteItem('asset/1', 4), { deleted: true });
+    assert.deepEqual(await media.deleteFolder('folder/1'), { deleted: true });
+    assert.equal(requests[0].url, '/prefix/admin/editor/media/items/asset%2F1/delete');
+    assert.equal(requests[0].options.method, 'POST');
+    assert.deepEqual(JSON.parse(requests[0].options.body), { version: 4 });
+    assert.equal(requests[1].url, '/prefix/admin/editor/media/folders/folder%2F1');
+    assert.equal(requests[1].options.method, 'DELETE');
+    assert.equal(requests[1].options.body, undefined);
+    assert.ok(requests.every(({ options }) => options.headers['X-CSRF-Token'] === 'csrf-token'));
 });
 
 test('uploads use multipart form data and leave content type boundaries to fetch', async () => {

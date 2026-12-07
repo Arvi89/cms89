@@ -23,7 +23,7 @@
     {% set actions = actions|merge([
         {label: 'Choose the homepage', route: 'admin_site_navigation', icon: 'page', url: path('admin_site_navigation', {_fragment: 'homepage'}), keywords: 'set front page change home'},
         {label: 'Add a link to the site menu', route: 'admin_site_navigation', icon: 'menu', url: path('admin_site_navigation', {_fragment: 'add-to-menu'}), keywords: 'edit navigation menu add page'},
-        {label: 'Upload a theme', route: 'admin_themes', icon: 'palette', url: path('admin_themes', {_fragment: 'upload-theme'}), keywords: 'install theme zip'},
+        {label: 'Upload or update a theme', route: 'admin_themes', icon: 'palette', url: path('admin_themes', {_fragment: 'upload-theme'}), keywords: 'install update upgrade new version theme zip'},
         {label: 'Add a user', route: 'admin_user_new', icon: 'users', keywords: 'create account invite editor member'},
         {label: 'Review pending comments', route: 'admin_comments', icon: 'comments', url: path('admin_comments', {status: 'pending'}), keywords: 'moderate approve queue'},
         {label: 'Download a content backup', route: 'admin_backups', icon: 'archive', url: path('admin_backups', {_fragment: 'download-backup'}), keywords: 'create export backup archive'},

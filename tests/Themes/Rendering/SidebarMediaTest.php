@@ -49,8 +49,11 @@ final class SidebarMediaTest extends WebTestCase
 
     public function testSidebarImagesBecomePublicOnlyWhenAppliedAndRevokeAccessAfterAppliedRemoval(): void
     {
+        // Evergreen shows its sidebar next to posts once the post layout uses it.
+        $manager = self::getContainer()->get(ThemeManager::class);
+        $manager->saveSettings('evergreen', ['postLayout' => 'sidebar'], $manager->state()->version);
         $this->login();
-        $this->browser->request('GET', '/admin/appearance/editorial/areas/mainSidebar/new/content.custom');
+        $this->browser->request('GET', '/admin/appearance/evergreen/areas/mainSidebar/new/content.custom');
         self::assertResponseIsSuccessful();
         $document = [
             'version' => 1, 'type' => 'doc', 'content' => [
@@ -62,9 +65,9 @@ final class SidebarMediaTest extends WebTestCase
             'sidebar_block_settings[title]' => 'About us',
             'sidebar_block_settings[document]' => json_encode($document, JSON_THROW_ON_ERROR),
         ]);
-        self::assertResponseRedirects('/admin/appearance/editorial/areas', 303);
+        self::assertResponseRedirects('/admin/appearance/evergreen/areas', 303);
         $state = self::getContainer()->get(ThemeManager::class)->state();
-        $blocks = $state->areasById['editorial']['mainSidebar'];
+        $blocks = $state->areasById['evergreen']['mainSidebar'];
         $block = $blocks[array_key_last($blocks)]['id'];
         self::assertSame('evergreen', $state->activeId);
         self::assertFalse(self::getContainer()->get(MediaUsageLookup::class)->isPublished($this->assetId));
@@ -72,7 +75,7 @@ final class SidebarMediaTest extends WebTestCase
         $this->assertImageStatus(404);
 
         $this->login();
-        $this->apply('Activate theme');
+        $this->apply('Apply saved design');
         $this->browser->restart();
         $this->browser->request('GET', '/blog/sidebar-media-story');
         self::assertResponseIsSuccessful();
@@ -86,9 +89,9 @@ final class SidebarMediaTest extends WebTestCase
         self::assertFileExists($cachedPath);
 
         $this->login();
-        $crawler = $this->browser->request('GET', '/admin/appearance/editorial/areas');
+        $crawler = $this->browser->request('GET', '/admin/appearance/evergreen/areas');
         $this->browser->submit($crawler->filter('[data-area-block="'.$block.'"] form[action$="/remove"]')->form());
-        self::assertResponseRedirects('/admin/appearance/editorial/areas', 303);
+        self::assertResponseRedirects('/admin/appearance/evergreen/areas', 303);
         $this->browser->restart();
         $this->assertImageStatus(200);
         $this->browser->request('GET', '/blog/sidebar-media-story');
@@ -122,7 +125,7 @@ final class SidebarMediaTest extends WebTestCase
 
     private function apply(string $action): void
     {
-        $this->browser->request('GET', '/admin/appearance/editorial/design');
+        $this->browser->request('GET', '/admin/appearance/evergreen/design');
         self::assertResponseIsSuccessful();
         $this->browser->submitForm($action);
         self::assertResponseRedirects('/admin/appearance', 303);

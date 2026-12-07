@@ -34,5 +34,13 @@ interface ThemeManager
 
     public function activate(string $id, int $version): ThemeState;
 
+    /**
+     * Removes a theme from Appearance. An uploaded theme is deleted; an uploaded update of an
+     * included theme goes back to the included copy; an included theme is hidden, since every
+     * CMS89 update brings it back, and keeps its saved design.
+     */
     public function remove(string $id, int $version): ThemeState;
+
+    /** Puts a removed included theme back in Appearance. */
+    public function restore(string $id, int $version): ThemeState;
 }

@@ -96,6 +96,10 @@ final class ThumbnailAccessTest extends WebTestCase
                 ++$this->calls;
                 throw new UserFacingError('The decoder cannot read this valid source format.');
             }
+
+            public function forget(string $id): void
+            {
+            }
         };
         self::getContainer()->set(ImageVariants::class, $variants);
         $url = '/media/images/'.$this->assetId.'/sizes/640';

@@ -15,7 +15,7 @@ final readonly class MediaBatchPayload
             'version' => [new Assert\Type('integer'), new Assert\Positive()],
         ])])]
         public array $items,
-        #[Assert\Choice(choices: ['move', 'archive', 'restore'])]
+        #[Assert\Choice(choices: ['move', 'archive', 'restore', 'delete'])]
         public string $action,
         #[Assert\Regex('/^[a-f0-9]{32}$/D')]
         public ?string $folderId = null,

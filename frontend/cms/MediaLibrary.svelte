@@ -245,6 +245,7 @@
         oninspectorbusychange?.(value);
     }
     const activeFolder = $derived(filter.kind === 'folder' ? folders.find((folder) => folder.id === filter.id) : null);
+    const collectionFileCount = $derived((activeFolder?.count ?? 0) + (activeFolder?.archivedCount ?? 0));
     const allLabel = $derived(
         requestedKind === 'image'
             ? 'All images'
@@ -635,7 +636,9 @@
                     ? ' organized.'
                     : action === 'archive'
                       ? ' archived. Existing content keeps working.'
-                      : ' restored.');
+                      : action === 'delete'
+                        ? ' deleted permanently.'
+                        : ' restored.');
             await Promise.all([loadImages(true), loadFolders()]);
         } catch (reason) {
             bulkConflict = reason.status === 409;
@@ -669,6 +672,34 @@
               : 'Library details saved.';
         loadImages(true, selectedOffset, item.id);
         loadFolders();
+    }
+    function deletedItem(item) {
+        const previousOffset = selectedOffset;
+        selected = null;
+        source = '';
+        metadataDirty = false;
+        clearLinkedAsset();
+        savedNotice = '“' + item.name + '” was deleted.';
+        loadImages(true, previousOffset);
+        loadFolders();
+        tick().then(() => browserPanel?.focus());
+    }
+    async function deleteCollection() {
+        if (busy || !activeFolder) return;
+        const folder = activeFolder;
+        folderBusy = true;
+        folderError = '';
+        try {
+            await media.deleteFolder(folder.id);
+            folders = folders.filter((existing) => existing.id !== folder.id);
+            chooseFilter({ kind: 'all' });
+            savedNotice = 'Collection “' + folder.name + '” deleted. Its files are still in the library.';
+            loadFolders();
+        } catch (reason) {
+            folderError = reason.message || 'The collection could not be deleted.';
+        } finally {
+            folderBusy = false;
+        }
     }
     async function reloadSelected() {
         if (!selected) return;
@@ -1301,6 +1332,24 @@
                                         >
                                     </div>
                                 </details>
+                                {#if standalone && typeof media.deleteFolder === 'function'}
+                                    <details class="media-collection-tools media-collection-delete"
+                                        ><summary>Delete collection</summary>
+                                        <div class="media-folder-create">
+                                            <p
+                                                >Deletes “{activeFolder.name}”. {collectionFileCount === 1
+                                                    ? 'Its file stays in the library and keeps working.'
+                                                    : 'Its files stay in the library and keep working.'}</p
+                                            >
+                                            <button
+                                                type="button"
+                                                class="media-danger-button"
+                                                disabled={busy}
+                                                onclick={deleteCollection}>{folderBusy ? 'Deleting…' : 'Delete'}</button
+                                            >
+                                        </div>
+                                    </details>
+                                {/if}
                             {/if}
                             {#if folderError}<p class="media-inline-error" role="alert">{folderError}</p><button
                                     type="button"
@@ -1807,6 +1856,7 @@
                                     item={selected}
                                     {media}
                                     onupdated={updatedItem}
+                                    ondeleted={standalone ? deletedItem : null}
                                     onreload={reloadSelected}
                                     ondirtychange={(value) => {
                                         metadataDirty = value;

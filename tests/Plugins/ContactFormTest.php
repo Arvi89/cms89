@@ -409,14 +409,14 @@ final class ContactFormTest extends WebTestCase
     {
         $this->enable();
         $this->login();
-        $this->browser->request('GET', '/forms/contact?theme_preview=editorial');
+        $this->browser->request('GET', '/forms/contact?theme_preview=mosaic');
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('body[data-theme-preview="editorial"]');
+        self::assertSelectorExists('body[data-theme-preview="mosaic"]');
         self::assertSelectorExists('form[name="contact"] input[name="contact[name]"][disabled]');
         self::assertSelectorTextContains('.contact-form-section', 'Messages cannot be sent here.');
         self::assertSelectorNotExists('input[name="contact[_token]"]');
 
-        $this->browser->request('POST', '/forms/contact?theme_preview=editorial', ['contact' => [
+        $this->browser->request('POST', '/forms/contact?theme_preview=mosaic', ['contact' => [
             'name' => 'Preview reader', 'email' => 'preview@example.test', 'message' => 'Do not save this preview.',
         ]]);
         self::assertResponseStatusCodeSame(405);
@@ -425,14 +425,14 @@ final class ContactFormTest extends WebTestCase
         $pages = self::getContainer()->get(PageEditor::class);
         $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Contact preview', 'contact-preview', $this->document());
         $pages->publish($page->id, $page->version);
-        $this->browser->request('GET', '/contact-preview?theme_preview=editorial');
+        $this->browser->request('GET', '/contact-preview?theme_preview=mosaic');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('form[name="contact"] textarea[disabled]');
         self::assertSelectorTextContains('.contact-form-section', 'Messages cannot be sent here.');
         self::assertSelectorNotExists('input[name="contact[_token]"]');
 
         $this->browser->restart();
-        $this->browser->request('GET', '/forms/contact?theme_preview=editorial');
+        $this->browser->request('GET', '/forms/contact?theme_preview=mosaic');
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('body[data-theme-preview]');
         self::assertSelectorNotExists('form[name="contact"] input[disabled]');

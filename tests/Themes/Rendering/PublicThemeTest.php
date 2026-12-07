@@ -59,7 +59,7 @@ final class PublicThemeTest extends WebTestCase
         $draft = $posts->save($post->id, $post->version, 'PRIVATE working title', $post->slug, $this->document('PRIVATE unsaved publication.'), excerpt: 'PRIVATE summary.');
         $comment = (self::getContainer()->get(SubmitComment::class))($post->id, str_repeat('1', 32), 'Public reader', 'Approved response.');
         (self::getContainer()->get(ModerateComment::class))($comment->id, $comment->version, 'approve');
-        foreach (['evergreen', 'editorial', 'evergreen'] as $theme) {
+        foreach (['evergreen', 'after-hours', 'evergreen'] as $theme) {
             $manager = self::getContainer()->get(ThemeManager::class);
             $manager->activate($theme, $manager->state()->version);
             $crawler = $this->browser->request('GET', '/our-page');

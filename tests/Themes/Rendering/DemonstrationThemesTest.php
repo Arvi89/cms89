@@ -34,9 +34,8 @@ final class DemonstrationThemesTest extends WebTestCase
 
     public static function themes(): iterable
     {
-        yield 'Atlas' => ['atlas', '.atlas-site', ['railTools', 'footerNote'], 'footerNote'];
+        yield 'After Hours' => ['after-hours', '.after-shell', [], 'footerNote'];
         yield 'Mosaic' => ['mosaic', '.mosaic-site', ['discoveryRail', 'navigationRail', 'footerAbout', 'footerExplore', 'footerNote'], 'footerNote'];
-        yield 'Folio' => ['folio', '.folio-site', ['afterContent', 'footerLinks'], 'afterContent'];
     }
 
     #[DataProvider('themes')]
@@ -66,7 +65,7 @@ final class DemonstrationThemesTest extends WebTestCase
         $this->browser->request('GET', '/blog/discovery');
         self::assertSelectorTextContains('main', 'A public article.');
         self::assertSelectorTextContains('.post-comments', 'An approved response.');
-        self::assertSelectorNotExists('main h1, main .article-header time, main .folio-post-heading time');
+        self::assertSelectorNotExists('main h1, main .article-header time');
         self::assertSelectorExists('meta[name="description"][content="Public story description."]');
         self::assertSelectorExists('meta[property="og:type"][content="article"]');
 
@@ -79,23 +78,37 @@ final class DemonstrationThemesTest extends WebTestCase
         $this->browser->request('GET', '/');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', 'A published guide.');
-        self::assertSelectorExists('[data-theme-area="'.$customArea.'"]');
+        foreach ($areas as $area) {
+            self::assertSelectorExists('[data-theme-area="'.$area.'"]');
+        }
 
         $this->homepage($fixture['blog']);
         $this->browser->request('GET', '/');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.blog-card', 'Public discovery');
-        self::assertSelectorExists('[data-theme-area="'.$customArea.'"]');
+        foreach ($areas as $area) {
+            self::assertSelectorExists('[data-theme-area="'.$area.'"]');
+        }
     }
 
-    public function testFolioKeepsHiddenHeadingsOutOfItsHeroAndArchiveLayout(): void
+    public static function includedThemes(): iterable
+    {
+        yield 'After Hours' => ['after-hours'];
+        yield 'Evergreen' => ['evergreen'];
+        yield 'Mosaic' => ['mosaic'];
+    }
+
+    #[DataProvider('includedThemes')]
+    public function testEveryIncludedThemeKeepsHiddenHeadingsHidden(string $theme): void
     {
         $fixture = $this->content();
-        $this->apply('folio');
+        $this->apply($theme);
         $this->browser->request('GET', '/blog/discovery');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', 'A public article.');
-        self::assertSelectorNotExists('.folio-post-hero');
+        self::assertSelectorNotExists('main h1');
+        $crawler = $this->browser->getCrawler();
+        self::assertCount($crawler->filter('.post-comments time')->count(), $crawler->filter('main time'), 'Only comments show a date.');
 
         $pages = self::getContainer()->get(PageEditor::class);
         $page = $pages->get($fixture['blog']);
@@ -103,15 +116,13 @@ final class DemonstrationThemesTest extends WebTestCase
         $pages->publish($page->id, $page->version);
         $this->browser->request('GET', '/blog');
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('.folio-archive-heading');
+        self::assertSelectorNotExists('main h1');
         self::assertSelectorTextContains('.blog-card', 'Public discovery');
     }
 
     public static function configurations(): iterable
     {
-        yield 'Atlas rail placement and tools' => ['atlas', ['railSide' => 'right', 'showRailTools' => false], '.atlas-site[data-atlas-rail="right"]', 'railTools', 'footerNote'];
         yield 'Mosaic discovery and footer layout' => ['mosaic', ['showRail' => false, 'footerLayout' => 'stacked'], '.mosaic-site[data-mosaic-layout="navigation"][data-mosaic-footer="stacked"]', 'discoveryRail', 'footerNote'];
-        yield 'Folio feature band' => ['folio', ['bandVisible' => false], '.folio-site', 'afterContent', 'footerLinks'];
     }
 
     #[DataProvider('configurations')]

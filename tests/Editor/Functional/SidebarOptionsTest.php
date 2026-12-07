@@ -33,19 +33,19 @@ final class SidebarOptionsTest extends WebTestCase
     public function testRefreshingReturnsNewlyAppliedChoicesWithoutPublishingDraftVariations(): void
     {
         $this->login();
-        $this->apply('editorial');
+        $this->apply('evergreen');
         $initial = $this->options();
         self::assertTrue($initial['supported']);
         self::assertSame([], $initial['variations']);
         self::assertSame('/admin/editor/sidebar-options', $initial['refreshUrl']);
-        self::assertSame('/admin/appearance/editorial/sidebars', $initial['manageUrl']);
+        self::assertSame('/admin/appearance/evergreen/sidebars', $initial['manageUrl']);
         self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('no-store'));
 
         $manager = self::getContainer()->get(ThemeManager::class);
         $id = str_repeat('b', 32);
-        $manager->saveVariation('editorial', $id, 'Support', [], $manager->state()->version);
+        $manager->saveVariation('evergreen', $id, 'Support', [], $manager->state()->version);
         self::assertSame([], $this->options()['variations']);
-        $this->apply('editorial');
+        $this->apply('evergreen');
         $applied = $this->options();
         self::assertSame($id, $applied['variations'][0]['id']);
         self::assertSame('Support', $applied['variations'][0]['name']);
@@ -62,11 +62,11 @@ final class SidebarOptionsTest extends WebTestCase
     public function testEditorsCanRefreshChoicesWithoutBeingOfferedAdministratorManagement(): void
     {
         self::getContainer()->get(ManageUsers::class)->create('writer@example.test', 'test-password-123', 'editor');
-        $this->apply('atlas');
+        $this->apply('evergreen');
         $this->login('writer@example.test');
         $options = $this->options();
         self::assertTrue($options['supported']);
-        self::assertSame('Rail tools', $options['label']);
+        self::assertSame('Main sidebar', $options['label']);
         self::assertNull($options['manageUrl']);
         self::assertSame('/admin/editor/sidebar-options', $options['refreshUrl']);
         $this->browser->request('POST', '/admin/editor/sidebar-options');
@@ -78,7 +78,7 @@ final class SidebarOptionsTest extends WebTestCase
         $this->browser->request('GET', '/admin/editor/sidebar-options');
         self::assertResponseRedirects('http://localhost/login');
         $this->login();
-        $this->apply('folio');
+        $this->apply('after-hours');
         $options = $this->options();
         self::assertFalse($options['supported']);
         self::assertSame([], $options['variations']);
@@ -94,12 +94,12 @@ final class SidebarOptionsTest extends WebTestCase
         $blog = new Page('Stories', 'stories', '', document: Document::fromArray(['version' => 1, 'type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Published content.']]]]]), routeKey: 'blog.index');
         $blog->publish();
         self::getContainer()->get(PageRepository::class)->save($blog);
-        $this->apply('editorial');
+        $this->apply('evergreen');
         $manager = self::getContainer()->get(ThemeManager::class);
         $sidebar = str_repeat('a', 32);
-        $manager->saveVariation('editorial', $sidebar, 'Support', [], $manager->state()->version);
-        $manager->saveSidebarAssignments('editorial', ['page' => $sidebar, 'post' => 'theme', 'archive' => 'area', 'home' => 'none'], $manager->state()->version);
-        $manager->publishSidebars('editorial', $manager->state()->version);
+        $manager->saveVariation('evergreen', $sidebar, 'Support', [], $manager->state()->version);
+        $manager->saveSidebarAssignments('evergreen', ['page' => $sidebar, 'post' => 'theme', 'archive' => 'area', 'home' => 'none'], $manager->state()->version);
+        $manager->publishSidebars('evergreen', $manager->state()->version);
         $this->login();
         $crawler = $this->browser->request('GET', '/admin/editor/pages/'.$page->id);
         self::assertResponseIsSuccessful();

@@ -9,8 +9,8 @@ operation need PHP only; authoring/build tools are optional.
 
 Open **Appearance**, choose a theme and select Customize. The controls belong to
 that theme. After Hours combines a balanced photographic introduction with image grids
-and compact lists, plus an optional oversized cover. Evergreen is a compact personal journal; Editorial has a newspaper
-masthead and ruled story grids. Themes define their own layout choices, topic
+and compact lists, plus an optional oversized cover. Evergreen is a compact personal journal; Mosaic is a
+magazine with sidebars on both sides. Themes define their own layout choices, topic
 visibility and presentation controls. A fixed theme can expose no controls.
 
 Save design stores draft preferences; Preview shows them against published
@@ -24,24 +24,28 @@ private/no-store; forms and embedded scripts are disabled.
 
 Switching themes preserves content, menus, design preferences and sidebar arrangements for each theme.
 The administration, login and account screens retain their independent layout.
-Only administrators can install/customize/apply/remove themes.
+Only administrators can install/customize/apply/remove themes. Removing an
+uploaded theme deletes its files; removing an included theme only hides it from
+Appearance (it comes back with every CMS89 update otherwise), and **Add back**
+under **Removed themes** restores it with its saved design. The live theme
+cannot be removed.
 
 ## Included designs to explore
 
-The included themes demonstrate different compositions using the same published
-pages, posts and menus. Preview them from Appearance before choosing one.
+CMS89 includes three themes. They look different but show posts and pages the
+same way: a back link, the category and date, the title, the excerpt, the
+featured image, the text, its categories and tags, and comments. A site can
+switch between them without rewriting anything. Preview them from Appearance
+before choosing one.
 
 | Theme | Layout | Editable regions |
 | --- | --- | --- |
 | After Hours | Balanced photo introduction, image grids and compact lists; optional oversized cover | Optional footer note |
 | Evergreen | Compact personal journal with open story cards | Shared main sidebar |
-| Editorial | Newspaper nameplate, separate menu strip and ruled lead stories | Shared main sidebar |
-| Atlas | Persistent navigation rail beside a reading canvas | Rail tools; closing note |
 | Mosaic | Magazine masthead with sidebars on both sides and three footer columns | Navigation rail; discovery rail; About, Explore and Note footer columns |
-| Folio | Page title gutter, split post hero and an accent band | Feature band; footer blocks |
 
-Atlas, Mosaic and Folio show their areas by default. Evergreen preserves its
-reading defaults and offers the same optional sidebar choices as Editorial. Their default blocks are
+Mosaic shows its areas by default. Evergreen preserves its reading defaults
+and offers an optional sidebar. Their default blocks are
 editable examples, saved independently per theme after customization. They do not
 create pages or posts or replace your content. Each package contains its complete
 templates, CSS, defaults and an owner walkthrough in README.md.
@@ -49,11 +53,7 @@ templates, CSS, defaults and an owner walkthrough in README.md.
 For a quick tour:
 - After Hours: edit the cover as ordinary sections/columns and compare its writing index with card-based feeds.
 - Evergreen: compare the intimate journal layout with the other themes.
-- Editorial: compare the lead story grid with equal cards in a Blog posts block.
-- Atlas: move the navigation rail to the right or turn off its tools.
 - Mosaic: assign the left and right sidebars independently, hide either region, and compare footer columns with a stacked footer.
-- Folio: compare title scales, inspect a post with a featured image, and customize
-  the feature band beneath the content.
 
 The Appearance cards include schematic layout illustrations and the theme's
 declared area labels. Use the live preview to see your actual content; its page
@@ -179,9 +179,9 @@ published snapshots. Authorized editor previews render the editor's draft.
 
 | Slot | Public data | Rendered fragments |
 | --- | --- | --- |
-| layout | site identity (see below) | brand, navigation, account, header, content, footer, contactLinks |
+| layout | site identity (see below) | brand, navigation, account, header, content, footer, contactLinks, accountLink |
 | page | page title/slug/display flags/date/homepage flag; urls.home | backLink, header, content |
-| post | post title/url/excerpt/display flags/date/categories/tags; urls.home/blog | backLink, header, featuredImage, content, body, categories, tags, topics, comments |
+| post | post title/url/excerpt/summary/display flags/date/categories/tags; urls.home/blog | backLink, header, featuredImage, content, body, categories, tags, topics, comments |
 | archive | archive title/kind/page/display flags; urls.home/blog | backLink, header, content |
 | post-card | post title/url/excerpt/date/showDate/image/categories/tags/nullable readingMinutes; feed settings and position | image, date, title, excerpt, readMore, content |
 
@@ -193,6 +193,13 @@ fragment or the scalar site.socialLinks data; do not store profiles in theme
 settings. Keep configured links accessible when optional widget regions are hidden.
 Owners manage labels, profile URLs and order in **Site settings → Identity**.
 The standalone Contact page also uses this shared profile list.
+
+The optional accountLink fragment is the footer's way in: **Sign in** for
+visitors who are not signed in and **Workspace** for editors, or nothing for a
+signed-in member. It is also already included in footer. A layout with its own
+footer should render {{ slots.accountLink|default('') }} there, otherwise the site
+owner has no visible link to the sign-in page when registration is closed (the
+account fragment only offers Sign in and Join while registration is open).
 
 site is available on every slot. Its name, tagline, contactEmail and socialLinks
 belong to the site, independent of the selected theme. Optional logo, icon and
@@ -243,7 +250,6 @@ Themes can declare their own layout select in settings and choose a lead card wi
 
 Use theme CSS to span the lead across columns only when the feed is wide enough.
 Keep single-column feeds and later pages readable without changing pagination.
-Editorial demonstrates this with Equal cards / Lead story in its Design controls.
 
 post.image is null when the feed hides images or the post has no featured image.
 Otherwise it contains scalar src (1280px variant), srcset, alt and nullable
@@ -252,6 +258,13 @@ sizes instead of reusing the regular thumbnail fragment. Escape these values
 normally; use a cropped frame and preserve the link's accessible post title.
 The existing slots.image fragment remains the simplest choice for regular cards.
 
+post.excerpt falls back to the start of the text when the writer left the
+excerpt empty, which suits cards. post.summary is only the excerpt the writer
+wrote ('' otherwise), so a template can show it under the title without
+repeating the first paragraph. The included themes do this, put the first
+category and the date above the title, wrap the text and its topics in
+.post-main, and link to {{ site.homeUrl }}search/results from the header.
+
 For posts, content is the article text. header is the default title/date group;
 featuredImage is its responsive image. categories/tags are separate labeled
 groups; topics combines them. comments owns comment display/forms/moderation
@@ -259,7 +272,7 @@ behavior. body is a basic reading composition for convenience, including image,
 text and footer topics. The theme can use it or arrange individual fragments.
 
 A complete sidebar is a template region. It can contain a publication date,
-topics, navigation and a conversation link as in Editorial, or different
+topics, navigation and a conversation link as in Evergreen, or different
 module-provided regions. The core never turns the tags into a sidebar.
 
 ~~~twig
@@ -315,12 +328,22 @@ php bin/console cms89:theme:pack path/to/my-theme /tmp/my-theme.zip
 Validation checks settings/defaults and sandbox policy before installation.
 Packaging refuses existing output and requires a destination outside the source.
 Upload the ZIP in Appearance, preview it, then apply it. Source-controlled folders
-under themes/ are discovered as bundled themes and protected from UI removal.
+under themes/ are discovered as bundled themes and protected from UI removal;
+uploading a newer version overrides one without editing those folders.
 
-Uploaded IDs are unique in API1. To replace one, switch away, record custom
-preferences, remove its inactive installation, then install the replacement.
-Removal clears that theme's preferences; content remains. Bump package versions
-when publishing changed templates/settings.
+To update an uploaded theme, upload a ZIP with the same ID. It is validated
+first, then replaces the installed version in place; nothing changes if
+validation fails. Saved designs, theme areas and sidebars are keyed by theme ID,
+so they carry over, and a live theme serves the new files at once (asset URLs
+change with the package fingerprint). Any version number is accepted, so an
+older ZIP rolls an update back. The success message says which way it went.
+
+An included theme can be updated the same way, but only with a higher version
+than the copy under themes/. The uploaded copy is used while it is newer:
+**Use included version** deletes it (even while live, keeping preferences), and
+a later CMS89 release whose bundled copy is the same or newer takes over again.
+Removing an inactive uploaded theme clears that theme's preferences; content
+remains. Bump package versions when publishing changed templates/settings.
 
 ZIP limits:5MiB compressed,16MiB expanded,100files,2MiB/file,64KiB/template.
 Supported files: UTF8 manifest/Twig/CSS/README/license text, real PNG/JPEG/WebP/
@@ -345,7 +368,7 @@ Themes declare optional named areas and decide where to render each one. An area
 can appear in a post, page, archive, or layout template. Nothing is injected
 automatically. Themes without areas keep their complete fixed layout.
 
-Editorial declares one shared **Main sidebar**. Mosaic declares two
+Evergreen declares one shared **Main sidebar**. Mosaic declares two
 sidebar regions and three footer areas. A theme decides whether each area appears
 on pages, posts, archives, or every public screen.
 
@@ -424,8 +447,7 @@ IDs in optional aliases, for example aliases: ["postSidebar"] on mainSidebar.
 Canonical saved data takes precedence; otherwise the first saved alias is used.
 An empty saved alias stays empty. Aliases must be unique across the whole theme
 and cannot be another declared area. Reading old snapshots does not rewrite them;
-a save or apply canonicalizes the area names. Editorial uses this
-for its former postSidebar area.
+a save or apply canonicalizes the area names.
 
 Saved areas are independent per theme, and activation snapshots the design and
 areas together. Switching themes retains the previous theme's saved arrangement.
@@ -470,10 +492,9 @@ region, keep that region first in sidebars: it remains the primary projection
 used by older templates and legacy flat content-kind assignments. Stable IDs and
 area aliases preserve saved choices; declaration order does not set CSS position.
 
-Evergreen and Editorial retain their mainSidebar. Atlas retains
-railTools and essential navigation when those tools are hidden. Mosaic 1.4
+Evergreen retains its mainSidebar. Mosaic 1.4
 demonstrates navigationRail on the left and discoveryRail on the right, with its
-existing discoveryRail first for compatibility. Folio remains a fixed layout.
+existing discoveryRail first for compatibility. After Hours remains a sidebar-free layout.
 
 ### Workflow and publication
 

@@ -1,8 +1,20 @@
+{% set category = settings.showTopics ? post.categories|default([])|first : null %}
 <article class="reading blog-reading mosaic-story mosaic-post" data-mosaic-kind="post">
     {{ slots.backLink }}
-    {% if slots.header|trim %}<div class="mosaic-story-heading">{{ slots.header }}</div>{% endif %}
+    {% if post.showTitle or post.showDate %}<div class="mosaic-story-heading">
+        <header class="article-header post-heading">
+            {% if post.showDate or category %}<p class="eyebrow post-kicker">
+                {% if category %}<a class="post-category" href="{{ category.url }}">{{ category.name }}</a>{% endif %}
+                {% if post.showDate %}<time datetime="{{ post.publishedAt }}">{{ post.publishedDate }}</time>{% endif %}
+            </p>{% endif %}
+            {% if post.showTitle %}<h1>{{ post.title }}</h1>{% endif %}
+            {% if post.showTitle and post.summary|default('')|trim %}<p class="post-deck">{{ post.summary }}</p>{% endif %}
+        </header>
+    </div>{% endif %}
     {{ slots.featuredImage }}
-    <div class="mosaic-story-content">{{ slots.content }}</div>
-    {% if settings.showTopics and slots.topics|trim %}<footer class="mosaic-post-topics">{{ slots.topics }}</footer>{% endif %}
+    <div class="post-main">
+        <div class="mosaic-story-content">{{ slots.content }}</div>
+        {% if settings.showTopics and slots.topics|trim %}<footer class="mosaic-post-topics">{{ slots.topics }}</footer>{% endif %}
+    </div>
     {{ slots.comments }}
 </article>

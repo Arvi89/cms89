@@ -7,7 +7,7 @@
         {{ slots.excerpt }}
     </div>
     <div class="after-entry-footer">
-        <a class="after-entry-link" href="{{ post.url }}" aria-label="Read {{ post.title }}">Read story <span aria-hidden="true">↗</span></a>
+        <a class="after-entry-link" href="{{ post.url }}" aria-label="Read {{ post.title }}">Read more <span aria-hidden="true">→</span></a>
         {% if post.readingMinutes|default(null) %}<span class="after-entry-time">{{ post.readingMinutes }} min read</span>{% endif %}
     </div>
 </article>

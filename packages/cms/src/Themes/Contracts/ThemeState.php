@@ -17,6 +17,8 @@ final readonly class ThemeState
         public array $activeVariations = [],
         public array $sidebarAssignmentsById = [],
         public array $activeSidebarAssignments = [],
+        /** @var list<string> included themes removed from Appearance */
+        public array $hiddenIds = [],
     ) {
     }
 }

@@ -44,7 +44,7 @@ final class PostSearchTest extends WebTestCase
         $this->post('Private Écriture', 'Secret draft words', false);
         $editor = self::getContainer()->get(PostEditor::class);
         $editor->save($post->id, $post->version, 'Private replacement title', 'private-replacement', $this->document('Private replacement body.'));
-        foreach (['evergreen', 'editorial'] as $theme) {
+        foreach (['after-hours', 'evergreen', 'mosaic'] as $theme) {
             $manager = self::getContainer()->get(ThemeManager::class);
             $manager->activate($theme, $manager->state()->version);
             $this->browser->request('GET', '/blog/search/results', ['q' => 'écriture']);

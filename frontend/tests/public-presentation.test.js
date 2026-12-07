@@ -6,10 +6,7 @@ import { Window } from 'happy-dom';
 const read = (path) => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 const themes = {
     evergreen: ['', 'reading', ''],
-    editorial: ['', 'reading', ''],
-    atlas: ['atlas-site', 'atlas-document', ''],
     mosaic: ['mosaic-shell mosaic-site', 'mosaic-post', ''],
-    folio: ['folio-site', 'folio-post', 'folio-post-image'],
 };
 
 function presentation(t, name, width) {

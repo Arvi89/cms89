@@ -49,6 +49,14 @@ final readonly class GdImageVariants implements ImageVariants
         }
     }
 
+    public function forget(string $id): void
+    {
+        if (!preg_match('/^[a-f0-9]{64}\.(jpg|png|webp)$/D', $id)) {
+            return;
+        }
+        $this->filesystem->remove(array_map(fn (int $width): string => $this->directory.'/v1-'.hash('sha256', $id).'-'.$width.'.webp', self::WIDTHS));
+    }
+
     /** @phpstan-impure */
     private function cached(string $id, string $path): ?MediaFile
     {

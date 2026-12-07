@@ -51,6 +51,7 @@ final readonly class MediaConfiguration
             'mediaMetadataUrl' => str_replace(str_repeat('0', 64).'.png', '{id}', $this->urls->generate('admin_media_metadata', ['id' => str_repeat('0', 64).'.png'])),
             'mediaArchiveUrl' => str_replace(str_repeat('0', 64).'.png', '{id}', $this->urls->generate('admin_media_archive', ['id' => str_repeat('0', 64).'.png'])),
             'mediaRestoreUrl' => str_replace(str_repeat('0', 64).'.png', '{id}', $this->urls->generate('admin_media_restore', ['id' => str_repeat('0', 64).'.png'])),
+            'mediaDeleteUrl' => str_replace(str_repeat('0', 64).'.png', '{id}', $this->urls->generate('admin_media_delete', ['id' => str_repeat('0', 64).'.png'])),
             'mediaBatchUrl' => $this->urls->generate('admin_media_batch'),
             'postEditUrl' => str_replace(str_repeat('0', 32), '{id}', $this->urls->generate('admin_post_editor_edit', ['id' => str_repeat('0', 32)])),
             'pageEditUrl' => str_replace(str_repeat('0', 32), '{id}', $this->urls->generate('admin_editor_edit', ['id' => str_repeat('0', 32)])),

@@ -161,7 +161,7 @@ final class MediaTypesTest extends WebTestCase
         self::assertSelectorTextContains('.content-video figcaption', 'A video caption');
 
         $this->restoreCookies($cookies);
-        foreach (['evergreen', 'editorial', 'atlas', 'mosaic', 'folio'] as $theme) {
+        foreach (['after-hours', 'evergreen', 'mosaic'] as $theme) {
             $themes = self::getContainer()->get(ThemeManager::class);
             $themes->activate($theme, $themes->state()->version);
             $this->browser->request('GET', '/watch');

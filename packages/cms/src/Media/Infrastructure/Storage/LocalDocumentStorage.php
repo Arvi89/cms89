@@ -42,6 +42,13 @@ final readonly class LocalDocumentStorage implements DocumentStorage
         return new StoredDocument($blobKey, $path, 'application/pdf', $bytes, new \DateTimeImmutable());
     }
 
+    public function remove(string $blobKey): void
+    {
+        if (preg_match('/^[a-f0-9]{64}\.pdf$/D', $blobKey)) {
+            $this->filesystem->remove($this->directory.'/'.$blobKey);
+        }
+    }
+
     public function find(string $blobKey): ?StoredDocument
     {
         if (!preg_match('/^[a-f0-9]{64}\.pdf$/D', $blobKey)) {

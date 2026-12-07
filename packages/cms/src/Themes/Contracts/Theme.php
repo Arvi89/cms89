@@ -26,6 +26,8 @@ final readonly class Theme
         public array $areas = [],
         ?array $pageSidebar = null,
         public array $sidebars = [],
+        /** The version included with CMS89 that this uploaded copy replaces, or null when nothing is replaced. */
+        public ?string $bundledVersion = null,
     ) {
         if (null === $pageSidebar && [] !== $sidebars) {
             $area = array_key_first($sidebars);

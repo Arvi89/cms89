@@ -115,10 +115,7 @@ test('shared defaults preserve the compact admin search component', (t) => {
 
 const palettes = {
     evergreen: { surface: '#f1f8e9', text: '#203c35' },
-    editorial: { surface: '#f6f3ef', text: '#172f46' },
-    atlas: { surface: '#f6f6ff', text: '#20293e', shell: 'atlas-site', token: '--atlas-canvas' },
     mosaic: { surface: '#fff9ef', text: '#26211e', shell: 'mosaic-shell mosaic-site', token: '--mosaic-surface' },
-    folio: { surface: '#f5f3ff', text: '#20243e', shell: 'folio-site', token: '--white' },
 };
 for (const [name, palette] of Object.entries(palettes)) {
     test(name + ' maps shared controls and native options to its own palette', (t) => {

@@ -76,14 +76,14 @@ final class SiteIdentitySettingsTest extends WebTestCase
         self::assertResponseRedirects('/admin/site/settings', 303);
         $cookies = $this->browser->getCookieJar()->all();
         $this->browser->restart();
-        foreach (['evergreen', 'editorial', 'atlas', 'mosaic', 'folio', 'after-hours'] as $theme) {
+        foreach (['after-hours', 'evergreen', 'mosaic'] as $theme) {
             $themes = self::getContainer()->get(ThemeManager::class);
             $themes->activate($theme, $themes->state()->version);
             $this->browser->request('GET', '/story');
             self::assertResponseIsSuccessful();
             self::assertSelectorTextContains('title', 'Our story · The curious journal');
             self::assertSelectorExists('link[rel="icon"][href="'.$src.'"]');
-            self::assertSelectorExists('header img[src="'.$src.'"], .atlas-identity img[src="'.$src.'"]');
+            self::assertSelectorExists('header img[src="'.$src.'"]');
             self::assertSelectorExists('meta[property="og:site_name"][content="The curious journal"]');
             self::assertSelectorExists('meta[property="og:image"][content="http://localhost/media/images/'.$asset.'/sizes/1280"]');
             self::assertSelectorExists('.site-contact-links a[href="mailto:hello@example.test"]');
@@ -114,7 +114,7 @@ final class SiteIdentitySettingsTest extends WebTestCase
         ];
         $configuration->saveIdentity($configuration->get()->version, ['name' => 'A personal site', 'socialLinks' => $profiles]);
         $this->browser->restart();
-        foreach (['evergreen' => [], 'editorial' => [], 'atlas' => ['showFooterNote' => false], 'mosaic' => ['showFooter' => false], 'folio' => ['footerVisible' => false], 'after-hours' => []] as $theme => $patch) {
+        foreach (['evergreen' => [], 'mosaic' => ['showFooter' => false], 'after-hours' => []] as $theme => $patch) {
             $manager = self::getContainer()->get(ThemeManager::class);
             $state = $manager->saveSettings($theme, $patch, $manager->state()->version);
             $manager->activate($theme, $state->version);
@@ -134,7 +134,7 @@ final class SiteIdentitySettingsTest extends WebTestCase
         }
         $settings = self::getContainer()->get(SiteConfiguration::class);
         $settings->saveIdentity($settings->get()->version, ['name' => 'A personal site']);
-        foreach (['evergreen', 'editorial', 'atlas', 'mosaic', 'folio', 'after-hours'] as $theme) {
+        foreach (['after-hours', 'evergreen', 'mosaic'] as $theme) {
             $manager = self::getContainer()->get(ThemeManager::class);
             $manager->activate($theme, $manager->state()->version);
             $this->browser->request('GET', '/profiles');

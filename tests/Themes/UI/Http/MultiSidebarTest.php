@@ -103,7 +103,7 @@ final class MultiSidebarTest extends WebTestCase
         self::assertSame('navigationRail', $this->manager()->state()->variationsById['mosaic'][$left]['area']);
         self::assertSame('Navigation support', $this->manager()->state()->variationsById['mosaic'][$left]['name']);
 
-        $crawler = $this->browser->request('GET', '/admin/appearance/editorial/sidebars');
+        $crawler = $this->browser->request('GET', '/admin/appearance/evergreen/sidebars');
         self::assertResponseIsSuccessful();
         self::assertSelectorCount(4, '.sidebar-assignment-form select');
         self::assertSelectorExists('select[name="sidebar_assignments[page]"]');
