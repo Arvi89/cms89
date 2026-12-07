@@ -8,8 +8,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Process\PhpExecutableFinder;
 
 /**
- * Ready-to-paste setup for the common MCP clients, with this site's PHP, paths and environment.
- * Each client keeps its servers in a different shape, so each gets its own snippet.
+ * What each common AI app needs to connect. Signing in needs only this site's MCP address;
+ * a token is the fallback for apps without sign-in and for running the server locally.
  */
 final readonly class ClientSetup
 {
@@ -22,8 +22,77 @@ final readonly class ClientSetup
     ) {
     }
 
-    /** @return list<array{id: string, name: string, instructions: string, code: string}> */
-    public function clients(#[\SensitiveParameter] ?string $token = null): array
+    /**
+     * Steps for apps that sign in: paste the address, then allow the app on this site.
+     *
+     * @return list<array{id: string, name: string, steps: list<string>, code: ?string, note: ?string}>
+     */
+    public function signIn(string $address): array
+    {
+        $allow = 'This site opens in your browser: sign in if asked, then choose “Allow”.';
+
+        return [
+            [
+                'id' => 'claude',
+                'name' => 'Claude (web, desktop and mobile)',
+                'steps' => [
+                    'In Claude, open Customize → Connectors, choose “+ Add”, then “Add custom connector”.',
+                    'Paste the address above, choose “Continue”, then “Add”.',
+                    'Choose “Connect”. '.$allow,
+                ],
+                'code' => null,
+                'note' => 'Free plans can add one custom connector. On Team and Enterprise plans, an owner adds it first under Organization settings → Connectors; everyone then chooses “Connect”. Claude reaches your site from the internet, so it must be public and use HTTPS.',
+            ],
+            [
+                'id' => 'claude-code',
+                'name' => 'Claude Code',
+                'steps' => [
+                    'Run this once in a terminal.',
+                    'In Claude Code, type /mcp, choose cms89 and sign in. '.$allow,
+                ],
+                'code' => implode(' ', array_map(self::shell(...), ['claude', 'mcp', 'add', '--transport', 'http', '--scope', 'user', 'cms89', $address])),
+                'note' => null,
+            ],
+            [
+                'id' => 'cursor',
+                'name' => 'Cursor',
+                'steps' => [
+                    'Add this to ~/.cursor/mcp.json, or under Cursor Settings → MCP → Add new global MCP server.',
+                    'When Cursor asks you to sign in to cms89, accept. '.$allow,
+                ],
+                'code' => self::json(['mcpServers' => ['cms89' => ['url' => $address]]]),
+                'note' => null,
+            ],
+            [
+                'id' => 'vscode',
+                'name' => 'VS Code',
+                'steps' => [
+                    'Run “MCP: Open User Configuration” from the Command Palette and add this.',
+                    'Start the cms89 server and accept when VS Code asks to authenticate. '.$allow,
+                ],
+                'code' => self::json(['servers' => ['cms89' => ['type' => 'http', 'url' => $address]]]),
+                'note' => null,
+            ],
+            [
+                'id' => 'other',
+                'name' => 'Other apps',
+                'steps' => [
+                    'Add a remote MCP server (Streamable HTTP) with the address above.',
+                    'If the app supports signing in (OAuth), it takes you to this site. '.$allow,
+                ],
+                'code' => null,
+                'note' => 'For an app that only accepts a token, use “Connect with a token” below.',
+            ],
+        ];
+    }
+
+    /**
+     * Setups that carry a token: request headers for apps without sign-in, and a local
+     * STDIO server for apps on the computer this site runs on.
+     *
+     * @return list<array{id: string, name: string, instructions: string, code: string}>
+     */
+    public function withToken(string $address, #[\SensitiveParameter] ?string $token = null): array
     {
         $token ??= self::PLACEHOLDER;
         $php = in_array(PHP_SAPI, ['cli', 'cli-server'], true) ? PHP_BINARY : ((new PhpExecutableFinder())->find(false) ?: 'php');
@@ -37,36 +106,43 @@ final readonly class ClientSetup
         ];
         $desktop = $wsl ?? $local;
         $onWindows = null === $wsl ? '' : ' This runs the server through WSL from Windows.';
+        $onThisComputer = 'Only for an app on the computer this site runs on (the paths below are this computer’s).';
 
         return [
             [
+                'id' => 'headers',
+                'name' => 'Apps that accept a token',
+                'instructions' => 'Enter the address, and send the token in an Authorization request header. In Claude’s “Add custom connector”, for example, put this header under request headers.',
+                'code' => $address."\nAuthorization: Bearer ".$token,
+            ],
+            [
                 'id' => 'claude-desktop',
-                'name' => 'Claude Desktop',
-                'instructions' => 'In Claude Desktop, open Settings → Developer → Edit Config, add this to claude_desktop_config.json, then restart Claude.'.$onWindows,
+                'name' => 'Claude Desktop on this computer',
+                'instructions' => $onThisComputer.' In Claude Desktop, open Settings → Developer → Edit Config, add this to claude_desktop_config.json, then restart Claude.'.$onWindows,
                 'code' => self::json(['mcpServers' => ['cms89' => $desktop]]),
             ],
             [
                 'id' => 'claude-code',
-                'name' => 'Claude Code',
-                'instructions' => 'Run this once in a terminal on this computer. Claude Code saves the server, token included, for all your projects.',
+                'name' => 'Claude Code on this computer',
+                'instructions' => $onThisComputer.' Run this once in a terminal. Claude Code saves the server, token included, for all your projects.',
                 'code' => implode(' ', array_map(self::shell(...), ['claude', 'mcp', 'add', '--transport', 'stdio', '--scope', 'user', '--env', 'CMS_MCP_TOKEN='.$token, 'cms89', '--', $php, ...$args])),
             ],
             [
                 'id' => 'cursor',
-                'name' => 'Cursor',
-                'instructions' => 'Add this to ~/.cursor/mcp.json, or under Cursor Settings → MCP → Add new global MCP server.'.$onWindows,
+                'name' => 'Cursor on this computer',
+                'instructions' => $onThisComputer.' Add this to ~/.cursor/mcp.json, or under Cursor Settings → MCP → Add new global MCP server.'.$onWindows,
                 'code' => self::json(['mcpServers' => ['cms89' => $desktop]]),
             ],
             [
                 'id' => 'vscode',
-                'name' => 'VS Code',
-                'instructions' => 'Run “MCP: Open User Configuration” from the Command Palette and add this. Keep it out of a workspace .vscode/mcp.json that you commit.'.$onWindows,
+                'name' => 'VS Code on this computer',
+                'instructions' => $onThisComputer.' Run “MCP: Open User Configuration” from the Command Palette and add this. Keep it out of a workspace .vscode/mcp.json that you commit.'.$onWindows,
                 'code' => self::json(['servers' => ['cms89' => ['type' => 'stdio', ...$desktop]]]),
             ],
             [
                 'id' => 'other',
-                'name' => 'Other clients',
-                'instructions' => 'Most clients accept this JSON. Otherwise, enter the same command, arguments and CMS_MCP_TOKEN environment variable.',
+                'name' => 'Other apps on this computer',
+                'instructions' => $onThisComputer.' Most apps accept this JSON. Otherwise, enter the same command, arguments and CMS_MCP_TOKEN environment variable.',
                 'code' => self::json(['mcpServers' => ['cms89' => $local]]),
             ],
         ];

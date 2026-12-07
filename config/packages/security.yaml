@@ -8,6 +8,15 @@ security:
         cms_users:
             id: Cms89\Cms\Identity\Infrastructure\Security\UserProvider
     firewalls:
+        # AI apps reach the MCP endpoint with a bearer token; a 401 tells them where to sign in.
+        mcp:
+            pattern: ^/mcp(?:/|$)
+            stateless: true
+            provider: cms_users
+            access_token:
+                token_handler: Cms89\Cms\Mcp\Infrastructure\Security\ConnectionTokens
+                failure_handler: Cms89\Cms\Mcp\Infrastructure\Security\BearerChallenge
+            entry_point: Cms89\Cms\Mcp\Infrastructure\Security\BearerChallenge
         main:
             lazy: true
             provider: cms_users
@@ -33,6 +42,7 @@ security:
                 target: cms89_home
                 enable_csrf: true
     access_control:
+        - { path: '^/mcp(?:/|$)', roles: ROLE_EDITOR }
         - { path: '^/admin/settings/accounts(?:/|$)', roles: ROLE_ADMIN }
         - { path: '^/account(?:/|$)', roles: ROLE_USER }
         - { path: '^/admin/comments(?:/|$)', roles: ROLE_ADMIN }

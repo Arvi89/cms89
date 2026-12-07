@@ -45,6 +45,14 @@ CMS89 is free software under the GNU General Public License v3.0 or later. It is
            dev:
                pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
                security: false
+           mcp:
+               pattern: ^/mcp(?:/|$)
+               stateless: true
+               provider: cms_users
+               access_token:
+                   token_handler: Cms89\Cms\Mcp\Infrastructure\Security\ConnectionTokens
+                   failure_handler: Cms89\Cms\Mcp\Infrastructure\Security\BearerChallenge
+               entry_point: Cms89\Cms\Mcp\Infrastructure\Security\BearerChallenge
            main:
                lazy: true
                provider: cms_users
@@ -70,6 +78,7 @@ CMS89 is free software under the GNU General Public License v3.0 or later. It is
                    target: cms89_home
                    enable_csrf: true
        access_control:
+           - { path: '^/mcp(?:/|$)', roles: ROLE_EDITOR }
            - { path: '^/admin/settings/accounts(?:/|$)', roles: ROLE_ADMIN }
            - { path: '^/account(?:/|$)', roles: ROLE_USER }
            - { path: '^/admin/comments(?:/|$)', roles: ROLE_ADMIN }
@@ -78,7 +87,9 @@ CMS89 is free software under the GNU General Public License v3.0 or later. It is
            - { path: '^/admin(?:/|$)', roles: ROLE_EDITOR }
    ```
 
-4. Delete `config/packages/mcp.yaml`. The MCP bundle's recipe creates a `default` server that exposes every MCP tool over HTTP at `/mcp`, including the CMS editing tools. CMS89 declares its own server, `cms`, which only runs locally over standard input and output.
+   The `mcp` firewall lets AI assistants connect at `/mcp` by signing in as an editor. It must come before `main`.
+
+4. Delete `config/packages/mcp.yaml`. The MCP bundle's recipe creates a `default` server that exposes every MCP tool at `/mcp` without signing in. CMS89 declares its own server, `cms`, at the same address. Keep `config/routes/mcp.yaml`, which serves it.
 
 5. Point `DATABASE_URL` at your database in `.env.local`, for example SQLite:
 
@@ -145,4 +156,4 @@ Flex removes the bundle from `config/bundles.php`, and Composer clears the cache
 
 ## Connect an AI editor
 
-Create a connection under **Extensions → AI connections**. It gives ready-to-paste setup for Claude Desktop, Claude Code, Cursor and VS Code, with the `CMS_MCP_TOKEN` that `php bin/console mcp:server cms` needs already filled in. Without a valid token the server refuses to start. See the [MCP editing guide](docs/mcp-editor-guide.md) for what AI editors may do.
+Open **Extensions → AI connections** and paste the address it shows (your site followed by `/mcp`) into your assistant, for example as a custom connector in Claude. The assistant opens your site, you sign in and choose what it may do, and it connects. The site must use HTTPS for that, and Claude also needs it to be public. Apps that can't sign in, or that run on the same computer as the site, can use a token from the same page instead. See [connecting AI assistants](https://github.com/getcms89/cms89/blob/main/docs/mcp.md) for details and the [MCP editing guide](docs/mcp-editor-guide.md) for what AI editors may do.

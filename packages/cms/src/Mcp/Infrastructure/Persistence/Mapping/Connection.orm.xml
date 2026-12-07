@@ -6,6 +6,9 @@
         <indexes>
             <index name="mcp_connection_owner" columns="owner_id,created_at"/>
         </indexes>
+        <unique-constraints>
+            <unique-constraint name="mcp_connection_refresh" columns="refresh_hash"/>
+        </unique-constraints>
         <id name="id" type="string" length="32"/>
         <field name="ownerId" type="string" length="32" column="owner_id"/>
         <field name="ownerVersion" type="integer" column="owner_version"/>
@@ -17,5 +20,8 @@
         <field name="expiresAt" type="datetime_immutable" column="expires_at"/>
         <field name="lastUsedAt" type="datetime_immutable" column="last_used_at" nullable="true"/>
         <field name="revokedAt" type="datetime_immutable" column="revoked_at" nullable="true"/>
+        <field name="clientId" type="string" length="32" column="client_id" nullable="true"/>
+        <field name="refreshHash" type="string" length="64" column="refresh_hash" nullable="true"/>
+        <field name="tokenExpiresAt" type="datetime_immutable" column="token_expires_at" nullable="true"/>
     </entity>
 </doctrine-mapping>

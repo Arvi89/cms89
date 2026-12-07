@@ -1,5 +1,42 @@
 # Upgrading CMS89
 
+## AI assistants sign in (after 0.1.0)
+
+AI assistants such as Claude now connect at `https://your-site/mcp` by having the editor sign in, instead of copying a token and a local command. Existing token connections keep working, over the same address or locally.
+
+1. Add the `mcp` firewall before `main` in `config/packages/security.yaml`, and the `^/mcp` rule at the top of `access_control`:
+
+   ```yaml
+   security:
+       firewalls:
+           mcp:
+               pattern: ^/mcp(?:/|$)
+               stateless: true
+               provider: cms_users
+               access_token:
+                   token_handler: Cms89\Cms\Mcp\Infrastructure\Security\ConnectionTokens
+                   failure_handler: Cms89\Cms\Mcp\Infrastructure\Security\BearerChallenge
+               entry_point: Cms89\Cms\Mcp\Infrastructure\Security\BearerChallenge
+           # main: ...
+       access_control:
+           - { path: '^/mcp(?:/|$)', roles: ROLE_EDITOR }
+           # the existing rules
+   ```
+
+   Without it, `/mcp` answers without asking anyone to sign in, and every tool refuses to run. **Extensions → AI connections** warns until the firewall is there.
+
+2. Keep `config/routes/mcp.yaml` (the MCP bundle's recipe creates it), and make sure `config/packages/mcp.yaml` is gone.
+
+3. Run the migrations and clear the cache:
+
+   ```sh
+   composer update "cms89/*"
+   php bin/console doctrine:migrations:migrate --no-interaction
+   php bin/console cache:clear --env=prod
+   ```
+
+4. Serve the site over HTTPS. Behind a proxy, set `SYMFONY_TRUSTED_PROXIES` so the site builds `https://` addresses; the AI connections page shows the address it will hand out.
+
 ## From the CMS89 application to the cms89/cms bundle (0.1.0)
 
 Before 0.1.0, CMS89 was a Symfony application with its code in `App\`. It is now the `cms89/cms` bundle with the namespace `Cms89\Cms\`. Content, settings and uploads keep working, but the app around them changes.

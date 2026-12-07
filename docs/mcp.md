@@ -1,32 +1,94 @@
-# Local AI connections (MCP)
+# Connecting AI assistants (MCP)
 
-CMS89 exposes a PHP STDIO MCP server using symfony/mcp-bundle and the official
+CMS89 includes an MCP server, so an AI assistant such as Claude can read the
+site and write drafts as an editor. It uses symfony/mcp-bundle and the official
 mcp/sdk. Symfony's bundle is experimental; Composer locks the tested versions.
-The CMS transport adapters live in packages/cms/src/Mcp and use existing module contracts.
+The CMS transport adapters live in packages/cms/src/Mcp and use existing module
+contracts. The CMS needs no AI provider key: the assistant brings its own model.
 
-## Connect a desktop/editor client
+## Connect an assistant by signing in
 
-1. Open Extensions → AI connections.
-2. Create a named connection and choose its access and expiry (one day to one
-   year). Start with Read only if you are exploring. Draft access can create and
-   update drafts; preview access can also create expiring links to saved
-   drafts. Publishing, deleting, settings, accounts, uploads and file access are
-   not tools.
-3. Open your client under **Connect your client** and copy its setup. It already
-   contains the new token, this site's PHP and project paths, and its
-   environment. There are setups for Claude Desktop, Claude Code (a
-   `claude mcp add` command), Cursor, VS Code, and a generic JSON for other
-   clients. The token is not shown again after you leave the page.
-4. Restart or reconnect the client and ask it to read cms://editor-guide.
+1. Open **Extensions → AI connections** and copy the address shown there. It is
+   the site's address followed by `/mcp`, for example `https://example.com/mcp`.
+2. Add it to your assistant:
+   - **Claude** (web, desktop and mobile): Customize → Connectors, choose
+     **+ Add**, then **Add custom connector**. Paste the address, choose
+     **Continue**, then **Add**, then **Connect**. Free plans can add one custom
+     connector. On Team and Enterprise plans an owner adds it first under
+     Organization settings → Connectors.
+   - **Claude Code**: `claude mcp add --transport http --scope user cms89 https://example.com/mcp`,
+     then type `/mcp` in Claude Code and sign in.
+   - **Cursor**, **VS Code** and other apps: add a remote (Streamable HTTP) MCP
+     server with the address. The page shows the exact setup for each.
+3. The assistant opens the site in your browser. Sign in if asked, choose what
+   it may do, and choose **Allow**:
+   - **Read** pages, posts and media.
+   - **Write drafts** for you to review (the suggested choice).
+   - **Share preview links** to saved drafts. Anyone with a link can read that
+     draft until it expires.
 
-The token belongs only in the client's private settings, as CMS_MCP_TOKEN. It is
-not an OpenAI/Anthropic/Mistral key and should not be put in a conversation, URL
-or committed file. The Claude Code command contains it, so it also lands in
-your shell history. The AI provider remains the responsibility of your chosen
-client; the CMS needs no model key.
+   Publishing, deleting, settings, accounts, uploads and file access are not
+   tools, whatever you choose.
+4. Ask the assistant to read `cms://editor-guide`.
 
-The startup command is:
-php /absolute/path/to/cms89/bin/console mcp:server cms --env=prod --no-debug
+The connection then appears under **Your connections**, named after the app,
+until it expires (30 days, 90 days or a year) or you revoke it. Signing in again
+from the same app replaces its earlier connection.
+
+### What the site needs
+
+- **HTTPS and a public address.** Claude connects from Anthropic's servers
+  (160.79.104.0/21), so it cannot reach a site that only runs on your computer.
+  Claude Code, Cursor and VS Code connect from your computer, so they also work
+  with a local development site. Behind a proxy or load balancer, set
+  `SYMFONY_TRUSTED_PROXIES` so the site knows its own HTTPS address.
+- **The site at the root of its domain**, such as `https://example.com`.
+  Apps look for the sign-in details at `/.well-known/` on the host.
+- **The `mcp` firewall in `config/packages/security.yaml`**, as in the
+  [installation guide](../packages/cms/README.md). The AI connections page warns
+  when it is missing.
+
+### How sign-in works
+
+CMS89 follows the MCP authorization specification (OAuth 2.1):
+
+- `/mcp` answers a request without a valid token with `401` and
+  `WWW-Authenticate: Bearer resource_metadata="…"`.
+- `/.well-known/oauth-protected-resource/mcp` (RFC 9728) names the site as its
+  authorization server, and `/.well-known/oauth-authorization-server` (RFC 8414)
+  lists the endpoints.
+- Apps register at `/oauth/register` (dynamic client registration, RFC 7591) as
+  public clients. Redirect URIs must use HTTPS, a loopback address over HTTP
+  (any port matches, RFC 8252), or the app's own URL scheme. Registrations are
+  rate-limited per address, and ones nobody signed in through are removed after
+  a day.
+- `/oauth/authorize` requires PKCE with S256 and shows the editor the app's name
+  and where it returns, since the name is chosen by the app. Problems found
+  before the editor chooses Allow or Cancel are shown on the page: the site
+  never sends anyone to an app's address they have not seen.
+- `/oauth/token` exchanges the one-time code (valid five minutes) for an access
+  token that lasts an hour and a refresh token. Refreshing replaces both, and a
+  code used twice ends the connection it opened.
+
+Only SHA-256 hashes of codes and tokens are stored.
+
+## Connect with a token
+
+For an app that can't sign in, or one that runs on the same computer as the
+site, expand **Connect with a token** on the AI connections page:
+
+1. Name the connection and choose its access and expiry (one day to one year).
+2. Copy the setup for your app. It already contains the new token. The token is
+   not shown again after you leave the page.
+
+Apps that accept a token send it to the `/mcp` address in an
+`Authorization: Bearer …` header. In Claude's **Add custom connector**, for
+example, it goes under request headers.
+
+Apps on the same computer can instead start the server over standard input and
+output (STDIO), with the token in the `CMS_MCP_TOKEN` environment variable:
+
+    php /absolute/path/to/cms89/bin/console mcp:server cms --env=prod --no-debug
 
 Use the site's actual PHP CLI binary (with the application extensions) and
 environment. Development uses --env=dev. In WSL, a Windows client launches
@@ -34,15 +96,17 @@ wsl.exe with --distribution DISTRO --cd PROJECT --exec PHP CONSOLE mcp:server cm
 --env=dev --no-debug, and environment variables CMS_MCP_TOKEN plus
 WSLENV=CMS_MCP_TOKEN/u. The latter forwards the credential without putting it in
 the process arguments. When the site runs in WSL, the setups for Claude Desktop,
-Cursor and VS Code use that form; Other clients shows the direct command.
+Cursor and VS Code use that form.
 
-After installing/updating code, clear the non-debug container normally:
+The token belongs only in the app's private settings. It is not an
+OpenAI/Anthropic/Mistral key and should not be put in a conversation, URL or
+committed file. The Claude Code command contains it, so it also lands in your
+shell history.
+
+After installing or updating code, clear the non-debug container:
 php bin/console cache:clear --env=prod --no-debug
-(or --env=dev for local development). This matters because non-debug containers
-do not automatically reload changed services. Doctrine migrations must also run.
-
-Only local STDIO is enabled. No HTTP MCP endpoint, OAuth server, Node service,
-permanent queue worker or new network port is required.
+(or --env=dev for local development). Non-debug containers do not reload
+changed services on their own. Doctrine migrations must also run.
 
 ## Workflow
 

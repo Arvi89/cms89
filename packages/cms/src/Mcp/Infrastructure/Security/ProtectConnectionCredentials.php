@@ -10,7 +10,10 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\HttpKernel\Profiler\Profiler;
 
-/** A newly issued token must not survive in a development profiler response snapshot. */
+/**
+ * Tokens must not survive in a development profiler snapshot: a newly issued one in a response,
+ * or a bearer token in the headers of a request to the MCP endpoint.
+ */
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 64)]
 final readonly class ProtectConnectionCredentials
 {
@@ -21,7 +24,8 @@ final readonly class ProtectConnectionCredentials
     public function __invoke(RequestEvent $event): void
     {
         $request = $event->getRequest();
-        if ($request->isMethod('POST') && '/admin/connections' === $request->getPathInfo()) {
+        $path = $request->getPathInfo();
+        if (($request->isMethod('POST') && in_array($path, ['/admin/connections', '/oauth/token'], true)) || 1 === preg_match('#^/mcp(?:/|$)#', $path)) {
             $this->profiler?->disable();
         }
     }

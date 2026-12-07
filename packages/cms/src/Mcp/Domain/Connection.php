@@ -9,8 +9,15 @@ final class Connection
     public private(set) string $id;
     public private(set) ?\DateTimeImmutable $lastUsedAt = null;
     public private(set) ?\DateTimeImmutable $revokedAt = null;
+    public private(set) ?string $refreshHash = null;
+    public private(set) ?\DateTimeImmutable $tokenExpiresAt = null;
 
-    /** @param list<string> $scopes */
+    /**
+     * A connection has either a token the editor copied into their client (no client id),
+     * or one an app received when the editor signed in through it (with the app's client id).
+     *
+     * @param list<string> $scopes
+     */
     public function __construct(
         public private(set) string $ownerId,
         public private(set) int $ownerVersion,
@@ -20,6 +27,7 @@ final class Connection
         public private(set) \DateTimeImmutable $createdAt,
         public private(set) \DateTimeImmutable $expiresAt,
         public private(set) string $siteUrl,
+        public private(set) ?string $clientId = null,
     ) {
         $this->id = bin2hex(random_bytes(16));
     }
@@ -28,6 +36,20 @@ final class Connection
     public function isActiveFor(int $ownerVersion, \DateTimeImmutable $now): bool
     {
         return null === $this->revokedAt && $this->expiresAt > $now && $this->ownerVersion === $ownerVersion;
+    }
+
+    /** A signed-in app's access token lasts an hour; a copied token lasts as long as the connection. */
+    public function acceptsToken(\DateTimeImmutable $now): bool
+    {
+        return null === $this->tokenExpiresAt || $this->tokenExpiresAt > $now;
+    }
+
+    /** Signed-in apps get a new access token and a new single-use refresh token together. */
+    public function renew(string $tokenHash, string $refreshHash, \DateTimeImmutable $tokenExpiresAt): void
+    {
+        $this->tokenHash = $tokenHash;
+        $this->refreshHash = $refreshHash;
+        $this->tokenExpiresAt = min($tokenExpiresAt, $this->expiresAt);
     }
 
     public function allows(string $scope): bool
