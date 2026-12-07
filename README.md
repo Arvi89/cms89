@@ -1,10 +1,29 @@
 # CMS89
 
-CMS89 is a modular Symfony 8.2 CMS for publishing pages and posts. Editors use a Svelte and Tiptap block editor with autosave, revision history, scheduled publishing, and a shared media library. Production serves the compiled frontend from PHP hosting.
+CMS89 is a modular content management system for Symfony 8.2. Editors write pages and posts in a Svelte and Tiptap block editor with autosave, revision history, scheduled publishing and a shared media library. Sites get themes, comments, search and an MCP server for AI editors, and optional plugins add features such as contact forms, events or classifieds. The compiled frontend is committed, so hosting needs PHP only.
 
-## Run locally
+CMS89 is free software under the [GNU General Public License v3.0 or later](LICENSE).
 
-Install Composer, the Symfony CLI, and the PHP version in `.php-version` with the extensions listed in `composer.json`. The Symfony CLI selects that PHP version for the commands below.
+## Packages
+
+This repository is a monorepo. Each folder under `packages/` is a Composer package, published as its own read-only repository:
+
+| Package | Folder | What it is |
+| --- | --- | --- |
+| `cms89/cms` | [packages/cms](packages/cms) | The CMS as a Symfony bundle |
+| `cms89/ai-moderation` | [packages/ai-moderation](packages/ai-moderation) | Background AI comment moderation |
+| `cms89/captcha` | [packages/captcha](packages/captcha) | Cloudflare Turnstile for comment forms |
+| `cms89/classifieds` | [packages/classifieds](packages/classifieds) | A moderated, expiring community classifieds board |
+| `cms89/contact-form` | [packages/contact-form](packages/contact-form) | A contact form with a private administrator inbox |
+| `cms89/directory` | [packages/directory](packages/directory) | A searchable, mapped and owner-managed directory |
+| `cms89/editorial-review` | [packages/editorial-review](packages/editorial-review) | Editorial feedback on saved pages and posts |
+| `cms89/events` | [packages/events](packages/events) | An event calendar with moderated submissions |
+
+To use CMS89 in your own Symfony app, follow the [installation guide](packages/cms/README.md). All packages share one version number; a tag on this repository releases every package.
+
+## Run this repository
+
+The repository root is a small Symfony app that installs the packages from `packages/` and holds the tests. Install Composer, the Symfony CLI, and the PHP version in `.php-version` with the extensions that `packages/cms/composer.json` requires. The Symfony CLI selects that PHP version for the commands below.
 
 ```sh
 symfony composer install
@@ -13,7 +32,7 @@ symfony console cms89:admin:create you@example.com
 symfony serve -d
 ```
 
-Sign in at `/login`, then open `/admin/pages`. The administrator command prompts for a password. Development databases, sessions, uploads, and backups live under `var/`. For production, configure a unique `APP_SECRET`, a persistent database, and durable storage for site files.
+Sign in at `/login`, then open `/admin/pages`. The administrator command prompts for a password. Development databases, sessions, uploads, and backups live under `var/`.
 
 ## Development
 
@@ -23,7 +42,7 @@ Run the PHP checks against a migrated development database.
 symfony composer check
 ```
 
-Use Node 20.20 or later to work on the frontend. Commit the generated files under `public/editor/` and `public/document.css` with their sources. Deploy the complete asset directory together.
+Use Node 20.20 or later to work on the frontend. Commit the generated files under `packages/cms/public/editor/` and `packages/cms/public/document.css` with their sources.
 
 ```sh
 npm ci
@@ -39,6 +58,6 @@ The GitHub Actions workflow runs both check sets and verifies that a clean build
 - [Writing, the block editor, media, and revisions](docs/writing.md)
 - [Site administration, accounts, navigation, and moderation](docs/administration.md)
 - [Scheduling and shared previews](docs/publishing.md) · [Content archives and restore](docs/backups.md) · [Post series](docs/series.md)
-- [Theme development](themes/README.md) · [Plugin development](packages/cms/src/Plugins/README.md) · [Public events](packages/cms/src/Plugins/EVENTS.md)
+- [Theme development](packages/cms/themes/README.md) · [Plugin development](packages/cms/src/Plugins/README.md) · [Public events](packages/cms/src/Plugins/EVENTS.md)
 - [Module boundaries and testing](docs/development.md) · [Reusable editor API](frontend/editor/README.md)
-- [Local MCP connections](docs/mcp.md) · [MCP editing guide](docs/mcp-editor-guide.md)
+- [Local MCP connections](docs/mcp.md) · [MCP editing guide](packages/cms/docs/mcp-editor-guide.md)

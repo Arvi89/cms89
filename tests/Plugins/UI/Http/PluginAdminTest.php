@@ -10,6 +10,8 @@ use Cms89\Cms\Identity\Domain\User;
 use Cms89\Cms\Identity\Domain\UserRepository;
 use Cms89\Cms\Identity\Infrastructure\Security\SecurityUser;
 use Cms89\Cms\Plugins\Contracts\PluginManager;
+use Cms89\Cms\Plugins\Infrastructure\Composer\ComposerInstalledPackages;
+use Composer\InstalledVersions;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -61,6 +63,15 @@ final class PluginAdminTest extends WebTestCase
         $this->toggle();
         self::assertResponseRedirects('/admin/plugins', 303);
         self::assertTrue(self::getContainer()->get(PluginManager::class)->isEnabled('contact-form'));
+    }
+
+    public function testEachPluginShowsTheVersionComposerInstalled(): void
+    {
+        $this->login();
+        $this->browser->request('GET', '/admin/plugins');
+        $installed = preg_replace('/^v(?=\d)/', '', (string) InstalledVersions::getPrettyVersion('cms89/captcha'));
+        self::assertSelectorTextSame('[data-plugin-id="captcha"] .plugin-library-version', 'Version '.$installed);
+        self::assertNull((new ComposerInstalledPackages())->version('acme/not-installed'));
     }
 
     public function testInvalidCsrfCannotEnableAPlugin(): void

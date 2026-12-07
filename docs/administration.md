@@ -64,7 +64,7 @@ forms stop accepting messages, while administrators retain the settings and
 inbox. Re-enabling restores the feature. Packages remain installed; there is no
 uninstall or data-deletion UI.
 
-See [Plugin API and workflow](../src/Plugins/README.md) for deployment, developer
+See [Plugin API and workflow](../packages/cms/src/Plugins/README.md) for deployment, developer
 contracts, theme styling and lifecycle rules.
 
 ## Public events and AI comment moderation
@@ -74,7 +74,7 @@ media creation and collection moves, account creation/update/verification, and
 comment submission/moderation. Events contain immutable IDs and public metadata;
 they run after a successful flush inside the owning transaction. Use them to
 enqueue background work, then perform external calls after commit. See the
-[event catalog and listener examples](../src/Plugins/EVENTS.md).
+[event catalog and listener examples](../packages/cms/src/Plugins/EVENTS.md).
 
 **Comments → Comment settings** chooses administrator approval (the default) or
 immediate publication. This setting works independently of plugins.
@@ -591,7 +591,7 @@ AI moderation settings start with an explicit flagged-comment policy: keep the
 current status and flag, or move flagged comments to Pending. Human moderation
 resolves the AI task while keeping its saved explanation; automatic holds keep
 the flag open for review. Unread contact messages can be filtered and marked read.
-See [plugin review contributions](../src/Plugins/README.md#administration-review-queues)
+See [plugin review contributions](../packages/cms/src/Plugins/README.md#administration-review-queues)
 to add another queue.
 
 ### Compact workspace and comment feedback

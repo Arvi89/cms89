@@ -18,7 +18,8 @@ final readonly class PluginDefinition
     public function __construct(
         public string $id,
         public string $name,
-        public string $version,
+        /** The Composer package that ships the plugin; the admin shows its installed version. */
+        public string $package,
         public string $description,
         public int $apiVersion = 1,
         array $requires = [],
@@ -27,7 +28,7 @@ final readonly class PluginDefinition
     ) {
         if (!preg_match('/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/D', $id) || strlen($id) > 80
             || '' === trim($name) || mb_strlen($name) > 120 || mb_strlen($description) > 1000
-            || !preg_match('/^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?$/D', $version)
+            || !preg_match('~^[a-z0-9](?:[_.-]?[a-z0-9]+)*/[a-z0-9](?:(?:[_.]|-{1,2})?[a-z0-9]+)*$~D', $package)
             || $apiVersion < 1 || (null !== $settingsRoute && !preg_match('/^[a-zA-Z0-9_.]+$/D', $settingsRoute))) {
             throw new \InvalidArgumentException('Invalid plugin metadata.');
         }

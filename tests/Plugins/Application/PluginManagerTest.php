@@ -11,6 +11,7 @@ use Cms89\Cms\Plugins\Contracts\PluginConflict;
 use Cms89\Cms\Plugins\Contracts\PluginDefinition;
 use Cms89\Cms\Plugins\Contracts\PluginProvider;
 use Cms89\Cms\Plugins\Domain\PluginState;
+use Cms89\Cms\Plugins\Infrastructure\Composer\ComposerInstalledPackages;
 use Cms89\Cms\Plugins\Infrastructure\Persistence\DoctrinePluginStateRepository;
 use Cms89\Cms\Shared\Error\UserFacingError;
 use Doctrine\ORM\EntityManager;
@@ -154,7 +155,7 @@ final class PluginManagerTest extends KernelTestCase
         $provider = new class implements PluginProvider {
             public function definition(): PluginDefinition
             {
-                return new PluginDefinition('future', 'Future plugin', '4.0.0', 'Uses a future API.', apiVersion: 4);
+                return new PluginDefinition('future', 'Future plugin', 'acme/future', 'Uses a future API.', apiVersion: 4);
             }
 
             public function normalizeSettings(array $settings): array
@@ -192,7 +193,7 @@ final class PluginManagerTest extends KernelTestCase
     public function testStylesheetsAcceptOnlyUniqueInstalledCssAssetPaths(array $stylesheets): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new PluginDefinition('sample', 'Sample', '1.0.0', 'A plugin.', stylesheets: $stylesheets);
+        new PluginDefinition('sample', 'Sample', 'acme/sample', 'A plugin.', stylesheets: $stylesheets);
     }
 
     public static function invalidStylesheets(): iterable
@@ -220,7 +221,7 @@ final class PluginManagerTest extends KernelTestCase
         $provider = new class implements PluginProvider, PluginActivationCheck {
             public function definition(): PluginDefinition
             {
-                return new PluginDefinition('needs-setup', 'Needs setup', '1.0.0', 'A configured integration.', apiVersion: 3);
+                return new PluginDefinition('needs-setup', 'Needs setup', 'acme/needs-setup', 'A configured integration.', apiVersion: 3);
             }
 
             public function normalizeSettings(array $settings): array
@@ -260,7 +261,7 @@ final class PluginManagerTest extends KernelTestCase
 
     private function manager(PluginProvider ...$providers): ManagePlugins
     {
-        return new ManagePlugins($providers, new DoctrinePluginStateRepository($this->em), self::getContainer()->get(LockFactory::class));
+        return new ManagePlugins($providers, new DoctrinePluginStateRepository($this->em), self::getContainer()->get(LockFactory::class), new ComposerInstalledPackages());
     }
 
     private function provider(string $id, array $requires = [], int $api = 3, array $stylesheets = []): PluginProvider
@@ -272,7 +273,7 @@ final class PluginManagerTest extends KernelTestCase
 
             public function definition(): PluginDefinition
             {
-                return new PluginDefinition($this->id, $this->id, '1.0.0', 'A test plugin.', $this->api, $this->requires, stylesheets: $this->stylesheets);
+                return new PluginDefinition($this->id, $this->id, 'acme/'.$this->id, 'A test plugin.', $this->api, $this->requires, stylesheets: $this->stylesheets);
             }
 
             public function normalizeSettings(array $settings): array

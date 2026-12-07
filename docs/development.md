@@ -46,8 +46,8 @@ entry that discovers Symfony-rendered mounting targets. Pages and media can ther
 share the reusable writing module without coupling it to routes or storage.
 
 Schema validation is Content/Domain/Document.php; server rendering is
-templates/document.html.twig. The library's styles/document.css is copied to
-public/document.css during the build for matching editor/preview/site rendering.
+packages/cms/templates/document.html.twig. The library's styles/document.css is copied to
+packages/cms/public/document.css during the build for matching editor/preview/site rendering.
 Adding a block requires updating the schema, validator and renderer deliberately,
 plus tests. Images use an injected source policy; the CMS keeps its strict local
 media-library policy. Arbitrary embeds are not accepted.
@@ -108,17 +108,18 @@ npm run build
 ```
 
 `npm run check` runs svelte-check, ESLint and Prettier's format check over the frontend sources,
-the hand-written scripts and styles in `public/`, and plugin assets. Run `npm run format` to apply
+the hand-written scripts and styles in `packages/*/public/`. Run `npm run format` to apply
 Prettier. Svelte markup is formatted with strict whitespace so formatting never changes rendering.
 
-The build outputs a shared entry point, stylesheet and on-demand JavaScript modules to `public/editor/`. Keep those
+The build outputs a shared entry point, stylesheet and on-demand JavaScript modules to `packages/cms/public/editor/`. Keep those
 generated assets and `package-lock.json` in version control alongside source changes. The build strips
 whitespace from its output, so source formatting does not change what browsers download.
 `.gitattributes` marks the generated files so `git diff` and GitHub collapse them.
 The build caps initial JavaScript at 50,000 gzip bytes for site navigation and 45,000 for site settings.
 It measures the admin shell scripts, shared entry point, and each screen's widgets with their static imports.
 When adding a widget that mounts on either screen at page load, add it to that screen in `vite.config.js`.
-Templates link files under `public/` with `asset('cms.css')`. The URL carries a hash of the
+Templates link the bundle's public files with `asset('bundles/cms89cms/cms.css')`; `assets:install`
+exposes them under `public/bundles/`, as symlinks in this repository. The URL carries a hash of the
 file's content, so an edited stylesheet or script reaches browsers without a manual `?v=` bump.
 No Vite server, Node
 runtime, CDN, or frontend dependency installation is required to run/deploy the CMS.

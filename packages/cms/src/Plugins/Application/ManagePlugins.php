@@ -11,6 +11,7 @@ use Cms89\Cms\Plugins\Contracts\PluginManager;
 use Cms89\Cms\Plugins\Contracts\PluginMissing;
 use Cms89\Cms\Plugins\Contracts\PluginProvider;
 use Cms89\Cms\Plugins\Contracts\PluginView;
+use Cms89\Cms\Plugins\Domain\InstalledPackages;
 use Cms89\Cms\Plugins\Domain\PluginState;
 use Cms89\Cms\Plugins\Domain\PluginStateRepository;
 use Cms89\Cms\Shared\Error\UserFacingError;
@@ -33,6 +34,7 @@ final readonly class ManagePlugins implements PluginManager
         #[AutowireIterator('cms89.plugin')] iterable $providers,
         private PluginStateRepository $states,
         private LockFactory $locks,
+        private InstalledPackages $packages,
     ) {
         $registered = $definitions = [];
         foreach ($providers as $provider) {
@@ -60,7 +62,7 @@ final readonly class ManagePlugins implements PluginManager
         $reason = $this->enableProblem($id);
 
         return new PluginView(
-            $id, $definition->name, $definition->version, $definition->description,
+            $id, $definition->name, $this->packages->version($definition->package) ?? 'unknown', $definition->description,
             $state?->isEnabled() ?? false, $state?->getVersion() ?? 0,
             self::API_VERSION === $definition->apiVersion ? $this->providers[$id]->normalizeSettings($state?->getSettings() ?? []) : ($state?->getSettings() ?? []),
             $definition->settingsRoute, null === $reason, $reason, $definition->requires, $definition->stylesheets,
