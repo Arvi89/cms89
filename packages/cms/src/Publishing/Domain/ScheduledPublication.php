@@ -13,7 +13,10 @@ final class ScheduledPublication
     public private(set) PublicationStatus $status = PublicationStatus::Scheduled;
     public private(set) ?string $error = null;
 
-    /** @param array<string, mixed> $snapshot The source module's draft, opaque to Publishing. */
+    /**
+     * @param array<string, mixed> $snapshot The source module's draft when it was scheduled, opaque to Publishing.
+     *                                       It is a record only: the latest saved draft is what goes live.
+     */
     public function __construct(
         public private(set) string $contentType,
         public private(set) string $contentId,

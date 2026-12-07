@@ -1,7 +1,7 @@
 # Series and reading tools
 
 Choose a series in a post's Reading settings. Create a new name there without
-leaving the editor, or use Series in the administration to write an introduction
+leaving the editor, or open the Series tab in Posts to write an introduction
 and arrange posts by dragging handles or using arrows. One post belongs to one
 series. Draft membership changes become public when the post is published.
 

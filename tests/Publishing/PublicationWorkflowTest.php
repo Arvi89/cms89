@@ -60,26 +60,26 @@ final class PublicationWorkflowTest extends WebTestCase
         return self::getContainer()->get(PublicationWorkflow::class);
     }
 
-    public function testPageSchedulePublishesOnlyTheFrozenVersionAndKeepsLaterPrivateEdits(): void
+    public function testPageSchedulePublishesTheDraftSavedLastAtTheScheduledTime(): void
     {
         $pages = self::getContainer()->get(PageEditor::class);
         $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Scheduled title', 'planned-page', $this->doc('Scheduled body.'));
         $at = $this->clock->now()->modify('+1 hour');
         $this->workflow()->schedule('page', $page->id, $page->version, $at);
         $this->workflow()->share('page', $page->id, $page->version);
-        $new = $pages->save($page->id, $page->version, 'PRIVATE later title', 'private-later-url', $this->doc('PRIVATE later body.'));
+        $later = $pages->save($page->id, $page->version, 'Edited after scheduling', 'edited-page', $this->doc('Edited body.'));
         $this->clock->sleep(3599);
         self::assertSame(['published' => 0, 'failed' => 0], self::getContainer()->get(ManagePublications::class)->publishDue());
+        self::assertSame('draft', $pages->get($page->id)->status);
         $this->clock->sleep(2);
         self::assertSame(['published' => 1, 'failed' => 0], self::getContainer()->get(ManagePublications::class)->publishDue());
-        $published = self::getContainer()->get(PublishedPages::class)->bySlug('planned-page');
-        self::assertSame('Scheduled title', $published->title);
+        $published = self::getContainer()->get(PublishedPages::class)->bySlug('edited-page');
+        self::assertSame('Edited after scheduling', $published->title);
         self::assertSame($at->getTimestamp(), $published->publishedAt->getTimestamp());
-        self::assertStringContainsString('Scheduled body.', json_encode($published->document));
+        self::assertStringContainsString('Edited body.', json_encode($published->document));
         $draft = $pages->get($page->id);
-        self::assertSame('PRIVATE later title', $draft->title);
-        self::assertSame($new->document, $draft->document);
-        self::assertTrue($draft->hasUnpublishedChanges);
+        self::assertSame($later->document, $draft->document);
+        self::assertFalse($draft->hasUnpublishedChanges);
         self::assertNull($this->workflow()->state('page', $page->id)['schedule']);
         self::assertNull($this->workflow()->state('page', $page->id)['preview']);
         self::assertSame(['published' => 0, 'failed' => 0], self::getContainer()->get(ManagePublications::class)->publishDue());
@@ -92,13 +92,13 @@ final class PublicationWorkflowTest extends WebTestCase
         $post = $posts->publish($post->id, $post->version);
         $draft = $posts->save($post->id, $post->version, 'Planned update', $post->slug, $this->doc('Planned body.'), excerpt: 'Planned excerpt.');
         $this->workflow()->schedule('post', $post->id, $draft->version, $this->clock->now()->modify('+1 hour'));
+        $edited = $posts->save($post->id, $draft->version, 'Planned update, revised', $post->slug, $this->doc('Revised body.'));
         self::assertSame('Original', self::getContainer()->get(PostQueries::class)->publishedBySlug($post->slug)->title);
-        $private = $posts->save($post->id, $draft->version, 'PRIVATE after scheduling', $post->slug, $this->doc('PRIVATE text.'));
         $this->clock->sleep(3601);
         self::assertSame(1, self::getContainer()->get(ManagePublications::class)->publishDue()['published']);
-        self::assertSame('Planned update', self::getContainer()->get(PostQueries::class)->publishedBySlug($post->slug)->title);
+        self::assertSame('Planned update, revised', self::getContainer()->get(PostQueries::class)->publishedBySlug($post->slug)->title);
         $current = $posts->get($post->id);
-        self::assertSame($private->document, $current->document);
+        self::assertSame($edited->document, $current->document);
         $this->workflow()->schedule('post', $post->id, $current->version, $this->clock->now()->modify('+1 day'));
         $posts->publish($post->id, $current->version);
         self::assertNull($this->workflow()->state('post', $post->id)['schedule']);
@@ -166,26 +166,27 @@ final class PublicationWorkflowTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    public function testFailedSchedulesStayVisibleAndCanBeRescheduledWithoutPublishingLaterEdits(): void
+    public function testFailedSchedulesStayVisibleAndPublishTheCorrectedDraftOnceRescheduled(): void
     {
         $pages = self::getContainer()->get(PageEditor::class);
-        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Planned original', 'reserved-later', $this->doc('Original saved version'));
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Planned page', 'planned-later', $this->doc('Planned body'));
         $this->workflow()->schedule('page', $page->id, $page->version, $this->clock->now()->modify('+1 hour'));
-        $current = $pages->save($page->id, $page->version, 'Corrected version', 'corrected-version', $this->doc('Corrected body'));
-        $other = $pages->save(bin2hex(random_bytes(16)), 0, 'Another page', 'reserved-later', $this->doc('Another page body'));
+        $emptied = $pages->save($page->id, $page->version, 'Planned page', 'planned-later', ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'paragraph']]]);
+        $other = $pages->save(bin2hex(random_bytes(16)), 0, 'Another page', 'another-page', $this->doc('Another page body'));
         $this->workflow()->schedule('page', $other->id, $other->version, $this->clock->now()->modify('+61 minutes'));
         $this->clock->sleep(3661);
         self::assertSame(['published' => 1, 'failed' => 1], self::getContainer()->get(ManagePublications::class)->publishDue());
         $state = $this->workflow()->state('page', $page->id);
         self::assertSame('failed', $state['schedule']['status']);
-        self::assertStringContainsString('address', $state['schedule']['error']);
+        self::assertSame('Add some content before publishing.', $state['schedule']['error']);
         self::assertSame('draft', $pages->get($page->id)->status);
-        self::assertSame('Corrected version', $pages->get($page->id)->title);
-        self::assertSame('Another page', self::getContainer()->get(PublishedPages::class)->bySlug('reserved-later')->title);
-        $this->workflow()->schedule('page', $page->id, $current->version, $this->clock->now()->modify('+1 hour'), $state['schedule']['revision']);
+        self::assertSame('Another page', self::getContainer()->get(PublishedPages::class)->bySlug('another-page')->title);
+        self::assertSame(['published' => 0, 'failed' => 0], self::getContainer()->get(ManagePublications::class)->publishDue());
+        $corrected = $pages->save($page->id, $emptied->version, 'Corrected page', 'planned-later', $this->doc('Corrected body'));
+        $this->workflow()->schedule('page', $page->id, $corrected->version, $this->clock->now()->modify('+1 hour'), $state['schedule']['revision']);
         $this->clock->sleep(3601);
         self::assertSame(['published' => 1, 'failed' => 0], self::getContainer()->get(ManagePublications::class)->publishDue());
-        self::assertSame('Corrected version', self::getContainer()->get(PublishedPages::class)->bySlug('corrected-version')->title);
+        self::assertSame('Corrected page', self::getContainer()->get(PublishedPages::class)->bySlug('planned-later')->title);
     }
 
     public function testScheduleReloadsAndRunsAtTheChosenInstantAcrossWorkerTimezones(): void

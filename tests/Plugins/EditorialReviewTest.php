@@ -234,17 +234,18 @@ final class EditorialReviewTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
         $this->postVersion($url, $page->version, 'invalid');
         self::assertResponseStatusCodeSame(403);
-        $settings = $this->url('admin_editorial_review_settings');
+        // The plugin has no settings page of its own: it uses the shared provider in AI settings.
         $this->login('editor');
-        $this->browser->request('GET', $settings);
+        $this->browser->request('GET', '/admin/ai');
         self::assertResponseStatusCodeSame(403);
         $this->login('admin');
-        $this->browser->request('GET', $settings);
-        self::assertResponseRedirects('/admin/ai', 303);
-        $this->browser->followRedirect();
+        $this->browser->request('GET', '/admin/plugins/editorial-review');
+        self::assertResponseStatusCodeSame(404);
+        $this->browser->request('GET', '/admin/ai');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('a[href="/admin/ai/keys"]');
-        self::assertSelectorNotExists('form[name="editorial_settings"]');
+        self::assertSelectorExists('[data-ai-usage="editorial-review"]');
+        self::assertSelectorNotExists('[data-ai-usage="editorial-review"] a');
         self::assertSame([], $this->calls);
     }
 

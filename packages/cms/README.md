@@ -120,7 +120,7 @@ To write your own, see the [plugin guide](src/Plugins/README.md).
 ## Production
 
 - Set a unique `APP_SECRET`, and keep `var/` on durable storage: it holds uploads, installed themes, plugin secrets and backups.
-- Run `php bin/console cms89:publish-due --env=prod` every minute from cron, so scheduled posts and pages go live.
+- Scheduled posts and pages go live during normal site visits. For exact timing on a quiet site, also run `php bin/console cms89:publish-due --env=prod` every minute from cron (see [Publishing](https://github.com/getcms89/cms89/blob/main/docs/publishing.md)).
 - If you use the AI moderation plugin, keep a worker running: `php bin/console messenger:consume ai_moderation --time-limit=3600`.
 - After every update, run the migrations and clear the cache:
 
@@ -132,4 +132,4 @@ To write your own, see the [plugin guide](src/Plugins/README.md).
 
 ## Connect an AI editor
 
-Create a connection under **Extensions → AI connections**. It shows the client configuration to paste into a local MCP client such as Claude Desktop, including the `CMS_MCP_TOKEN` that `php bin/console mcp:server cms` needs. Without a valid token the server refuses to start. See the [MCP editing guide](docs/mcp-editor-guide.md) for what AI editors may do.
+Create a connection under **Extensions → AI connections**. It gives ready-to-paste setup for Claude Desktop, Claude Code, Cursor and VS Code, with the `CMS_MCP_TOKEN` that `php bin/console mcp:server cms` needs already filled in. Without a valid token the server refuses to start. See the [MCP editing guide](docs/mcp-editor-guide.md) for what AI editors may do.

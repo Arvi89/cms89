@@ -92,16 +92,16 @@ can be retried by an administrator.
 
 **Run checks** offers two modes:
 
-- **In the background (worker)** is the default. Submission returns promptly;
-  a PHP worker processes the database queue and retries failed provider calls
-  twice.
-- **During the request (no worker)** works on hosting without workers or scheduled
-  tasks. It saves the comment first, then checks it before returning the HTTP
-  response. Submission and manual retries wait up to 45 seconds for Mistral Large
-  (`mistral-large-latest` or `mistral-large-4`) and up to 25 seconds for other
-  models. Failures keep the saved comment and assessment; retry manually from
-  AI reviews. An interrupted request may leave a queued or checking assessment
-  that can be retried there too.
+- **During the request (no worker)** is the default and works on hosting without
+  workers or scheduled tasks. It saves the comment first, then checks it before
+  returning the HTTP response. Submission and manual retries wait up to 45 seconds
+  for Mistral Large (`mistral-large-latest` or `mistral-large-4`) and up to 25
+  seconds for other models. Failures keep the saved comment and assessment; retry
+  manually from AI reviews. An interrupted request may leave a queued or checking
+  assessment that can be retried there too.
+- **In the background (worker)** returns submission promptly; a PHP worker
+  processes the database queue and retries failed provider calls twice. Sites
+  that saved their settings before this choice existed keep it.
 
 Changing modes affects fresh checks. Retry an existing assessment to use the new
 mode; queued background messages remain safe and cannot apply outdated results.
@@ -137,7 +137,7 @@ No real API key is included in the repository.
 
 ## Shared AI settings
 
-Open **Extensions → AI settings → Configure shared AI** to choose a provider,
+Open **Extensions → AI settings → Change provider and keys** to choose a provider,
 save its API key and select a model. Comments, classifieds, events and
 editorial review use this configuration. Each plugin retains its own activation
 and workflow. Pausing shared AI stops new checks and reviews across all four
@@ -182,16 +182,16 @@ library. Owners can upload a cover from their submission form.
 ## Homepage and navigation
 
 After publishing a page, administrators can choose **Add to site menu** in its
-editor. Navigation opens with the page selected. Choose **Add destination**,
+editor. **Homepage & menu** opens with the page selected. Choose **Add destination**,
 adjust its label or position, and save navigation to show the new link to
 visitors. If the page is already in the menu, the shortcut points to its
 existing item. **Back to page editor** returns to the same editing context.
 
-Open **Navigation** in the admin sidebar to choose a published homepage and
+Open **Homepage & menu** in the admin sidebar to choose a published homepage and
 edit the primary menu. If visitors see the holding page, administrators can
 start from **Choose homepage** on Overview. The editor also offers **Use as
 homepage** on a published page when the site needs one. The link preselects
-the page in Navigation. **Save navigation** applies it to the public site.
+the page in Homepage & menu. **Save navigation** applies it to the public site.
 Visitors see the published version at the site address.
 
 Menu structure is independent of page hierarchy. Add page references, custom
@@ -244,7 +244,7 @@ to prevent overlapping admins from removing each other's final access.
 
 Existing account roles and activation state are preserved during upgrade.
 Administrators can create accounts with an initial password, and optionally open
-verified registration in **Account settings**. Password reset is available;
+verified registration in **Registration**. Password reset is available;
 invitation emails and finer permissions remain future features. The default lock store is local to this single-host app;
 configure a shared Symfony Lock store before deploying multiple application hosts.
 
@@ -324,7 +324,7 @@ existing accounts a unique, email-free handle. Choose a preferred username in
 **My account**. Changing it follows the existing profile-save behavior: current
 sessions and remembered logins are invalidated, so sign in again afterward.
 
-Administrators can open public registration in **Account settings**. It starts
+Administrators can open public registration in **Registration**. It starts
 closed. Public signups always receive the User role and must verify their email
 before signing in or commenting. Existing accounts remain verified on upgrade.
 The public account area supports usernames, names, password changes and a private,
@@ -529,7 +529,7 @@ copy its URL. The inspector shows whether visitors can open the file.
 **Filters** includes usage and archive status. Filtered views and individual
 files can be bookmarked. Use **Previous file** and **Next file** in the inspector
 to review the current results. When you follow a page or post link under
-**Used in**, **Media Library** in the editor returns to that file and its filters.
+**Used in**, **Media** in the editor returns to that file and its filters.
 Files and Galleries remember their searches as you switch between them.
 
 From any admin screen, **Search workspace** (Ctrl+K or ⌘K) finds active media
@@ -574,7 +574,7 @@ Private previews remain static inside their existing sandbox.
 The public site's **Workspace** link opens the Overview at **/admin**.
 **Continue editing** shows the six most recent edits across pages and posts.
 Choose **Drafts** to see drafts, then select the page or post total beneath the
-list to open the full filtered library. Each item under **Publishing** opens
+list to open the full filtered library. Each item under **Scheduled** opens
 its publication settings.
 
 On a phone, **Menu** opens the workspace navigation. The account control at the

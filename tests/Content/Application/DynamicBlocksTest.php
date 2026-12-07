@@ -67,7 +67,7 @@ final class DynamicBlocksTest extends KernelTestCase
         ];
         yield 'feed nested inside another block' => [
             ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'blockquote', 'content' => [$node]]]],
-            'Unsupported block or text type.',
+            'Unsupported block or text type "dynamicBlock" inside "blockquote".',
         ];
     }
 

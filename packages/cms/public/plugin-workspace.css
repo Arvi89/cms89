@@ -87,6 +87,10 @@
     font-size: 0.79rem;
     font-weight: 680;
 }
+.plugin-workspace .status-badge-warning {
+    background: #fbefd2;
+    color: #6f4b0e;
+}
 .plugin-workspace .plugin-filters {
     display: flex;
     flex-wrap: wrap;

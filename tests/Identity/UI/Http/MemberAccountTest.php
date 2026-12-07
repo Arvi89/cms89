@@ -65,7 +65,7 @@ final class MemberAccountTest extends WebTestCase
         $this->signIn('admin');
         $this->browser->request('GET', '/admin/settings/accounts');
         self::assertSelectorTextContains('body', 'Email delivery is disabled');
-        $this->browser->submitForm('Save account settings', ['account_settings[registrationEnabled]' => true]);
+        $this->browser->submitForm('Save registration settings', ['account_settings[registrationEnabled]' => true]);
         self::assertResponseRedirects();
         $this->browser->restart();
         $this->browser->request('GET', '/register');

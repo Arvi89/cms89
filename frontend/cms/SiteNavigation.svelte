@@ -251,7 +251,7 @@
 <div class="site-navigation-admin">
     <div class="page-heading">
         <div
-            ><h1>Site navigation</h1><p class="muted"
+            ><h1>Homepage & menu</h1><p class="muted"
                 >Choose your homepage and the links visitors see in the site menu.</p
             ></div
         >

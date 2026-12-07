@@ -11,12 +11,17 @@ to remove it, or provide only changed image metadata when an image already exist
 or hasUnpublishedChanges to update_draft. There is no publish, delete, settings,
 account-management or filesystem tool.
 
-Every write needs a unique requestId (1–80 letters/digits/dots/colons/underscores/
-dashes). Reuse it only for an exact retry of the same call. Reusing an ID with
-different arguments fails. A successful retry returns its original result.
-Read the content again after a version conflict and review it before sending a
-new requestId. Set expectedVersion to the version returned by get_content.
-Never overwrite a newly read document with an older cached copy.
+Writes take an optional requestId (1–80 letters/digits/dots/colons/underscores/
+dashes). Send a new one per intended change and the same one only for an exact
+retry: the retry then returns the original result instead of saving twice.
+Reusing an ID with different arguments fails. Set expectedVersion to the version
+returned by get_content or your last update. After a version conflict, read the
+content again and review it before retrying. Never overwrite a newly read
+document with an older cached copy.
+
+search_content searches pages and posts together unless you set type.
+create_draft makes the slug from the title when you leave it out. Results include
+editUrl: give it to the person so they can review and publish the draft.
 
 ## Document shape
 
@@ -27,8 +32,10 @@ Documents are structured JSON, never HTML or Markdown:
   {"type":"paragraph","content":[{"type":"text","text":"Some text","marks":[{"type":"bold"}]}]}
 ]}
 
-Use validate_document to check the exact document before saving. Validation is
-the same one used by the editor, including enabled plugin and media rules.
+"version" and "type" may be left out; they can only be 1 and "doc". Use
+validate_document to check the exact document before saving. Validation is the
+same one used by the editor, including enabled plugin and media rules, and an
+error names the block to fix and what is allowed there.
 Limits: 250 KB, 3000 nodes, depth 12, at most 10 dynamic blocks.
 
 ## Sections and columns

@@ -1,10 +1,17 @@
 {% import '@cms/_icons.html.twig' as ui %}
+{# Menu entries, plus screens opened from other screens (Scheduled, Patterns, the blog tabs). #}
 {% set actions = [
     {label: 'Create page', route: 'admin_editor_new', icon: 'plus'},
     {label: 'Write a post', route: 'admin_post_editor_new', icon: 'plus'},
     {label: 'Add media', route: 'admin_media_index', icon: 'plus', url: path('admin_media_index', {view: 'upload'}), keywords: 'upload image photo pdf file'},
     {label: 'Media galleries', route: 'admin_media_index', icon: 'image', url: path('admin_media_index', {view: 'galleries'}), keywords: 'gallery photo album'},
-]|merge(links) %}
+]|merge(links)|merge([
+    {label: 'Scheduled', route: 'admin_publishing', icon: 'calendar', keywords: 'schedule calendar publishing queue'},
+    {label: 'Patterns', route: 'admin_patterns', icon: 'layers', keywords: 'reusable blocks'},
+    {label: 'Series', route: 'admin_series', icon: 'series', keywords: 'collection group posts reading order'},
+    {label: 'Categories', route: 'admin_taxonomy_index', icon: 'tag', url: path('admin_taxonomy_index', {type: 'category'}), keywords: 'taxonomy topics'},
+    {label: 'Tags', route: 'admin_taxonomy_index', icon: 'tag', url: path('admin_taxonomy_index', {type: 'tag'}), keywords: 'taxonomy topics labels'},
+]) %}
 {% set actions = actions|merge([
     {label: 'Add a video link', route: 'admin_media_index', icon: 'plus', url: path('admin_media_index', {view: 'video'}), keywords: 'media youtube vimeo embed'},
     {label: 'Browse archived files', route: 'admin_media_index', icon: 'archive', url: path('admin_media_index', {status: 'archived'}), keywords: 'restore media archive'},

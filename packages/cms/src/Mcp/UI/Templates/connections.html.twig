@@ -4,17 +4,18 @@
 {% block body %}
 <div class="page-heading"><div><h1>AI connections</h1><p class="muted">Connect a local desktop or editor client. Each connection uses your editor account and only the access you choose.</p></div></div>
 {% if created %}
-<section class="settings-panel" aria-label="New AI connection"><h2>Save your connection token</h2><p>This token is shown once. Store it in your AI client’s private environment configuration.</p>
+<section class="settings-panel" aria-label="New AI connection"><h2>Connection created</h2><p>Copy the setup for your client below: it already contains this connection’s token. The token is shown only on this page.</p>
 <label for="mcp-new-token">Token for {{ created.connection.name }}</label><input id="mcp-new-token" data-mcp-token type="password" readonly value="{{ created.token }}" autocomplete="off" spellcheck="false" aria-describedby="mcp-token-help">
-<p id="mcp-token-help" class="microcopy">Select the field and copy its complete value. Anyone with this token can use the permissions you granted until it expires or you revoke it.</p>
+<p id="mcp-token-help" class="microcopy">For a client not listed below, select the field and copy its complete value. Anyone with this token can use the permissions you granted until it expires or you revoke it.</p>
 <p><a class="button button-secondary button-small" href="{{ path('admin_mcp_connections') }}">Done</a></p>
 <p class="microcopy">Expires {{ created.connection.expiresAt|date('M j, Y, H:i') }}. Changes to your account also invalidate the connection.</p></section>
 {% endif %}
 {% if not created %}<section class="settings-panel"><h2>Create a connection</h2>{{ form_start(form) }}{{ form_errors(form) }}{{ form_row(form.name) }}{{ form_row(form.permissions) }}{{ form_row(form.days) }}{{ form_row(form.create) }}{{ form_end(form) }}</section>{% endif %}
-<section class="settings-panel mcp-configurations"><h2>Connect your client</h2><p>Create a connection, then copy the configuration for your client below. It contains the paths and environment for this site.</p>
-{% for label,configuration in configurations %}<details{% if created and loop.first %} open{% endif %}><summary>{{ label }}</summary>
-<pre class="code-example" id="mcp-configuration-{{ loop.index }}" tabindex="0">{{ configuration }}</pre><div class="mcp-copy-actions"><button class="button button-secondary button-small" type="button" data-mcp-copy="mcp-configuration-{{ loop.index }}" aria-label="Copy configuration for {{ label }}">Copy configuration</button><span role="status" aria-live="polite"></span></div></details>{% endfor %}
-<p class="microcopy">This JSON format is used by many desktop clients. For other clients, use the same command, arguments and environment fields. No Node server or permanent worker is required. Setup details: <code>docs/mcp.md</code>.</p></section>
+<section class="settings-panel mcp-configurations"><h2>Connect your client</h2><p>{% if created %}Open your client below and copy its setup.{% else %}Create a connection first: its setup then appears here with the token filled in.{% endif %} Each one already has this site’s paths and environment.</p>
+{% for client in clients %}<details data-mcp-client="{{ client.id }}"{% if created and loop.first %} open{% endif %}><summary>{{ client.name }}</summary>
+<p class="microcopy">{{ client.instructions }}</p>
+<pre class="code-example" id="mcp-configuration-{{ client.id }}" tabindex="0">{{ client.code }}</pre><div class="mcp-copy-actions"><button class="button button-secondary button-small" type="button" data-mcp-copy="mcp-configuration-{{ client.id }}" aria-label="Copy setup for {{ client.name }}">Copy</button><span role="status" aria-live="polite"></span></div></details>{% endfor %}
+<p class="microcopy">Then ask the assistant to read <code>cms://editor-guide</code>. It can read content and save drafts; publishing stays with you. No Node server or background worker is needed. <a href="https://github.com/getcms89/cms89/blob/main/docs/mcp.md">Setup guide</a></p></section>
 
 <section class="library mcp-library" aria-label="Your AI connections">
 <div class="library-toolbar"><h2>Your connections</h2></div>

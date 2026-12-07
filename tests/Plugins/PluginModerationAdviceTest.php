@@ -136,8 +136,8 @@ final class PluginModerationAdviceTest extends WebTestCase
 
         $this->sharedKeys['openai'] = 'fake-shared-openai';
         $this->settings('mistral', 'mistral-small-latest');
-        $this->browser->request('GET', '/admin/plugins/classifieds/ai-settings');
-        self::assertResponseRedirects('/admin/ai', 303);
+        $this->browser->request('GET', '/admin/plugins/classifieds');
+        self::assertSelectorExists('a[href="/admin/ai"]:contains("AI settings")');
 
         $this->browser->request('GET', $listingPath);
         self::assertSelectorTextContains('main', 'The provider will receive the following saved fields.');
@@ -177,8 +177,8 @@ final class PluginModerationAdviceTest extends WebTestCase
             'Title' => 'Market event', 'Description' => 'Neighborhood gathering.',
         ]], $this->calls);
 
-        $this->browser->request('GET', '/admin/plugins/events/ai-settings');
-        self::assertResponseRedirects('/admin/ai', 303);
+        $this->browser->request('GET', '/admin/plugins/events');
+        self::assertSelectorExists('a[href="/admin/ai"]:contains("AI settings")');
         $this->settings('mistral', 'mistral-small-latest', enabled: false);
         foreach ([$listingPath, $eventPath] as $path) {
             $this->browser->request('GET', $path);
@@ -257,7 +257,8 @@ final class PluginModerationAdviceTest extends WebTestCase
         self::assertSelectorTextContains('[data-ai-usage="ai-moderation"]', 'Plugin disabled');
         self::assertSelectorExists('[data-ai-usage="ai-moderation"] a[href="/admin/plugins/ai-moderation"]');
         self::assertSelectorTextContains('[data-ai-usage="editorial-review"]', 'Configured');
-        self::assertSelectorExists('[data-ai-usage="editorial-review"] a[href="/admin/plugins#plugin-editorial-review"]');
+        // Editorial review has no settings of its own, so AI settings doesn't link back to the plugin list.
+        self::assertSelectorNotExists('[data-ai-usage="editorial-review"] a');
         self::assertStringNotContainsString('fake-shared-openai', (string) $this->browser->getResponse()->getContent());
         self::assertStringNotContainsString('fake-shared-mistral', (string) $this->browser->getResponse()->getContent());
         self::assertSame(0, $this->modelLookups);

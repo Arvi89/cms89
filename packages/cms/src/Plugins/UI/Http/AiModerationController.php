@@ -33,14 +33,6 @@ final class AiModerationController extends AbstractController
     ) {
     }
 
-    #[Route('/admin/plugins/{pluginId}/ai-settings', name: 'admin_plugin_ai_settings', requirements: ['pluginId' => '[a-z0-9-]+'], methods: ['GET', 'POST'])]
-    public function settings(string $pluginId): Response
-    {
-        $this->subject($pluginId);
-
-        return $this->redirectToRoute('admin_ai_settings', status: Response::HTTP_SEE_OTHER);
-    }
-
     #[Route('/admin/plugins/{pluginId}/ai-review/{id}', name: 'admin_plugin_ai_review', requirements: ['pluginId' => '[a-z0-9-]+', 'id' => '[a-f0-9]{32}'], methods: ['GET', 'POST'])]
     public function review(
         string $pluginId,

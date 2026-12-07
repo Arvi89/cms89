@@ -1,6 +1,6 @@
 {% extends '@cms/base.html.twig' %}
 {% import '@cms/_icons.html.twig' as ui %}
-{% block title %}Publishing queue · CMS89{% endblock %}
+{% block title %}Scheduled · CMS89{% endblock %}
 {% block page_styles %}
 <style>
     .publication-queue { display: grid; gap: 16px; }
@@ -26,7 +26,7 @@
 {% endblock %}
 {% block body %}
 <div class="page-heading">
-    <div><h1>Publishing queue</h1><p class="muted">Saved versions scheduled to go live. Times use {{ timezone }}.</p></div>
+    <div><h1>Scheduled</h1><p class="muted">Pages and posts waiting to go live. Each one publishes its latest saved draft. Times use {{ timezone }}.</p></div>
 </div>
 
 <div class="publication-queue">
@@ -51,7 +51,7 @@
                                 {% elseif item.status == 'paused' %}
                                     <p class="muted">Open the editor to resume this publication.</p>
                                 {% elseif item.status == 'due' %}
-                                    <p class="muted">Waiting for the publisher.</p>
+                                    <p class="muted">Goes live with the next visit to the site.</p>
                                 {% endif %}
                             </div>
                             <div class="publication-queue__time">
@@ -69,7 +69,7 @@
         <section class="empty-state">
             {% if page == 1 %}
                 <h2>Nothing scheduled yet</h2>
-                <p>Open a page or post and choose Publication to schedule a saved draft.</p>
+                <p>In a page or post, open the menu next to Publish and choose Schedule for later.</p>
                 <div class="row-actions"><a class="button button-secondary" href="{{ path('admin_pages') }}">Pages {{ ui.icon('arrow', 16) }}</a><a class="button button-secondary" href="{{ path('admin_posts') }}">Posts {{ ui.icon('arrow', 16) }}</a></div>
             {% else %}
                 <h2>No publications on this page</h2><a href="{{ path('admin_publishing') }}">Back to the first page</a>
@@ -78,7 +78,7 @@
     {% endif %}
 
     {% if page > 1 or has_next %}
-        <nav class="publication-queue__pagination row-actions" aria-label="Publishing queue pagination">
+        <nav class="publication-queue__pagination row-actions" aria-label="Scheduled publications pagination">
             {% if page > 1 %}<a rel="prev" href="{{ path('admin_publishing', page > 2 ? {page: page - 1} : {}) }}">Previous page</a>{% endif %}
             <span class="muted">Page {{ page }}</span>
             {% if has_next %}<a rel="next" href="{{ path('admin_publishing', {page: page + 1}) }}">Next page</a>{% endif %}
@@ -86,8 +86,8 @@
     {% endif %}
 
     <details class="publication-queue__help detail-card">
-        <summary>Publisher setup</summary>
-        <p>Configure your hosting scheduler to run <code>php bin/console cms89:publish-due --env=prod</code> every minute.</p>
+        <summary>How scheduled items go live</summary>
+        <p>Due items are published during normal visits to the site, at most once a minute. To publish on time even when nobody visits, have your hosting scheduler run <code>php bin/console cms89:publish-due --env=prod</code> every minute.</p>
     </details>
 </div>
 {% endblock %}

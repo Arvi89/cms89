@@ -25,6 +25,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
@@ -61,6 +63,8 @@ final class ToolsTest extends KernelTestCase
         $user = self::getContainer()->get(UserProvider::class)->loadUserByIdentifier($this->editor->email);
         self::getContainer()->get(TokenStorageInterface::class)->setToken(new UsernamePasswordToken($user, 'cms_mcp', $user->getRoles()));
         self::getContainer()->get(ConnectionContext::class)->bind($created['connection']->id);
+        // As the stdio server does on start: links point at the site the connection was made on.
+        self::getContainer()->get(RouterInterface::class)->setContext(RequestContext::fromUri($created['connection']->siteUrl));
 
         return $created;
     }
@@ -74,24 +78,24 @@ final class ToolsTest extends KernelTestCase
     {
         $connection = $this->connect();
         $tools = $this->tools();
-        $created = $tools->create('create-one', 'page', 'Original title', 'mcp-original', $this->doc('Initial body'));
-        self::assertSame($created, $tools->create('create-one', 'page', 'Original title', 'mcp-original', $this->doc('Initial body')));
-        self::assertSame(1, $tools->search('page')['total']);
+        $created = $tools->create('page', 'Original title', $this->doc('Initial body'), 'mcp-original', requestId: 'create-one');
+        self::assertSame($created, $tools->create('page', 'Original title', $this->doc('Initial body'), 'mcp-original', requestId: 'create-one'));
+        self::assertSame(1, $tools->search(type: 'page')['total']);
         $pages = self::getContainer()->get(PageEditor::class);
         $live = $pages->publish($created['id'], $created['version']);
         $before = $tools->get('page', $created['id']);
-        $updated = $tools->update('update-one', 'page', $created['id'], $before['version'], ['title' => 'Private new title']);
-        self::assertSame($updated, $tools->update('update-one', 'page', $created['id'], $before['version'], ['title' => 'Private new title']));
+        $updated = $tools->update('page', $created['id'], $before['version'], ['title' => 'Private new title'], requestId: 'update-one');
+        self::assertSame($updated, $tools->update('page', $created['id'], $before['version'], ['title' => 'Private new title'], requestId: 'update-one'));
         self::assertSame($before['document'], $tools->get('page', $created['id'])['document']);
         self::assertSame('Original title', self::getContainer()->get(PublishedPages::class)->bySlug('mcp-original')->title);
         try {
-            $tools->update('update-two', 'page', $created['id'], $before['version'], ['title' => 'Stale overwrite']);
+            $tools->update('page', $created['id'], $before['version'], ['title' => 'Stale overwrite'], requestId: 'update-two');
             self::fail('Stale edits must fail.');
         } catch (\Mcp\Exception\ToolCallException $e) {
             self::assertStringContainsString('Content changed', $e->getMessage());
         }
         try {
-            $tools->create('create-one', 'page', 'Different title', 'different-slug', $this->doc('Other'));
+            $tools->create('page', 'Different title', $this->doc('Other'), 'different-slug', requestId: 'create-one');
             self::fail('A receipt cannot be reused for different data.');
         } catch (\Mcp\Exception\ToolCallException $e) {
             self::assertStringContainsString('different arguments', $e->getMessage());
@@ -103,28 +107,67 @@ final class ToolsTest extends KernelTestCase
         self::assertStringNotContainsString($connection['token'], json_encode($db->fetchAllAssociative('SELECT * FROM mcp_connections'), JSON_THROW_ON_ERROR));
     }
 
+    public function testTheShortestCallsWorkAndPointToTheEditor(): void
+    {
+        $this->connect();
+        $tools = $this->tools();
+        $content = [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Only the blocks']]]];
+
+        $first = $tools->create('page', 'Opening hours & prices', ['content' => $content]);
+        self::assertSame('opening-hours-prices', $first['slug']);
+        self::assertSame('https://cms.example.test/admin/editor/pages/'.$first['id'], $first['editUrl']);
+        $second = $tools->create('page', 'Opening hours & prices', $content);
+        self::assertSame('opening-hours-prices-2', $second['slug'], 'A generated slug never collides.');
+        $post = $tools->create('post', 'Opening night', ['content' => $content]);
+        self::assertSame('https://cms.example.test/admin/editor/posts/'.$post['id'], $post['editUrl']);
+
+        $both = $tools->search('Opening');
+        self::assertNull($both['type']);
+        self::assertSame(3, $both['total']);
+        self::assertEqualsCanonicalizing(['page', 'page', 'post'], array_column($both['items'], 'type'));
+        self::assertSame([$post['editUrl']], array_column($tools->search('night')['items'], 'editUrl'));
+        self::assertSame('post', $tools->search(type: 'post')['items'][0]['type']);
+
+        $updated = $tools->update('page', $first['id'], $first['version'], ['document' => ['content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Revised']]]]]]);
+        self::assertSame($first['editUrl'], $updated['editUrl']);
+        self::assertSame(['type' => 'doc', 'version' => 1], array_intersect_key($tools->get('page', $first['id'])['document'], ['type' => 0, 'version' => 0]));
+        self::assertSame('doc', $tools->validate(['content' => $content])['document']['type']);
+        try {
+            $tools->validate(['content' => [['type' => 'paragraph'], ['type' => 'script']]]);
+            self::fail('Unknown blocks are rejected.');
+        } catch (\Mcp\Exception\ToolCallException $e) {
+            self::assertStringContainsString('"script" inside "doc". Allowed here: paragraph', $e->getMessage());
+        }
+        try {
+            $tools->search(offset: 990, limit: 20);
+            self::fail('Combined searches stop at a fixed depth.');
+        } catch (\Mcp\Exception\ToolCallException $e) {
+            self::assertStringContainsString('Set type to page or post', $e->getMessage());
+        }
+    }
+
     public function testPostPartialUpdatePreservesDisplaySeoAndReadingSettingsAndRejectsPublicationFields(): void
     {
         $this->connect();
-        $post = $this->tools()->create('create-post', 'post', 'A post', 'mcp-post', $this->doc('A post body'));
+        $post = $this->tools()->create('post', 'A post', $this->doc('A post body'), 'mcp-post', requestId: 'create-post');
         $posts = self::getContainer()->get(PostEditor::class);
         $p = $posts->get($post['id']);
         $series = self::getContainer()->get(\Cms89\Cms\Blog\Application\ManageSeries::class)->save(null, 0, 'A preserved series', 'preserved-series', '');
         $p = $posts->save($p->id, $p->version, $p->title, $p->slug, $p->document, false, false, 'An intentional excerpt', seo: ['title' => 'Search title', 'description' => 'Keep this description'], reading: ['seriesId' => $series['id'], 'showToc' => true]);
-        $result = $this->tools()->update('edit-post', 'post', $p->id, $p->version, ['document' => $this->doc('Edited body')]);
+        $result = $this->tools()->update('post', $p->id, $p->version, ['document' => $this->doc('Edited body')], requestId: 'edit-post');
         $read = $this->tools()->get('post', $p->id);
         self::assertFalse($read['showTitle']);
         self::assertFalse($read['showDate']);
         self::assertSame('An intentional excerpt', $read['excerpt']);
         self::assertTrue($read['reading']['showToc']);
         self::assertSame($p->seo, $read['seo']);
-        $result = $this->tools()->update('nested-post-edit', 'post', $p->id, $result['version'], ['seo' => ['title' => 'A better search title'], 'reading' => ['showToc' => false]]);
+        $result = $this->tools()->update('post', $p->id, $result['version'], ['seo' => ['title' => 'A better search title'], 'reading' => ['showToc' => false]], requestId: 'nested-post-edit');
         $nested = $this->tools()->get('post', $p->id);
         self::assertSame('Keep this description', $nested['seo']['description']);
         self::assertSame($series['id'], $nested['reading']['seriesId']);
         self::assertFalse($nested['reading']['showToc']);
         try {
-            $this->tools()->update('illegal-publication', 'post', $p->id, $result['version'], ['status' => 'published']);
+            $this->tools()->update('post', $p->id, $result['version'], ['status' => 'published'], requestId: 'illegal-publication');
             self::fail('Publication must not be writable.');
         } catch (\Mcp\Exception\ToolCallException $e) {
             self::assertStringContainsString('status', $e->getMessage());
@@ -135,9 +178,9 @@ final class ToolsTest extends KernelTestCase
     public function testReadOnlyConnectionsCannotWriteOrShareAndRevocationIsCheckedOnEveryCall(): void
     {
         $c = $this->connect(['read']);
-        self::assertSame(0, $this->tools()->search('post')['total']);
+        self::assertSame(0, $this->tools()->search(type: 'post')['total']);
         try {
-            $this->tools()->create('not-allowed', 'post', 'Forbidden', 'forbidden', $this->doc('No'));
+            $this->tools()->create('post', 'Forbidden', $this->doc('No'), 'forbidden', requestId: 'not-allowed');
             self::fail('Read only cannot edit.');
         } catch (\Mcp\Exception\ToolCallException $e) {
             self::assertStringContainsString('draft access', $e->getMessage());
@@ -145,7 +188,7 @@ final class ToolsTest extends KernelTestCase
         self::getContainer()->get(Connections::class)->revoke($this->editor->id, $c['connection']->id);
         $this->expectException(\Mcp\Exception\ToolCallException::class);
         $this->expectExceptionMessage('revoked');
-        $this->tools()->search('page');
+        $this->tools()->search(type: 'page');
     }
 
     public function testExpiredAndChangedAccountsCannotContinueUsingALongRunningConnection(): void
@@ -153,7 +196,7 @@ final class ToolsTest extends KernelTestCase
         $this->connect();
         $this->clock->sleep(86401);
         try {
-            $this->tools()->search('page');
+            $this->tools()->search(type: 'page');
             self::fail('Expired token must fail.');
         } catch (\Mcp\Exception\ToolCallException $e) {
             self::assertStringContainsString('expired', $e->getMessage());
@@ -164,13 +207,13 @@ final class ToolsTest extends KernelTestCase
         $fresh = $users->get($this->editor->id);
         $users->update($fresh->id, $fresh->email, 'user', true, null, $admin->email, $fresh->version);
         $this->expectException(\Mcp\Exception\ToolCallException::class);
-        $this->tools()->search('page');
+        $this->tools()->search(type: 'page');
     }
 
     public function testNewEditorStateIsReadBetweenCallsRatherThanFromAnOrmIdentityMap(): void
     {
         $this->connect();
-        $p = $this->tools()->create('create-refresh', 'page', 'Before', 'mcp-refresh', $this->doc('Before'));
+        $p = $this->tools()->create('page', 'Before', $this->doc('Before'), 'mcp-refresh', requestId: 'create-refresh');
         self::assertSame('Before', $this->tools()->get('page', $p['id'])['title']);
         // Another entity manager represents an independent editor tab.
         $em = self::getContainer()->get(EntityManagerInterface::class);
@@ -185,21 +228,21 @@ final class ToolsTest extends KernelTestCase
     public function testPreviewScopeCreatesAnIdempotentSignedSnapshotAndCanRevokeIt(): void
     {
         $this->connect(['read', 'draft']);
-        $p = $this->tools()->create('create-preview', 'post', 'Preview post', 'mcp-preview', $this->doc('Saved preview body'));
+        $p = $this->tools()->create('post', 'Preview post', $this->doc('Saved preview body'), 'mcp-preview', requestId: 'create-preview');
         $previews = self::getContainer()->get(PreviewTools::class);
         try {
-            $previews->share('missing-scope', 'post', $p['id'], $p['version']);
+            $previews->share('post', $p['id'], $p['version'], requestId: 'missing-scope');
             self::fail('Preview scope is required.');
         } catch (\Mcp\Exception\ToolCallException $e) {
             self::assertStringContainsString('preview access', $e->getMessage());
         }
         $this->connect();
-        $one = $previews->share('share-one', 'post', $p['id'], $p['version']);
-        $two = $previews->share('share-one', 'post', $p['id'], $p['version']);
+        $one = $previews->share('post', $p['id'], $p['version'], requestId: 'share-one');
+        $two = $previews->share('post', $p['id'], $p['version'], requestId: 'share-one');
         self::assertSame($one, $two);
         self::assertStringContainsString('/preview/', $one['preview']['url']);
         self::assertSame($p['version'], $this->tools()->get('post', $p['id'])['version']);
-        $previews->revoke('revoke-one', 'post', $p['id']);
+        $previews->revoke('post', $p['id'], requestId: 'revoke-one');
         self::assertSame(1, (int) self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne('SELECT COUNT(*) FROM blog_posts'));
         self::assertSame(0, (int) self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne('SELECT COUNT(*) FROM publishing_previews'));
     }
@@ -220,13 +263,13 @@ final class ToolsTest extends KernelTestCase
         $found = $media->search('Example', 'image');
         self::assertSame($asset->id, $found['items'][0]['id']);
         $node = $media->get($asset->id)['block'];
-        $post = $this->tools()->create('featured-create', 'post', 'An illustrated draft', 'illustrated-draft', $this->doc('Illustration body'));
-        $post = $this->tools()->update('featured-set', 'post', $post['id'], $post['version'], ['featuredImage' => ['src' => $node['attrs']['src'], 'alt' => 'Original alt']]);
-        $post = $this->tools()->update('featured-alt', 'post', $post['id'], $post['version'], ['featuredImage' => ['alt' => 'Improved alt']]);
+        $post = $this->tools()->create('post', 'An illustrated draft', $this->doc('Illustration body'), 'illustrated-draft', requestId: 'featured-create');
+        $post = $this->tools()->update('post', $post['id'], $post['version'], ['featuredImage' => ['src' => $node['attrs']['src'], 'alt' => 'Original alt']], requestId: 'featured-set');
+        $post = $this->tools()->update('post', $post['id'], $post['version'], ['featuredImage' => ['alt' => 'Improved alt']], requestId: 'featured-alt');
         $featured = $this->tools()->get('post', $post['id'])['featuredImage'];
         self::assertSame($node['attrs']['src'], $featured['src']);
         self::assertSame('Improved alt', $featured['alt']);
-        $this->tools()->update('featured-clear', 'post', $post['id'], $post['version'], ['featuredImage' => null]);
+        $this->tools()->update('post', $post['id'], $post['version'], ['featuredImage' => null], requestId: 'featured-clear');
         self::assertNull($this->tools()->get('post', $post['id'])['featuredImage']);
 
         self::assertSame($asset->id, basename($node['attrs']['src']));

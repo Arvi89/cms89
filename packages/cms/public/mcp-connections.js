@@ -5,14 +5,14 @@ for (const button of document.querySelectorAll('[data-mcp-copy]')) {
         try {
             if (!navigator.clipboard) throw new Error('Clipboard unavailable');
             await navigator.clipboard.writeText(code.textContent);
-            status.textContent = 'Configuration copied.';
+            status.textContent = 'Copied.';
         } catch {
             const range = document.createRange();
             range.selectNodeContents(code);
             const selection = window.getSelection();
             selection.removeAllRanges();
             selection.addRange(range);
-            status.textContent = 'Configuration selected. Copy it with your usual keyboard or browser command.';
+            status.textContent = 'Selected. Copy it with your usual keyboard or browser command.';
         }
     });
 }

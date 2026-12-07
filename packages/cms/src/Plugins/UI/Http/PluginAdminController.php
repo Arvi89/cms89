@@ -25,8 +25,11 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/admin/plugins')]
 final class PluginAdminController extends AbstractController
 {
-    public function __construct(private readonly PluginManager $plugins, private readonly FormFactoryInterface $forms)
-    {
+    public function __construct(
+        private readonly PluginManager $plugins,
+        private readonly FormFactoryInterface $forms,
+        private readonly AiUsages $ai,
+    ) {
     }
 
     #[Route('', name: 'admin_plugins', methods: ['GET'])]
@@ -71,6 +74,17 @@ final class PluginAdminController extends AbstractController
         $this->addFlash('success', $plugin->name.('enable' === $action
             ? ' enabled. Its features are now available.'
             : ' disabled. Its content, settings and saved data are kept.'));
+        if ('enable' === $action && $this->ai->uses($id)) {
+            $warning = match ($this->ai->status()) {
+                AiUsages::UNAVAILABLE => 'It needs an AI provider. Install AI comment moderation to save a shared API key.',
+                AiUsages::PAUSED => 'Its AI features stay off until you turn shared AI back on in AI settings.',
+                AiUsages::KEY_NEEDED => 'Its AI features need an API key. Add one in AI settings.',
+                default => null,
+            };
+            if (null !== $warning) {
+                $this->addFlash('warning', $warning);
+            }
+        }
 
         return $this->redirectToRoute('admin_plugins', $query->parameters(), 303);
     }

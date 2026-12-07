@@ -8,20 +8,29 @@ use Cms89\Cms\Blog\Contracts\EditConflict as PostConflict;
 use Cms89\Cms\Blog\Contracts\EditorPost;
 use Cms89\Cms\Blog\Contracts\PostEditor;
 use Cms89\Cms\Blog\Contracts\PostMissing;
+use Cms89\Cms\Content\Contracts\DocumentFormat;
 use Cms89\Cms\Content\Contracts\EditConflict;
 use Cms89\Cms\Content\Contracts\EditorPage;
 use Cms89\Cms\Content\Contracts\PageEditor;
 use Cms89\Cms\Content\Contracts\PageMissing;
+use Cms89\Cms\Mcp\Contracts\DraftCatalog;
 use Cms89\Cms\Shared\Error\UserFacingError;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
+use function Symfony\Component\String\u;
+
 final readonly class Drafts
 {
+    /** Searching both types merges their first results, so it stops at this depth. */
+    public const int COMBINED_SEARCH_LIMIT = 1000;
+
+    /** @var array<string, DraftCatalog> */
     private array $catalogs;
 
     public function __construct(
         private PageEditor $pages,
         private PostEditor $posts,
+        private DocumentFormat $documents,
         #[AutowireIterator('app.mcp_draft_catalog')] iterable $catalogs,
     ) {
         $items = [];
@@ -51,14 +60,63 @@ final readonly class Drafts
         }
     }
 
-    public function search(string $type, string $query, int $offset, int $limit): array
+    /** Searches one type, or pages and posts together, most recently updated first, when $type is null. */
+    public function search(?string $type, string $query, int $offset, int $limit): array
     {
-        $this->type($type);
         if (mb_strlen($query) > 100 || $offset < 0 || $offset > 100000 || $limit < 1 || $limit > 50) {
             throw new UserFacingError('Use a search below 100 characters and a page size from one to fifty.');
         }
+        $query = trim($query);
+        if (null !== $type) {
+            $this->type($type);
+            $result = $this->catalogs[$type]->search($query, $offset, $limit);
 
-        return ['type' => $type, ...$this->catalogs[$type]->search(trim($query), $offset, $limit)];
+            return ['type' => $type, ...$result, 'items' => array_map(static fn (array $item): array => ['type' => $type, ...$item], $result['items'])];
+        }
+        if ($offset + $limit > self::COMBINED_SEARCH_LIMIT) {
+            throw new UserFacingError('Set type to page or post to look beyond the first '.self::COMBINED_SEARCH_LIMIT.' results.');
+        }
+        $items = [];
+        $total = 0;
+        foreach (['page', 'post'] as $kind) {
+            $result = $this->catalogs[$kind]->search($query, 0, $offset + $limit);
+            $total += $result['total'];
+            foreach ($result['items'] as $item) {
+                $items[] = ['type' => $kind, ...$item];
+            }
+        }
+        usort($items, static fn (array $a, array $b): int => [$b['updatedAt'], $a['id']] <=> [$a['updatedAt'], $b['id']]);
+
+        return ['type' => null, 'items' => array_slice($items, $offset, $limit), 'total' => $total, 'offset' => $offset, 'limit' => $limit];
+    }
+
+    /**
+     * Validates a document the way saving would, after filling in the wrapper clients often leave out.
+     *
+     * @param array<mixed> $document
+     *
+     * @return array<string, mixed>
+     */
+    public function validate(array $document): array
+    {
+        return $this->documents->normalize(self::document($document));
+    }
+
+    /**
+     * There is a single document format, so a missing "version" or "type" can only mean that one,
+     * and a bare list of blocks is the document's content.
+     *
+     * @param array<mixed> $document
+     *
+     * @return array<mixed>
+     */
+    private static function document(array $document): array
+    {
+        if ([] !== $document && array_is_list($document)) {
+            $document = ['content' => $document];
+        }
+
+        return ['version' => 1, 'type' => 'doc', ...$document];
     }
 
     public function get(string $type, string $id): array
@@ -71,13 +129,35 @@ final readonly class Drafts
         return ['type' => $type, 'id' => $item->id, 'title' => $item->title, 'slug' => $item->slug, 'version' => $item->version, 'status' => $item->status, 'hasUnpublishedChanges' => $item->hasUnpublishedChanges];
     }
 
-    public function create(string $type, string $title, string $slug, array $document): array
+    public function create(string $type, string $title, ?string $slug, array $document): array
     {
         $this->type($type);
         $id = bin2hex(random_bytes(16));
+        $slug = null === $slug || '' === trim($slug) ? $this->freeSlug($type, $title) : $slug;
+        $document = self::document($document);
         $item = 'page' === $type ? $this->pages->save($id, 0, $title, $slug, $document) : $this->posts->save($id, 0, $title, $slug, $document);
 
         return $this->summary($type, $item);
+    }
+
+    /**
+     * The title as a slug, by the editor's rule (accents dropped, anything else between words becomes
+     * a dash), numbered when another item already has it. Empty when the title has no letters or digits.
+     */
+    private function freeSlug(string $type, string $title): string
+    {
+        $base = trim(substr(u($title)->ascii()->lower()->replaceMatches('/[^a-z0-9]+/', '-')->toString(), 0, 150), '-');
+        if ('' === $base) {
+            return '';
+        }
+        for ($number = 1; $number <= 50; ++$number) {
+            $slug = 1 === $number ? $base : $base.'-'.$number;
+            if (!$this->catalogs[$type]->slugInUse($slug)) {
+                return $slug;
+            }
+        }
+
+        return $base.'-'.bin2hex(random_bytes(3));
     }
 
     public function update(string $type, string $id, int $expectedVersion, array $changes): array
@@ -100,6 +180,9 @@ final readonly class Drafts
             if (!$valid) {
                 throw new UserFacingError('Invalid draft field: '.$key.'.');
             }
+        }
+        if (is_array($changes['document'] ?? null)) {
+            $changes['document'] = self::document($changes['document']);
         }
         $current = get_object_vars($item);
         $values = [...$current, ...$changes];

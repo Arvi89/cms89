@@ -35,8 +35,8 @@ final readonly class EditorOriginQuery
         return match ($this->from) {
             'overview' => ['route' => 'admin_home', 'label' => 'Overview', 'parameters' => []],
             'drafts' => ['route' => 'admin_home', 'label' => 'Overview drafts', 'parameters' => ['view' => 'drafts', '_fragment' => 'desk-activity-title']],
-            'publishing' => ['route' => 'admin_publishing', 'label' => 'Publishing queue', 'parameters' => $this->page > 1 ? ['page' => $this->page] : []],
-            'media' => ['route' => 'admin_media_index', 'label' => 'Media Library', 'parameters' => $this->mediaParameters()],
+            'publishing' => ['route' => 'admin_publishing', 'label' => 'Scheduled', 'parameters' => $this->page > 1 ? ['page' => $this->page] : []],
+            'media' => ['route' => 'admin_media_index', 'label' => 'Media', 'parameters' => $this->mediaParameters()],
             default => [
                 'route' => $posts ? 'admin_posts' : 'admin_pages',
                 'label' => $posts ? 'Posts' : 'Pages',

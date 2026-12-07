@@ -17,6 +17,8 @@ final class McpStdioClient
     private string $buffer = '';
     private int $id = 0;
     private array $responses = [];
+    /** The initialize result: protocol version, capabilities and serverInfo. */
+    public private(set) array $server = [];
 
     public function __construct(string $token, Connection $database)
     {
@@ -37,7 +39,7 @@ final class McpStdioClient
         $this->process->setInput($this->input);
         $this->process->setTimeout(20);
         $this->process->start();
-        $this->request('initialize', ['protocolVersion' => '2025-11-25', 'capabilities' => new \stdClass(), 'clientInfo' => ['name' => 'cms89-test', 'version' => '1.0']]);
+        $this->server = $this->request('initialize', ['protocolVersion' => '2025-11-25', 'capabilities' => new \stdClass(), 'clientInfo' => ['name' => 'cms89-test', 'version' => '1.0']])['result'];
         $this->notify('notifications/initialized');
     }
 

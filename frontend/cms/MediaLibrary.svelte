@@ -1959,8 +1959,7 @@
 {#if standalone}
     <div class="page-heading">
         <div
-            ><h1>{tab === 'upload' ? 'Add media' : tab === 'video' ? 'Add video link' : 'Media Library'}</h1><p
-                class="muted"
+            ><h1>{tab === 'upload' ? 'Add media' : tab === 'video' ? 'Add video link' : 'Media'}</h1><p class="muted"
                 >{tab === 'library'
                     ? 'Upload JPEG, PNG, WebP or PDF files, or link a YouTube or Vimeo video.'
                     : tab === 'upload'

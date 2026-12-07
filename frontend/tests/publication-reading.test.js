@@ -109,14 +109,14 @@ test('scheduling flushes pending saves and sends the latest saved version', asyn
     await settle();
     enterDate(target, '2030-06-01T10:00');
     await settle();
-    button(target, 'Schedule publication').click();
+    button(target, 'Schedule').click();
     await settle();
     assert.deepEqual(calls, [
         'save',
         { action: 'schedule', version: 3, at: '2030-06-01T10:00', days: 7, scheduleRevision: null },
     ]);
     assert.deepEqual(busy, [true, false]);
-    assert.match(target.textContent, /This saved version is scheduled/);
+    assert.match(target.textContent, /Scheduled\. Your latest saved draft goes live at that time/);
     assert.equal(target.querySelector('input[type=datetime-local]').value, '2030-06-01T10:00');
 });
 test('a failed save prevents scheduling and leaves a useful error', async () => {
@@ -158,7 +158,7 @@ test('a conflicted draft can cancel its schedule and revoke its preview without 
         },
     });
     await settle();
-    assert.equal(button(target, 'Replace schedule').disabled, true);
+    assert.equal(button(target, 'Change time').disabled, true);
     assert.equal(button(target, 'Update preview link').disabled, true);
     assert.equal(target.querySelector('input[type=url]').readOnly, true);
     button(target, 'Cancel schedule').click();
@@ -172,7 +172,7 @@ test('a conflicted draft can cancel its schedule and revoke its preview without 
     assert.equal(target.querySelector('input[type=url]'), null);
     assert.equal(target.querySelector('.publication-summary'), null);
 });
-test('paused snapshots keep their original title and date while the latest draft can be rescheduled', async () => {
+test('paused schedules keep their original title and date while the latest draft can be rescheduled', async () => {
     const calls = [];
     const schedule = { ...queued('rev-paused'), at: '2020-05-01T08:00:00Z', status: 'paused' };
     const target = mount(mountPublication, {
@@ -191,19 +191,20 @@ test('paused snapshots keep their original title and date while the latest draft
     });
     await settle();
     const summary = target.querySelector('.publication-summary');
-    assert.match(summary.textContent, /Paused.*Queued draft.*Saved version 2/s);
+    assert.match(summary.textContent, /Paused.*Queued draft/s);
+    assert.doesNotMatch(summary.textContent, /Saved version/);
     assert.equal(summary.querySelector('time').dateTime, schedule.at);
     assert.match(target.textContent, /A restore paused this schedule/);
-    assert.equal(button(target, 'Reschedule current draft').disabled, true);
+    assert.equal(button(target, 'Schedule again').disabled, true);
     enterDate(target, '2030-06-01T10:00');
     await settle();
-    button(target, 'Reschedule current draft').click();
+    button(target, 'Schedule again').click();
     await settle();
     assert.deepEqual(calls, [
         'save',
         { action: 'schedule', version: 4, at: '2030-06-01T10:00', days: 7, scheduleRevision: 'rev-paused' },
     ]);
-    assert.match(target.querySelector('.publication-summary').textContent, /Current draft.*Saved version 4/s);
+    assert.match(target.querySelector('.publication-summary').textContent, /Current draft/);
 });
 
 test('a changed schedule is shown and does not retry an update or cancel automatically', async () => {
@@ -225,8 +226,8 @@ test('a changed schedule is shown and does not retry an update or cancel automat
         },
     });
     await settle();
-    assert.match(target.textContent, /Your draft has newer edits/);
-    button(target, 'Replace schedule').click();
+    assert.match(target.textContent, /Save your draft to include your latest changes/);
+    button(target, 'Change time').click();
     await settle();
     assert.equal(calls.length, 1);
     assert.match(target.querySelector('[role=alert]').textContent, /schedule changed/);
@@ -242,7 +243,7 @@ test('a changed schedule is shown and does not retry an update or cancel automat
     );
 });
 
-test('publishing a page with hidden settings requires confirmation for the current scheduled snapshot', async () => {
+test('publishing a page with hidden settings requires confirmation for the current schedule', async () => {
     const config = editorConfig('page');
     window.localStorage.setItem('cms89.editor.settings', 'hidden');
     const requests = [];
@@ -270,8 +271,8 @@ test('publishing a page with hidden settings requires confirmation for the curre
     await settle();
     const dialog = target.querySelector('.publish-now-dialog');
     assert.equal(dialog.open, true);
-    assert.match(dialog.textContent, /Queued draft.*Saved version 2/s);
-    assert.match(dialog.textContent, /cancels the queued version/);
+    assert.match(dialog.textContent, /Queued draft.*Scheduled for/s);
+    assert.match(dialog.textContent, /cancels the schedule/);
     button(dialog, 'Keep schedule').click();
     await settle();
     assert.equal(dialog.open, false);
@@ -305,12 +306,36 @@ test('a server-provided schedule is visible with settings closed before any publ
     const target = mount(mountEditor, { config });
     await settle();
     assert.equal(target.querySelector('#publication'), null);
-    assert.ok(button(target, 'Manage schedule'));
+    assert.match(target.querySelector('.editor-menu-link').textContent, /^Scheduled · Jun 1, 2030/);
+    assert.ok(button(target.querySelector('.publish-options'), 'Change schedule'));
     button(target, 'Publish now').click();
     await settle();
     assert.match(target.querySelector('.publish-now-dialog').textContent, /Existing scheduled version/);
     assert.equal(requests.length, 0);
     button(target, 'Keep schedule').click();
+});
+
+test('the arrow next to Publish opens scheduling and preview sharing on their fields', async () => {
+    const config = editorConfig('page');
+    window.localStorage.setItem('cms89.editor.settings', 'hidden');
+    dom.install('fetch', async () => response({ schedule: null, preview: null }));
+    const target = mount(mountEditor, { config });
+    await settle();
+    assert.equal(button(target, 'Publication'), undefined);
+    const menu = target.querySelector('.publish-options');
+    assert.equal(menu.querySelector('summary').getAttribute('aria-label'), 'More publishing options');
+    menu.open = true;
+    button(menu, 'Schedule for later').click();
+    await settle();
+    const panel = target.querySelector('#publication');
+    assert.equal(menu.open, false);
+    assert.equal(panel.querySelector('details').open, true);
+    assert.equal(window.document.activeElement, panel.querySelector('input[type=datetime-local]'));
+    assert.equal(window.localStorage.getItem('cms89.editor.settings'), 'hidden');
+    menu.open = true;
+    button(menu, 'Share a preview link').click();
+    await settle();
+    assert.equal(window.document.activeElement, panel.querySelector('.publication-sharing select'));
 });
 
 test('a post publication link reveals the queued update even when the settings were hidden', async () => {
@@ -333,7 +358,7 @@ test('a post publication link reveals the queued update even when the settings w
     assert.match(target.querySelector('.publish-now-dialog').textContent, /Publish this post now/);
 });
 
-test('scheduling a new page saves it before creating a queued snapshot', async () => {
+test('scheduling a new page saves it before scheduling it', async () => {
     const config = editorConfig('page', { version: 0 });
     const requests = [];
     dom.install('fetch', async (url, options) => {
@@ -350,7 +375,7 @@ test('scheduling a new page saves it before creating a queued snapshot', async (
     title.dispatchEvent(new window.Event('input', { bubbles: true }));
     enterDate(target, '2030-06-01T10:00');
     await settle();
-    button(target, 'Schedule publication').click();
+    button(target, 'Schedule').click();
     await settle();
     assert.deepEqual(
         requests.map(([url, method]) => [url, method]),
@@ -367,7 +392,7 @@ test('scheduling a new page saves it before creating a queued snapshot', async (
         days: 7,
         scheduleRevision: null,
     });
-    assert.match(target.querySelector('.publication-summary').textContent, /New page.*Saved version 1/s);
+    assert.match(target.querySelector('.publication-summary').textContent, /New page/);
 });
 
 test('reading settings support inline series creation and an independent table of contents', async () => {

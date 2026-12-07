@@ -180,7 +180,9 @@ final class ManagePublications implements PublicationWorkflow
                     $this->records->saveSchedule($schedule);
                     $this->executing = $type.':'.$id;
                     try {
-                        $this->sources->get($type)->publish($id, $schedule->snapshot, $schedule->scheduledAt);
+                        // The latest saved draft goes live, so edits saved after scheduling are included.
+                        $source = $this->sources->get($type);
+                        $source->publish($id, $source->draft($id)->snapshot, $schedule->scheduledAt);
                     } finally {
                         $this->executing = null;
                     }

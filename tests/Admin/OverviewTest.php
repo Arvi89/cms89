@@ -258,8 +258,10 @@ final class OverviewTest extends WebTestCase
         $this->browser->request('GET', '/admin/publishing');
         self::assertResponseIsSuccessful();
         self::assertSelectorCount(1, '.sidebar [aria-current="page"]');
-        self::assertSelectorExists('.sidebar a[href="/admin/publishing"][aria-current="page"]');
-        self::assertSelectorTextContains('.breadcrumbs', 'Publishing');
+        // Scheduled publications open from the Overview, which stays selected in the menu.
+        self::assertSelectorExists('.sidebar a[href="/admin"][aria-current="page"]');
+        self::assertSelectorNotExists('.sidebar a[href="/admin/publishing"]');
+        self::assertSelectorTextContains('.breadcrumbs', 'Scheduled');
     }
 
     public function testDashboardTotalsAndLibraryLinksIncludeWorkBeyondTheSixRecentEdits(): void

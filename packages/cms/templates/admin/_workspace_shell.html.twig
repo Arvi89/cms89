@@ -2,21 +2,17 @@
 {% set administrator = is_granted('ROLE_ADMIN') %}
 {% set groups = [{
     id: 'workspace-navigation', label: 'Editorial', items: [
-        {label: 'Overview', route: 'admin_home', prefixes: [], icon: 'grid'},
+        {label: 'Overview', route: 'admin_home', prefixes: ['admin_publishing', 'admin_publication'], icon: 'grid'},
         {label: 'Pages', route: 'admin_pages', prefixes: ['admin_page_', 'admin_editor_'], icon: 'page'},
-        {label: 'Posts', route: 'admin_posts', prefixes: ['admin_post_'], icon: 'blog'},
-        {label: 'Publishing', route: 'admin_publishing', prefixes: ['admin_publish'], icon: 'calendar'},
+        {label: 'Posts', route: 'admin_posts', prefixes: ['admin_post_', 'admin_series', 'admin_taxonomy_'], icon: 'blog'},
         {label: 'Media', route: 'admin_media_index', prefixes: ['admin_media_'], icon: 'image'},
-        {label: 'Patterns', route: 'admin_patterns', prefixes: ['admin_pattern_'], icon: 'layers'},
-        {label: 'Series', route: 'admin_series', prefixes: ['admin_series_'], icon: 'series'},
-        {label: 'Categories & tags', route: 'admin_taxonomy_index', prefixes: ['admin_taxonomy_'], icon: 'tag'},
     ]
 }] %}
 {% if administrator %}
     {% set groups = groups|merge([
         {id: 'site-navigation', label: 'Site', items: [
             {label: 'Appearance', route: 'admin_themes', prefixes: ['admin_theme_'], icon: 'palette'},
-            {label: 'Navigation', route: 'admin_site_navigation', prefixes: ['admin_site_navigation_'], icon: 'menu'},
+            {label: 'Homepage & menu', route: 'admin_site_navigation', prefixes: ['admin_site_navigation_'], icon: 'menu'},
             {label: 'Site settings', route: 'admin_site_settings', prefixes: [], icon: 'settings'},
         ]},
     ]) %}
@@ -42,7 +38,7 @@
     {% set groups = groups|merge([{id: 'administration-navigation', label: 'Administration', items: [
         {label: 'Comments', route: 'admin_comments', prefixes: ['admin_comment_'], icon: 'comments'},
         {label: 'Users', route: 'admin_users', prefixes: ['admin_user_'], icon: 'users'},
-        {label: 'Account settings', route: 'admin_account_settings', prefixes: [], icon: 'shield'},
+        {label: 'Registration', route: 'admin_account_settings', prefixes: [], icon: 'shield'},
         {label: 'Backups', route: 'admin_backups', prefixes: ['admin_backup_'], icon: 'archive'},
     ]}]) %}
 {% endif %}
@@ -63,8 +59,7 @@
     admin_media_gallery: 'Edit gallery', admin_media_galleries: 'Galleries',
     admin_pattern_edit: 'Edit pattern', admin_series_new: 'New series', admin_series_edit: 'Edit series',
     admin_comment_settings: 'Comment settings', admin_contact_form_inbox: 'Inbox', admin_contact_form_message: 'Message', admin_ai_moderation_reviews: 'Reviews',
-    admin_ai_provider_keys: 'Shared server keys'|trans({}, 'ai_plugin_moderation'),
-    admin_plugin_ai_settings: 'Review settings'|trans({}, 'ai_plugin_moderation'), admin_plugin_ai_review: 'AI advice'|trans({}, 'ai_plugin_moderation'),
+    admin_ai_provider_keys: 'AI provider and keys'|trans({}, 'ai_plugin_moderation'), admin_plugin_ai_review: 'AI advice'|trans({}, 'ai_plugin_moderation'),
     admin_backup_review: 'Review backup', admin_backup_recovery: 'Recovery downloads',
     admin_theme_design: 'Customize', admin_theme_areas: 'Theme areas', admin_theme_variations: 'Sidebars', admin_theme_remove_confirm: 'Remove theme',
     admin_history: 'Revision history', admin_history_restore: 'Revision history',

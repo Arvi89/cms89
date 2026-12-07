@@ -2430,7 +2430,7 @@ test('publication metadata uses its own response shape in the composed editor', 
     date.value = '2030-06-01T10:00';
     date.dispatchEvent(new window.Event('input', { bubbles: true }));
     await settle();
-    button(target, 'Schedule publication').click();
+    button(target, 'Schedule').click();
     await settle();
     assert.equal(requests[0].options.method, 'GET');
     assert.deepEqual(requests[1].payload, {
@@ -2440,7 +2440,10 @@ test('publication metadata uses its own response shape in the composed editor', 
         days: 7,
         scheduleRevision: null,
     });
-    assert.match(target.querySelector('.publication-panel').textContent, /This saved version is scheduled/);
+    assert.match(
+        target.querySelector('.publication-panel').textContent,
+        /Your latest saved draft goes live at that time/,
+    );
     assert.equal(target.querySelector('.publication-panel [role=alert]'), null);
 });
 test('inline series creation in the composed editor selects and saves the new series', async () => {
