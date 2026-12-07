@@ -1,8 +1,8 @@
-import { B as fh, p as Ss, i as D, d as dn, s as O, c as S, f as M, e as fs, a as kr, b as sd, t as ro, g as js, h as Ws, k as Xo } from "./disclose-version-sMFylMtK.js";
-import { a as nn, b as Bn, o as hh } from "./index-client-BXbZqQ9Q.js";
-import { x as ph, d as tr, p as Oi, s as k, c as C, f as y, g as c, b as T, e as A, n as Vi, h as B, i as Ai, j as z, k as re, o as _, aA as so, l as wt, aB as mh, G as Jn, aC as oo, a as Zr, m as cn, u as rs, q as Mn, aD as ss, D as Rl, L as $o, H as Pl, aE as Us, F as gh } from "./main-D1SNM3Tj.js";
-import { e as Gn, i as wi } from "./each-sBgdWjt4.js";
-import { p as se } from "./props-DActbi63.js";
+import { B as fh, p as Ss, i as D, d as dn, s as O, c as S, f as M, e as fs, a as kr, b as sd, t as ro, g as js, h as Ws, k as Xo } from "./disclose-version-ChCtu89q.js";
+import { b as nn, a as Bn, o as hh } from "./index-client-Ddf5VHZQ.js";
+import { x as ph, d as tr, p as Oi, s as k, c as C, b as y, g as c, e as T, f as A, n as Vi, h as B, i as Ai, j as z, k as re, o as _, aA as so, l as wt, aB as mh, G as Jn, aC as oo, a as Zr, m as cn, u as rs, q as Mn, aD as ss, D as Rl, L as $o, H as Pl, aE as Us, F as gh } from "./main-B6NZLSaL.js";
+import { e as Gn, i as wi } from "./each-BRw4Ixnm.js";
+import { p as se } from "./props-DgE4l1sN.js";
 const yh = Symbol("NaN");
 function bh(n, e, t) {
   var i = new fh(n);
@@ -12515,7 +12515,7 @@ function Yk(n, e) {
       let zs;
       var Ho = C(Wr);
       i(Ho), nn(Wr, (zi) => y(K, zi), () => c(K)), T(() => {
-        A(et, c(oe) === "upload" ? "Add media" : c(oe) === "video" ? "Add video link" : "Media Library"), A(hn, c(oe) === "library" ? "Upload JPEG, PNG, WebP or PDF files, or link a YouTube or Vimeo video." : c(oe) === "upload" ? "Upload JPEG, PNG, WebP or PDF files." : "Save a YouTube or Vimeo video to your library."), zs = dn(Wr, 1, "image-dialog media-library-dialog media-manager", null, zs, { "media-upload-view": c(oe) === "upload", "media-short-library": c(oe) === "library" && !c(P) && !c(ln) && !c(Se) && c(Zt) <= 6 && c(an).length <= 6 });
+        A(et, c(oe) === "upload" ? "Add media" : c(oe) === "video" ? "Add video link" : "Media"), A(hn, c(oe) === "library" ? "Upload JPEG, PNG, WebP or PDF files, or link a YouTube or Vimeo video." : c(oe) === "upload" ? "Upload JPEG, PNG, WebP or PDF files." : "Save a YouTube or Vimeo video to your library."), zs = dn(Wr, 1, "image-dialog media-library-dialog media-manager", null, zs, { "media-upload-view": c(oe) === "upload", "media-short-library": c(oe) === "library" && !c(P) && !c(ln) && !c(Se) && c(Zt) <= 6 && c(an).length <= 6 });
       }), S(g, x);
     }, nh = (g) => {
       var x = Gk(), W = C(x);

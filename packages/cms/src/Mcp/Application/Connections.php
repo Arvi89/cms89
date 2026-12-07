@@ -13,6 +13,7 @@ use Symfony\Component\Clock\ClockInterface;
 final readonly class Connections
 {
     public const SCOPES = ['read', 'draft', 'preview'];
+    public const int MAX_DAYS = 365;
 
     public function __construct(
         private McpStore $store,
@@ -37,8 +38,8 @@ final readonly class Connections
         if (!$scopes || array_diff($scopes, self::SCOPES) || !in_array('read', $scopes, true)) {
             throw new UserFacingError('Connections require read access and supported permissions.');
         }
-        if ($days < 1 || $days > 90) {
-            throw new UserFacingError('Connections can last from one to ninety days.');
+        if ($days < 1 || $days > self::MAX_DAYS) {
+            throw new UserFacingError('Connections can last from one day to one year.');
         }
         if (count(array_filter($this->store->owned($ownerId), fn (Connection $c): bool => $c->isActiveFor($account['version'], $this->clock->now()))) >= 100) {
             throw new UserFacingError('You have reached the connection limit.');

@@ -465,6 +465,26 @@
                 },
                 "additionalProperties": false
             },
+            "cms89_cms": {
+                "$ref": "#/$defs/types/object_null",
+                "properties": {
+                    "publishing": {
+                        "$ref": "#/$defs/types/object_null",
+                        "properties": {
+                            "publish_on_requests": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true,
+                                "description": "Publish due schedules after site requests, at most once a minute, so scheduling works without cron."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "publish_on_requests": true
+                        }
+                    }
+                },
+                "additionalProperties": false
+            },
             "doctrine": {
                 "$ref": "#/$defs/types/object_null",
                 "properties": {
@@ -9158,6 +9178,9 @@
         "cache": {
             "$ref": "#/$defs/nodes/cache"
         },
+        "cms89_cms": {
+            "$ref": "#/$defs/nodes/cms89_cms"
+        },
         "doctrine": {
             "$ref": "#/$defs/nodes/doctrine"
         },
@@ -9223,6 +9246,9 @@
                 },
                 "cache": {
                     "$ref": "#/$defs/nodes/cache"
+                },
+                "cms89_cms": {
+                    "$ref": "#/$defs/nodes/cms89_cms"
                 },
                 "doctrine": {
                     "$ref": "#/$defs/nodes/doctrine"
@@ -9298,6 +9324,9 @@
                 },
                 "cache": {
                     "$ref": "#/$defs/nodes/cache"
+                },
+                "cms89_cms": {
+                    "$ref": "#/$defs/nodes/cms89_cms"
                 },
                 "doctrine": {
                     "$ref": "#/$defs/nodes/doctrine"
@@ -9375,6 +9404,9 @@
                 },
                 "cache": {
                     "$ref": "#/$defs/nodes/cache"
+                },
+                "cms89_cms": {
+                    "$ref": "#/$defs/nodes/cms89_cms"
                 },
                 "doctrine": {
                     "$ref": "#/$defs/nodes/doctrine"

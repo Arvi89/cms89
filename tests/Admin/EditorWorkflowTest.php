@@ -98,7 +98,7 @@ final class EditorWorkflowTest extends WebTestCase
         $route = '/admin/editor/pages/'.$page->id;
         $editor = $this->config($this->browser->request('GET', $route, ['back' => $back]));
         $library = '/admin/media?asset='.$asset.'&q=Field%20study&folderId='.$folder.'&kind=image&usage=live&sort=oldest&status=archived&offset=24';
-        self::assertSame('Media Library', $editor['listLabel']);
+        self::assertSame('Media', $editor['listLabel']);
         self::assertSame($library, $editor['listUrl']);
         self::assertSelectorExists('.breadcrumbs a[href="'.$library.'"]');
         $media = $this->browser->request('GET', $editor['listUrl']);

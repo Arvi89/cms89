@@ -62,6 +62,8 @@
     let publishProposal = $state.raw(null);
     let publishDialog = $state();
     let publishButton = $state(null);
+    let publishOptions = $state(null);
+    let publicationFocus = $state.raw(null);
     let liveLink = $state(null);
     let reviewPanel = $state.raw(null);
     let reviewing = $state(false);
@@ -287,6 +289,14 @@
         }
     }
 
+    function scheduleTime(value) {
+        return new Intl.DateTimeFormat(undefined, {
+            timeZone: initial.publishingTimezone || 'UTC',
+            dateStyle: 'medium',
+            timeStyle: 'short',
+        }).format(new Date(value));
+    }
+
     function updatePublicationSchedule(schedule) {
         publicationState = { id: pageId, schedule };
     }
@@ -402,8 +412,9 @@
         editorActionsTrigger.focus();
     }
 
-    async function showSettings(publication = false) {
+    async function showSettings(publication = false, focus = null) {
         editorActions.open = false;
+        if (publishOptions) publishOptions.open = false;
         settingsOpen = true;
         publicationSettingsRequested = publication;
         if (!publication) rememberEditorSettings(true);
@@ -414,6 +425,7 @@
         if (details) details.open = true;
         panel?.focus({ preventScroll: true });
         panel?.scrollIntoView({ block: 'nearest' });
+        if (focus) publicationFocus = { field: focus };
     }
 
     function closePreview() {
@@ -714,10 +726,11 @@
 
         const editorShortcut = (event) => {
             if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
-            if (event.key === 'Escape' && editorActions.open && editorActions.contains(event.target)) {
+            const menu = [editorActions, publishOptions].find((item) => item?.open && item.contains(event.target));
+            if (event.key === 'Escape' && menu) {
                 event.preventDefault();
-                editorActions.open = false;
-                editorActionsTrigger.focus();
+                menu.open = false;
+                menu.querySelector('summary').focus();
             } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
                 event.preventDefault();
                 save().catch(() => {});
@@ -759,6 +772,14 @@
             <span class="editor-save-status" class:needs-attention={dirty || conflict} role="status"
                 ><span class="status-dot"></span>{saveStatus}</span
             >
+            {#if publicationSchedule && !focusMode}
+                <button type="button" class="text-link editor-menu-link" onclick={() => showSettings(true)}
+                    >{scheduleLabel +
+                        (publicationSchedule.status === 'scheduled'
+                            ? ' · ' + scheduleTime(publicationSchedule.at)
+                            : '')}</button
+                >
+            {/if}
             {#if liveUrl && menuSetupUrl && !focusMode}
                 <a class="text-link editor-menu-link" href={menuSetupUrl}>Add to site menu</a>
             {/if}
@@ -789,12 +810,6 @@
                     onclick={() => reviewPanel?.run()}>{reviewing ? 'Reviewing…' : 'Review draft'}</button
                 >
             {/if}
-            {#if initial.publicationUrl}<button
-                    type="button"
-                    class="button button-secondary button-small"
-                    disabled={locked || !editor}
-                    onclick={() => showSettings(true)}>{publicationSchedule ? 'Manage schedule' : 'Publication'}</button
-                >{/if}
             <details
                 class="editor-actions-menu"
                 bind:this={editorActions}
@@ -820,27 +835,56 @@
                 </div>
             </details>
             {#if canPublish || !liveUrl}
-                <button
-                    type="button"
-                    class="button button-small"
-                    bind:this={publishButton}
-                    disabled={locked ||
-                        recoveryReview ||
-                        !editor ||
-                        conflict ||
-                        saving ||
-                        pendingMetadataCreates > 0 ||
-                        (savedVersion === 0 && !dirty)}
-                    onclick={requestPublish}
-                >
-                    {publishing
-                        ? 'Publishing…'
-                        : publicationSchedule
-                          ? 'Publish now'
-                          : publication === 'published'
-                            ? 'Update live ' + contentLabel
-                            : 'Publish'}
-                </button>
+                <div class="publish-control" class:has-options={!!initial.publicationUrl}>
+                    <button
+                        type="button"
+                        class="button button-small"
+                        bind:this={publishButton}
+                        disabled={locked ||
+                            recoveryReview ||
+                            !editor ||
+                            conflict ||
+                            saving ||
+                            pendingMetadataCreates > 0 ||
+                            (savedVersion === 0 && !dirty)}
+                        onclick={requestPublish}
+                    >
+                        {publishing
+                            ? 'Publishing…'
+                            : publicationSchedule
+                              ? 'Publish now'
+                              : publication === 'published'
+                                ? 'Update live ' + contentLabel
+                                : 'Publish'}
+                    </button>
+                    {#if initial.publicationUrl}
+                        <details
+                            class="editor-actions-menu publish-options"
+                            bind:this={publishOptions}
+                            onfocusout={(event) => {
+                                if (!event.currentTarget.contains(event.relatedTarget))
+                                    event.currentTarget.open = false;
+                            }}
+                        >
+                            <summary class="button button-small" aria-label="More publishing options"
+                                ><span aria-hidden="true">▾</span></summary
+                            >
+                            <div class="editor-actions-menu-items">
+                                <button
+                                    type="button"
+                                    disabled={locked || !editor}
+                                    onclick={() => showSettings(true, 'schedule')}
+                                    >{publicationSchedule ? 'Change schedule' : 'Schedule for later'}</button
+                                >
+                                <button
+                                    type="button"
+                                    disabled={locked || !editor}
+                                    onclick={() => showSettings(true, 'share')}>Share a preview link</button
+                                >
+                            </div>
+                        </details>
+                    {/if}
+                </div>
             {:else}
                 <a
                     class="button button-small"
@@ -855,7 +899,9 @@
 
     {#if !isPost && publication === 'published' && homepageSetupUrl}
         <section class="editor-home-setup" aria-label="Homepage setup">
-            <p>Visitors see a holding page at your site address. Choose this page as your homepage in Navigation.</p>
+            <p
+                >Visitors see a holding page at your site address. Choose this page as your homepage in Homepage & menu.</p
+            >
             <a class="button button-secondary button-small" href={homepageSetupUrl}>Use as homepage</a>
         </section>
     {/if}
@@ -1043,7 +1089,7 @@
                         /></div
                     >
                     {#if fixedRoute}<p class="microcopy"
-                            >This page has a fixed address. You can choose it as your homepage in Navigation.</p
+                            >This page has a fixed address. You can choose it as your homepage in Homepage & menu.</p
                         >{:else}<p class="microcopy">Publishing a new URL keeps old links working.</p>{/if}
                     <p class="microcopy">Saving keeps changes in your draft. Publishing updates the website.</p>
                 </section>
@@ -1060,6 +1106,8 @@
                             disabled={locked}
                             draftBlocked={!!recoveryReview || conflict || pendingMetadataCreates > 0}
                             refresh={publicationRefresh}
+                            focusRequest={publicationFocus}
+                            onfocused={() => (publicationFocus = null)}
                             onbusy={publicationBusy}
                             onstate={(value) => updatePublicationSchedule(value.schedule)}
                         />

@@ -1,0 +1,35 @@
+{% extends '@cms/public_base.html.twig' %}
+{% set error_locale = site_identity().language %}
+{% set messages = {
+    403: {kicker: 'Private page', heading: 'You can’t open this page.', text: 'It’s only available to some accounts.'},
+    404: {kicker: 'Page not found', heading: 'This page isn’t here.', text: 'It may have moved, or the address may be mistyped.'},
+    410: {kicker: 'Page removed', heading: 'This page is gone.', text: 'It was removed from the site.'},
+    429: {kicker: 'Too many requests', heading: 'Please slow down.', text: 'Wait a minute, then try again.'},
+    503: {kicker: 'Back soon', heading: 'The site is being updated.', text: 'Please try again in a few minutes.'},
+} %}
+{% set message = messages[status_code] ?? (status_code >= 500
+    ? {kicker: 'Something went wrong', heading: 'This page couldn’t be shown.', text: 'Please try again in a moment.'}
+    : {kicker: status_text, heading: 'This request didn’t work.', text: 'Check the address, or start again from the homepage.'}) %}
+{% set breadcrumb_label = message.kicker|trans({}, 'site_errors', error_locale) %}
+{% set force_public_layout = true %}
+{% block title %}{{ message.kicker|trans({}, 'site_errors', error_locale) }} · {{ site_identity().name }}{% endblock %}
+{% block page_meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block body %}
+<section class="site-hero site-error" data-status="{{ status_code }}">
+    <div class="hero-kicker"><span class="status-dot"></span> {{ message.kicker|trans({}, 'site_errors', error_locale) }}</div>
+    <h1>{{ message.heading|trans({}, 'site_errors', error_locale) }}</h1>
+    <p>{{ message.text|trans({}, 'site_errors', error_locale) }}</p>
+    <div class="site-error-actions">
+        <a class="button" href="{{ path('cms89_home') }}">{{ 'Go to the homepage'|trans({}, 'site_errors', error_locale) }}</a>
+        {% if status_code == 403 and not app.user %}
+            <a class="button button-secondary" href="{{ path('cms89_login') }}">{{ 'Sign in'|trans({}, 'site_navigation', error_locale) }}</a>
+        {% endif %}
+    </div>
+    {% if status_code in [404, 410] %}
+        <form class="site-error-search" method="get" action="{{ path('site_search') }}" role="search">
+            <label for="site-error-search">{{ 'Search the site'|trans({}, 'site_search', error_locale) }}</label>
+            <span class="blog-search-fields"><input id="site-error-search" type="search" name="q" maxlength="100" required><button class="button button-secondary" type="submit">{{ 'Search'|trans({}, 'site_search', error_locale) }}</button></span>
+        </form>
+    {% endif %}
+</section>
+{% endblock %}

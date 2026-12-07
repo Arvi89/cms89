@@ -53,7 +53,7 @@ final class ConnectionController extends AbstractController
         $items = $connections->owned($owner);
         $names = array_column(array_map(static fn ($c): array => ['id' => $c->id, 'name' => $c->name], $items), 'name', 'id');
 
-        return $this->render('@mcp/connections.html.twig', ['form' => $form, 'items' => $items, 'actions' => $connections->recent($owner), 'names' => $names, 'created' => $created, 'accountVersion' => $accounts->editor($owner)['version'] ?? 0, 'configurations' => $setup->configurations($created['token'] ?? null)], new Response(status: $status, headers: ['Cache-Control' => 'private, no-store', 'Pragma' => 'no-cache', 'Referrer-Policy' => 'no-referrer']));
+        return $this->render('@mcp/connections.html.twig', ['form' => $form, 'items' => $items, 'actions' => $connections->recent($owner), 'names' => $names, 'created' => $created, 'accountVersion' => $accounts->editor($owner)['version'] ?? 0, 'clients' => $setup->clients($created['token'] ?? null)], new Response(status: $status, headers: ['Cache-Control' => 'private, no-store', 'Pragma' => 'no-cache', 'Referrer-Policy' => 'no-referrer']));
     }
 
     #[Route('/admin/connections/{id}/revoke', name: 'admin_mcp_revoke', methods: ['POST'], requirements: ['id' => '[a-f0-9]{32}'])]

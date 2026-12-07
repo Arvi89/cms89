@@ -526,6 +526,24 @@
 .site-home-setup .button {
     margin-top: 10px;
 }
+.site-error h1 {
+    font-size: clamp(2.6rem, 5vw, 4.4rem);
+}
+.site-error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+}
+.site-error-search {
+    display: grid;
+    gap: 8px;
+    max-width: 30rem;
+    margin-top: 36px;
+}
+.site-error-search label {
+    font-weight: 600;
+}
 .reading {
     padding-bottom: clamp(48px, 7vw, 88px);
 }

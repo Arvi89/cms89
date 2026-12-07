@@ -9,16 +9,17 @@
                 <p class="muted">{{ 'All server-side AI features use the same provider, model and API keys.'|trans }}</p>
             </div>
             {% if configuration %}
-                <a class="button" href="{{ path('admin_ai_provider_keys') }}">{{ 'Configure shared AI'|trans }}</a>
+                <a class="button" href="{{ path('admin_ai_provider_keys') }}">{{ 'Change provider and keys'|trans }}</a>
             {% endif %}
         </header>
         {% if configuration %}
             <section class="plugin-form-panel" aria-labelledby="ai-shared-status">
                 <header class="plugin-panel-heading">
                     <h2 id="ai-shared-status">{{ 'Shared configuration'|trans }}</h2>
-                    <span class="status-badge">{{ (configuration.enabled ? 'AI enabled' : 'AI paused')|trans }}</span>
+                    <span class="status-badge{{ status == 'ready' ? '' : ' status-badge-warning' }}">{{ {ready: 'AI enabled', paused: 'AI paused', 'key-needed': 'API key needed'}[status]|trans }}</span>
                 </header>
                 <p>{{ providers[configuration.provider].name }} · <code>{{ configuration.model }}</code></p>
+                {% if status == 'key-needed' %}<p class="form-alert" role="alert">{{ 'No %provider% API key is saved, so AI features can’t run. Add one under Change provider and keys.'|trans({'%provider%': providers[configuration.provider].name}) }}</p>{% endif %}
             </section>
         {% endif %}
         <div class="plugin-workspace-grid">
@@ -34,7 +35,7 @@
                                 </div>
                                 <div class="plugin-actions">
                                     <span class="status-badge">{{ usage.status|trans }}</span>
-                                    <a class="button button-secondary button-small" href="{{ usage.url }}" aria-label="{{ 'Settings for %plugin%'|trans({'%plugin%': usage.name|trans}) }}">{{ 'Settings'|trans }}</a>
+                                    {% if usage.url %}<a class="button button-secondary button-small" href="{{ usage.url }}" aria-label="{{ 'Settings for %plugin%'|trans({'%plugin%': usage.name|trans}) }}">{{ 'Settings'|trans }}</a>{% endif %}
                                 </div>
                             </li>
                         {% endfor %}
@@ -44,7 +45,7 @@
                 {% endif %}
             </section>
             <section class="panel" aria-labelledby="ai-key-status-title">
-                <header class="plugin-panel-heading"><h2 id="ai-key-status-title">{{ 'Shared server keys'|trans }}</h2></header>
+                <header class="plugin-panel-heading"><h2 id="ai-key-status-title">{{ 'API keys'|trans }}</h2></header>
                 {% if configuration %}
                     <ul class="plugin-records">
                         {% for provider_id, provider in providers %}

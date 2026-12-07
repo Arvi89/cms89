@@ -65,6 +65,26 @@ final class PluginAdminTest extends WebTestCase
         self::assertTrue(self::getContainer()->get(PluginManager::class)->isEnabled('contact-form'));
     }
 
+    public function testEnablingAnAiPluginWithoutAnApiKeySaysSoAndOtherPluginsDoNot(): void
+    {
+        $this->login();
+        $crawler = $this->browser->request('GET', '/admin/plugins');
+        $this->browser->submit($crawler->filter('[data-plugin-id="editorial-review"] form')->form());
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('.notice', 'Editorial review enabled.');
+        self::assertSelectorTextContains('.notice-warning', 'Its AI features need an API key. Add one in AI settings.');
+
+        $this->toggle();
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('.notice', 'Contact form enabled.');
+        self::assertSelectorNotExists('.notice-warning');
+
+        $this->browser->request('GET', '/admin/ai');
+        self::assertSelectorTextContains('[aria-labelledby="ai-shared-status"] .status-badge', 'API key needed');
+        self::assertSelectorTextContains('[aria-labelledby="ai-shared-status"] [role="alert"]', 'No OpenAI API key is saved');
+        self::assertSelectorTextContains('[data-ai-usage="editorial-review"] .status-badge', 'API key needed');
+    }
+
     public function testEachPluginShowsTheVersionComposerInstalled(): void
     {
         $this->login();

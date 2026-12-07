@@ -100,7 +100,10 @@ final class AiModerationHttpTest extends WebTestCase
     {
         $this->login();
         $this->browser->request('GET', '/admin/plugins/ai-moderation');
-        self::assertSelectorExists('select[name="ai_settings[processing]"] option[value="background"][selected]');
+        self::assertSelectorExists('select[name="ai_settings[processing]"] option[value="request"][selected]');
+        $this->browser->submitForm('Save AI settings', ['ai_settings[processing]' => 'background']);
+        self::assertSame('background', $this->plugins()->get('ai-moderation')->settings['processing']);
+        $this->browser->request('GET', '/admin/plugins/ai-moderation');
         $this->browser->submitForm('Save AI settings', ['ai_settings[processing]' => 'request']);
         self::assertResponseRedirects('/admin/plugins/ai-moderation', 303);
         self::assertSame('request', $this->plugins()->get('ai-moderation')->settings['processing']);

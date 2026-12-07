@@ -10,8 +10,10 @@
         disabled = false,
         draftBlocked = false,
         refresh = 0,
+        focusRequest = null,
         onbusy = () => {},
         onstate = () => {},
+        onfocused = () => {},
     } = $props();
     const id = $props.id();
     let state = $state.raw({ schedule: null, preview: null });
@@ -24,6 +26,9 @@
     let error = $state('');
     let copyMessage = $state('');
     let previewLink = $state(null);
+    let section = $state(null);
+    let dateField = $state(null);
+    let daysField = $state(null);
     let latestRead = 0;
     let schedule = $derived(state.schedule);
     let due = $derived(schedule?.status === 'scheduled' && Date.parse(schedule.at) <= Date.now());
@@ -88,6 +93,16 @@
         };
     });
 
+    // The toolbar asks for a field; it can only take focus once the state has loaded and enabled it.
+    $effect(() => {
+        if (!focusRequest || !loaded) return;
+        const field = focusRequest.field === 'share' ? daysField : dateField;
+        const target = field && !field.disabled ? field : section;
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView?.({ block: 'nearest' });
+        untrack(onfocused);
+    });
+
     async function copyPreviewLink() {
         const url = state.preview?.url;
         if (!url) return;
@@ -119,7 +134,7 @@
             ++latestRead;
             accept(updated);
             message = {
-                schedule: 'This saved version is scheduled.',
+                schedule: 'Scheduled. Your latest saved draft goes live at that time.',
                 cancel: 'Schedule cancelled. Your draft is kept.',
                 share: 'Preview link is ready. Anyone with this link can read this saved version.',
                 revoke: 'The preview link has been revoked.',
@@ -137,7 +152,13 @@
     }
 </script>
 
-<section id="publication" class="settings-section publication-panel" aria-label="Publication" tabindex="-1">
+<section
+    id="publication"
+    class="settings-section publication-panel"
+    aria-label="Publication"
+    tabindex="-1"
+    bind:this={section}
+>
     <details>
         <summary
             ><span>Publication</span>{#if schedule}<small>{scheduleStatus}</small>{:else if state.preview}<small
@@ -160,9 +181,7 @@
                     >{scheduleStatus}</span
                 >
                 {#if schedule.title}<strong>{schedule.title}</strong>{/if}
-                <p
-                    >Saved version {schedule.version} · <time datetime={schedule.at}>{display(schedule.at)}</time> · {timezone}</p
-                >
+                <p><time datetime={schedule.at}>{display(schedule.at)}</time> · {timezone}</p>
             </div>
             {#if schedule.error}<p class="danger-text">{schedule.error}</p>{/if}
             {#if schedule.status === 'paused'}
@@ -174,40 +193,37 @@
                     >This publication needs a new schedule. Check your draft and choose a future date and time.</p
                 >
             {:else if due}
-                <p class="settings-note">The saved version above is due to go live when the publisher next runs.</p>
+                <p class="settings-note">This is due and goes live in a moment.</p>
             {:else}
-                <p class="settings-note">The saved version above is queued to go live at this time.</p>
+                <p class="settings-note"
+                    >Your latest saved draft goes live at this time, including changes you save before then.</p
+                >
             {/if}
-            {#if !needsNewTime && (changed || version !== schedule.version)}
-                <p class="settings-note">Your draft has newer edits. Replace the schedule to include them.</p>
+            {#if !needsNewTime && changed}
+                <p class="settings-note">Save your draft to include your latest changes.</p>
             {/if}
         {:else if loaded}
             <p class="settings-note"
-                >Scheduling saves your draft and queues that version. Later edits stay in your draft.</p
+                >Choose when this goes live. Your latest saved draft is published at that time, so you can keep editing
+                until then.</p
             >
         {/if}
         <label for={id + '-at'}>Publish date and time</label>
         <input
             id={id + '-at'}
+            bind:this={dateField}
             type="datetime-local"
             bind:value={at}
             disabled={!loaded || disabled || busy || draftBlocked}
         />
-        <p class="microcopy"
-            >Times use {timezone}.{#if schedule}
-                Replacing the schedule saves and queues your current draft.{/if}</p
-        >
+        <p class="microcopy">Times use {timezone}.</p>
         <div class="publication-actions">
             <button
                 type="button"
                 class="button button-secondary button-small"
                 disabled={!loaded || disabled || busy || draftBlocked || !at}
                 onclick={() => act('schedule')}
-                >{needsNewTime
-                    ? 'Reschedule current draft'
-                    : schedule
-                      ? 'Replace schedule'
-                      : 'Schedule publication'}</button
+                >{needsNewTime ? 'Schedule again' : schedule ? 'Change time' : 'Schedule'}</button
             >
             {#if schedule}<button
                     type="button"
@@ -222,7 +238,11 @@
                 >A read-only snapshot. Updating the link replaces it and revokes the previous link. Forms are disabled.</p
             >
             <label for={id + '-days'}>Link expires after</label>
-            <select id={id + '-days'} bind:value={days} disabled={!loaded || disabled || busy || draftBlocked}
+            <select
+                id={id + '-days'}
+                bind:this={daysField}
+                bind:value={days}
+                disabled={!loaded || disabled || busy || draftBlocked}
                 ><option value={1}>1 day</option><option value={7}>7 days</option><option value={30}>30 days</option
                 ></select
             >

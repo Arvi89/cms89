@@ -5,6 +5,7 @@
     <link rel="stylesheet" href="{{ asset('bundles/cms89cms/content-library.css') }}">
 {% endblock %}
 {% block body %}
+    {% include '@blog/admin/_tabs.html.twig' with {current: 'posts'} only %}
     <div class="page-heading content-library-heading">
         <h1>Posts</h1>
         <div class="row-actions">

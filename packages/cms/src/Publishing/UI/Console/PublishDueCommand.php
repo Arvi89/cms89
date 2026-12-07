@@ -10,7 +10,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'cms89:publish-due', description: 'Publish saved scheduled snapshots that are due. Run every minute with cron; no worker is required.')]
+#[AsCommand(name: 'cms89:publish-due', description: 'Publish scheduled pages and posts that are due, using their latest saved draft. Run it every minute from cron for exact timing.')]
 final class PublishDueCommand extends Command
 {
     public function __construct(private readonly ManagePublications $publications)

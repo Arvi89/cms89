@@ -103,7 +103,7 @@ final class DocumentTest extends TestCase
         yield 'unsupported format version' => [['version' => 2, 'type' => 'doc'], 'Unsupported document format.'];
         yield 'unsafe block' => [
             ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'script']]],
-            'Unsupported block or text type.',
+            'Unsupported block or text type "script" inside "doc". Allowed here: paragraph, heading,',
         ];
         yield 'heading below the supported levels' => [
             ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'heading', 'attrs' => ['level' => 0]]]],

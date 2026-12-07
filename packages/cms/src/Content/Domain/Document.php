@@ -31,13 +31,13 @@ final readonly class Document
     public static function fromArray(array $data): self
     {
         if (1 !== ($data['version'] ?? null) || 'doc' !== ($data['type'] ?? null)) {
-            throw new UserFacingError('Unsupported document format.');
+            throw new UserFacingError('Unsupported document format. A document is {"version": 1, "type": "doc", "content": [...]}.');
         }
         if (strlen(json_encode($data, JSON_THROW_ON_ERROR)) > 250000) {
             throw new UserFacingError('This document is too large. Keep documents below 250 KB.');
         }
         $count = 0;
-        $clean = self::normalizeNode($data, 0, ['doc'], $count);
+        $clean = self::normalizeNode($data, 0, ['doc'], $count, null);
         $clean['version'] = 1;
         if (self::dynamicBlockCount($clean) > 10) {
             throw new UserFacingError('Use at most 10 dynamic content blocks in one document.');
@@ -47,14 +47,18 @@ final readonly class Document
     }
 
     /** @param list<string> $allowed */
-    private static function normalizeNode(array $node, int $depth, array $allowed, int &$count): array
+    private static function normalizeNode(array $node, int $depth, array $allowed, int &$count, ?string $parent): array
     {
         if ($depth > 12 || ++$count > 3000) {
             throw new UserFacingError('This document is too complex.');
         }
         $type = $node['type'] ?? null;
-        if (!is_string($type) || !in_array($type, $allowed, true)) {
-            throw new UserFacingError('Unsupported block or text type.');
+        if (!is_string($type) || '' === $type) {
+            throw new UserFacingError(sprintf('Each block needs a "type"%s.', null === $parent ? '' : ' inside "'.$parent.'"'));
+        }
+        if (!in_array($type, $allowed, true)) {
+            // Name the block and where it sits, so whoever wrote the document can fix that exact node.
+            throw new UserFacingError(sprintf('Unsupported block or text type "%s"%s. Allowed here: %s.', mb_substr($type, 0, 40), null === $parent ? '' : ' inside "'.$parent.'"', implode(', ', $allowed)));
         }
         if (isset($node['attrs']) && !is_array($node['attrs'])) {
             throw new UserFacingError('Invalid block attributes.');
@@ -365,7 +369,7 @@ final readonly class Document
             if (!is_array($child)) {
                 throw new UserFacingError('Invalid document node.');
             }
-            $result[] = self::normalizeNode($child, $depth + 1, $allowed, $count);
+            $result[] = self::normalizeNode($child, $depth + 1, $allowed, $count, $type);
         }
 
         return $result;

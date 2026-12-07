@@ -57,7 +57,7 @@ final class AiModerationQueueTest extends KernelTestCase
 
         $plugins = $container->get(PluginManager::class);
         $plugin = $plugins->get('ai-moderation');
-        $plugins->configure('ai-moderation', $plugin->version, [...$plugin->settings, 'action' => 'hold']);
+        $plugins->configure('ai-moderation', $plugin->version, [...$plugin->settings, 'action' => 'hold', 'processing' => 'background']);
         $plugins->enable('ai-moderation', $plugins->get('ai-moderation')->version);
         $container->get(ManageCommentSettings::class)->configure(false, 0);
         $this->readerId = $container->get(ManageUsers::class)->create(

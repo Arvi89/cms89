@@ -1,0 +1,10 @@
+{# The blog's admin screens share one menu entry, Posts, and switch between each other here. #}
+{% set tabs = [
+    {id: 'posts', label: 'Posts', url: path('admin_posts')},
+    {id: 'series', label: 'Series', url: path('admin_series')},
+    {id: 'category', label: 'Categories', url: path('admin_taxonomy_index', {type: 'category'})},
+    {id: 'tag', label: 'Tags', url: path('admin_taxonomy_index', {type: 'tag'})},
+] %}
+<nav class="section-tabs" aria-label="Blog">
+    {% for tab in tabs %}<a href="{{ tab.url }}"{% if tab.id == current %} aria-current="page"{% endif %}>{{ tab.label }}</a>{% endfor %}
+</nav>

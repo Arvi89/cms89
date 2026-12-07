@@ -63,6 +63,7 @@
     {% for message in app.flashes('success') %}
         <div class="notice" role="status">{{ icons.icon('check', 18) }}{{ message }}</div>
     {% endfor %}
+    {% for message in app.flashes('warning') %}<div class="notice notice-warning" role="status">{{ icons.icon('alert', 18) }}{{ message }}</div>{% endfor %}
     {% for message in app.flashes('error') %}<div class="form-alert" role="alert">{{ message }}</div>{% endfor %}
     {% set rendered_body %}{% block body %}{% endblock %}{% endset %}
     {{ rendered_body }}

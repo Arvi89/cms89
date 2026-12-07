@@ -1,0 +1,5 @@
+when@test:
+    cms89_cms:
+        publishing:
+            # Tests publish due schedules themselves, so a request never changes what they check.
+            publish_on_requests: false

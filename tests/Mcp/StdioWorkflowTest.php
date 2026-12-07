@@ -9,6 +9,7 @@ use App\Tests\Support\TestDatabase;
 use Cms89\Cms\Content\Contracts\PageEditor;
 use Cms89\Cms\Identity\Application\ManageUsers;
 use Cms89\Cms\Mcp\Application\Connections;
+use Composer\InstalledVersions;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -31,8 +32,12 @@ final class StdioWorkflowTest extends KernelTestCase
         $connection = self::getContainer()->get(Connections::class)->create($user->id, 'Desktop client', ['read', 'draft', 'preview'], 7, 'https://cms.example.test/site');
         $client = new McpStdioClient($connection['token'], $em->getConnection());
         try {
+            self::assertSame(['name' => 'CMS89', 'version' => InstalledVersions::getPrettyVersion('cms89/cms')], array_intersect_key($client->server['serverInfo'], ['name' => 0, 'version' => 0]));
             $list = $client->request('tools/list')['result']['tools'];
             $names = array_column($list, 'name');
+            $schemas = array_column($list, 'inputSchema', 'name');
+            self::assertSame(['type', 'title', 'document'], $schemas['create_draft']['required']);
+            self::assertArrayNotHasKey('required', $schemas['search_content']);
             self::assertContains('create_draft', $names);
             self::assertNotContains('publish', $names);
             self::assertNotContains('delete_content', $names);
@@ -48,6 +53,9 @@ final class StdioWorkflowTest extends KernelTestCase
             $args = ['requestId' => 'stdio-create', 'type' => 'page', 'title' => 'A composed draft', 'slug' => 'stdio-composed', 'document' => $doc];
             $created = McpStdioClient::data($client->tool('create_draft', $args));
             self::assertSame('draft', $created['status']);
+            self::assertSame('https://cms.example.test/site/admin/editor/pages/'.$created['id'], $created['editUrl']);
+            $quick = McpStdioClient::data($client->tool('create_draft', ['type' => 'post', 'title' => 'A quick note', 'document' => ['content' => $doc['content']]]));
+            self::assertSame('a-quick-note', $quick['slug']);
             self::assertSame($created, McpStdioClient::data($client->tool('create_draft', $args)));
             $read = McpStdioClient::data($client->tool('get_content', ['type' => 'page', 'id' => $created['id']]));
             $updated = McpStdioClient::data($client->tool('update_draft', ['requestId' => 'stdio-edit', 'type' => 'page', 'id' => $created['id'], 'expectedVersion' => $read['version'], 'changes' => ['title' => 'Revised through MCP']]));

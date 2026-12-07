@@ -187,7 +187,7 @@ final readonly class DoctrineBackupData implements BackupData
                     }
                     if ('publishing_schedules' === $table) {
                         $row['status'] = 'paused';
-                        $row['error'] = 'Restored from an archive. Review this saved version and schedule it again.';
+                        $row['error'] = 'Restored from an archive. Check the draft and schedule it again.';
                     }
                     if ('media_assets' === $table && isset($retainedMedia[$row['id']])) {
                         $existing = $retainedMedia[$row['id']];

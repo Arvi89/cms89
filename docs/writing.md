@@ -29,16 +29,19 @@ the published page or post. When there are newer changes in the draft, look for
 that link under **More**.
 
 The editor's back link returns to the same library search, status and results
-page, or to the Overview or Publishing queue you came from. It saves pending
+page, or to the Overview or Scheduled list you came from. It saves pending
 changes before returning. If the save fails, your work stays in the editor so
 you can retry. Revision history keeps the same return link after comparisons
 and restores.
 
-The Publication panel shows the saved version due to go live and its time in the
-site's timezone. Use **Replace schedule** to include later edits. In the Pages
-and Posts lists, **Manage schedule** opens that panel. **Publish now** asks for
+To publish later, open the arrow next to **Publish** and choose **Schedule for
+later**, then pick a date and time in the site's timezone. At that time the latest
+saved draft goes live, so you can keep editing until then. The toolbar shows when
+it is scheduled; select that to change the time or cancel. In the Pages and Posts
+lists, **Manage schedule** opens the same panel. **Publish now** asks for
 confirmation before publishing the current draft and cancelling the schedule.
-Use **Copy link** to share a read-only snapshot of a saved draft.
+**Share a preview link**, in the same menu, creates a read-only link to a saved
+draft for people without an account.
 
 When the Editorial review plugin is enabled, **Review draft** beside **Preview**
 saves pending edits and requests feedback on that version. Each suggestion quotes
@@ -280,7 +283,7 @@ Publishing preserves the original publication date; unpublishing removes the pos
 from the archive, its URL, and menu destinations. Deleting requires confirmation,
 CSRF protection, and the current version. Stale changes return 409.
 
-In **Navigation**, add the **Blog** destination to your menu, or choose a specific
+In **Homepage & menu**, add the **Blog** destination to your menu, or choose a specific
 post. The blog is not inserted into the menu automatically. Existing homepage and
 page menu choices stay intact. The root page slug **blog** is now reserved for the
 archive; post slugs have their own namespace below it.
@@ -294,7 +297,7 @@ Regular **Users** sign in to the public homepage when sign-in began from a prote
 admin URL. Signing in from a post’s comment section returns to that public post. They can sign out from the public header and cannot
 enter the workspace, edit posts/pages, or browse unpublished media. Staff retain
 their workspace sign-in flow. Administrators can create accounts, or enable verified public registration in
-**Account settings**. Categories/tags and RSS are available for the blog.
+**Registration**. Categories, tags and RSS are available for the blog.
 
 ## Editable Blog page and homepage
 
@@ -305,7 +308,7 @@ text, images, tables, and other rich blocks above the automatically paginated
 post list. Saving changes the draft; **Publish / Update live page** changes the
 public archive. Preview combines unsaved introductory content with live posts.
 
-Choose this page in **Navigation → Homepage** and save navigation to make the
+Choose this page under **Homepage & menu → Homepage** and save navigation to make the
 blog appear at /. Pagination then uses /?page=2; /blog?page=2 temporarily
 redirects to it with no-store. Post URLs stay /blog/{slug}. Existing legacy Blog
 menu targets and real page references resolve to the same canonical location;
@@ -440,7 +443,7 @@ Content and Blog depend only on its recording contract.
 
 ## Categories, tags and filtered feeds
 
-Use **Categories & tags** to maintain site-wide terms, then assign them in post
+Use the **Categories** and **Tags** tabs in **Posts** to maintain site-wide terms, then assign them in post
 settings. Terms use stable IDs; category/tag archives show published post
 assignments only. Renames retain assignments. Used terms cannot be removed until
 their draft/live assignments are cleared.
@@ -473,8 +476,8 @@ and insert a pattern at the cursor; slash insertion is a single undoable action.
 Patterns are shared among site editors. Each insertion creates an independent
 copy. To revise a pattern, select the updated blocks and choose **Save selected
 blocks**, then **Replace a saved pattern**. Confirm the updated blocks for future
-insertions. Manage names, preview content and remove patterns from **Patterns**
-in the workspace. Custom block limits still apply, so a pattern cannot add
+insertions. To rename, preview or remove patterns, choose **Manage patterns** in
+the editor's Patterns dialog. Custom block limits still apply, so a pattern cannot add
 a second paginated feed or exceed the page’s block limits.
 
 The Patterns module persists normalized document JSON and private media usage.

@@ -57,6 +57,23 @@
 .editor-actions-menu > summary::-webkit-details-marker {
     display: none;
 }
+/* Publish and its options read as one control: the arrow opens scheduling and preview sharing. */
+.publish-control {
+    display: inline-flex;
+    gap: 1px;
+}
+.publish-control.has-options > .button {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+.publish-options > summary.button {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    padding-inline: 9px;
+}
+.publish-options .editor-actions-menu-items {
+    min-width: 12rem;
+}
 .editor-actions-menu-items {
     position: absolute;
     z-index: 20;

@@ -1,7 +1,8 @@
 {% extends '@cms/base.html.twig' %}
-{% block title %}Post series · CMS89{% endblock %}
+{% block title %}Series · CMS89{% endblock %}
 {% block body %}
-<div class="page-heading"><div><h1>Post series</h1><p class="muted">Group posts in a reading order. Choose a series in each post's editor; only published posts appear to visitors.</p></div><a class="button" href="{{ path('admin_series_new') }}">Create series</a></div>
+{% include '@blog/admin/_tabs.html.twig' with {current: 'series'} only %}
+<div class="page-heading"><div><h1>Series</h1><p class="muted">Group posts in a reading order. Choose a series in each post's editor; only published posts appear to visitors.</p></div><a class="button" href="{{ path('admin_series_new') }}">Create series</a></div>
 <section class="table-wrap detail-card" tabindex="0">
 {% if items %}<table ><thead><tr><th>Series</th><th>Posts</th><th></th></tr></thead><tbody>{% for item in items %}<tr><td><strong>{{ item.title }}</strong><p class="microcopy">/blog/series/{{ item.slug }}</p></td><td>{{ item.count }}</td><td><a href="{{ path('admin_series_edit',{id:item.id}) }}">Edit and arrange →</a></td></tr>{% endfor %}</tbody></table>
 {% else %}<div class="empty-state"><h2>Turn related posts into a journey.</h2><p>Create a series, then assign posts from their editor settings.</p></div>{% endif %}

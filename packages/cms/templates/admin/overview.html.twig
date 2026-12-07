@@ -82,7 +82,7 @@
 
     <div class="desk-side">
         <section class="desk-panel" aria-labelledby="desk-publishing-title">
-            <header class="desk-panel-header"><h2 id="desk-publishing-title">Publishing</h2><a class="text-link" href="{{ path('admin_publishing') }}">View queue {{ ui.icon('arrow', 15) }}</a></header>
+            <header class="desk-panel-header"><h2 id="desk-publishing-title">Scheduled</h2><a class="text-link" href="{{ path('admin_publishing') }}">View all {{ ui.icon('arrow', 15) }}</a></header>
             {% if queue %}
                 <ul class="desk-list" role="list">
                     {% for item in queue %}

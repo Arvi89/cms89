@@ -33,7 +33,7 @@ final class AccountSettingsController extends AbstractController
             $data = $form->getData();
             try {
                 $settings->configure($data['registrationEnabled'], (int) $data['version']);
-                $this->addFlash('success', 'Account settings saved.');
+                $this->addFlash('success', 'Registration settings saved.');
 
                 return $this->redirectToRoute('admin_account_settings', status: 303);
             } catch (UserConflict $error) {

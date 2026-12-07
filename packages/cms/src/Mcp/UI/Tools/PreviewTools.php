@@ -20,13 +20,13 @@ final readonly class PreviewTools
     ) {
     }
 
-    #[McpTool(name: 'share_draft_preview', description: 'Create an expiring public preview of a saved draft. Anyone with the returned link can read that snapshot and its media. Requires preview scope and expectedVersion. Replaces and revokes any previous preview for this content. Reuse requestId only to retry the exact call.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false))]
+    #[McpTool(name: 'share_draft_preview', description: 'Create an expiring public preview of a saved draft. Anyone with the returned link can read that snapshot and its media. Requires preview scope and expectedVersion. Replaces and revokes any previous preview for this content.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false))]
     public function share(
-        #[Schema(maxLength: 80)] string $requestId,
         #[Schema(enum: ['page', 'post'])] string $type,
         #[Schema(pattern: '^[a-f0-9]{32}$')] string $id,
-        #[Schema(minimum: 1)] int $expectedVersion,
+        #[Schema(minimum: 1, description: 'The version returned by get_content or the last update.')] int $expectedVersion,
         #[Schema(minimum: 1, maximum: 30)] int $days = 7,
+        #[Schema(maxLength: 80, description: ContentTools::REQUEST_ID)] ?string $requestId = null,
     ): array {
         return $this->runner->write('preview', 'share_draft_preview', $requestId, compact('type', 'id', 'expectedVersion', 'days'), function () use ($type, $id, $expectedVersion, $days): array {
             $this->drafts->get($type, $id);
@@ -38,9 +38,9 @@ final readonly class PreviewTools
 
     #[McpTool(name: 'revoke_draft_preview', description: 'Revoke the active shared preview for this page or post. Requires preview scope. The saved draft is preserved.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false))]
     public function revoke(
-        #[Schema(maxLength: 80)] string $requestId,
         #[Schema(enum: ['page', 'post'])] string $type,
         #[Schema(pattern: '^[a-f0-9]{32}$')] string $id,
+        #[Schema(maxLength: 80, description: ContentTools::REQUEST_ID)] ?string $requestId = null,
     ): array {
         return $this->runner->write('preview', 'revoke_draft_preview', $requestId, compact('type', 'id'), function () use ($type, $id): array {
             $this->drafts->get($type, $id);

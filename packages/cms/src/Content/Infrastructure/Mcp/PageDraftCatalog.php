@@ -37,4 +37,9 @@ final readonly class PageDraftCatalog implements DraftCatalog
 
         return ['items' => $rows, 'total' => $total, 'offset' => $offset, 'limit' => $limit];
     }
+
+    public function slugInUse(string $slug): bool
+    {
+        return false !== $this->db->fetchOne('SELECT 1 FROM content_pages WHERE slug = ? OR published_slug = ?', [$slug, $slug]);
+    }
 }

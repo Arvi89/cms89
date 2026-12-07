@@ -2731,12 +2731,6 @@ parameters:
 			path: packages/cms/src/Mcp/Application/Drafts.php
 
 		-
-			message: '#^Property Cms89\\Cms\\Mcp\\Application\\Drafts\:\:\$catalogs type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/cms/src/Mcp/Application/Drafts.php
-
-		-
 			message: '#^Method Cms89\\Cms\\Mcp\\Application\\ToolRunner\:\:canonical\(\) has parameter \$value with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -2777,12 +2771,6 @@ parameters:
 			identifier: missingType.generics
 			count: 1
 			path: packages/cms/src/Mcp/Infrastructure/Security/StdioConnection.php
-
-		-
-			message: '#^Method Cms89\\Cms\\Mcp\\UI\\ClientSetup\:\:configurations\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/cms/src/Mcp/UI/ClientSetup.php
 
 		-
 			message: '#^Class Cms89\\Cms\\Mcp\\UI\\Form\\ConnectionType extends generic class Symfony\\Component\\Form\\AbstractType but does not specify its types\: TData$#'

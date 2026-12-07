@@ -180,8 +180,9 @@ final class AiModerationBackendTest extends KernelTestCase
         self::assertSame(2, $this->calls);
     }
 
-    public function testLegacySettingsKeepBackgroundProcessingAndBothModesAreValidated(): void
+    public function testNewSitesCheckDuringTheRequestLegacySettingsKeepBackgroundProcessingAndBothModesAreValidated(): void
     {
+        self::assertSame('request', $this->definition->normalizeSettings([])['processing']);
         self::assertSame('background', $this->definition->normalizeSettings(['action' => 'hold'])['processing']);
         self::assertSame('request', $this->definition->normalizeSettings(['processing' => 'request'])['processing']);
         $this->expectException(UserFacingError::class);

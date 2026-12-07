@@ -1,5 +1,5 @@
 <script>
-    // Confirms publishing immediately when a scheduled version is already queued.
+    // Confirms publishing immediately when the content is already scheduled.
     let { dialog = $bindable(), idPrefix, contentLabel, proposal, timezone, locked, onconfirm } = $props();
 </script>
 
@@ -7,11 +7,11 @@
     {#if proposal}
         <h2 id={idPrefix + '-publish-now-title'}>Publish this {contentLabel} now?</h2>
         {#if proposal.message}<p role="status">{proposal.message}</p>{/if}
-        <p>Publishing now saves your latest draft, makes it live, and cancels the queued version.</p>
+        <p>Publishing now saves your draft, makes it live straight away, and cancels the schedule.</p>
         <p>
             {#if proposal.schedule.title}<strong>{proposal.schedule.title}</strong> ·
             {/if}
-            Saved version {proposal.schedule.version} ·
+            Scheduled for
             <time datetime={proposal.schedule.at}
                 >{new Intl.DateTimeFormat(undefined, {
                     timeZone: timezone,
