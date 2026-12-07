@@ -117,6 +117,19 @@ php bin/console doctrine:migrations:migrate --no-interaction
 
 To write your own, see the [plugin guide](src/Plugins/README.md).
 
+### Removing a plugin
+
+1. Disable it under **Extensions → Plugins**. If other plugins depend on it, disable those first.
+2. Delete its blocks wherever you placed them. Visitors never see a removed plugin's blocks, but a page or post that still holds one can't be saved.
+3. Remove the package, then run the migrations:
+
+   ```sh
+   composer remove cms89/events
+   php bin/console doctrine:migrations:migrate --no-interaction
+   ```
+
+Flex removes the bundle from `config/bundles.php`, and Composer clears the cache. The plugin's tables and data stay in the database, so requiring the package again brings everything back. Until then, the migrate command warns that the plugin's executed migrations are "not registered" and carries on. That warning is expected.
+
 ## Production
 
 - Set a unique `APP_SECRET`, and keep `var/` on durable storage: it holds uploads, installed themes, plugin secrets and backups.
