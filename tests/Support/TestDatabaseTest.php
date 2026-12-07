@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use Cms89\Cms\Content\Application\CreatePage;
+use Cms89\Cms\Content\Application\PageInput;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class TestDatabaseTest extends KernelTestCase
@@ -22,6 +26,27 @@ final class TestDatabaseTest extends KernelTestCase
 
         self::assertSame(0, (int) $connection->fetchOne('PRAGMA synchronous'));
         self::assertSame('memory', $connection->fetchOne('PRAGMA journal_mode'));
+    }
+
+    public function testEveryResetLeavesEmptyTablesForTheCurrentMappings(): void
+    {
+        self::bootKernel();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $connection = $em->getConnection();
+        TestDatabase::reset($em);
+        (self::getContainer()->get(CreateAdministrator::class))('admin@example.test', 'test-password-123');
+        (self::getContainer()->get(CreatePage::class))(new PageInput('About us', 'about', 'Draft'));
+        self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM identity_users'));
+
+        // Later resets in the same run empty the tables instead of rebuilding them.
+        TestDatabase::reset($em);
+
+        foreach ((new SchemaTool($em))->getSchemaFromMetadata($em->getMetadataFactory()->getAllMetadata())->getTables() as $table) {
+            $name = $table->getObjectName()->toSQL($connection->getDatabasePlatform());
+            self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM '.$name), $name.' keeps rows from the previous test.');
+        }
+        (self::getContainer()->get(CreateAdministrator::class))('admin@example.test', 'test-password-123');
+        self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM identity_users'));
     }
 
     public function testAFileNamedLikeTheTestDatabaseOutsideTheProjectIsNeverReset(): void
