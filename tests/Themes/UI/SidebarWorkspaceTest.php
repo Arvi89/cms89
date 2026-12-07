@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\UI;
 
-use App\Themes\Application\RegisteredSidebarBlockTypes;
-use App\Themes\Application\ThemeAreaConfiguration;
-use App\Themes\Application\ThemeHomepageKind;
-use App\Themes\Application\ThemePreviewTargets;
-use App\Themes\Application\ThemeSidebarAssignments;
-use App\Themes\Application\ThemeSidebarConfiguration;
-use App\Themes\Contracts\Theme;
-use App\Themes\Contracts\ThemeDesign;
-use App\Themes\Contracts\ThemePreviewTarget;
-use App\Themes\Contracts\ThemeState;
-use App\Themes\UI\SidebarWorkspace;
+use Cms89\Cms\Themes\Application\RegisteredSidebarBlockTypes;
+use Cms89\Cms\Themes\Application\ThemeAreaConfiguration;
+use Cms89\Cms\Themes\Application\ThemeHomepageKind;
+use Cms89\Cms\Themes\Application\ThemePreviewTargets;
+use Cms89\Cms\Themes\Application\ThemeSidebarAssignments;
+use Cms89\Cms\Themes\Application\ThemeSidebarConfiguration;
+use Cms89\Cms\Themes\Contracts\Theme;
+use Cms89\Cms\Themes\Contracts\ThemeDesign;
+use Cms89\Cms\Themes\Contracts\ThemePreviewTarget;
+use Cms89\Cms\Themes\Contracts\ThemeState;
+use Cms89\Cms\Themes\UI\SidebarWorkspace;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;

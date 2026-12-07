@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Media\Infrastructure;
 
-use App\Media\Contracts\MediaFile;
-use App\Media\Infrastructure\Storage\GdImageVariants;
-use App\Shared\Error\UserFacingError;
+use Cms89\Cms\Media\Contracts\MediaFile;
+use Cms89\Cms\Media\Infrastructure\Storage\GdImageVariants;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;

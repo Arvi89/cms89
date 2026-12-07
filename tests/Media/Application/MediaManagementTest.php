@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Tests\Media\Application;
 
-use App\Media\Application\SiteMediaLibrary;
-use App\Media\Contracts\Event\MediaMoved;
-use App\Media\Contracts\MediaConflict;
-use App\Media\Contracts\MediaUsageLookup;
-use App\Media\Contracts\MediaUse;
-use App\Media\Domain\Asset;
-use App\Media\Domain\Folder;
-use App\Media\Infrastructure\Persistence\DoctrineMediaRepository;
-use App\Media\Infrastructure\Storage\LocalDocumentStorage;
-use App\Media\Infrastructure\Storage\LocalImageStorage;
-use App\Shared\Error\UserFacingError;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Media\Application\SiteMediaLibrary;
+use Cms89\Cms\Media\Contracts\Event\MediaMoved;
+use Cms89\Cms\Media\Contracts\MediaConflict;
+use Cms89\Cms\Media\Contracts\MediaUsageLookup;
+use Cms89\Cms\Media\Contracts\MediaUse;
+use Cms89\Cms\Media\Domain\Asset;
+use Cms89\Cms\Media\Domain\Folder;
+use Cms89\Cms\Media\Infrastructure\Persistence\DoctrineMediaRepository;
+use Cms89\Cms\Media\Infrastructure\Storage\LocalDocumentStorage;
+use Cms89\Cms\Media\Infrastructure\Storage\LocalImageStorage;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
 use Doctrine\ORM\ORMSetup;
@@ -43,7 +43,7 @@ final class MediaManagementTest extends KernelTestCase
         file_put_contents($this->image, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1cAAAAASUVORK5CYII='));
         $config = ORMSetup::createConfig(isDevMode: true);
         $config->setMetadataDriverImpl(new SimplifiedXmlDriver([
-            dirname(__DIR__, 3).'/src/Media/Infrastructure/Persistence/Mapping' => 'App\Media\Domain',
+            dirname(__DIR__, 3).'/packages/cms/src/Media/Infrastructure/Persistence/Mapping' => 'Cms89\Cms\Media\Domain',
         ]));
         $config->enableNativeLazyObjects(true);
         $this->em = new EntityManager(TestDatabase::isolatedSqlite($this->directory.'/media.db'), $config);

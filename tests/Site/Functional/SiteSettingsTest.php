@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Site\Functional;
 
-use App\Content\Contracts\PageEditor;
-use App\Identity\Application\CreateAdministrator;
-use App\Identity\Application\ManageUsers;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
+use Cms89\Cms\Identity\Application\ManageUsers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -81,7 +81,7 @@ final class SiteSettingsTest extends WebTestCase
         self::assertSame('/welcome', $targets[$published]['url']);
         self::assertNull($targets[$draft]['url']);
         self::assertSame('/admin/editor/pages/'.$published, $targets[$published]['editUrl']);
-        self::assertSelectorExists('script[type="module"][src^="/editor/editor.js?v="]');
+        self::assertSelectorExists('script[type="module"][src^="/bundles/cms89cms/editor/editor.js?v="]');
     }
 
     public function testHomepageProposalKeepsSavedSettingsUntilAnAdministratorSaves(): void

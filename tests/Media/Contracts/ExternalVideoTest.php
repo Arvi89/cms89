@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Media\Contracts;
 
-use App\Media\Contracts\ExternalVideo;
-use App\Shared\Error\UserFacingError;
+use Cms89\Cms\Media\Contracts\ExternalVideo;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 

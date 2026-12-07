@@ -1,0 +1,13 @@
+{% import '@cms/_icons.html.twig' as ui %}
+<div class="library-toolbar content-library-toolbar">
+    <nav class="filters" data-library-status-links aria-label="Filter {{ plural }} by status">
+        {% for status, label in {all: 'All', published: 'Published', draft: 'Drafts'} %}
+            <a class="filter{{ status == query.status ? ' active' : '' }}" data-library-filter="{{ status }}" href="{{ path(route, query.parameters(1, status)) }}"{% if status == query.status %} aria-current="page"{% endif %}>{{ label }} <span>{{ library.counts[status] }}</span></a>
+        {% endfor %}
+    </nav>
+    <form role="search" method="get" action="{{ path(route) }}" data-library-query>
+        {% if query.status != 'all' %}<input type="hidden" name="status" value="{{ query.status }}">{% endif %}
+        <label class="search-field">{{ ui.icon('search', 17) }}<span class="sr-only">Search {{ plural }}</span><input type="search" name="q" value="{{ query.q }}" maxlength="200" placeholder="Search {{ plural }}…" autocomplete="off" data-library-search></label>
+        <button class="button button-secondary button-small" type="submit">Search</button>
+    </form>
+</div>

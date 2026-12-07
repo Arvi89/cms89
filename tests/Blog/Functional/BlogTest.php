@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Blog\Functional;
 
-use App\Blog\Contracts\EditorPost;
-use App\Blog\Contracts\PostEditor;
-use App\Content\Domain\Document;
-use App\Content\Domain\Page;
-use App\Content\Domain\PageRepository;
-use App\Identity\Application\ManageUsers;
-use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Contracts\EditorPost;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Content\Domain\Document;
+use Cms89\Cms\Content\Domain\Page;
+use Cms89\Cms\Content\Domain\PageRepository;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -96,7 +96,7 @@ final class BlogTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Blog');
         self::assertSelectorTextContains('.blog-empty', 'published');
-        self::assertSelectorNotExists('script[src^="/editor/"], script[src^="/cms.js"]');
+        self::assertSelectorNotExists('script[src^="/editor/"], script[src^="/bundles/cms89cms/cms.js"]');
         $this->browser->request('GET', '/admin/posts');
         self::assertResponseRedirects('http://localhost/login');
         $this->login('visitor@example.test');
@@ -151,7 +151,7 @@ final class BlogTest extends WebTestCase
         self::assertSelectorTextContains('.rich-document', 'The story body.');
         $this->browser->request('GET', '/blog');
         self::assertSelectorTextContains('.blog-card', 'A short introduction.');
-        self::assertSelectorNotExists('script[src^="/editor/"], script[src^="/cms.js"]');
+        self::assertSelectorNotExists('script[src^="/editor/"], script[src^="/bundles/cms89cms/cms.js"]');
 
         $post = $this->save($post['version'], 'Private replacement title', 'changed-story', 'Private replacement excerpt.');
         self::assertResponseIsSuccessful();

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Patterns\UI\Http;
 
-use App\Identity\Application\CreateAdministrator;
-use App\Identity\Application\ManageUsers;
-use App\Patterns\Contracts\PatternLibrary;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Patterns\Contracts\PatternLibrary;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

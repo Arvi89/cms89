@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Window } from 'happy-dom';
 
-const source = readFileSync(new URL('../../public/cms.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../../packages/cms/public/cms.js', import.meta.url), 'utf8');
 function userDirectory(t, search = '') {
     const window = new Window({ url: 'https://cms.test/admin/users' });
     t.after(() => window.close());

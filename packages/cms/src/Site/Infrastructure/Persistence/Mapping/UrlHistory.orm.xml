@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+ <entity name="Cms89\Cms\Site\Domain\UrlHistory" table="site_url_history">
+  <id name="path" type="string" length="255"/>
+  <field name="targetType" type="string" length="50" column="target_type"/>
+  <field name="targetId" type="string" length="32" column="target_id"/>
+  <field name="recordedAt" type="datetime_immutable" column="recorded_at"/>
+ </entity>
+</doctrine-mapping>

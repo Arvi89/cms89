@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Comments\Contracts\Event\CommentSubmitted;
+use Cms89\Cms\Comments\Contracts\Event\CommentSubmitted;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 #[AsEventListener(event: CommentSubmitted::class)]

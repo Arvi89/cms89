@@ -4,21 +4,9 @@ framework:
             default_serializer: messenger.transport.symfony_serializer
         failure_transport: failed
         transports:
-            ai_moderation:
-                dsn: 'doctrine://default'
-                options:
-                    queue_name: ai_moderation
-                    auto_setup: false
-                    redeliver_timeout: 120
-                retry_strategy:
-                    max_retries: 2
-                    delay: 30000
-                    multiplier: 2
-                    max_delay: 120000
+            # Plugins add their own transports (the AI moderation plugin adds ai_moderation).
             failed:
                 dsn: 'doctrine://default'
                 options:
                     queue_name: failed
                     auto_setup: false
-        routing:
-            'Cms89\AiModeration\Application\CheckComment': ai_moderation

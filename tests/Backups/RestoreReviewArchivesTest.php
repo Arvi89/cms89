@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Backups;
 
-use App\Backups\Application\ArchiveReader;
-use App\Backups\Application\BackupData;
-use App\Backups\Application\RestoreReviewArchives;
-use App\Backups\Application\RestoreReviewUnavailable;
-use App\Backups\Application\SiteBackups;
+use Cms89\Cms\Backups\Application\ArchiveReader;
+use Cms89\Cms\Backups\Application\BackupData;
+use Cms89\Cms\Backups\Application\RestoreReviewArchives;
+use Cms89\Cms\Backups\Application\RestoreReviewUnavailable;
+use Cms89\Cms\Backups\Application\SiteBackups;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;

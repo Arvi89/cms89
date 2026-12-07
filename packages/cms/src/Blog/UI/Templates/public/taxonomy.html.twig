@@ -1,0 +1,12 @@
+{% extends '@cms/public_base.html.twig' %}
+{% set sidebar_content_kind = 'archive' %}
+{% import '@cms/_seo.html.twig' as search %}
+{% block title %}{{ term.name }}{{ page_number > 1 ? ' · Page ' ~ page_number : '' }} · {{ site_identity().name }}{% endblock %}
+{% block page_meta %}{{ search.meta({}, term.name, 'Posts about ' ~ term.name ~ '.', page_number > 1 ? url(archive_route, {slug:term.slug,page:page_number}) : url(archive_route, {slug:term.slug})) }}{% endblock %}
+{% block body %}
+{% set back_link %}<a class="back-link" href="{{ path('blog_index') }}">← All posts</a>{% endset %}
+{% set heading %}<header class="blog-heading"><p class="eyebrow">{{ term.type|capitalize }}</p><h1>{{ term.name }}</h1><p>Explore related stories.</p></header>{% endset %}
+{% set content %}{% include feed_template %}{% endset %}
+{% set fallback %}<section class="blog-archive">{{ back_link }}{{ heading }}{{ content }}</section>{% endset %}
+{{ theme_render('archive', {archive:{title:term.name,kind:term.type,page:page_number,showTitle:true,showDate:false},urls:{home:path('cms89_home'),blog:path('blog_index')}}, {backLink:back_link,header:heading,content:content}, fallback) }}
+{% endblock %}

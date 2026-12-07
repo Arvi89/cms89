@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Mcp;
 
-use App\Content\Contracts\PageEditor;
-use App\Identity\Application\ManageUsers;
-use App\Mcp\Application\Connections;
 use App\Tests\Support\McpStdioClient;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Mcp\Application\Connections;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 

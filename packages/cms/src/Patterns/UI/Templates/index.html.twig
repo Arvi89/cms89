@@ -1,0 +1,11 @@
+{% extends '@cms/base.html.twig' %}
+{% block title %}Patterns · CMS89{% endblock %}
+{% block body %}
+<div class="page-heading"><div><h1>Patterns</h1><p class="muted">Save sections and groups of blocks to reuse across your site. Each insertion creates an independent copy.</p></div></div>
+<section class="library pattern-library" aria-label="Saved patterns">
+<form method="get" class="library-toolbar"><label>Search patterns<input type="search" name="search" value="{{ query.search }}" maxlength="100"></label><button class="button button-secondary" type="submit">Search</button></form>
+{% if patterns.items is empty %}<div class="empty-state"><h2>{{ query.search ? 'No matching patterns.' : 'Keep a good idea close.' }}</h2>{% if query.search %}<p>Try another name or clear your search.</p><a class="button button-secondary" href="{{ path('admin_patterns') }}">Clear search</a>{% else %}<p>Open a page or post, choose a block’s settings, and select Save as pattern.</p>{% endif %}</div>
+{% else %}<div class="table-wrap" tabindex="0" role="region" aria-label="Patterns table"><table><thead><tr><th scope="col">Pattern</th><th scope="col">Blocks</th><th scope="col">Updated</th><th scope="col">Actions</th></tr></thead><tbody>{% for pattern in patterns.items %}<tr><td><a class="page-title" href="{{ path('admin_pattern_edit', {id: pattern.id}) }}">{{ pattern.name }}</a></td><td>{{ pattern.blocks }}</td><td>{{ pattern.updatedAt|date('M j, Y, H:i') }}</td><td><a class="button button-secondary button-small" href="{{ path('admin_pattern_edit', {id: pattern.id}) }}">Manage</a></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<div class="library-footer"><span>{{ patterns.total }} {{ patterns.total == 1 ? 'pattern' : 'patterns' }}</span><nav class="pattern-pagination" aria-label="Pattern pages">{% if query.offset > 0 %}<a class="button button-secondary button-small" rel="prev" href="{{ path('admin_patterns', {search: query.search, offset: max(0, query.offset - query.limit)}) }}">Previous</a>{% endif %} {% if query.offset + query.limit < patterns.total %}<a class="button button-secondary button-small" rel="next" href="{{ path('admin_patterns', {search: query.search, offset: query.offset + query.limit}) }}">Next</a>{% endif %}</nav></div>
+</section>
+{% endblock %}

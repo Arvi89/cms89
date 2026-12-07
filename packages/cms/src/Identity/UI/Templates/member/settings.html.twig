@@ -1,0 +1,16 @@
+{% extends '@cms/base.html.twig' %}
+{% block title %}Account settings · {{ site_identity().name }}{% endblock %}
+{% block body %}
+<div class="page-heading"><div><h1>Account settings</h1><p class="muted">Choose whether visitors can join your site.</p></div></div>
+{% if mail_delivery_disabled %}<p class="form-alert" role="status">Email delivery is disabled in this environment. Configure MAILER_DSN, MAILER_FROM, and DEFAULT_URI before opening registration to visitors. Development messages can be inspected in Symfony’s profiler.</p>{% endif %}
+<div class="editor-card">
+{{ form_start(form, {attr: {class: 'member-form', 'data-admin-unsaved': form.vars.submitted ? 'true' : 'false'}}) }}
+    <div class="editor-fields">
+        {{ form_errors(form) }}
+        {{ form_rest(form) }}
+        <p class="microcopy">Public accounts always have the User role and require email verification. Only administrators can grant staff roles. Existing accounts can still sign in when registration is closed.</p>
+    </div>
+    <div class="editor-savebar"><a class="text-link" href="{{ path('admin_users') }}">Users</a><button class="button" type="submit">Save account settings</button></div>
+{{ form_end(form) }}
+</div>
+{% endblock %}

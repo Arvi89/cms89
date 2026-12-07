@@ -16,12 +16,12 @@ function presentation(t, name, width) {
     const window = new Window({ width, height: 900 });
     t.after(() => window.close());
     const { document } = window;
-    const manifest = JSON.parse(read('themes/' + name + '/theme.json'));
+    const manifest = JSON.parse(read('packages/cms/themes/' + name + '/theme.json'));
     const styles = [
-        'public/foundation.css',
-        'public/site.css',
-        'public/document.css',
-        ...manifest.styles.map((path) => 'themes/' + name + '/' + path),
+        'packages/cms/public/foundation.css',
+        'packages/cms/public/site.css',
+        'packages/cms/public/document.css',
+        ...manifest.styles.map((path) => 'packages/cms/themes/' + name + '/' + path),
     ];
     document.head.innerHTML = styles.map((path) => '<style>' + read(path) + '</style>').join('');
     document.body.className = 'public-layout theme-' + name;

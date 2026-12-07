@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Application;
 
-use App\Blog\Application\BlogDiscovery;
-use App\Blog\Contracts\DiscoveredPost;
-use App\Blog\Contracts\PostSearchResults;
-use App\Blog\Infrastructure\Themes\BlogThemePreviewTargets;
-use App\Content\Contracts\PageMissing;
-use App\Content\Contracts\PublishedPage;
-use App\Content\Contracts\PublishedPages;
-use App\Content\Domain\Page;
-use App\Content\Infrastructure\Themes\PageThemePreviewTargets;
-use App\Site\Contracts\SiteNavigation;
-use App\Themes\Application\AvailableThemePreviews;
+use Cms89\Cms\Blog\Application\BlogDiscovery;
+use Cms89\Cms\Blog\Contracts\DiscoveredPost;
+use Cms89\Cms\Blog\Contracts\PostSearchResults;
+use Cms89\Cms\Blog\Infrastructure\Themes\BlogThemePreviewTargets;
+use Cms89\Cms\Content\Contracts\PageMissing;
+use Cms89\Cms\Content\Contracts\PublishedPage;
+use Cms89\Cms\Content\Contracts\PublishedPages;
+use Cms89\Cms\Content\Domain\Page;
+use Cms89\Cms\Content\Infrastructure\Themes\PageThemePreviewTargets;
+use Cms89\Cms\Site\Contracts\SiteNavigation;
+use Cms89\Cms\Themes\Application\AvailableThemePreviews;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -91,7 +91,7 @@ final class PublishedThemePreviewsTest extends KernelTestCase
     private function urls(): UrlGenerator
     {
         $routes = new RouteCollection();
-        $routes->add('app_home', new Route('/'));
+        $routes->add('cms89_home', new Route('/'));
         $routes->add('public_page', new Route('/{slug}'));
         $routes->add('blog_index', new Route('/blog'));
         $routes->add('blog_post', new Route('/blog/{slug}'));

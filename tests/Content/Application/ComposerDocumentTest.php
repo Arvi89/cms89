@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Application;
 
-use App\Content\Domain\Document;
-use App\Media\Contracts\ExternalEmbed;
-use App\Shared\Error\UserFacingError;
+use Cms89\Cms\Content\Domain\Document;
+use Cms89\Cms\Media\Contracts\ExternalEmbed;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
@@ -206,7 +206,9 @@ final class ComposerDocumentTest extends KernelTestCase
 
     private function render(array $document, array $context = []): string
     {
-        $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 3).'/templates'), ['autoescape' => 'html', 'strict_variables' => true]);
+        $loader = new FilesystemLoader(dirname(__DIR__, 3).'/packages/cms/templates');
+        $loader->addPath(dirname(__DIR__, 3).'/packages/cms/templates', 'cms');
+        $twig = new Environment($loader, ['autoescape' => 'html', 'strict_variables' => true]);
         $twig->addFunction(new TwigFunction('document_context', static fn (array $document, array $context): array => $context));
         $twig->addFunction(new TwigFunction('document_gallery', static fn (array $attributes): array => $attributes));
         $twig->addFunction(new TwigFunction('composer_embed', static function (string $url): array {
@@ -218,6 +220,6 @@ final class ComposerDocumentTest extends KernelTestCase
         $twig->addFunction(new TwigFunction('path', static fn (): string => '/media/image'));
         $twig->addFunction(new TwigFunction('video_embed_url', static fn (): ?string => null));
 
-        return $twig->createTemplate('{% import "document.html.twig" as rich %}{{ rich.node(document, context) }}')->render(['document' => $document, 'context' => $context]);
+        return $twig->createTemplate('{% import "@cms/document.html.twig" as rich %}{{ rich.node(document, context) }}')->render(['document' => $document, 'context' => $context]);
     }
 }

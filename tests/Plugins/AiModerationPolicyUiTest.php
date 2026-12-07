@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Identity\Application\ManageUsers;
-use App\Plugins\Contracts\PluginManager;
 use App\Tests\Support\UsesIsolatedAiDatabase;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Plugins\Contracts\PluginManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

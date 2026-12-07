@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Comments\Functional;
 
-use App\Blog\Contracts\PostEditor;
-use App\Comments\Application\CommentQueries;
-use App\Comments\Application\CommentView;
-use App\Comments\Application\ModerateComment;
-use App\Comments\Application\SubmitComment;
-use App\Comments\Contracts\CommentModeration;
-use App\Identity\Application\ManageUsers;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Comments\Application\CommentQueries;
+use Cms89\Cms\Comments\Application\CommentView;
+use Cms89\Cms\Comments\Application\ModerateComment;
+use Cms89\Cms\Comments\Application\SubmitComment;
+use Cms89\Cms\Comments\Contracts\CommentModeration;
+use Cms89\Cms\Identity\Application\ManageUsers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

@@ -15,4 +15,5 @@ return [
     Cms89\Classifieds\Cms89ClassifiedsBundle::class => ['all' => true],
     Cms89\Directory\Cms89DirectoryBundle::class => ['all' => true],
     Cms89\Events\Cms89EventsBundle::class => ['all' => true],
+    Cms89\Cms\Cms89CmsBundle::class => ['all' => true],
 ];

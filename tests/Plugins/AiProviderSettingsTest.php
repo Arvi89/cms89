@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Identity\Domain\User;
-use App\Identity\Domain\UserRepository;
-use App\Identity\Infrastructure\Security\SecurityUser;
-use App\Plugins\Contracts\AiAccountModels;
-use App\Plugins\Contracts\PluginManager;
-use App\Plugins\Contracts\PluginSecrets;
-use App\Plugins\Infrastructure\Ai\ProviderAccountModels;
 use App\Tests\Support\UsesIsolatedAiDatabase;
 use Cms89\AiModeration\Application\ProviderCredentials;
+use Cms89\Cms\Identity\Domain\User;
+use Cms89\Cms\Identity\Domain\UserRepository;
+use Cms89\Cms\Identity\Infrastructure\Security\SecurityUser;
+use Cms89\Cms\Plugins\Contracts\AiAccountModels;
+use Cms89\Cms\Plugins\Contracts\PluginManager;
+use Cms89\Cms\Plugins\Contracts\PluginSecrets;
+use Cms89\Cms\Plugins\Infrastructure\Ai\ProviderAccountModels;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Editor\Functional;
 
-use App\Identity\Application\CreateAdministrator;
-use App\Media\Contracts\MediaLibrary;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
+use Cms89\Cms\Media\Contracts\MediaLibrary;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -62,8 +62,8 @@ final class MediaAdminTest extends WebTestCase
         self::assertSelectorExists('nav#workspace-navigation a[href="/admin/pages"]:not([aria-current])');
         self::assertSelectorTextContains('.breadcrumbs', 'Media');
         self::assertSelectorTextNotContains('.breadcrumbs', 'Edit page');
-        self::assertSelectorExists('script[type="module"][src^="/editor/editor.js?v="]');
-        self::assertSelectorExists('link[rel="stylesheet"][href^="/editor/editor.css?v="]');
+        self::assertSelectorExists('script[type="module"][src^="/bundles/cms89cms/editor/editor.js?v="]');
+        self::assertSelectorExists('link[rel="stylesheet"][href^="/bundles/cms89cms/editor/editor.css?v="]');
         $config = json_decode($crawler->filter('[data-media-config]')->attr('data-media-config'), true, flags: JSON_THROW_ON_ERROR);
         self::assertNotEmpty($config['csrf']);
         self::assertArrayNotHasKey('page', $config);

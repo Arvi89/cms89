@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Application;
 
-use App\Themes\Application\ManageThemes;
-use App\Themes\Application\RegisteredSidebarBlockTypes;
-use App\Themes\Application\ThemeAreaConfiguration;
-use App\Themes\Application\ThemePackages;
-use App\Themes\Application\ThemeTemplateValidator;
-use App\Themes\Contracts\SidebarBlockType;
-use App\Themes\Contracts\Theme;
-use App\Themes\Contracts\ThemeCatalog;
-use App\Themes\Contracts\ThemeConflict;
-use App\Themes\Contracts\ThemeDesign;
-use App\Themes\Contracts\ThemeInvalid;
-use App\Themes\Infrastructure\Media\ThemeAreaMediaUsageProvider;
-use App\Themes\Infrastructure\Persistence\DoctrineThemeSettingsRepository;
-use App\Themes\Infrastructure\Rendering\ThemeContext;
+use Cms89\Cms\Themes\Application\ManageThemes;
+use Cms89\Cms\Themes\Application\RegisteredSidebarBlockTypes;
+use Cms89\Cms\Themes\Application\ThemeAreaConfiguration;
+use Cms89\Cms\Themes\Application\ThemePackages;
+use Cms89\Cms\Themes\Application\ThemeTemplateValidator;
+use Cms89\Cms\Themes\Contracts\SidebarBlockType;
+use Cms89\Cms\Themes\Contracts\Theme;
+use Cms89\Cms\Themes\Contracts\ThemeCatalog;
+use Cms89\Cms\Themes\Contracts\ThemeConflict;
+use Cms89\Cms\Themes\Contracts\ThemeDesign;
+use Cms89\Cms\Themes\Contracts\ThemeInvalid;
+use Cms89\Cms\Themes\Infrastructure\Media\ThemeAreaMediaUsageProvider;
+use Cms89\Cms\Themes\Infrastructure\Persistence\DoctrineThemeSettingsRepository;
+use Cms89\Cms\Themes\Infrastructure\Rendering\ThemeContext;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
@@ -43,7 +43,7 @@ final class ThemeAreasTest extends KernelTestCase
     {
         $config = ORMSetup::createConfig(true);
         $config->enableNativeLazyObjects(true);
-        $config->setMetadataDriverImpl(new SimplifiedXmlDriver([dirname(__DIR__, 3).'/src/Themes/Infrastructure/Persistence/Mapping' => 'App\Themes\Domain']));
+        $config->setMetadataDriverImpl(new SimplifiedXmlDriver([dirname(__DIR__, 3).'/packages/cms/src/Themes/Infrastructure/Persistence/Mapping' => 'Cms89\Cms\Themes\Domain']));
         $this->em = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]), $config);
         (new SchemaTool($this->em))->createSchema($this->em->getMetadataFactory()->getAllMetadata());
         $this->configuration = new ThemeAreaConfiguration(new RegisteredSidebarBlockTypes([new AreaTestBlockType()]));

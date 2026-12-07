@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Functional;
 
-use App\Blog\Application\ManageTaxonomy;
-use App\Blog\Contracts\PostEditor;
-use App\Identity\Application\CreateAdministrator;
-use App\Media\Contracts\MediaLibrary;
 use App\Tests\Support\TestDatabase;
-use App\Themes\Application\ThemeManager;
+use Cms89\Cms\Blog\Application\ManageTaxonomy;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
+use Cms89\Cms\Media\Contracts\MediaLibrary;
+use Cms89\Cms\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

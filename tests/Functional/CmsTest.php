@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
-use App\Blog\Contracts\PostEditor;
-use App\Content\Application\CreatePage;
-use App\Content\Application\PageInput;
-use App\Content\Application\PageQueries;
-use App\Content\Contracts\PageEditor;
-use App\Content\Domain\PageStatus;
-use App\Identity\Application\CreateAdministrator;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Content\Application\CreatePage;
+use Cms89\Cms\Content\Application\PageInput;
+use Cms89\Cms\Content\Application\PageQueries;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Content\Domain\PageStatus;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -77,11 +77,11 @@ final class CmsTest extends WebTestCase
         foreach (['/', '/login'] as $path) {
             $this->browser->request('GET', $path);
             self::assertResponseIsSuccessful();
-            self::assertSelectorNotExists('script[src^="/cms.js"], script[src^="/editor/"]');
+            self::assertSelectorNotExists('script[src^="/bundles/cms89cms/cms.js"], script[src^="/editor/"]');
         }
 
         $this->signIn();
-        self::assertSelectorExists('script[src^="/cms.js?"][defer]');
+        self::assertSelectorExists('script[src^="/bundles/cms89cms/cms.js?"][defer]');
     }
 
     public function testCreateEditPublishUnpublishAndDelete(): void
@@ -108,7 +108,7 @@ final class CmsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'About our team');
         self::assertSelectorNotExists('.page-content script');
-        self::assertSelectorNotExists('script[src^="/cms.js"], script[src^="/editor/"]');
+        self::assertSelectorNotExists('script[src^="/bundles/cms89cms/cms.js"], script[src^="/editor/"]');
         self::assertStringContainsString('&lt;script&gt;', $this->browser->getResponse()->getContent());
         $this->browser->request('GET', '/');
         self::assertSelectorNotExists('a[href="/about"]');

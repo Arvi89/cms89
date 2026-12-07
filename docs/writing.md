@@ -177,7 +177,7 @@ in var/files_<environment>, and metadata in media_assets/media_folders. Back up
 both directories with the database. External videos store their canonical URL
 and provider, not a downloaded copy. Existing image URLs and metadata are retained.
 The idempotent legacy-image importer remains available:
-php8.4 bin/console app:media:import-existing
+php8.4 bin/console cms89:media:import-existing
 
 Uploaded files stay private until a live page, post, or theme area references them.
 Public access remains while any published use exists, then is revoked after the

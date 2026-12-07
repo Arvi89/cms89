@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Plugins\Contracts\AiAccountModels;
+use Cms89\Cms\Plugins\Contracts\AiAccountModels;
 
 final class FixtureAiAccountModels implements AiAccountModels
 {

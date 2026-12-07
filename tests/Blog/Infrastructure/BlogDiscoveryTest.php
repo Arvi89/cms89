@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Blog\Infrastructure;
 
-use App\Blog\Application\EditPosts;
-use App\Blog\Application\ManageTaxonomy;
-use App\Blog\Contracts\EditorPost;
-use App\Blog\Infrastructure\Media\PostMediaReferences;
-use App\Blog\Infrastructure\Persistence\DoctrineBlogDiscovery;
-use App\Blog\Infrastructure\Persistence\DoctrinePostRepository;
-use App\Blog\Infrastructure\Persistence\DoctrineTaxonomyRepository;
-use App\Blog\Infrastructure\Persistence\PostTaxonomyReferences;
-use App\Blog\Infrastructure\Persistence\TaxonomyDirectory;
-use App\Content\Contracts\DocumentFormat;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Application\EditPosts;
+use Cms89\Cms\Blog\Application\ManageTaxonomy;
+use Cms89\Cms\Blog\Contracts\EditorPost;
+use Cms89\Cms\Blog\Infrastructure\Media\PostMediaReferences;
+use Cms89\Cms\Blog\Infrastructure\Persistence\DoctrineBlogDiscovery;
+use Cms89\Cms\Blog\Infrastructure\Persistence\DoctrinePostRepository;
+use Cms89\Cms\Blog\Infrastructure\Persistence\DoctrineTaxonomyRepository;
+use Cms89\Cms\Blog\Infrastructure\Persistence\PostTaxonomyReferences;
+use Cms89\Cms\Blog\Infrastructure\Persistence\TaxonomyDirectory;
+use Cms89\Cms\Content\Contracts\DocumentFormat;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;

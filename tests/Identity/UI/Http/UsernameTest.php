@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Identity\UI\Http;
 
-use App\Identity\Application\ManageUsers;
-use App\Identity\Application\RegistrationSettings;
-use App\Identity\Domain\UserRepository;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Identity\Application\RegistrationSettings;
+use Cms89\Cms\Identity\Domain\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Rendering;
 
-use App\Blog\Contracts\PostEditor;
-use App\Content\Contracts\PageEditor;
-use App\Content\Domain\Document;
-use App\Content\Domain\Page;
-use App\Content\Domain\PageRepository;
-use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
-use App\Themes\Application\ThemeManager;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Content\Domain\Document;
+use Cms89\Cms\Content\Domain\Page;
+use Cms89\Cms\Content\Domain\PageRepository;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
+use Cms89\Cms\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Rendering;
 
-use App\Content\Contracts\PageEditor;
-use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
-use App\Themes\Application\ThemeManager;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
+use Cms89\Cms\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

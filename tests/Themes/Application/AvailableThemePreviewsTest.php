@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Application;
 
-use App\Themes\Application\AvailableThemePreviews;
-use App\Themes\Contracts\ThemePreviewTarget;
-use App\Themes\Contracts\ThemePreviewTargetProvider;
+use Cms89\Cms\Themes\Application\AvailableThemePreviews;
+use Cms89\Cms\Themes\Contracts\ThemePreviewTarget;
+use Cms89\Cms\Themes\Contracts\ThemePreviewTargetProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\RequestContext;
@@ -18,7 +18,7 @@ final class AvailableThemePreviewsTest extends KernelTestCase
     public function testRegistryKeepsHomepageAndUniqueSafeLocalProviderTargets(): void
     {
         $routes = new RouteCollection();
-        $routes->add('app_home', new Route('/'));
+        $routes->add('cms89_home', new Route('/'));
         $provider = new class implements ThemePreviewTargetProvider {
             public function targets(): array
             {

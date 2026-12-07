@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Application;
 
-use App\Content\Domain\Document;
-use App\Shared\Error\UserFacingError;
+use Cms89\Cms\Content\Domain\Document;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
 
@@ -24,7 +24,7 @@ final class AlignmentRenderingTest extends KernelTestCase
         self::assertArrayNotHasKey('attrs', $document->toArray()['content'][3]);
         self::assertSame(['level' => 3, 'textAlign' => 'right'], $document->toArray()['content'][1]['attrs']);
         $html = self::getContainer()->get(Environment::class)
-            ->createTemplate('{% import "document.html.twig" as document_ui %}{{ document_ui.node(document) }}')
+            ->createTemplate('{% import "@cms/document.html.twig" as document_ui %}{{ document_ui.node(document) }}')
             ->render(['document' => $document->toArray()]);
         self::assertStringContainsString('<p data-text-align="center">Centered</p>', $html);
         self::assertStringContainsString('<h3 data-text-align="right">Right heading</h3>', $html);

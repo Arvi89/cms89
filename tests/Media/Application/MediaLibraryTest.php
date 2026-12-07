@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Media\Application;
 
-use App\Content\Application\ReadImage;
-use App\Content\Domain\Document;
-use App\Content\Domain\Page;
-use App\Content\Domain\PageRepository;
-use App\Media\Contracts\MediaLibrary;
-use App\Media\Contracts\MediaUsageLookup;
-use App\Media\Contracts\MediaUse;
-use App\Shared\Error\UserFacingError;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Content\Application\ReadImage;
+use Cms89\Cms\Content\Domain\Document;
+use Cms89\Cms\Content\Domain\Page;
+use Cms89\Cms\Content\Domain\PageRepository;
+use Cms89\Cms\Media\Contracts\MediaLibrary;
+use Cms89\Cms\Media\Contracts\MediaUsageLookup;
+use Cms89\Cms\Media\Contracts\MediaUse;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 

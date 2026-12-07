@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Blog\Functional;
 
-use App\Blog\Application\ManageTaxonomy;
-use App\Blog\Contracts\PostEditor;
-use App\Content\Contracts\PageEditor;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Application\ManageTaxonomy;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Content\Contracts\PageEditor;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -42,7 +42,7 @@ final class NewsCategoryTabsTest extends WebTestCase
         self::assertSelectorTextContains('[data-feed-tabs] a[aria-current]', 'Toutes les rubriques');
         self::assertSelectorCount(3, '[data-feed-tabs] a');
         self::assertSelectorExists('[data-feed-tabs] a[href="/neighbourhood-news?category=shops"]');
-        self::assertSelectorExists('script[src^="/feed-navigation.js"]');
+        self::assertSelectorExists('script[src^="/bundles/cms89cms/feed-navigation.js"]');
 
         $client->request('GET', '/neighbourhood-news?category=shops');
         self::assertResponseIsSuccessful();

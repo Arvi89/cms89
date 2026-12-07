@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Application;
 
-use App\Content\Contracts\BlockPresentation;
-use App\Content\Contracts\DocumentFormat;
-use App\Content\Contracts\DynamicBlockRenderer;
-use App\Content\Contracts\DynamicBlockType;
-use App\Content\Infrastructure\Documents\RegisteredDynamicBlocks;
-use App\Content\Infrastructure\Documents\ValidatedDocumentFormat;
-use App\Shared\Error\UserFacingError;
+use Cms89\Cms\Content\Contracts\BlockPresentation;
+use Cms89\Cms\Content\Contracts\DocumentFormat;
+use Cms89\Cms\Content\Contracts\DynamicBlockRenderer;
+use Cms89\Cms\Content\Contracts\DynamicBlockType;
+use Cms89\Cms\Content\Infrastructure\Documents\RegisteredDynamicBlocks;
+use Cms89\Cms\Content\Infrastructure\Documents\ValidatedDocumentFormat;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -42,7 +42,7 @@ final class DynamicBlocksTest extends KernelTestCase
     {
         yield 'unknown block' => [['name' => 'unknown.block', 'settings' => []]];
         yield 'unsafe name' => [['name' => '<script>', 'settings' => []]];
-        yield 'unknown setting' => [['name' => 'blog.posts', 'settings' => ['template' => 'base.html.twig']]];
+        yield 'unknown setting' => [['name' => 'blog.posts', 'settings' => ['template' => '@cms/base.html.twig']]];
         yield 'unbounded query' => [['name' => 'blog.posts', 'settings' => ['pageSize' => 100000]]];
         yield 'unsupported columns' => [['name' => 'blog.posts', 'settings' => ['columns' => 10]]];
         yield 'string boolean' => [['name' => 'blog.posts', 'settings' => ['showImage' => 'false']]];

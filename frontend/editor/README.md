@@ -138,7 +138,7 @@ the receiving application's validator and renderer to support it.
 
 Editor UI foundations are scoped to .rich-text-editor. Shared rendering styles
 target .writing-document and .rich-document. CMS page layout styles are separate.
-The CMS build copies styles/document.css to public/document.css so server previews
+The CMS build copies styles/document.css to packages/cms/public/document.css so server previews
 and public pages use the same rendering rules. No Node process is needed at runtime.
 
 From the repository root run npm run check, npm test, and npm run build.

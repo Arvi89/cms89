@@ -8,7 +8,7 @@ revokes its shared preview. You can cancel an existing schedule or revoke a
 preview link while your current draft has unsaved changes or an edit conflict.
 
 Set the publishing timezone in Site settings. Stored times are UTC. Run
-php bin/console cms:publish-due --env=prod every minute using your hosting cron
+php bin/console cms89:publish-due --env=prod every minute using your hosting cron
 panel. No permanent worker is required. A delayed cron run uses the chosen first
 publication date. Scheduled updates keep the original publication date. If an
 item fails, the publisher records it in Publishing and the application log

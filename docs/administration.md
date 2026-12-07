@@ -373,7 +373,7 @@ bundled local fonts. Its optional footer note is its only shared area. No Node r
 use the CMS89 API1 format, a dedicated strict Twig Sandbox and validated immutable
 packages outside the web root.
 
-See themes/README.md for the authoring API, theme:validate/theme:pack commands,
+See themes/README.md for the authoring API, cms89:theme:validate/cms89:theme:pack commands,
 trust boundary, file limits, preview behavior, backups and replacement workflow.
 
 ### Tags while writing
@@ -512,7 +512,7 @@ and stable identifiers. Queries are literal, support Unicode case matching on
 SQLite, and return short excerpts around the match. The result page has useful
 empty states, ordinary GET filters/pagination, and noindex metadata. Existing
 blog-only search URLs and saved blog.search blocks remain supported. Modules can
-contribute providers through Search Contracts; see src/Search/README.md.
+contribute providers through Search Contracts; see packages/cms/src/Search/README.md.
 
 Changing a draft URL leaves its live address alone. Publishing remembers former
 addresses, which redirect directly to the current published page/post without

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Backups;
 
-use App\Backups\Application\SiteBackups;
-use App\Media\Contracts\MediaLibrary;
-use App\Plugins\Contracts\PluginManager;
+use Cms89\Cms\Backups\Application\SiteBackups;
+use Cms89\Cms\Media\Contracts\MediaLibrary;
+use Cms89\Cms\Plugins\Contracts\PluginManager;
 use Cms89\Directory\Domain\Category;
 use Cms89\Directory\Domain\Entry;
 use Cms89\Directory\Domain\EntryData;

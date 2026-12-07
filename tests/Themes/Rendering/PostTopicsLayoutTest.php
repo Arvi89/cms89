@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Rendering;
 
-use App\Blog\Application\ManageTaxonomy;
-use App\Blog\Contracts\PostEditor;
-use App\Comments\Application\ModerateComment;
-use App\Comments\Application\SubmitComment;
-use App\Identity\Application\CreateAdministrator;
 use App\Tests\Support\TestDatabase;
-use App\Themes\Application\ThemeManager;
+use Cms89\Cms\Blog\Application\ManageTaxonomy;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Comments\Application\ModerateComment;
+use Cms89\Cms\Comments\Application\SubmitComment;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
+use Cms89\Cms\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -191,7 +191,7 @@ final class PostTopicsLayoutTest extends WebTestCase
     public function testLegacyTagPositionDoesNotRearrangeTheThemeOrRewriteStoredPreferences(): void
     {
         $this->post();
-        $settings = new \App\Themes\Domain\ThemeSettings();
+        $settings = new \Cms89\Cms\Themes\Domain\ThemeSettings();
         $legacy = [
             'accent' => '#438f75', 'background' => '#faf9f6', 'text' => '#203c35',
             'muted' => '#69756e', 'font' => 'serif', 'width' => 'comfortable',

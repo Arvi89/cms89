@@ -8,6 +8,9 @@
     "cms89/classifieds": {
         "version": "1.0.0"
     },
+    "cms89/cms": {
+        "version": "dev-package-cms"
+    },
     "cms89/contact-form": {
         "version": "1.0.0"
     },

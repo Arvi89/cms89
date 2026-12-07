@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Infrastructure;
 
-use App\Content\Domain\Page;
-use App\Content\Infrastructure\Navigation\PageNavigationTargetProvider;
+use Cms89\Cms\Content\Domain\Page;
+use Cms89\Cms\Content\Infrastructure\Navigation\PageNavigationTargetProvider;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
@@ -24,7 +24,7 @@ final class PageNavigationTargetProviderTest extends KernelTestCase
         $configuration = ORMSetup::createConfig(true);
         $configuration->enableNativeLazyObjects(true);
         $configuration->setMetadataDriverImpl(new SimplifiedXmlDriver([
-            dirname(__DIR__, 3).'/src/Content/Infrastructure/Persistence/Mapping' => 'App\Content\Domain',
+            dirname(__DIR__, 3).'/packages/cms/src/Content/Infrastructure/Persistence/Mapping' => 'Cms89\Cms\Content\Domain',
         ]));
         $db = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
         $em = new EntityManager($db, $configuration);

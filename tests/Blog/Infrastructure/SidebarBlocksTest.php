@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Blog\Infrastructure;
 
-use App\Blog\Application\BlogDiscovery;
-use App\Blog\Contracts\DiscoveredPost;
-use App\Blog\Contracts\PublishedCategory;
-use App\Blog\Infrastructure\Sidebar\CategoriesBlockRenderer;
-use App\Blog\Infrastructure\Sidebar\CategoriesBlockType;
-use App\Blog\Infrastructure\Sidebar\RecentPostsBlockRenderer;
-use App\Blog\Infrastructure\Sidebar\RecentPostsBlockType;
-use App\Blog\Infrastructure\Sidebar\SearchBlockRenderer;
-use App\Blog\Infrastructure\Sidebar\SearchBlockType;
-use App\Shared\Error\UserFacingError;
-use App\Themes\Application\RegisteredSidebarBlockTypes;
+use Cms89\Cms\Blog\Application\BlogDiscovery;
+use Cms89\Cms\Blog\Contracts\DiscoveredPost;
+use Cms89\Cms\Blog\Contracts\PublishedCategory;
+use Cms89\Cms\Blog\Infrastructure\Sidebar\CategoriesBlockRenderer;
+use Cms89\Cms\Blog\Infrastructure\Sidebar\CategoriesBlockType;
+use Cms89\Cms\Blog\Infrastructure\Sidebar\RecentPostsBlockRenderer;
+use Cms89\Cms\Blog\Infrastructure\Sidebar\RecentPostsBlockType;
+use Cms89\Cms\Blog\Infrastructure\Sidebar\SearchBlockRenderer;
+use Cms89\Cms\Blog\Infrastructure\Sidebar\SearchBlockType;
+use Cms89\Cms\Shared\Error\UserFacingError;
+use Cms89\Cms\Themes\Application\RegisteredSidebarBlockTypes;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
 

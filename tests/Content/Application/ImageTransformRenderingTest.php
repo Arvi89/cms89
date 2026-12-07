@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Application;
 
-use App\Content\Domain\Document;
-use App\Shared\Error\UserFacingError;
+use Cms89\Cms\Content\Domain\Document;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
@@ -47,7 +47,7 @@ final class ImageTransformRenderingTest extends KernelTestCase
         ]);
         self::assertSame($document->toArray(), Document::fromArray($document->toArray())->toArray());
         $html = self::getContainer()->get(Environment::class)
-            ->createTemplate('{% import "document.html.twig" as document_ui %}{{ document_ui.node(document) }}')
+            ->createTemplate('{% import "@cms/document.html.twig" as document_ui %}{{ document_ui.node(document) }}')
             ->render(['document' => $document->toArray()]);
         foreach (['data-width="55"', 'data-rotation="90"', 'data-flip-x="true"', 'data-flip-y="true"', 'data-image-align="right"', 'data-natural-width="3"', 'data-natural-height="2"'] as $attribute) {
             self::assertStringContainsString($attribute, $html);
@@ -96,7 +96,7 @@ final class ImageTransformRenderingTest extends KernelTestCase
         self::bootKernel();
         $document = self::document(['rotation' => 180, 'flipY' => true, 'width' => 10]);
         $html = self::getContainer()->get(Environment::class)
-            ->createTemplate('{% import "document.html.twig" as document_ui %}{{ document_ui.node(document) }}')
+            ->createTemplate('{% import "@cms/document.html.twig" as document_ui %}{{ document_ui.node(document) }}')
             ->render(['document' => $document->toArray()]);
         self::assertStringContainsString('data-rotation="180"', $html);
         self::assertStringContainsString('data-flip-y="true"', $html);

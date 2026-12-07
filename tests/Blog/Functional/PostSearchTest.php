@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Blog\Functional;
 
-use App\Blog\Contracts\EditorPost;
-use App\Blog\Contracts\PostEditor;
 use App\Tests\Support\TestDatabase;
-use App\Themes\Application\ThemeManager;
+use Cms89\Cms\Blog\Contracts\EditorPost;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -56,7 +56,7 @@ final class PostSearchTest extends WebTestCase
             self::assertSelectorExists('a[href="/blog/'.$post->slug.'"]');
             self::assertSelectorExists('meta[name="robots"][content="noindex,follow"]');
             self::assertSelectorExists('link[rel="canonical"]');
-            self::assertSelectorNotExists('script[src^="/editor/"], script[src^="/cms.js"]');
+            self::assertSelectorNotExists('script[src^="/editor/"], script[src^="/bundles/cms89cms/cms.js"]');
         }
         $this->browser->request('GET', '/blog/search/results', ['q' => 'Private']);
         self::assertResponseIsSuccessful();

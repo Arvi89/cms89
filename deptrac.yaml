@@ -9,254 +9,257 @@ deptrac:
     layers:
         - name: SharedHttp
           collectors:
-              - { type: classLike, value: '^App\\Shared\\Http\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Shared\\Http\\.*' }
         - name: SharedErrors
           collectors:
-              - { type: classLike, value: '^App\\Shared\\Error\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Shared\\Error\\.*' }
         - name: SharedPersistence
           collectors:
-              - { type: classLike, value: '^App\\Shared\\Persistence\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Shared\\Persistence\\.*' }
         - name: McpContracts
           collectors:
-              - { type: classLike, value: '^App\\Mcp\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Mcp\\Contracts\\.*' }
         - name: McpDomain
           collectors:
-              - { type: classLike, value: '^App\\Mcp\\Domain\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Mcp\\Domain\\.*' }
         - name: McpApplication
           collectors:
-              - { type: classLike, value: '^App\\Mcp\\Application\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Mcp\\Application\\.*' }
         - name: McpInfrastructure
           collectors:
-              - { type: classLike, value: '^App\\Mcp\\Infrastructure\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Mcp\\Infrastructure\\.*' }
         - name: McpUI
           collectors:
-              - { type: classLike, value: '^App\\Mcp\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Mcp\\UI\\.*' }
         - name: McpSdk
           collectors:
               - { type: classLike, value: '^Mcp\\.*' }
         - name: BackupsContracts
           collectors:
-              - { type: classLike, value: '^App\\Backups\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Backups\\Contracts\\.*' }
         - name: BackupsApplication
           collectors:
-              - { type: classLike, value: '^App\\Backups\\Application\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Backups\\Application\\.*' }
         - name: BackupsInfrastructure
           collectors:
-              - { type: classLike, value: '^App\\Backups\\Infrastructure\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Backups\\Infrastructure\\.*' }
         - name: BackupsUI
           collectors:
-              - { type: classLike, value: '^App\\Backups\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Backups\\UI\\.*' }
         - name: PublishingContracts
           collectors:
-              - { type: classLike, value: '^App\\Publishing\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Publishing\\Contracts\\.*' }
         - name: PublishingDomain
           collectors:
-              - { type: classLike, value: '^App\\Publishing\\Domain\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Publishing\\Domain\\.*' }
         - name: PublishingApplication
           collectors:
-              - { type: classLike, value: '^App\\Publishing\\Application\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Publishing\\Application\\.*' }
         - name: PublishingInfrastructure
           collectors:
-              - { type: classLike, value: '^App\\Publishing\\Infrastructure\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Publishing\\Infrastructure\\.*' }
         - name: PublishingUI
           collectors:
-              - { type: classLike, value: '^App\\Publishing\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Publishing\\UI\\.*' }
         - name: AdminContracts
           collectors:
-              - { type: classLike, value: '^App\\Admin\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Admin\\Contracts\\.*' }
         - name: AdminUI
           collectors:
-              - { type: classLike, value: '^App\\Admin\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Admin\\UI\\.*' }
         - name: PluginsContracts
           collectors:
-              - { type: classLike, value: '^App\\Plugins\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Plugins\\Contracts\\.*' }
         - name: PluginsDomain
           collectors:
-              - { type: classLike, value: '^App\\Plugins\\Domain\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Plugins\\Domain\\.*' }
         - name: PluginsApplication
           collectors:
-              - { type: classLike, value: '^App\\Plugins\\Application\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Plugins\\Application\\.*' }
         - name: PluginsInfrastructure
           collectors:
-              - { type: classLike, value: '^App\\Plugins\\Infrastructure\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Plugins\\Infrastructure\\.*' }
         - name: PluginsUI
           collectors:
-              - { type: classLike, value: '^App\\Plugins\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Plugins\\UI\\.*' }
         # Plugins (packages/*) follow the core layering. Each may use the core modules' Contracts only.
+        - name: CmsBundle
+          collectors:
+              - { type: classLike, value: '^Cms89\\Cms\\Cms89CmsBundle$' }
         - name: PluginDefinition
           collectors:
-              - { type: classLike, value: '^Cms89\\[A-Za-z]+\\[A-Za-z]+Plugin$' }
+              - { type: classLike, value: '^Cms89\\(?!Cms\\)[A-Za-z]+\\[A-Za-z]+Plugin$' }
         - name: PluginBundle
           collectors:
-              - { type: classLike, value: '^Cms89\\[A-Za-z]+\\Cms89[A-Za-z]+Bundle$' }
+              - { type: classLike, value: '^Cms89\\(?!Cms\\)[A-Za-z]+\\Cms89[A-Za-z]+Bundle$' }
         - name: PluginContracts
           collectors:
-              - { type: classLike, value: '^Cms89\\[A-Za-z]+\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\(?!Cms\\)[A-Za-z]+\\Contracts\\.*' }
         - name: PluginDomain
           collectors:
-              - { type: classLike, value: '^Cms89\\[A-Za-z]+\\Domain\\.*' }
+              - { type: classLike, value: '^Cms89\\(?!Cms\\)[A-Za-z]+\\Domain\\.*' }
         - name: PluginApplication
           collectors:
-              - { type: classLike, value: '^Cms89\\[A-Za-z]+\\Application\\.*' }
+              - { type: classLike, value: '^Cms89\\(?!Cms\\)[A-Za-z]+\\Application\\.*' }
         - name: PluginInfrastructure
           collectors:
-              - { type: classLike, value: '^Cms89\\[A-Za-z]+\\Infrastructure\\.*' }
+              - { type: classLike, value: '^Cms89\\(?!Cms\\)[A-Za-z]+\\Infrastructure\\.*' }
         - name: PluginUI
           collectors:
-              - { type: classLike, value: '^Cms89\\[A-Za-z]+\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\(?!Cms\\)[A-Za-z]+\\UI\\.*' }
         - name: EditorContracts
           collectors:
-              - { type: classLike, value: '^App\\Editor\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Editor\\Contracts\\.*' }
         - name: ContentContracts
           collectors:
-              - { type: classLike, value: '^App\\Content\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Content\\Contracts\\.*' }
         - name: EditorUI
           collectors:
-              - { type: classLike, value: '^App\\Editor\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Editor\\UI\\.*' }
         - name: ContentDomain
           collectors:
-              - { type: classLike, value: '^App\\Content\\Domain\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Content\\Domain\\.*' }
         - name: ContentApplication
           collectors:
-              - { type: classLike, value: '^App\\Content\\Application\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Content\\Application\\.*' }
         - name: ContentInfrastructure
           collectors:
-              - { type: classLike, value: '^App\\Content\\Infrastructure\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Content\\Infrastructure\\.*' }
         - name: ContentUI
           collectors:
-              - { type: classLike, value: '^App\\Content\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Content\\UI\\.*' }
         - name: IdentityContracts
           collectors:
-              - { type: classLike, value: '^App\\Identity\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Identity\\Contracts\\.*' }
         - name: IdentityDomain
           collectors:
-              - { type: classLike, value: '^App\\Identity\\Domain\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Identity\\Domain\\.*' }
         - name: IdentityApplication
           collectors:
-              - { type: classLike, value: '^App\\Identity\\Application\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Identity\\Application\\.*' }
         - name: IdentityInfrastructure
           collectors:
-              - { type: classLike, value: '^App\\Identity\\Infrastructure\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Identity\\Infrastructure\\.*' }
         - name: IdentityUI
           collectors:
-              - { type: classLike, value: '^App\\Identity\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Identity\\UI\\.*' }
         - name: MediaContracts
           collectors:
-              - { type: classLike, value: '^App\\Media\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Media\\Contracts\\.*' }
         - name: MediaDomain
           collectors:
-              - { type: classLike, value: '^App\\Media\\Domain\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Media\\Domain\\.*' }
         - name: MediaApplication
           collectors:
-              - { type: classLike, value: '^App\\Media\\Application\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Media\\Application\\.*' }
         - name: MediaInfrastructure
           collectors:
-              - { type: classLike, value: '^App\\Media\\Infrastructure\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Media\\Infrastructure\\.*' }
         - name: MediaUI
           collectors:
-              - { type: classLike, value: '^App\\Media\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Media\\UI\\.*' }
         - name: SiteContracts
           collectors:
-              - { type: classLike, value: '^App\\Site\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Site\\Contracts\\.*' }
         - name: SiteDomain
           collectors:
-              - { type: classLike, value: '^App\\Site\\Domain\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Site\\Domain\\.*' }
         - name: SiteApplication
           collectors:
-              - { type: classLike, value: '^App\\Site\\Application\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Site\\Application\\.*' }
         - name: SiteInfrastructure
           collectors:
-              - { type: classLike, value: '^App\\Site\\Infrastructure\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Site\\Infrastructure\\.*' }
         - name: SiteUI
           collectors:
-              - { type: classLike, value: '^App\\Site\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Site\\UI\\.*' }
         - name: BlogContracts
           collectors:
-              - { type: classLike, value: '^App\\Blog\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Blog\\Contracts\\.*' }
         - name: BlogDomain
           collectors:
-              - { type: classLike, value: '^App\\Blog\\Domain\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Blog\\Domain\\.*' }
         - name: BlogApplication
           collectors:
-              - { type: classLike, value: '^App\\Blog\\Application\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Blog\\Application\\.*' }
         - name: BlogInfrastructure
           collectors:
-              - { type: classLike, value: '^App\\Blog\\Infrastructure\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Blog\\Infrastructure\\.*' }
         - name: BlogUI
           collectors:
-              - { type: classLike, value: '^App\\Blog\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Blog\\UI\\.*' }
         - name: CommentsContracts
           collectors:
-              - { type: classLike, value: '^App\\Comments\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Comments\\Contracts\\.*' }
         - name: CommentsDomain
           collectors:
-              - { type: classLike, value: '^App\\Comments\\Domain\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Comments\\Domain\\.*' }
         - name: CommentsApplication
           collectors:
-              - { type: classLike, value: '^App\\Comments\\Application\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Comments\\Application\\.*' }
         - name: CommentsInfrastructure
           collectors:
-              - { type: classLike, value: '^App\\Comments\\Infrastructure\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Comments\\Infrastructure\\.*' }
         - name: CommentsUI
           collectors:
-              - { type: classLike, value: '^App\\Comments\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Comments\\UI\\.*' }
         - name: HistoryContracts
           collectors:
-              - { type: classLike, value: '^App\\History\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\History\\Contracts\\.*' }
         - name: HistoryDomain
           collectors:
-              - { type: classLike, value: '^App\\History\\Domain\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\History\\Domain\\.*' }
         - name: HistoryApplication
           collectors:
-              - { type: classLike, value: '^App\\History\\Application\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\History\\Application\\.*' }
         - name: HistoryInfrastructure
           collectors:
-              - { type: classLike, value: '^App\\History\\Infrastructure\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\History\\Infrastructure\\.*' }
         - name: HistoryUI
           collectors:
-              - { type: classLike, value: '^App\\History\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\History\\UI\\.*' }
         - name: PatternsContracts
           collectors:
-              - { type: classLike, value: '^App\\Patterns\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Patterns\\Contracts\\.*' }
         - name: PatternsDomain
           collectors:
-              - { type: classLike, value: '^App\\Patterns\\Domain\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Patterns\\Domain\\.*' }
         - name: PatternsApplication
           collectors:
-              - { type: classLike, value: '^App\\Patterns\\Application\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Patterns\\Application\\.*' }
         - name: PatternsInfrastructure
           collectors:
-              - { type: classLike, value: '^App\\Patterns\\Infrastructure\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Patterns\\Infrastructure\\.*' }
         - name: PatternsUI
           collectors:
-              - { type: classLike, value: '^App\\Patterns\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Patterns\\UI\\.*' }
         - name: ThemesContracts
           collectors:
-              - { type: classLike, value: '^App\\Themes\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Themes\\Contracts\\.*' }
         - name: ThemesDomain
           collectors:
-              - { type: classLike, value: '^App\\Themes\\Domain\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Themes\\Domain\\.*' }
         - name: ThemesApplication
           collectors:
-              - { type: classLike, value: '^App\\Themes\\Application\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Themes\\Application\\.*' }
         - name: ThemesInfrastructure
           collectors:
-              - { type: classLike, value: '^App\\Themes\\Infrastructure\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Themes\\Infrastructure\\.*' }
         - name: ThemesUI
           collectors:
-              - { type: classLike, value: '^App\\Themes\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Themes\\UI\\.*' }
         - name: SearchContracts
           collectors:
-              - { type: classLike, value: '^App\\Search\\Contracts\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Search\\Contracts\\.*' }
         - name: SearchApplication
           collectors:
-              - { type: classLike, value: '^App\\Search\\Application\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Search\\Application\\.*' }
         - name: SearchInfrastructure
           collectors:
-              - { type: classLike, value: '^App\\Search\\Infrastructure\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Search\\Infrastructure\\.*' }
         - name: SearchUI
           collectors:
-              - { type: classLike, value: '^App\\Search\\UI\\.*' }
+              - { type: classLike, value: '^Cms89\\Cms\\Search\\UI\\.*' }
         - name: PhpRuntime
           collectors:
               - { type: classLike, value: '^SortDirection$' }
@@ -300,6 +303,7 @@ deptrac:
         AdminContracts: [SharedErrors]
         AdminUI: [AdminContracts, BlogContracts, ContentContracts, MediaContracts, PatternsContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SymfonyValidatorString, Twig, PsrLog, SharedErrors]
         PluginsContracts: [Symfony, SymfonyValidatorString, SharedErrors]
+        CmsBundle: [SharedHttp, Symfony]
         PluginBundle: [PluginDefinition, PluginsContracts, Symfony, SharedErrors]
         PluginDefinition: [PluginApplication, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SharedErrors]
         PluginContracts: [PluginDefinition, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, SharedErrors]

@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace App\Tests\Media\Application;
 
-use App\Media\Application\SiteGalleryLibrary;
-use App\Media\Contracts\GalleryConflict;
-use App\Media\Contracts\MediaUsageProvider;
-use App\Media\Contracts\MediaUse;
-use App\Media\Domain\Asset;
-use App\Media\Domain\Folder;
-use App\Media\Domain\Gallery;
-use App\Media\Infrastructure\Persistence\DoctrineGalleryRepository;
-use App\Media\Infrastructure\Persistence\DoctrineMediaRepository;
-use App\Media\Infrastructure\Usage\GalleryMediaUsageProvider;
-use App\Media\Infrastructure\Usage\TaggedMediaUsageLookup;
-use App\Shared\Error\UserFacingError;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Media\Application\SiteGalleryLibrary;
+use Cms89\Cms\Media\Contracts\GalleryConflict;
+use Cms89\Cms\Media\Contracts\MediaUsageProvider;
+use Cms89\Cms\Media\Contracts\MediaUse;
+use Cms89\Cms\Media\Domain\Asset;
+use Cms89\Cms\Media\Domain\Folder;
+use Cms89\Cms\Media\Domain\Gallery;
+use Cms89\Cms\Media\Infrastructure\Persistence\DoctrineGalleryRepository;
+use Cms89\Cms\Media\Infrastructure\Persistence\DoctrineMediaRepository;
+use Cms89\Cms\Media\Infrastructure\Usage\GalleryMediaUsageProvider;
+use Cms89\Cms\Media\Infrastructure\Usage\TaggedMediaUsageLookup;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
 use Doctrine\ORM\ORMSetup;
@@ -38,7 +38,7 @@ final class GalleryLibraryTest extends KernelTestCase
         $this->database = tempnam(sys_get_temp_dir(), 'cms-gallery-test-');
         $config = ORMSetup::createConfig(isDevMode: true);
         $config->setMetadataDriverImpl(new SimplifiedXmlDriver([
-            dirname(__DIR__, 3).'/src/Media/Infrastructure/Persistence/Mapping' => 'App\Media\Domain',
+            dirname(__DIR__, 3).'/packages/cms/src/Media/Infrastructure/Persistence/Mapping' => 'Cms89\Cms\Media\Domain',
         ]));
         $config->enableNativeLazyObjects(true);
         $this->em = new EntityManager(TestDatabase::isolatedSqlite($this->database), $config);

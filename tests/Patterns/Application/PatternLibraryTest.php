@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Patterns\Application;
 
-use App\Content\Application\Editing\ContentPageEditor;
-use App\Content\Contracts\DocumentFormat;
-use App\Content\Infrastructure\Media\PageMediaReferences;
-use App\Content\Infrastructure\Persistence\DoctrinePageRepository;
-use App\Patterns\Application\SavedPatterns;
-use App\Patterns\Contracts\PatternConflict;
-use App\Patterns\Contracts\PatternMissing;
-use App\Patterns\Infrastructure\Media\PatternMediaUsageProvider;
-use App\Patterns\Infrastructure\Persistence\DoctrinePatternRepository;
-use App\Shared\Error\UserFacingError;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Content\Application\Editing\ContentPageEditor;
+use Cms89\Cms\Content\Contracts\DocumentFormat;
+use Cms89\Cms\Content\Infrastructure\Media\PageMediaReferences;
+use Cms89\Cms\Content\Infrastructure\Persistence\DoctrinePageRepository;
+use Cms89\Cms\Patterns\Application\SavedPatterns;
+use Cms89\Cms\Patterns\Contracts\PatternConflict;
+use Cms89\Cms\Patterns\Contracts\PatternMissing;
+use Cms89\Cms\Patterns\Infrastructure\Media\PatternMediaUsageProvider;
+use Cms89\Cms\Patterns\Infrastructure\Persistence\DoctrinePatternRepository;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;

@@ -1,0 +1,26 @@
+{% extends '@cms/base.html.twig' %}
+{% block title %}Content backups · CMS89{% endblock %}
+{% block body %}
+<div class="page-heading"><div><h1>Content backups</h1><p class="muted">Download your site's content or review an archive before restoring it.</p></div></div>
+{% if recovery %}
+    <section class="settings-panel" aria-labelledby="backup-recovery-title">
+        <h2 id="backup-recovery-title">Recovery archive</h2>
+        <p>This archive contains the site's content from immediately before your last restore. Download it before signing out.</p>
+        <a class="button button-secondary" href="{{ path('admin_backup_recovery', {id: recovery}) }}">Download recovery archive →</a>
+    </section>
+{% endif %}
+<section class="settings-panel" aria-labelledby="download-backup"><h2 id="download-backup" tabindex="-1">Download your site content</h2><p>Pages and posts (including drafts), comments, categories, tags, series, galleries, original media, menus, site settings, revisions, patterns, theme files and design settings.</p>
+<p class="microcopy">Accounts, passwords, API keys, email configuration, plugin settings and private plugin inboxes stay separate. Keep archives private: they include unpublished content and comments.</p>
+<form action="{{ path('admin_backup_export') }}" method="post"><input type="hidden" name="_token" value="{{ csrf_token('backup_export') }}"><button class="button" type="submit">Download content archive</button></form></section>
+<section class="settings-panel" aria-labelledby="restore-backup"><h2 id="restore-backup" tabindex="-1">Restore from an archive</h2><p>Upload a CMS89 content archive from the same CMS version. Review the archive before confirming the restore.</p>
+{% if pending_id %}
+    <p>You have an archive ready to review. <a href="{{ path('admin_backup_review', {id: pending_id}) }}">Continue review</a></p>
+{% endif %}
+{{ form_start(form) }}
+{% if form.vars.errors|length %}<div class="form-alert" role="alert">{{ form_errors(form) }}</div>{% endif %}
+{{ form_row(form.archive) }}{{ form_row(form.review) }}{{ form_end(form) }}
+<p class="microcopy">ZIP, up to 256 MB. Your hosting upload limit may be smaller. The command line can handle archives without the web upload limit.</p></section>
+<details class="settings-panel"><summary>Command-line backups</summary><p>Useful for automation and large sites. Use the PHP version configured for your application.</p><pre class="code-example">php bin/console cms:backup:export /private/path/site.zip --env=prod
+php bin/console cms:backup:inspect /private/path/site.zip --env=prod
+php bin/console cms:backup:restore /private/path/site.zip --force --env=prod</pre></details>
+{% endblock %}

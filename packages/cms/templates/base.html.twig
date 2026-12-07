@@ -1,0 +1,81 @@
+{% import '@cms/_icons.html.twig' as icons %}
+{% import '@cms/_navigation.html.twig' as navigation %}
+{% set route = app.request.attributes.get('_route')|default('') %}
+{% set is_admin = route starts with 'admin_' and not (force_public_layout|default(false)) %}
+{% set is_auth = route in ['cms89_login', 'member_register', 'member_verify', 'member_verification_resend', 'member_forgot_password', 'member_reset_password'] %}
+{% set identity = site_identity() %}
+{% set public_locale = is_admin ? 'en' : identity.language %}
+{% set screen_title = breadcrumb_title(block('title')) %}
+{% set crumbs = is_admin or force_public_layout|default(false) ? [] : site_breadcrumbs(breadcrumb_label ?? screen_title, public_locale, breadcrumb_parents|default([])) %}
+{% set admin_review = is_admin and is_granted('ROLE_ADMIN') ? admin_attention() : {items: [], queues: 0, navigation: {}, plugins: {}, unavailable: 0} %}
+<!DOCTYPE html>
+<html lang="{{ public_locale }}"{% if is_admin %} data-admin-shell{% endif %}>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#173c36">
+    {% if is_admin %}<script src="{{ asset('bundles/cms89cms/admin-appearance.js') }}"></script>{% endif %}
+    <title>{% block title %}CMS89{% endblock %}</title>
+    {% if identity.icon %}<link rel="icon" href="{{ path('content_image',{id:identity.icon.src|split('/')|last}) }}">{% endif %}
+    {% block page_meta %}{% endblock %}
+    <link rel="stylesheet" href="{{ asset('bundles/cms89cms/foundation.css') }}">
+    <link rel="stylesheet" href="{{ asset('bundles/cms89cms/cms.css') }}">
+    <link rel="stylesheet" href="{{ asset('bundles/cms89cms/document.css') }}">
+    <link rel="stylesheet" href="{{ asset('bundles/cms89cms/breadcrumbs.css') }}">
+    {% if is_admin %}{% for stylesheet in plugin_styles(true) %}<link rel="stylesheet" href="{{ asset(stylesheet.path) }}">{% endfor %}{% endif %}
+    {% block page_styles %}{% endblock %}
+    <link rel="stylesheet" href="{{ asset('bundles/cms89cms/controls.css') }}">
+    {% if is_admin %}<link rel="stylesheet" href="{{ asset('bundles/cms89cms/admin-appearance.css') }}">{% endif %}
+    {% if is_admin %}
+        <link rel="stylesheet" href="{{ asset('bundles/cms89cms/workspace-search.css') }}">
+        <link rel="stylesheet" href="{{ asset('bundles/cms89cms/workspace-shell.css') }}">
+        <script src="{{ asset('bundles/cms89cms/cms.js') }}" defer></script>
+        <script src="{{ asset('bundles/cms89cms/workspace-search.js') }}" defer></script>
+    {% endif %}
+</head>
+<body class="{{ is_admin ? 'admin-layout' : (is_auth ? 'auth-layout' : 'public-layout') }}">
+<a class="skip-link" href="#main">{{ 'Skip to content'|trans({}, 'site_navigation', public_locale) }}</a>
+{% if is_admin %}
+    {% include '@cms/admin/_workspace_shell.html.twig' %}
+{% else %}
+    {% if not is_auth %}{% set public_menu = site_menu(crumbs) %}{% endif %}
+    <header class="site-header">
+        <a class="brand" href="{{ path('cms89_home') }}">{% if identity.logo %}<img class="site-brand-logo" src="{{ path('content_image',{id:identity.logo.src|split('/')|last}) }}" alt="{{ identity.logo.alt }}">{% else %}<span class="brand-mark" aria-hidden="true">{{ identity.name == 'CMS89' ? '89' : identity.name|slice(0,2)|upper }}</span>{% endif %}<span title="{{ identity.name }}">{{ identity.name }}</span></a>
+        {% if is_auth %}
+            <a class="text-link auth-home-link" href="{{ path('cms89_home') }}">{{ 'Back to website'|trans({}, 'site_navigation', public_locale) }} {{ icons.icon('arrow', 16) }}</a>
+        {% else %}
+        <nav aria-label="{{ 'Main navigation'|trans({}, 'site_navigation', public_locale) }}" class="site-navigation" data-site-navigation>
+            {{ navigation.items(public_menu, locale: public_locale) }}
+            {% if is_granted('ROLE_EDITOR') %}
+                <a class="button button-small site-workspace-link" href="{{ path('admin_home') }}">{{ 'Workspace'|trans({}, 'site_navigation', public_locale) }} {{ icons.icon('arrow', 16) }}</a>
+            {% elseif app.user %}
+                <a href="{{ path('member_account') }}">{{ 'My account'|trans({}, 'site_navigation', public_locale) }}</a>
+                <form action="{{ path('cms89_logout') }}" method="post" class="inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button class="site-signout" type="submit">{{ 'Sign out'|trans({}, 'site_navigation', public_locale) }}</button></form>
+            {% elseif registration_enabled() %}
+                <a href="{{ path('cms89_login') }}">{{ 'Sign in'|trans({}, 'site_navigation', public_locale) }}</a><a class="button button-small" href="{{ path('member_register') }}">{{ 'Join'|trans({}, 'site_navigation', public_locale) }}</a>
+            {% endif %}
+        </nav>
+        {% endif %}
+    </header>
+{% endif %}
+<main id="main" tabindex="-1" class="{{ is_admin ? 'workspace-main' : 'site-main' }}">
+    {% if not is_admin %}{% include '@cms/_breadcrumbs.html.twig' with {crumbs: crumbs, breadcrumb_locale: public_locale} only %}{% endif %}
+    {% for message in app.flashes('success') %}
+        <div class="notice" role="status">{{ icons.icon('check', 18) }}{{ message }}</div>
+    {% endfor %}
+    {% for message in app.flashes('error') %}<div class="form-alert" role="alert">{{ message }}</div>{% endfor %}
+    {% set rendered_body %}{% block body %}{% endblock %}{% endset %}
+    {{ rendered_body }}
+</main>
+{% if is_admin %}
+    </div>
+{% elseif not is_auth %}
+    {% if identity.contactEmail or identity.socialLinks %}<nav class="site-contact-links" aria-label="{{ 'Contact and social links'|trans({}, 'site_navigation', public_locale) }}">{% if identity.contactEmail %}<a href="mailto:{{ identity.contactEmail }}">Contact</a>{% endif %}{% for link in identity.socialLinks %}<a href="{{ link.url }}" rel="me noopener">{{ link.label }}</a>{% endfor %}</nav>{% endif %}
+    <footer class="site-footer"><a class="brand-word" href="{{ path('cms89_home') }}">{{ identity.name }}<span class="status-dot"></span></a>{% if identity.tagline|trim %}<span>{{ identity.tagline }}</span>{% endif %}{% if is_granted('ROLE_EDITOR') %}<a href="{{ path('admin_home') }}">{{ 'Workspace'|trans({}, 'site_navigation', public_locale) }} {{ icons.icon('arrow', 14) }}</a>{% elseif not app.user %}<a href="{{ path('cms89_login') }}">{{ 'Sign in'|trans({}, 'site_navigation', public_locale) }} {{ icons.icon('arrow', 14) }}</a>{% endif %}</footer>
+{% endif %}
+{% if public_menu is defined and public_menu|filter(item => item.children is not empty)|length > 0 and not (force_public_layout|default(false)) %}
+    <script type="module" src="{{ asset('bundles/cms89cms/navigation.js') }}"></script>
+{% endif %}
+{% if not is_admin and not (force_public_layout|default(false)) and ('data-gallery-lightbox="true"' in rendered_body or 'data-gallery-layout="slideshow"' in rendered_body) %}<script type="module" src="{{ asset('bundles/cms89cms/galleries.js') }}"></script>{% endif %}
+</body>
+</html>

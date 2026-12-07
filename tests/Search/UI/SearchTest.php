@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Search\UI;
 
-use App\Blog\Contracts\PostEditor;
-use App\Content\Contracts\PageEditor;
-use App\Site\Application\NavigationTargets;
-use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
-use App\Themes\Application\ThemeManager;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Site\Application\NavigationTargets;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
+use Cms89\Cms\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;

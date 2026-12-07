@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Admin;
 
-use App\Blog\Contracts\PostEditor;
-use App\Content\Contracts\PageEditor;
-use App\Content\Domain\Page;
-use App\Content\Domain\PageRepository;
-use App\Identity\Application\ManageUsers;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Content\Domain\Page;
+use Cms89\Cms\Content\Domain\PageRepository;
+use Cms89\Cms\Identity\Application\ManageUsers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

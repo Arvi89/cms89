@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Application\Packages;
 
-use App\Themes\Contracts\ThemeInvalid;
-use App\Themes\Infrastructure\Packages\DirectoryThemeCatalog;
-use App\Themes\Infrastructure\Packages\DirectoryThemeDeveloperTools;
-use App\Themes\Infrastructure\Packages\ThemeDirectories;
-use App\Themes\Infrastructure\Packages\ThemeManifest;
-use App\Themes\Infrastructure\Packages\ZipThemePackages;
-use App\Themes\Infrastructure\Rendering\ThemeAssets;
-use App\Themes\Infrastructure\Rendering\ThemeSandboxFactory;
-use App\Themes\Infrastructure\Rendering\ValidatedThemeTemplates;
-use App\Themes\UI\Console\PackThemeCommand;
-use App\Themes\UI\Console\ValidateThemeCommand;
+use Cms89\Cms\Themes\Contracts\ThemeInvalid;
+use Cms89\Cms\Themes\Infrastructure\Packages\DirectoryThemeCatalog;
+use Cms89\Cms\Themes\Infrastructure\Packages\DirectoryThemeDeveloperTools;
+use Cms89\Cms\Themes\Infrastructure\Packages\ThemeDirectories;
+use Cms89\Cms\Themes\Infrastructure\Packages\ThemeManifest;
+use Cms89\Cms\Themes\Infrastructure\Packages\ZipThemePackages;
+use Cms89\Cms\Themes\Infrastructure\Rendering\ThemeAssets;
+use Cms89\Cms\Themes\Infrastructure\Rendering\ThemeSandboxFactory;
+use Cms89\Cms\Themes\Infrastructure\Rendering\ValidatedThemeTemplates;
+use Cms89\Cms\Themes\UI\Console\PackThemeCommand;
+use Cms89\Cms\Themes\UI\Console\ValidateThemeCommand;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;

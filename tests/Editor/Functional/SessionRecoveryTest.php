@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Editor\Functional;
 
-use App\Identity\Application\CreateAdministrator;
-use App\Identity\Domain\User;
-use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
+use Cms89\Cms\Identity\Domain\User;
+use Cms89\Cms\Identity\Infrastructure\Security\SecurityUser;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

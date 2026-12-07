@@ -73,7 +73,7 @@ jobs:
         run: npm run build
       - name: Verify shipped frontend assets
         run: |
-          changes=$(git status --porcelain --untracked-files=all -- public/editor public/document.css)
+          changes=$(git status --porcelain --untracked-files=all -- packages/cms/public/editor packages/cms/public/document.css)
           if [ -n "$changes" ]; then
             printf '%s\n' "$changes"
             echo 'Run npm run build and commit the generated assets.'

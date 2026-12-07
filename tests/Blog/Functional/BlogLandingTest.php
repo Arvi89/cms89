@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Blog\Functional;
 
-use App\Blog\Contracts\PostEditor;
-use App\Content\Application\DeletePage;
-use App\Content\Contracts\PageEditor;
-use App\Content\Domain\Document;
-use App\Content\Domain\Page;
-use App\Content\Domain\PageRepository;
-use App\Identity\Application\CreateAdministrator;
-use App\Shared\Error\UserFacingError;
-use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Content\Application\DeletePage;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Content\Domain\Document;
+use Cms89\Cms\Content\Domain\Page;
+use Cms89\Cms\Content\Domain\PageRepository;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
+use Cms89\Cms\Shared\Error\UserFacingError;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -110,7 +110,7 @@ final class BlogLandingTest extends WebTestCase
         self::assertSelectorTextContains('.blog-introduction', 'Unsaved introduction.');
         self::assertSelectorCount(1, '.blog-card');
         self::assertSelectorNotExists('.sidebar');
-        self::assertSelectorNotExists('script[src^="/navigation.js"]');
+        self::assertSelectorNotExists('script[src^="/bundles/cms89cms/navigation.js"]');
 
         $this->browser->jsonRequest('POST', '/admin/editor/api/pages/'.$this->id.'/publish', [
             'version' => $draft['version'],

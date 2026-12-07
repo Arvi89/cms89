@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Comments\Functional;
 
-use App\Blog\Application\DeletePost;
-use App\Blog\Application\ManageTaxonomy;
-use App\Blog\Contracts\PostEditor;
-use App\Comments\Application\CommentQueries;
-use App\Comments\Application\ManageCommentSettings;
-use App\Comments\Application\ModerateComment;
-use App\Comments\Application\SubmitComment;
-use App\Identity\Application\ManageUsers;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Application\DeletePost;
+use Cms89\Cms\Blog\Application\ManageTaxonomy;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Comments\Application\CommentQueries;
+use Cms89\Cms\Comments\Application\ManageCommentSettings;
+use Cms89\Cms\Comments\Application\ModerateComment;
+use Cms89\Cms\Comments\Application\SubmitComment;
+use Cms89\Cms\Identity\Application\ManageUsers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -110,7 +110,7 @@ final class CommentsTest extends WebTestCase
         self::assertSelectorTextContains('.public-comment .comment-body', '<script>alert(1)</script>');
         self::assertSelectorNotExists('#comments script');
         self::assertSelectorTextNotContains('#comments', 'visitor@example.test');
-        self::assertSelectorNotExists('script[src^="/editor/"], script[src^="/cms.js"]');
+        self::assertSelectorNotExists('script[src^="/editor/"], script[src^="/bundles/cms89cms/cms.js"]');
     }
 
     public function testAnonymousAndEditorialAccountsCannotBypassModerationPermissions(): void

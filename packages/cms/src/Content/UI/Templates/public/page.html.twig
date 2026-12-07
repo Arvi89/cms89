@@ -1,0 +1,28 @@
+{% extends '@cms/public_base.html.twig' %}
+{% import '@cms/_icons.html.twig' as ui %}
+{% import '@cms/document.html.twig' as rich %}
+{% import '@cms/_seo.html.twig' as search %}
+{% set breadcrumb_label = embedded_title ?? page.title %}
+{% block title %}{{ embedded_title ?? (page.seo.title|default('') ?: page.title) }}{{ page_number|default(1) > 1 ? ' · Page ' ~ page_number : '' }} · {{ site_identity().name }}{% endblock %}
+{% block page_meta %}
+    {% if embedded is defined %}
+        {{ search.meta({noIndex: page.seo.noIndex|default(false)}, embedded_title, '', embedded_canonical) }}
+    {% else %}
+        {% set page_params = page_number|default(1) > 1 ? {page:page_number} : {} %}
+        {{ search.meta(page.seo, page.title, page.content|slice(0,200), is_homepage ? url('cms89_home', page_params) : url('public_page', {slug:page.slug}|merge(page_params))) }}
+    {% endif %}
+{% endblock %}
+{% block body %}
+{% set back_link %}{% if not is_homepage %}<a class="back-link" href="{{ path('cms89_home') }}">{{ ui.icon('back', 16) }} Home</a>{% endif %}{% endset %}
+{% set heading %}
+    {% if page.showTitle or page.showDate %}
+    <div class="article-header">
+        {% if page.showDate %}<p class="eyebrow"><span class="status-dot"></span> Published <time datetime="{{ page.publishedAt|date('c') }}">{{ page.publishedAt|date('F j, Y') }}</time></p>{% endif %}
+        {% if page.showTitle %}<h1>{{ page.title }}</h1>{% endif %}
+    </div>
+    {% endif %}
+{% endset %}
+{% set content %}<div class="page-content rich-document">{{ rich.node(page.document, {mediaPreview: theme.preview or force_public_layout|default(false), pageNumber: page_number|default(1), pageSlug: force_public_layout|default(false) ? null : page.slug, embedded: embedded|default(null), paginationUrl: block_page_url|default(is_homepage ? path('cms89_home') : path('public_page', {slug: page.slug}))}) }}</div>{% endset %}
+{% set fallback %}<article class="reading{{ is_homepage ? ' homepage-content' : '' }}">{{ back_link }}{{ heading }}{{ content }}</article>{% endset %}
+{{ theme_render('page', {mediaPreview:force_public_layout|default(false),page:{title:page.title,slug:page.slug,showTitle:page.showTitle,showDate:page.showDate,isHomepage:is_homepage,publishedAt:page.publishedAt|date('c'),publishedDate:page.publishedAt|date('F j, Y')},urls:{home:path('cms89_home')}}, {backLink:back_link,header:heading,content:content}, fallback) }}
+{% endblock %}

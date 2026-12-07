@@ -1,24 +1,5 @@
 twig:
     file_name_pattern: '*.twig'
-    form_themes: ['form_theme.html.twig']
-    paths:
-        '%kernel.project_dir%/src/Mcp/UI/Templates': mcp
-        '%kernel.project_dir%/src/Backups/UI/Templates': backups
-        '%kernel.project_dir%/src/Publishing/UI/Templates': publishing
-        '%kernel.project_dir%/src/Content/UI/Templates': content
-        '%kernel.project_dir%/src/Identity/UI/Templates': identity
-        '%kernel.project_dir%/src/Editor/UI/Templates': editor
-        '%kernel.project_dir%/src/Site/UI/Templates': site
-        '%kernel.project_dir%/src/Blog/UI/Templates': blog
-        '%kernel.project_dir%/src/Comments/UI/Templates': comments
-        '%kernel.project_dir%/src/Search/UI/Templates': search
-
-        '%kernel.project_dir%/src/History/UI/Templates': history
-
-        '%kernel.project_dir%/src/Patterns/UI/Templates': patterns
-
-        '%kernel.project_dir%/src/Themes/UI/Templates': themes
-        '%kernel.project_dir%/src/Plugins/UI/Templates': plugins
 
 when@test:
     twig:

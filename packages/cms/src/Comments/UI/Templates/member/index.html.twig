@@ -1,0 +1,26 @@
+{% extends '@cms/base.html.twig' %}
+{% block title %}My comments · CMS89{% endblock %}
+{% block body %}
+<section class="member-area">
+    <div class="page-heading"><div><p class="eyebrow">Your account</p><h1>My comments</h1><p class="muted">Your conversations and their moderation status.</p></div><a class="text-link" href="{{ path('member_account') }}">Account settings</a></div>
+    {% for comment in comments.items %}
+        <article class="editor-card member-comment">
+            <div class="editor-fields">
+                <div class="list-meta"><span class="status-pill status-{{ comment.status }}">{{ {pending: 'Awaiting moderation', approved: 'Published', spam: 'Hidden', trash: 'Removed'}[comment.status] }}</span><time datetime="{{ comment.createdAt|date('c') }}">{{ comment.createdAt|date('F j, Y') }}</time></div>
+                <h2>{% if comment.postSlug %}<a href="{{ path('blog_post', {slug: comment.postSlug}) }}#comments">{{ comment.postTitle }}</a>{% else %}{{ comment.postTitle ?: 'Unavailable post' }}{% endif %}</h2>
+                <p class="comment-body">{{ comment.body|nl2br }}</p>
+                <p class="microcopy">Posted as {{ comment.authorName }}</p>
+            </div>
+        </article>
+    {% else %}
+        <div class="empty-state"><h2>Join a conversation</h2><p>You haven't posted any comments yet.</p><a class="button" href="{{ path('blog_index') }}">Read the blog</a></div>
+    {% endfor %}
+    {% if comments.total > comments.perPage %}
+        <nav class="pagination" aria-label="Comment pages">
+            {% if comments.page > 1 %}<a class="text-link" href="{{ path('member_comments', {page: comments.page - 1}) }}">Previous</a>{% endif %}
+            <span>Page {{ comments.page }} of {{ (comments.total / comments.perPage)|round(0, 'ceil') }}</span>
+            {% if comments.page * comments.perPage < comments.total %}<a class="text-link" href="{{ path('member_comments', {page: comments.page + 1}) }}">Next</a>{% endif %}
+        </nav>
+    {% endif %}
+</section>
+{% endblock %}

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Blog\UI;
 
-use App\Blog\Application\PostFeedSettings;
-use App\Blog\Application\PublishedPost;
-use App\Blog\Application\PublishedPosts;
+use Cms89\Cms\Blog\Application\PostFeedSettings;
+use Cms89\Cms\Blog\Application\PublishedPost;
+use Cms89\Cms\Blog\Application\PublishedPosts;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
@@ -116,8 +116,9 @@ final class PostCardFeedContextTest extends KernelTestCase
 
     private function renderFeed(PublishedPosts $archive, array $settings, array &$cards): string
     {
-        $loader = new FilesystemLoader(dirname(__DIR__, 3).'/templates');
-        $loader->addPath(dirname(__DIR__, 3).'/src/Blog/UI/Templates', 'blog');
+        $loader = new FilesystemLoader(dirname(__DIR__, 3).'/packages/cms/templates');
+        $loader->addPath(dirname(__DIR__, 3).'/packages/cms/templates', 'cms');
+        $loader->addPath(dirname(__DIR__, 3).'/packages/cms/src/Blog/UI/Templates', 'blog');
         $twig = new Environment($loader, ['autoescape' => 'html', 'strict_variables' => true]);
         $twig->addFunction(new TwigFunction('is_granted', static fn (): bool => false));
         $twig->addFunction(new TwigFunction('path', static fn (string $route, array $parameters = []): string => match ($route) {

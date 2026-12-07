@@ -4,18 +4,18 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0ecf621061ee1ec0c2668518781fd265",
+    "content-hash": "ceb099d360067f3ceabcf9d7f0e9e082",
     "packages": [
         {
             "name": "cms89/ai-moderation",
-            "version": "2.0.0",
+            "version": "dev-package-cms",
             "dist": {
                 "type": "path",
                 "url": "packages/ai-moderation",
-                "reference": "1eac5d00514f711c3a580b8afa26d8cd2b08aeab"
+                "reference": "d4185c33c54a32be28e3222f182f467cd175ca15"
             },
             "require": {
-                "cms89/plugin-api": "^2.0",
+                "cms89/plugin-api": "^3.0",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
@@ -44,7 +44,7 @@
                 }
             },
             "license": [
-                "proprietary"
+                "GPL-3.0-or-later"
             ],
             "description": "Optional background AI comment moderation for CMS89.",
             "transport-options": {
@@ -54,14 +54,14 @@
         },
         {
             "name": "cms89/captcha",
-            "version": "2.0.0",
+            "version": "dev-package-cms",
             "dist": {
                 "type": "path",
                 "url": "packages/captcha",
-                "reference": "871f724b029d3b9a25e4b754e7fecf292fbab9ad"
+                "reference": "8aa638caebcba0ef5649b4cd7def4fc68baee441"
             },
             "require": {
-                "cms89/plugin-api": "^2.0",
+                "cms89/plugin-api": "^3.0",
                 "ext-sodium": "*",
                 "php": ">=8.4",
                 "symfony/asset": "^8.1",
@@ -81,7 +81,7 @@
                 }
             },
             "license": [
-                "proprietary"
+                "GPL-3.0-or-later"
             ],
             "description": "Optional Cloudflare Turnstile verification for CMS89 comments.",
             "transport-options": {
@@ -91,14 +91,14 @@
         },
         {
             "name": "cms89/classifieds",
-            "version": "2.0.0",
+            "version": "dev-package-cms",
             "dist": {
                 "type": "path",
                 "url": "packages/classifieds",
-                "reference": "1b2f6c779db992f6446b791bdc3bdb80baab6ad8"
+                "reference": "f6791d1541de3db1c3b67ae0e6c57a3631bc6ba7"
             },
             "require": {
-                "cms89/plugin-api": "^2.0",
+                "cms89/plugin-api": "^3.0",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
@@ -119,7 +119,7 @@
                 }
             },
             "license": [
-                "proprietary"
+                "GPL-3.0-or-later"
             ],
             "description": "A moderated, expiring community classifieds board for CMS89.",
             "transport-options": {
@@ -128,15 +128,87 @@
             }
         },
         {
+            "name": "cms89/cms",
+            "version": "dev-package-cms",
+            "dist": {
+                "type": "path",
+                "url": "packages/cms",
+                "reference": "b475c3dd0b4935bea5192ff8fefed53cd21397c9"
+            },
+            "require": {
+                "doctrine/doctrine-bundle": "^3.3",
+                "doctrine/doctrine-migrations-bundle": "^4.0",
+                "doctrine/orm": "^3.7",
+                "ext-ctype": "*",
+                "ext-dom": "*",
+                "ext-exif": "*",
+                "ext-fileinfo": "*",
+                "ext-gd": "*",
+                "ext-iconv": "*",
+                "ext-mbstring": "*",
+                "ext-zip": "*",
+                "php": ">=8.4",
+                "symfony/ai-anthropic-platform": "^0.15.0",
+                "symfony/ai-mistral-platform": "^0.15.0",
+                "symfony/ai-open-ai-platform": "^0.15.0",
+                "symfony/ai-platform": "^0.15.0",
+                "symfony/asset": "^8.2",
+                "symfony/clock": "^8.2",
+                "symfony/console": "^8.2",
+                "symfony/filesystem": "^8.2",
+                "symfony/form": "^8.2",
+                "symfony/framework-bundle": "^8.2",
+                "symfony/http-client": "^8.2",
+                "symfony/lock": "^8.2",
+                "symfony/mailer": "^8.2",
+                "symfony/mcp-bundle": "^0.15.0",
+                "symfony/mime": "^8.2",
+                "symfony/process": "^8.2",
+                "symfony/rate-limiter": "^8.2",
+                "symfony/security-bundle": "^8.2",
+                "symfony/security-csrf": "^8.2",
+                "symfony/serializer": "^8.2",
+                "symfony/string": "^8.2",
+                "symfony/translation": "^8.2",
+                "symfony/twig-bundle": "^8.2",
+                "symfony/validator": "^8.2"
+            },
+            "provide": {
+                "cms89/plugin-api": "3.0.0"
+            },
+            "type": "symfony-bundle",
+            "autoload": {
+                "psr-4": {
+                    "Cms89\\Cms\\": "src/",
+                    "Cms89\\Cms\\Migrations\\": "migrations/"
+                }
+            },
+            "license": [
+                "GPL-3.0-or-later"
+            ],
+            "description": "CMS89: a modular content management system for Symfony, with pages, a blog, media, themes, comments, an MCP server for AI editors, and plugins.",
+            "keywords": [
+                "blog",
+                "cms",
+                "mcp",
+                "symfony",
+                "symfony-bundle"
+            ],
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "cms89/contact-form",
-            "version": "2.0.0",
+            "version": "dev-package-cms",
             "dist": {
                 "type": "path",
                 "url": "packages/contact-form",
-                "reference": "df508136c5455c4b0936a37861c06d0ceb03de09"
+                "reference": "a4e5eae831145f91d5f62ae3301c7b39d0990a64"
             },
             "require": {
-                "cms89/plugin-api": "^2.0",
+                "cms89/plugin-api": "^3.0",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
@@ -155,7 +227,7 @@
                 }
             },
             "license": [
-                "proprietary"
+                "GPL-3.0-or-later"
             ],
             "description": "A CMS89 contact form with a private administrator inbox.",
             "transport-options": {
@@ -165,14 +237,14 @@
         },
         {
             "name": "cms89/directory",
-            "version": "2.0.0",
+            "version": "dev-package-cms",
             "dist": {
                 "type": "path",
                 "url": "packages/directory",
-                "reference": "6ba2a43fb9b8a305cf19e409a8229a84e066e78f"
+                "reference": "4d8eb7643c361f4358e1595d8a41e41932fed36f"
             },
             "require": {
-                "cms89/plugin-api": "^2.0",
+                "cms89/plugin-api": "^3.0",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
@@ -193,7 +265,7 @@
                 }
             },
             "license": [
-                "proprietary"
+                "GPL-3.0-or-later"
             ],
             "description": "A searchable, mapped and owner-managed directory for CMS89.",
             "transport-options": {
@@ -203,14 +275,14 @@
         },
         {
             "name": "cms89/editorial-review",
-            "version": "2.0.0",
+            "version": "dev-package-cms",
             "dist": {
                 "type": "path",
                 "url": "packages/editorial-review",
-                "reference": "02adb202a6029e58b6328fa5bcde233f7dc671c8"
+                "reference": "d32f9dac781e9653b19d085c24deb2fb30e86a46"
             },
             "require": {
-                "cms89/plugin-api": "^2.0",
+                "cms89/plugin-api": "^3.0",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
@@ -235,7 +307,7 @@
                 }
             },
             "license": [
-                "proprietary"
+                "GPL-3.0-or-later"
             ],
             "description": "Optional editorial feedback on saved CMS89 pages and blog posts.",
             "transport-options": {
@@ -245,14 +317,14 @@
         },
         {
             "name": "cms89/events",
-            "version": "2.0.0",
+            "version": "dev-package-cms",
             "dist": {
                 "type": "path",
                 "url": "packages/events",
-                "reference": "fd95e1682f035627a5a606ddce6a985a20bdd77e"
+                "reference": "9d64f5c19788db5e835ad799d2cc130805e1e7a6"
             },
             "require": {
-                "cms89/plugin-api": "^2.0",
+                "cms89/plugin-api": "^3.0",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
@@ -275,7 +347,7 @@
                 }
             },
             "license": [
-                "proprietary"
+                "GPL-3.0-or-later"
             ],
             "description": "An editorial event calendar with moderated submissions for CMS89.",
             "transport-options": {
@@ -6540,6 +6612,78 @@
             "time": "2026-09-25T15:46:47+00:00"
         },
         {
+            "name": "symfony/process",
+            "version": "v8.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/process.git",
+                "reference": "2c176461fd9614ffa1bb292ca7c95205d0e928c9"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/process/zipball/2c176461fd9614ffa1bb292ca7c95205d0e928c9",
+                "reference": "2c176461fd9614ffa1bb292ca7c95205d0e928c9",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.4.1"
+            },
+            "conflict": {
+                "symfony/dependency-injection": "<8.1"
+            },
+            "require-dev": {
+                "symfony/config": "^7.4|^8.0",
+                "symfony/dependency-injection": "^8.1"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Symfony\\Component\\Process\\": ""
+                },
+                "exclude-from-classmap": [
+                    "/Tests/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Fabien Potencier",
+                    "email": "fabien@symfony.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "Executes commands in sub-processes",
+            "homepage": "https://symfony.com",
+            "support": {
+                "source": "https://github.com/symfony/process/tree/v8.2.0"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-11-23T09:50:06+00:00"
+        },
+        {
             "name": "symfony/property-access",
             "version": "v8.2.0",
             "source": {
@@ -12382,78 +12526,6 @@
             "time": "2026-10-28T08:03:22+00:00"
         },
         {
-            "name": "symfony/process",
-            "version": "v8.2.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/symfony/process.git",
-                "reference": "2c176461fd9614ffa1bb292ca7c95205d0e928c9"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/symfony/process/zipball/2c176461fd9614ffa1bb292ca7c95205d0e928c9",
-                "reference": "2c176461fd9614ffa1bb292ca7c95205d0e928c9",
-                "shasum": ""
-            },
-            "require": {
-                "php": ">=8.4.1"
-            },
-            "conflict": {
-                "symfony/dependency-injection": "<8.1"
-            },
-            "require-dev": {
-                "symfony/config": "^7.4|^8.0",
-                "symfony/dependency-injection": "^8.1"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Symfony\\Component\\Process\\": ""
-                },
-                "exclude-from-classmap": [
-                    "/Tests/"
-                ]
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Fabien Potencier",
-                    "email": "fabien@symfony.com"
-                },
-                {
-                    "name": "Symfony Community",
-                    "homepage": "https://symfony.com/contributors"
-                }
-            ],
-            "description": "Executes commands in sub-processes",
-            "homepage": "https://symfony.com",
-            "support": {
-                "source": "https://github.com/symfony/process/tree/v8.2.0"
-            },
-            "funding": [
-                {
-                    "url": "https://symfony.com/sponsor",
-                    "type": "custom"
-                },
-                {
-                    "url": "https://github.com/fabpot",
-                    "type": "github"
-                },
-                {
-                    "url": "https://github.com/nicolas-grekas",
-                    "type": "github"
-                },
-                {
-                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
-                    "type": "tidelift"
-                }
-            ],
-            "time": "2026-11-23T09:50:06+00:00"
-        },
-        {
             "name": "symfony/web-profiler-bundle",
             "version": "v8.2.0",
             "source": {
@@ -12544,20 +12616,21 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "cms89/ai-moderation": 20,
+        "cms89/captcha": 20,
+        "cms89/classifieds": 20,
+        "cms89/cms": 20,
+        "cms89/contact-form": 20,
+        "cms89/directory": 20,
+        "cms89/editorial-review": 20,
+        "cms89/events": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
         "php": ">=8.4",
-        "ext-ctype": "*",
-        "ext-dom": "*",
-        "ext-exif": "*",
-        "ext-fileinfo": "*",
-        "ext-gd": "*",
-        "ext-iconv": "*",
-        "ext-mbstring": "*",
-        "ext-pdo_sqlite": "*",
-        "ext-zip": "*"
+        "ext-pdo_sqlite": "*"
     },
     "platform-dev": {},
     "plugin-api-version": "2.6.0"

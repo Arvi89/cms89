@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Application;
 
-use App\Content\Application\DeletePage;
-use App\Content\Application\Editing\ContentPageEditor;
-use App\Content\Contracts\DocumentFormat;
-use App\Content\Contracts\EditConflict;
-use App\Content\Domain\Page;
-use App\Content\Infrastructure\Media\PageMediaReferences;
-use App\Content\Infrastructure\Persistence\DoctrinePageRepository;
+use Cms89\Cms\Content\Application\DeletePage;
+use Cms89\Cms\Content\Application\Editing\ContentPageEditor;
+use Cms89\Cms\Content\Contracts\DocumentFormat;
+use Cms89\Cms\Content\Contracts\EditConflict;
+use Cms89\Cms\Content\Domain\Page;
+use Cms89\Cms\Content\Infrastructure\Media\PageMediaReferences;
+use Cms89\Cms\Content\Infrastructure\Persistence\DoctrinePageRepository;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;

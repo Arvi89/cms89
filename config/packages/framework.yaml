@@ -12,10 +12,6 @@ framework:
         gc_probability: 1
         gc_divisor: 100
 
-    # asset() adds a hash of each file's content, so edited CSS and JS get a new URL on deploy.
-    assets:
-        version_strategy: App\Shared\Http\ContentHashVersionStrategy
-
     #esi: true
     #fragments: true
 

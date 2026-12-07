@@ -1,12 +1,12 @@
 security:
     password_hashers:
-        App\Identity\Infrastructure\Security\SecurityUser: auto
+        Cms89\Cms\Identity\Infrastructure\Security\SecurityUser: auto
     role_hierarchy:
         ROLE_ADMIN: [ROLE_EDITOR]
         ROLE_EDITOR: [ROLE_USER]
     providers:
         cms_users:
-            id: App\Identity\Infrastructure\Security\UserProvider
+            id: Cms89\Cms\Identity\Infrastructure\Security\UserProvider
     firewalls:
         main:
             lazy: true
@@ -15,11 +15,11 @@ security:
                 max_attempts: 5
                 interval: '1 minute'
             form_login:
-                login_path: app_login
-                check_path: app_login
+                login_path: cms89_login
+                check_path: cms89_login
                 enable_csrf: true
                 default_target_path: admin_home
-                success_handler: App\Identity\Infrastructure\Security\LoginSuccessHandler
+                success_handler: Cms89\Cms\Identity\Infrastructure\Security\LoginSuccessHandler
             remember_me:
                 secret: '%kernel.secret%'
                 name: CMS89REMEMBERME
@@ -29,8 +29,8 @@ security:
                 samesite: lax
                 signature_properties: [password, version]
             logout:
-                path: app_logout
-                target: app_home
+                path: cms89_logout
+                target: cms89_home
                 enable_csrf: true
     access_control:
         - { path: '^/admin/settings/accounts(?:/|$)', roles: ROLE_ADMIN }
@@ -43,7 +43,7 @@ security:
 when@test:
     security:
         password_hashers:
-            App\Identity\Infrastructure\Security\SecurityUser:
+            Cms89\Cms\Identity\Infrastructure\Security\SecurityUser:
                 algorithm: auto
                 cost: 4
                 time_cost: 3

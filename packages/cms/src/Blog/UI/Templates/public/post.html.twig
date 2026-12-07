@@ -1,0 +1,37 @@
+{% extends '@cms/public_base.html.twig' %}
+{% set sidebar_content_kind = 'post' %}
+{% import '@cms/_icons.html.twig' as ui %}
+{% import '@cms/document.html.twig' as rich %}
+{% import '@blog/public/_topics.html.twig' as taxonomy %}
+{% import '@blog/public/_post_body.html.twig' as article %}
+{% import '@cms/_seo.html.twig' as search %}
+{% import '@blog/public/_reading_tools.html.twig' as reading_ui %}
+{% set reading_view = post_reading(post.document,post.reading|default({}),post.id) %}
+{% set breadcrumb_label = post.title %}
+{% block title %}{{ post.seo.title|default('') ?: post.title }} · {{ site_identity().name }}{% endblock %}
+{% block page_meta %}{{ search.meta(post.seo, post.title, post.excerpt, url('blog_post', feed_page|default(1) > 1 ? {slug:post.slug,page:feed_page} : {slug:post.slug}), 'article', post.featuredImage) }}{% endblock %}
+{% block body %}
+{% set back_link %}<a class="back-link" href="{{ path('blog_index') }}">{{ ui.icon('back', 16) }} All posts</a>{% endset %}
+{% set heading %}
+    {% if post.showTitle or post.showDate %}
+    <header class="article-header">
+        {% if post.showDate %}<p class="eyebrow"><span class="status-dot"></span><time datetime="{{ post.publishedAt|date('c') }}">{{ post.publishedAt|date('F j, Y') }}</time></p>{% endif %}
+        {% if post.showTitle %}<h1>{{ post.title }}</h1>{% endif %}
+    </header>
+    {% endif %}
+{% endset %}
+{% set categories %}{{ taxonomy.group(post_terms|default([]), 'category') }}{% endset %}
+{% set tags %}{{ taxonomy.group(post_terms|default([]), 'tag') }}{% endset %}
+{% set topics %}{{ taxonomy.topics(categories, tags) }}{% endset %}
+{% set post_categories = post_terms|default([])|filter(term=>term.type == 'category')|map(term=>{name:term.name,slug:term.slug,url:path('blog_category',{slug:term.slug})})|merge([]) %}
+{% set post_tags = post_terms|default([])|filter(term=>term.type == 'tag')|map(term=>{name:term.name,slug:term.slug,url:path('blog_tag',{slug:term.slug})})|merge([]) %}
+{% set featured %}{% include "@blog/public/_featured_image.html.twig" with {featured_image: post.featuredImage} %}{% endset %}
+{% set document_content %}<div class="page-content rich-document">{{ rich.node(reading_view.document, {mediaPreview: theme.preview or force_public_layout|default(false), pageNumber: feed_page|default(1), paginationUrl: path('blog_post', {slug: post.slug})}) }}</div>{% endset %}
+{% set toc %}{{ reading_ui.toc(reading_view.outline) }}{% endset %}
+{% set series_navigation %}{{ reading_ui.series(reading_view.series) }}{% endset %}
+{% set content %}{{ toc }}{{ document_content }}{{ series_navigation }}{% endset %}
+{% set discussion %}{{ discussion_html|raw }}{% endset %}
+{% set body %}{{ article.body(featured, content, topics) }}{% endset %}
+{% set fallback %}<article class="reading blog-reading">{{ back_link }}{{ heading }}{{ body }}{{ discussion }}</article>{% endset %}
+{{ theme_render('post', {mediaPreview:force_public_layout|default(false),post:{title:post.title,url:path('blog_post',{slug:post.slug}),excerpt:post.excerpt,showTitle:post.showTitle,showDate:post.showDate,publishedAt:post.publishedAt|date('c'),publishedDate:post.publishedAt|date('F j, Y'),categories:post_categories,tags:post_tags,topicsPosition:'after-content'},urls:{home:path('cms89_home'),blog:path('blog_index')}}, {backLink:back_link,header:heading,topics:topics,categories:categories,tags:tags,body:body,featuredImage:featured,content:content,document:document_content,tableOfContents:toc,seriesNavigation:series_navigation,comments:discussion}, fallback) }}
+{% endblock %}

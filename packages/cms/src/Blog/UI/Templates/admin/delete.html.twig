@@ -1,0 +1,17 @@
+{% extends '@cms/base.html.twig' %}
+{% import '@cms/_icons.html.twig' as ui %}
+{% block title %}Delete post · CMS89{% endblock %}
+{% block body %}
+<a class="back-link" href="{{ path('admin_posts', query.parameters) }}">{{ ui.icon('back', 16) }} All posts</a>
+<section class="delete-card">
+    <span class="empty-icon danger-text">{{ ui.icon('trash', 28) }}</span>
+    <p class="eyebrow">One last check</p><h1>Delete this post?</h1>
+    <p>You are about to permanently delete <strong>{{ post.title }}</strong>.</p>
+    <p class="muted">This cannot be undone. Unpublish the post instead if you just want to hide it from the blog. Shared media will stay in the library.</p>
+    <form action="{{ path('admin_post_action', query.parameters|merge({id: post.id, action: 'delete'})) }}" method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token('post_delete_' ~ post.id) }}">
+        <input type="hidden" name="version" value="{{ post.version }}">
+        <div class="delete-actions"><a class="button button-secondary" href="{{ path('admin_posts', query.parameters) }}">Keep post</a><button class="button button-danger" type="submit">Delete permanently</button></div>
+    </form>
+</section>
+{% endblock %}

@@ -46,7 +46,7 @@ final class MigrationTest extends KernelTestCase
 
     public function testUpgradePreservesPublishedSnapshotsAndBackfillsMediaVisibility(): void
     {
-        $this->migrate('App\\Migrations\\Version20261102153212');
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261102153212');
         $publishedId = str_repeat('1', 32);
         $draftId = str_repeat('2', 32);
         $timestamp = '2026-01-01 12:00:00';
@@ -62,7 +62,7 @@ final class MigrationTest extends KernelTestCase
             'id' => str_repeat('3', 32), 'email' => 'existing@example.test',
             'password_hash' => 'existing-hash', 'roles' => '["ROLE_ADMIN"]',
         ]);
-        $this->migrate('App\\Migrations\\Version20261102191349');
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261102191349');
 
         $draftImage = str_repeat('a', 64).'.png';
         $liveImage = str_repeat('b', 64).'.png';
@@ -107,14 +107,14 @@ final class MigrationTest extends KernelTestCase
             ->select('password_hash')->from('identity_users')->executeQuery()->fetchOne());
         $this->console('doctrine:schema:validate');
         // Exercise the generated down/up pair and repeat the data backfill.
-        $this->migrate('App\\Migrations\\Version20261102191349');
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261102191349');
         $this->migrate();
         $this->assertReference($publishedId, $liveImage, false, true);
     }
 
     public function testDisplayUpgradeKeepsTheCurrentHomepageDateHidden(): void
     {
-        $this->migrate('App\\Migrations\\Version20261102205057');
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261102205057');
         $id = str_repeat('d', 32);
         $this->connection->insert('content_pages', [
             'id' => $id, 'title' => 'Home', 'slug' => 'home',
@@ -142,7 +142,7 @@ final class MigrationTest extends KernelTestCase
         self::assertSame(0, (int) $page['published_show_date']);
         self::assertNotEmpty(json_decode($page['published_document'], true, flags: JSON_THROW_ON_ERROR)['content']);
         $this->connection->update('content_pages', ['title' => 'My edited Blog'], ['id' => $page['id']]);
-        $this->migrate('App\\Migrations\\Version20261102220521');
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261102220521');
         $this->migrate();
         self::assertSame('My edited Blog', $this->connection->fetchOne("SELECT title FROM content_pages WHERE route_key = 'blog.index'"));
         self::assertSame($page['id'], $this->connection->fetchOne("SELECT id FROM content_pages WHERE route_key = 'blog.index'"));
@@ -152,7 +152,7 @@ final class MigrationTest extends KernelTestCase
 
     public function testArchiveBecomesAnExplicitBlockWithoutPublishingPrivateContentOrDuplicatingBlocks(): void
     {
-        $this->migrate('App\\Migrations\\Version20261102222745');
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261102222745');
         $page = $this->connection->fetchAssociative("SELECT * FROM content_pages WHERE route_key = 'blog.index'");
         self::assertIsArray($page);
         $private = ['version' => 1, 'type' => 'doc', 'content' => [
@@ -169,7 +169,7 @@ final class MigrationTest extends KernelTestCase
         self::assertSame('list', $live['content'][1]['attrs']['settings']['layout']);
         self::assertSame(10, $live['content'][1]['attrs']['settings']['pageSize']);
         self::assertGreaterThan((int) $page['draft_version'], (int) $updated['draft_version']);
-        $this->migrate('App\\Migrations\\Version20261102222745');
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261102222745');
         $this->migrate();
         $live = json_decode($this->connection->fetchOne('SELECT published_document FROM content_pages WHERE id = ?', [$page['id']]), true, flags: JSON_THROW_ON_ERROR);
         self::assertCount(2, $live['content']);
@@ -178,7 +178,7 @@ final class MigrationTest extends KernelTestCase
 
     public function testFeatureUpgradeSeedsDraftRevisionsWithoutPublishingAndKeepsExistingAccountsVerified(): void
     {
-        $this->migrate('App\\Migrations\\Version20261102224532');
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261102224532');
         $page = $this->connection->fetchAssociative("SELECT * FROM content_pages WHERE route_key = 'blog.index'");
         self::assertIsArray($page);
         $private = ['version' => 1, 'type' => 'doc', 'content' => [
@@ -222,7 +222,7 @@ final class MigrationTest extends KernelTestCase
 
     public function testSidebarUpgradePreservesAppliedThemeSettingsAndStartsWithEmptySnapshots(): void
     {
-        $this->migrate('App\\Migrations\\Version20261102235758');
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261102235758');
         $settings = '{"accent":"#123456"}';
         $this->connection->insert('theme_settings', [
             'id' => 'site', 'version' => 7, 'active_id' => 'editorial',
@@ -236,14 +236,14 @@ final class MigrationTest extends KernelTestCase
         self::assertSame([], json_decode($row['areas_by_id'], true, flags: JSON_THROW_ON_ERROR));
         self::assertSame([], json_decode($row['active_areas'], true, flags: JSON_THROW_ON_ERROR));
         $this->console('doctrine:schema:validate');
-        $this->migrate('App\\Migrations\\Version20261102235758');
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261102235758');
         $this->migrate();
         self::assertSame($settings, $this->connection->fetchOne('SELECT active_settings FROM theme_settings'));
     }
 
     public function testPageSidebarUpgradeKeepsExistingContentAndThemeAreasUnchanged(): void
     {
-        $this->migrate('App\\Migrations\\Version20261103093453');
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261103093453');
         $id = str_repeat('9', 32);
         $document = json_encode($this->document(str_repeat('a', 64).'.png'), JSON_THROW_ON_ERROR);
         $this->connection->insert('content_pages', [
@@ -270,7 +270,7 @@ final class MigrationTest extends KernelTestCase
         self::assertSame('[]', $theme['active_variations']);
         self::assertSame(4, (int) $theme['version']);
         $this->console('doctrine:schema:validate');
-        $this->migrate('App\\Migrations\\Version20261103093453');
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261103093453');
         $this->migrate();
         self::assertSame($document, $this->connection->fetchOne('SELECT published_document FROM content_pages WHERE id = ?', [$id]));
         self::assertSame($areas, $this->connection->fetchOne('SELECT active_areas FROM theme_settings'));
@@ -278,7 +278,7 @@ final class MigrationTest extends KernelTestCase
 
     public function testMediaUpgradePreservesImagesAndCollectionsAndAllowsExternalVideos(): void
     {
-        $this->migrate('App\\Migrations\\Version20261103113930');
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261103113930');
         $folder = str_repeat('9', 32);
         $image = str_repeat('a', 64).'.png';
         $timestamp = '2026-01-01 12:00:00';
@@ -306,7 +306,7 @@ final class MigrationTest extends KernelTestCase
 
     public function testSiteIdentityAndUrlHistoryUpgradePreservesExistingNavigationAndMedia(): void
     {
-        $this->migrate('App\\Migrations\\Version20261103151358');
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261103151358');
         $items = json_encode([[
             'id' => str_repeat('1', 32), 'type' => 'url', 'target' => 'https://example.test/resources',
             'label' => 'Resources', 'children' => [],
@@ -342,7 +342,7 @@ final class MigrationTest extends KernelTestCase
 
     public function testUsernameUpgradePreservesAccountsAndAssignsUniquePrivateSafeHandles(): void
     {
-        $this->migrate('App\\Migrations\\Version20261104161911');
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261104161911');
         $ids = [str_repeat('7', 32), str_repeat('8', 32)];
         foreach ($ids as $index => $id) {
             $this->connection->insert('identity_users', [
@@ -368,7 +368,7 @@ final class MigrationTest extends KernelTestCase
         }
         self::assertNotSame($rows[0]['username'], $rows[1]['username']);
         $this->console('doctrine:schema:validate');
-        $this->migrate('App\\Migrations\\Version20261104161911');
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261104161911');
         self::assertSame(2, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM identity_users'));
         $this->migrate();
         self::assertSame(array_column($rows, 'username'), $this->connection->fetchFirstColumn('SELECT username FROM identity_users ORDER BY id'));

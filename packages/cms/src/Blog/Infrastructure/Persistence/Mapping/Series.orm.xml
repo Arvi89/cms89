@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping">
+    <entity name="Cms89\Cms\Blog\Domain\Series" table="blog_series">
+        <id name="id" type="string" length="32"/>
+        <field name="title" type="string" length="100"/>
+        <field name="slug" type="string" length="100" unique="true"/>
+        <field name="description" type="text"/>
+        <field name="postIds" type="json" column="post_ids"/>
+        <field name="version" type="integer" version="true"/>
+    </entity>
+</doctrine-mapping>

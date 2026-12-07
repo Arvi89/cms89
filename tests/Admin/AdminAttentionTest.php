@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Admin;
 
-use App\Admin\Contracts\AttentionItem;
-use App\Admin\Contracts\AttentionProvider;
-use App\Admin\UI\Twig\AdminAttention;
+use Cms89\Cms\Admin\Contracts\AttentionItem;
+use Cms89\Cms\Admin\Contracts\AttentionProvider;
+use Cms89\Cms\Admin\UI\Twig\AdminAttention;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;

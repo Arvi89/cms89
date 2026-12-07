@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Backups;
 
-use App\Backups\Application\ArchiveReader;
-use App\Backups\Application\BackupData;
-use App\Backups\Application\SiteBackups;
-use App\Backups\Contracts\BackupReviewChanged;
+use Cms89\Cms\Backups\Application\ArchiveReader;
+use Cms89\Cms\Backups\Application\BackupData;
+use Cms89\Cms\Backups\Application\SiteBackups;
+use Cms89\Cms\Backups\Contracts\BackupReviewChanged;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;

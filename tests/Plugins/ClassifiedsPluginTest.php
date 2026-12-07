@@ -4,12 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Content\Contracts\PageEditor;
-use App\Identity\Application\ManageUsers;
-use App\Identity\Contracts\ActiveAccounts;
-use App\Identity\Contracts\CurrentIdentity;
-use App\Plugins\Contracts\PluginManager;
-use App\Site\Contracts\SiteConfiguration;
 use Cms89\Classifieds\Application\ContactRelay;
 use Cms89\Classifieds\Application\PhotoStorage;
 use Cms89\Classifieds\Domain\Category;
@@ -20,6 +14,12 @@ use Cms89\Classifieds\Domain\ListingStatus;
 use Cms89\Classifieds\Domain\Topic;
 use Cms89\Classifieds\Domain\TopicRepository;
 use Cms89\Classifieds\Infrastructure\ClassifiedsAiModeration;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Identity\Contracts\ActiveAccounts;
+use Cms89\Cms\Identity\Contracts\CurrentIdentity;
+use Cms89\Cms\Plugins\Contracts\PluginManager;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;

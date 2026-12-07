@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Infrastructure;
 
-use App\Content\Contracts\DocumentFormat;
-use App\Content\Infrastructure\Sidebar\CustomContentBlockRenderer;
-use App\Content\Infrastructure\Sidebar\CustomContentBlockType;
-use App\Shared\Error\UserFacingError;
+use Cms89\Cms\Content\Contracts\DocumentFormat;
+use Cms89\Cms\Content\Infrastructure\Sidebar\CustomContentBlockRenderer;
+use Cms89\Cms\Content\Infrastructure\Sidebar\CustomContentBlockType;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
 
@@ -45,11 +45,11 @@ final class CustomSidebarContentTest extends KernelTestCase
         ]]]]);
         self::assertSame([$image], $type->imageIds($settings));
         self::assertSame(['gallery:'.$id], $type->mediaReferenceIds($settings));
-        $areas = self::getContainer()->get(\App\Themes\Application\ThemeAreaConfiguration::class);
+        $areas = self::getContainer()->get(\Cms89\Cms\Themes\Application\ThemeAreaConfiguration::class);
         $placements = ['mainSidebar' => [['id' => str_repeat('c', 32), 'type' => 'content.custom', 'settings' => $settings]]];
         self::assertSame([$image], $areas->imageIds($placements));
         self::assertSame(['gallery:'.$id], $areas->mediaReferenceIds($placements));
-        $sidebars = self::getContainer()->get(\App\Themes\Application\ThemeSidebarConfiguration::class);
+        $sidebars = self::getContainer()->get(\Cms89\Cms\Themes\Application\ThemeSidebarConfiguration::class);
         $variations = [str_repeat('d', 32) => ['blocks' => $placements['mainSidebar']]];
         self::assertSame([$image], $sidebars->imageIds($variations));
         self::assertSame(['gallery:'.$id], $sidebars->mediaReferenceIds($variations));

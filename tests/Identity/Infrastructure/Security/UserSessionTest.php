@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Identity\Infrastructure\Security;
 
-use App\Identity\Application\ManageUsers;
-use App\Identity\Domain\UserRepository;
-use App\Identity\Infrastructure\Security\SecurityUser;
-use App\Identity\Infrastructure\Security\UserProvider;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Identity\Domain\UserRepository;
+use Cms89\Cms\Identity\Infrastructure\Security\SecurityUser;
+use Cms89\Cms\Identity\Infrastructure\Security\UserProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;

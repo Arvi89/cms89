@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Window } from 'happy-dom';
 
-const source = readFileSync(new URL('../../public/admin-appearance.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../../packages/cms/public/admin-appearance.js', import.meta.url), 'utf8');
 const key = 'cms89:admin:appearance';
 
 function setup(t, { saved, dark = false, admin = true, blocked = false } = {}) {

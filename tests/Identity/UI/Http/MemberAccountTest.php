@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Identity\UI\Http;
 
-use App\Blog\Contracts\PostEditor;
-use App\Comments\Application\SubmitComment;
-use App\Identity\Application\ManageUsers;
-use App\Identity\Application\RegistrationSettings;
-use App\Identity\Domain\UserRepository;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Comments\Application\SubmitComment;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Identity\Application\RegistrationSettings;
+use Cms89\Cms\Identity\Domain\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;

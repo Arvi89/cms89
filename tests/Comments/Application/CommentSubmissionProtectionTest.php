@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace App\Tests\Comments\Application;
 
-use App\Blog\Domain\Post;
-use App\Comments\Application\CommentConflict;
-use App\Comments\Application\CommentSubmissionProtection;
-use App\Comments\Application\CommentSubmissionRejected;
-use App\Comments\Application\CommentView;
-use App\Comments\Application\ManageCommentSettings;
-use App\Comments\Contracts\Event\CommentSubmitted;
-use App\Comments\Domain\Comment;
-use App\Comments\Domain\CommentSettings;
-use App\Comments\Infrastructure\Persistence\DoctrineCommentRepository;
-use App\Comments\Infrastructure\Persistence\DoctrineCommentSettingsRepository;
-use App\Shared\Error\UserFacingError;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Domain\Post;
+use Cms89\Cms\Comments\Application\CommentConflict;
+use Cms89\Cms\Comments\Application\CommentSubmissionProtection;
+use Cms89\Cms\Comments\Application\CommentSubmissionRejected;
+use Cms89\Cms\Comments\Application\CommentView;
+use Cms89\Cms\Comments\Application\ManageCommentSettings;
+use Cms89\Cms\Comments\Contracts\Event\CommentSubmitted;
+use Cms89\Cms\Comments\Domain\Comment;
+use Cms89\Cms\Comments\Domain\CommentSettings;
+use Cms89\Cms\Comments\Infrastructure\Persistence\DoctrineCommentRepository;
+use Cms89\Cms\Comments\Infrastructure\Persistence\DoctrineCommentSettingsRepository;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
 use Doctrine\ORM\ORMSetup;
@@ -47,8 +47,8 @@ final class CommentSubmissionProtectionTest extends KernelTestCase
         (new Filesystem())->mkdir($this->directory);
         $config = ORMSetup::createConfig(isDevMode: true);
         $config->setMetadataDriverImpl(new SimplifiedXmlDriver([
-            dirname(__DIR__, 3).'/src/Blog/Infrastructure/Persistence/Mapping' => 'App\Blog\Domain',
-            dirname(__DIR__, 3).'/src/Comments/Infrastructure/Persistence/Mapping' => 'App\Comments\Domain',
+            dirname(__DIR__, 3).'/packages/cms/src/Blog/Infrastructure/Persistence/Mapping' => 'Cms89\Cms\Blog\Domain',
+            dirname(__DIR__, 3).'/packages/cms/src/Comments/Infrastructure/Persistence/Mapping' => 'Cms89\Cms\Comments\Domain',
         ]));
         $config->enableNativeLazyObjects(true);
         $this->em = new EntityManager(TestDatabase::isolatedSqlite($this->directory.'/comments.db'), $config);

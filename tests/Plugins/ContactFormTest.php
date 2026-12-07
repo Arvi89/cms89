@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Content\Contracts\PageEditor;
-use App\Identity\Application\ManageUsers;
-use App\Plugins\Contracts\PluginManager;
-use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Plugins\Contracts\PluginManager;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Cms89\ContactForm\Domain\Submission;
 use Cms89\ContactForm\Domain\SubmissionRepository;
 use Doctrine\ORM\EntityManagerInterface;

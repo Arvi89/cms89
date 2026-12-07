@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Window } from 'happy-dom';
-import { enhanceNavigation } from '../../public/navigation.js';
+import { enhanceNavigation } from '../../packages/cms/public/navigation.js';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 function setup(t, collapsible = false) {

@@ -1,6 +1,6 @@
 # Generated files
 frontend/editor/core/emoji-data.js
-public/editor/
-public/document.css
+packages/cms/public/editor/
+packages/cms/public/document.css
 public/bundles/
 packages/*/public/vendor/

@@ -1,56 +1,27 @@
 {
-    "name": "cms89/cms89",
-    "description": "A modular Symfony CMS with Identity and Content modules.",
+    "name": "cms89/cms89-dev",
+    "description": "Development app for the CMS89 monorepo: installs cms89/cms and the plugins from packages/.",
     "type": "project",
-    "license": "proprietary",
+    "license": "GPL-3.0-or-later",
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require": {
         "php": ">=8.4",
-        "ext-ctype": "*",
-        "ext-dom": "*",
-        "ext-exif": "*",
-        "ext-fileinfo": "*",
-        "ext-gd": "*",
-        "ext-iconv": "*",
-        "ext-mbstring": "*",
         "ext-pdo_sqlite": "*",
-        "ext-zip": "*",
-        "cms89/ai-moderation": "^2.0",
-        "cms89/captcha": "^2.0",
-        "cms89/classifieds": "^2.0",
-        "cms89/contact-form": "^2.0",
-        "cms89/directory": "^2.0",
-        "cms89/editorial-review": "^2.0",
-        "cms89/events": "^2.0",
-        "doctrine/doctrine-bundle": "^3.3",
-        "doctrine/doctrine-migrations-bundle": "^4.0",
-        "doctrine/orm": "^3.7",
-        "symfony/ai-anthropic-platform": "^0.15.0",
-        "symfony/ai-mistral-platform": "^0.15.0",
-        "symfony/ai-open-ai-platform": "^0.15.0",
-        "symfony/ai-platform": "^0.15.0",
-        "symfony/asset": "8.2.*",
-        "symfony/console": "8.2.*",
-        "symfony/doctrine-messenger": "8.2.*",
+        "cms89/cms": "*@dev",
+        "cms89/ai-moderation": "*@dev",
+        "cms89/captcha": "*@dev",
+        "cms89/classifieds": "*@dev",
+        "cms89/contact-form": "*@dev",
+        "cms89/directory": "*@dev",
+        "cms89/editorial-review": "*@dev",
+        "cms89/events": "*@dev",
         "symfony/dotenv": "8.2.*",
         "symfony/flex": "^2",
-        "symfony/form": "8.2.*",
         "symfony/framework-bundle": "8.2.*",
-        "symfony/http-client": "8.2.*",
-        "symfony/lock": "8.2.*",
-        "symfony/mailer": "8.2.*",
-        "symfony/mcp-bundle": "^0.15.0",
         "symfony/messenger": "8.2.*",
-        "symfony/mime": "8.2.*",
-        "symfony/rate-limiter": "8.2.*",
+        "symfony/doctrine-messenger": "8.2.*",
         "symfony/runtime": "8.2.*",
-        "symfony/security-bundle": "8.2.*",
-        "symfony/security-csrf": "8.2.*",
-        "symfony/serializer": "8.2.*",
-        "symfony/translation": "8.2.*",
-        "symfony/twig-bundle": "8.2.*",
-        "symfony/validator": "8.2.*",
         "symfony/yaml": "8.2.*"
     },
     "config": {
@@ -100,12 +71,12 @@
             "@style",
             "@php bin/console lint:container",
             "@php bin/console lint:yaml config deptrac.yaml",
-            "@php bin/console lint:twig templates src packages",
+            "@php bin/console lint:twig packages --excludes=themes",
             "@php bin/console doctrine:schema:validate"
         ],
         "auto-scripts": {
             "cache:clear": "symfony-cmd",
-            "assets:install %PUBLIC_DIR%": "symfony-cmd"
+            "assets:install --symlink --relative %PUBLIC_DIR%": "symfony-cmd"
         },
         "post-install-cmd": [
             "@auto-scripts"
@@ -150,8 +121,5 @@
                 "symlink": true
             }
         }
-    },
-    "provide": {
-        "cms89/plugin-api": "2.0.0"
     }
 }

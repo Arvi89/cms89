@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Site\Application;
 
-use App\Shared\Error\UserFacingError;
-use App\Site\Application\ConfigureSite;
-use App\Site\Application\NavigationTargets;
-use App\Site\Contracts\SettingsConflict;
-use App\Site\Contracts\SiteIdentity;
-use App\Site\Infrastructure\Identity\PublicSiteIdentity;
-use App\Site\Infrastructure\Media\SiteMediaUsageProvider;
-use App\Site\Infrastructure\Persistence\DoctrineSiteSettingsRepository;
+use Cms89\Cms\Shared\Error\UserFacingError;
+use Cms89\Cms\Site\Application\ConfigureSite;
+use Cms89\Cms\Site\Application\NavigationTargets;
+use Cms89\Cms\Site\Contracts\SettingsConflict;
+use Cms89\Cms\Site\Contracts\SiteIdentity;
+use Cms89\Cms\Site\Infrastructure\Identity\PublicSiteIdentity;
+use Cms89\Cms\Site\Infrastructure\Media\SiteMediaUsageProvider;
+use Cms89\Cms\Site\Infrastructure\Persistence\DoctrineSiteSettingsRepository;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
@@ -30,7 +30,7 @@ final class SiteIdentityTest extends KernelTestCase
     {
         $config = ORMSetup::createConfig(true);
         $config->enableNativeLazyObjects(true);
-        $config->setMetadataDriverImpl(new SimplifiedXmlDriver([dirname(__DIR__, 3).'/src/Site/Infrastructure/Persistence/Mapping' => 'App\\Site\\Domain']));
+        $config->setMetadataDriverImpl(new SimplifiedXmlDriver([dirname(__DIR__, 3).'/packages/cms/src/Site/Infrastructure/Persistence/Mapping' => 'Cms89\\Cms\\Site\\Domain']));
         $this->em = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]), $config);
         (new SchemaTool($this->em))->createSchema($this->em->getMetadataFactory()->getAllMetadata());
         $targets = $this->createStub(NavigationTargets::class);
@@ -104,7 +104,7 @@ final class SiteIdentityTest extends KernelTestCase
     {
         $this->site->saveIdentity(0, ['name' => 'A publication', 'logo' => ['src' => '/media/images/'.str_repeat('a', 64).'.png', 'alt' => 'A logo']]);
         $urls = $this->createStub(UrlGeneratorInterface::class);
-        $urls->method('generate')->willReturnCallback(static fn (string $name, array $params = []): string => 'app_home' === $name ? '/sub/' : '/sub/media/images/'.$params['id']);
+        $urls->method('generate')->willReturnCallback(static fn (string $name, array $params = []): string => 'cms89_home' === $name ? '/sub/' : '/sub/media/images/'.$params['id']);
         $public = (new PublicSiteIdentity($this->site, $urls))->get();
         self::assertSame('/sub/', $public['homeUrl']);
         self::assertSame('/sub/media/images/'.str_repeat('a', 64).'.png', $public['logo']['src']);

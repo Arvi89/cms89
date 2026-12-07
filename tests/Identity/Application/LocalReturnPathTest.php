@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Identity\Application;
 
-use App\Identity\Application\LocalReturnPath;
+use Cms89\Cms\Identity\Application\LocalReturnPath;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 

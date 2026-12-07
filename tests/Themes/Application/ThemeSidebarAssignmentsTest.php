@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Application;
 
-use App\Themes\Application\ThemeSidebarAssignments;
-use App\Themes\Application\ThemeSidebarConfiguration;
-use App\Themes\Contracts\Theme;
-use App\Themes\Contracts\ThemeDesign;
-use App\Themes\Contracts\ThemeInvalid;
+use Cms89\Cms\Themes\Application\ThemeSidebarAssignments;
+use Cms89\Cms\Themes\Application\ThemeSidebarConfiguration;
+use Cms89\Cms\Themes\Contracts\Theme;
+use Cms89\Cms\Themes\Contracts\ThemeDesign;
+use Cms89\Cms\Themes\Contracts\ThemeInvalid;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 

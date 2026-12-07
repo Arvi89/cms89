@@ -7,7 +7,11 @@ function layout(t, width) {
     const window = new Window({ width, height: 900 });
     t.after(() => window.close());
     const { document } = window;
-    document.head.innerHTML = ['public/foundation.css', 'public/site.css', 'themes/mosaic/assets/theme.css']
+    document.head.innerHTML = [
+        'packages/cms/public/foundation.css',
+        'packages/cms/public/site.css',
+        'packages/cms/themes/mosaic/assets/theme.css',
+    ]
         .map((path) => '<style>' + readFileSync(new URL('../../' + path, import.meta.url), 'utf8') + '</style>')
         .join('');
     document.body.className = 'public-layout theme-mosaic';

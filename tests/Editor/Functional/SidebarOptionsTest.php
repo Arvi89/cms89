@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Editor\Functional;
 
-use App\Content\Contracts\PageEditor;
-use App\Content\Domain\Document;
-use App\Content\Domain\Page;
-use App\Content\Domain\PageRepository;
-use App\Identity\Application\CreateAdministrator;
-use App\Identity\Application\ManageUsers;
-use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
-use App\Themes\Application\ThemeManager;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Content\Domain\Document;
+use Cms89\Cms\Content\Domain\Page;
+use Cms89\Cms\Content\Domain\PageRepository;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
+use Cms89\Cms\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Site\Functional;
 
-use App\Content\Contracts\PageEditor;
-use App\Identity\Application\CreateAdministrator;
-use App\Identity\Application\ManageUsers;
-use App\Media\Contracts\MediaLibrary;
-use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
-use App\Themes\Application\ThemeManager;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Media\Contracts\MediaLibrary;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
+use Cms89\Cms\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

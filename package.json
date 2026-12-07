@@ -4,9 +4,9 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "check": "svelte-check --fail-on-warnings && eslint . && prettier --check \"frontend/**/*.{js,mjs,svelte,css}\" \"public/*.{js,css}\" \"packages/*/public/*.{js,css}\" \"*.config.js\"",
+    "check": "svelte-check --fail-on-warnings && eslint . && prettier --check \"frontend/**/*.{js,mjs,svelte,css}\" \"packages/*/public/*.{js,css}\" \"*.config.js\"",
     "lint": "eslint .",
-    "format": "prettier --write \"frontend/**/*.{js,mjs,svelte,css}\" \"public/*.{js,css}\" \"packages/*/public/*.{js,css}\" \"*.config.js\"",
+    "format": "prettier --write \"frontend/**/*.{js,mjs,svelte,css}\" \"packages/*/public/*.{js,css}\" \"*.config.js\"",
     "test": "node --test frontend/editor/tests/*.test.js frontend/cms/*.test.js frontend/tests/*.test.js"
   },
   "dependencies": {

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Rendering;
 
-use App\Content\Contracts\PageMissing;
-use App\Content\Contracts\PublishedPage;
-use App\Content\Contracts\PublishedPages;
-use App\Site\Contracts\SiteNavigation;
-use App\Themes\Infrastructure\Rendering\PublishedThemeHomepageKind;
+use Cms89\Cms\Content\Contracts\PageMissing;
+use Cms89\Cms\Content\Contracts\PublishedPage;
+use Cms89\Cms\Content\Contracts\PublishedPages;
+use Cms89\Cms\Site\Contracts\SiteNavigation;
+use Cms89\Cms\Themes\Infrastructure\Rendering\PublishedThemeHomepageKind;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 

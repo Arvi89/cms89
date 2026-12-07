@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Backups;
 
-use App\Backups\UI\Http\ProtectRestoreCredentials;
+use Cms89\Cms\Backups\UI\Http\ProtectRestoreCredentials;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;

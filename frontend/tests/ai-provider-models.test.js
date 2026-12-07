@@ -4,7 +4,7 @@ import { setImmediate } from 'node:timers/promises';
 import { readFileSync } from 'node:fs';
 import { Window } from 'happy-dom';
 
-const source = readFileSync(new URL('../../public/cms.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../../packages/cms/public/cms.js', import.meta.url), 'utf8');
 
 function setupPicker(t) {
     const window = new Window({ url: 'https://cms.test/admin/plugins/editorial-review' });

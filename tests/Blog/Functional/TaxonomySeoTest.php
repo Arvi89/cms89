@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Blog\Functional;
 
-use App\Blog\Application\ManageTaxonomy;
-use App\Blog\Contracts\PostEditor;
-use App\Blog\Contracts\TaxonomyCatalog;
-use App\Content\Contracts\PageEditor;
-use App\Identity\Application\CreateAdministrator;
-use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Application\ManageTaxonomy;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Blog\Contracts\TaxonomyCatalog;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

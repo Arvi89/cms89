@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Publishing;
 
-use App\Publishing\Application\ManagePublications;
-use App\Publishing\Application\PreviewUrls;
-use App\Publishing\Application\PublicationSources;
-use App\Publishing\Contracts\PublicationDraft;
-use App\Publishing\Contracts\PublicationSource;
-use App\Publishing\Domain\PublicationRepository;
-use App\Shared\Error\UserFacingError;
+use Cms89\Cms\Publishing\Application\ManagePublications;
+use Cms89\Cms\Publishing\Application\PreviewUrls;
+use Cms89\Cms\Publishing\Application\PublicationSources;
+use Cms89\Cms\Publishing\Contracts\PublicationDraft;
+use Cms89\Cms\Publishing\Contracts\PublicationSource;
+use Cms89\Cms\Publishing\Domain\PublicationRepository;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;

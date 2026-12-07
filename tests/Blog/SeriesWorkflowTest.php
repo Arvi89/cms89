@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Blog;
 
-use App\Blog\Application\ManageSeries;
-use App\Blog\Application\SeriesQueries;
-use App\Blog\Contracts\PostEditor;
-use App\Blog\UI\Twig\PostReading;
-use App\Identity\Application\CreateAdministrator;
 use App\Tests\Support\TestDatabase;
-use App\Themes\Application\ThemeManager;
-use App\Themes\Contracts\ThemeCatalog;
+use Cms89\Cms\Blog\Application\ManageSeries;
+use Cms89\Cms\Blog\Application\SeriesQueries;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Blog\UI\Twig\PostReading;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
+use Cms89\Cms\Themes\Application\ThemeManager;
+use Cms89\Cms\Themes\Contracts\ThemeCatalog;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 

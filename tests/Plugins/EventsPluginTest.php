@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Content\Contracts\PageEditor;
-use App\Identity\Application\ManageUsers;
-use App\Identity\Contracts\ActiveAccounts;
-use App\Media\Contracts\ImageVariants;
-use App\Media\Contracts\MediaLibrary;
-use App\Plugins\Contracts\PluginManager;
-use App\Site\Contracts\SiteConfiguration;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Identity\Contracts\ActiveAccounts;
+use Cms89\Cms\Media\Contracts\ImageVariants;
+use Cms89\Cms\Media\Contracts\MediaLibrary;
+use Cms89\Cms\Plugins\Contracts\PluginManager;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Cms89\Directory\Domain\Category;
 use Cms89\Directory\Domain\Entry;
 use Cms89\Directory\Domain\EntryData;

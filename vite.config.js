@@ -28,10 +28,11 @@ const adminScriptBudget = {
     name: 'admin-script-budget',
     generateBundle(_options, bundle) {
         const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
-        const shellBytes = ['public/admin-appearance.js', 'public/cms.js', 'public/workspace-search.js'].reduce(
-            (bytes, file) => bytes + gzipSync(readFileSync(file)).length,
-            0,
-        );
+        const shellBytes = [
+            'packages/cms/public/admin-appearance.js',
+            'packages/cms/public/cms.js',
+            'packages/cms/public/workspace-search.js',
+        ].reduce((bytes, file) => bytes + gzipSync(readFileSync(file)).length, 0);
 
         for (const { name, widgets, budget } of adminScreens) {
             const files = new Set(['editor.js']);
@@ -67,12 +68,12 @@ export default defineConfig({
         {
             name: 'publish-document-styles',
             async closeBundle() {
-                await copyFile('frontend/editor/styles/document.css', 'public/document.css');
+                await copyFile('frontend/editor/styles/document.css', 'packages/cms/public/document.css');
             },
         },
     ],
     build: {
-        outDir: 'public/editor',
+        outDir: 'packages/cms/public/editor',
         emptyOutDir: true,
         lib: {
             entry: 'frontend/cms/main.js',

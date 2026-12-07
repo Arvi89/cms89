@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Rendering;
 
-use App\Blog\Application\ManageTaxonomy;
-use App\Blog\Contracts\PostEditor;
-use App\Content\Contracts\EditorPage;
-use App\Content\Contracts\PageEditor;
-use App\Identity\Application\CreateAdministrator;
-use App\Media\Contracts\MediaLibrary;
-use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
-use App\Themes\Application\ThemeManager;
-use App\Themes\Contracts\ThemeCatalog;
+use Cms89\Cms\Blog\Application\ManageTaxonomy;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Content\Contracts\EditorPage;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
+use Cms89\Cms\Media\Contracts\MediaLibrary;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
+use Cms89\Cms\Themes\Application\ThemeManager;
+use Cms89\Cms\Themes\Contracts\ThemeCatalog;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;

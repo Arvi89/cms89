@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Site\Functional;
 
-use App\Content\Application\DeletePage;
-use App\Content\Contracts\EditorPage;
-use App\Content\Contracts\PageEditor;
-use App\Site\Contracts\SiteConfiguration;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Content\Application\DeletePage;
+use Cms89\Cms\Content\Contracts\EditorPage;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -68,8 +68,8 @@ final class PublicNavigationTest extends WebTestCase
         self::assertSelectorNotExists('main a[href="/ordinary-page"], main a[href="/private-draft"]');
         self::assertSelectorTextNotContains('main', 'Public content outside the homepage.');
         self::assertSelectorTextNotContains('main', 'Never reveal this.');
-        self::assertSelectorNotExists('script[src^="/cms.js"], script[src^="/editor/"]');
-        self::assertSelectorNotExists('script[src^="/navigation.js"]');
+        self::assertSelectorNotExists('script[src^="/bundles/cms89cms/cms.js"], script[src^="/editor/"]');
+        self::assertSelectorNotExists('script[src^="/bundles/cms89cms/navigation.js"]');
         $this->browser->request('GET', '/ordinary-page');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'An ordinary page');
@@ -107,7 +107,7 @@ final class PublicNavigationTest extends WebTestCase
         self::assertSelectorTextNotContains('nav[aria-label="Main navigation"]', 'Hidden collection');
         $links = $crawler->filter('nav[aria-label="Main navigation"] a')->extract(['href']);
         self::assertSame(['/', '/about', 'https://example.com/docs'], array_values(array_filter($links, static fn (string $url): bool => in_array($url, ['/', '/about', 'https://example.com/docs'], true))));
-        self::assertSelectorNotExists('script[src^="/cms.js"], script[src^="/editor/"]');
+        self::assertSelectorNotExists('script[src^="/bundles/cms89cms/cms.js"], script[src^="/editor/"]');
     }
 
     public function testBreadcrumbOnlyPageKeepsItsPublishedParentAndDoesNotCrowdThePrimaryMenu(): void
@@ -211,7 +211,7 @@ final class PublicNavigationTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('nav[aria-label="Main navigation"] details>summary .site-menu-label', 'Welcome');
         self::assertSelectorExists('nav[aria-label="Main navigation"] details a[aria-label="Welcome overview"][href="/"][aria-current="page"]');
-        self::assertSelectorExists('script[type="module"][src^="/navigation.js?v="]');
+        self::assertSelectorExists('script[type="module"][src^="/bundles/cms89cms/navigation.js?v="]');
         $this->browser->request('GET', '/nested-public');
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('.article-end');

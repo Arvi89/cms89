@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Editor\Functional;
 
-use App\Blog\Contracts\PostEditor;
-use App\Content\Contracts\PageEditor;
-use App\Identity\Application\CreateAdministrator;
-use App\Media\Contracts\MediaLibrary;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
+use Cms89\Cms\Media\Contracts\MediaLibrary;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

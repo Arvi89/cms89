@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Identity\UI\Http;
 
-use App\Identity\Application\CreateAdministrator;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

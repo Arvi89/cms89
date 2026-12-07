@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Backups;
 
-use App\Backups\Application\SiteBackups;
-use App\Content\Contracts\PageEditor;
-use App\Identity\Application\CreateAdministrator;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Backups\Application\SiteBackups;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

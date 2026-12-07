@@ -1,0 +1,125 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cms89\Cms\History\Application;
+
+use Cms89\Cms\Content\Contracts\DocumentFormat;
+use Cms89\Cms\Content\Contracts\SidebarPreference;
+
+final readonly class RevisionComparison
+{
+    public function __construct(private DocumentFormat $documents)
+    {
+    }
+
+    /** @return list<array{label: string, before: string, after: string, changed: bool}> */
+    public function compare(array $before, array $after, array $valueLabels = []): array
+    {
+        if (array_key_exists('sidebar', $before) || array_key_exists('sidebar', $after)) {
+            $before['sidebar'] ??= [];
+            $after['sidebar'] ??= [];
+        }
+        $left = $this->fields($before, $valueLabels);
+        $right = $this->fields($after, $valueLabels);
+        $rows = [];
+        foreach (array_unique([...array_keys($left), ...array_keys($right)]) as $label) {
+            $rows[] = [
+                'label' => $label, 'before' => $left[$label] ?? '', 'after' => $right[$label] ?? '',
+                'changed' => ($left[$label] ?? '') !== ($right[$label] ?? ''),
+            ];
+        }
+
+        return $rows;
+    }
+
+    private function fields(array $snapshot, array $valueLabels): array
+    {
+        $fields = [
+            'Title' => $snapshot['title'] ?? '',
+            'URL' => '/'.($snapshot['slug'] ?? ''),
+            'Content' => $this->documents->plainText($snapshot['document']),
+            'Block layout and formatting' => $this->layout($snapshot['document']),
+            'Show title' => ($snapshot['showTitle'] ?? true) ? 'Yes' : 'No',
+            'Show publication date' => ($snapshot['showDate'] ?? true) ? 'Yes' : 'No',
+        ];
+        if (array_key_exists('excerpt', $snapshot)) {
+            $fields['Excerpt'] = $snapshot['excerpt'];
+            $fields['Featured image'] = null === ($snapshot['featuredImage'] ?? null) ? 'None' : $this->describe($snapshot['featuredImage']);
+            $fields['Categories and tags'] = implode("\n", array_map(
+                static fn (string $id): string => $valueLabels['taxonomyIds'][$id] ?? 'Unavailable topic ('.substr($id, 0, 8).')',
+                $snapshot['taxonomyIds'] ?? [],
+            ));
+        }
+        if (array_key_exists('sidebar', $snapshot)) {
+            $lines = [];
+            foreach (SidebarPreference::areas($snapshot['sidebar']) as $area => $choice) {
+                $lines[] = $this->label($area).': '.('none' === $choice['mode']
+                    ? 'No sidebar' : 'Reusable variation ('.substr($choice['variationId'], 0, 8).')');
+            }
+            $fields['Page sidebar'] = [] === $lines ? 'Site default' : implode("\n", $lines);
+        }
+        $fields['SEO and sharing'] = $this->describe($snapshot['seo'] ?? []);
+
+        return $fields;
+    }
+
+    private function layout(array $document): string
+    {
+        $lines = [];
+        $visit = function (array $node, int $depth = 0) use (&$visit, &$lines): void {
+            if ('text' === $node['type']) {
+                if ([] !== ($node['marks'] ?? [])) {
+                    $lines[] = str_repeat('  ', $depth).'Text styling: '.implode(', ', array_map(
+                        fn (array $mark): string => $this->label($mark['type']).([] !== ($mark['attrs'] ?? []) ? ' ('.$this->describe($mark['attrs']).')' : ''),
+                        $node['marks'],
+                    ));
+                }
+
+                return;
+            }
+            if ('doc' !== $node['type']) {
+                $description = $this->label($node['type']);
+                if ('dynamicBlock' === $node['type']) {
+                    $description = $this->label($node['attrs']['name'] ?? 'Live content');
+                }
+                if ([] !== ($node['attrs'] ?? [])) {
+                    $attrs = $node['attrs'];
+                    unset($attrs['naturalWidth'], $attrs['naturalHeight']);
+                    $description .= "\n".$this->describe($attrs);
+                }
+                $lines[] = str_repeat('  ', $depth).$description;
+            }
+            foreach ($node['content'] ?? [] as $child) {
+                $visit($child, $depth + 1);
+            }
+        };
+        $visit($document);
+
+        return implode("\n", $lines);
+    }
+
+    private function describe(array $values): string
+    {
+        $parts = [];
+        foreach ($values as $key => $value) {
+            $label = is_string($key) ? $this->label($key).': ' : '';
+            $text = match (true) {
+                is_bool($value) => $value ? 'Yes' : 'No',
+                is_array($value) => $this->describe($value),
+                null === $value => 'None',
+                default => (string) $value,
+            };
+            if ('' !== $text) {
+                $parts[] = $label.$text;
+            }
+        }
+
+        return implode("\n", $parts);
+    }
+
+    private function label(string $value): string
+    {
+        return ucfirst(str_replace(['.', '_'], ' ', preg_replace('/([a-z])([A-Z])/', '$1 $2', $value)));
+    }
+}

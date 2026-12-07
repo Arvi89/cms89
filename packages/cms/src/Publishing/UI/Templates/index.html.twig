@@ -1,0 +1,93 @@
+{% extends '@cms/base.html.twig' %}
+{% import '@cms/_icons.html.twig' as ui %}
+{% block title %}Publishing queue · CMS89{% endblock %}
+{% block page_styles %}
+<style>
+    .publication-queue { display: grid; gap: 16px; }
+    .publication-queue .detail-card { min-width: 0; }
+    .publication-queue__list { list-style: none; margin: 0; padding: 0; }
+    .publication-queue__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px 20px; padding: 14px 0; border-top: 1px solid var(--line); }
+    .publication-queue__row:last-child { padding-bottom: 0; }
+    .publication-queue__row .page-title { overflow-wrap: anywhere; }
+    .publication-queue__row p { margin: 4px 0 0; font-size: .8rem; overflow-wrap: anywhere; }
+    .publication-queue__time { text-align: right; }
+    .publication-queue__time time { display: block; margin-top: 4px; color: var(--muted); font-size: .8rem; }
+    .publication-queue__pagination { justify-content: space-between; }
+    .publication-queue .empty-state .row-actions { justify-content: center; flex-wrap: wrap; }
+    .publication-queue__help summary { cursor: pointer; }
+    .publication-queue__help p { margin: 10px 0 0; }
+    .publication-queue__help code { overflow-wrap: anywhere; }
+    @media (max-width: 540px) {
+        .publication-queue__row { grid-template-columns: 1fr; }
+        .publication-queue__time { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; text-align: left; }
+        .publication-queue__time time { margin: 0; }
+    }
+</style>
+{% endblock %}
+{% block body %}
+<div class="page-heading">
+    <div><h1>Publishing queue</h1><p class="muted">Saved versions scheduled to go live. Times use {{ timezone }}.</p></div>
+</div>
+
+<div class="publication-queue">
+    {% set sections = {
+        attention: {heading: 'Needs attention', rows: items|filter(item => item.status != 'scheduled')},
+        upcoming: {heading: 'Upcoming', rows: items|filter(item => item.status == 'scheduled')}
+    } %}
+    {% set statuses = {scheduled: 'Scheduled', due: 'Due', failed: 'Failed', paused: 'Paused'} %}
+    {% for key, section in sections %}
+        {% if section.rows %}
+            <section class="detail-card" aria-labelledby="publication-{{ key }}">
+                <h2 id="publication-{{ key }}">{{ section.heading }}</h2>
+                <ul class="publication-queue__list" role="list">
+                    {% for item in section.rows %}
+                        <li class="publication-queue__row">
+                            <div>
+                                {% set back = page > 1 ? {from: 'publishing', page: page} : {from: 'publishing'} %}
+                                <a class="page-title" href="{{ path(item.editorRoute, {id: item.id, back: back, _fragment: 'publication'}) }}">{{ item.title }}</a>
+                                <p class="muted">{{ item.type|capitalize }}</p>
+                                {% if item.status == 'failed' %}
+                                    <p class="danger-text">{{ item.error ?: 'Open the editor to review this schedule.' }}</p>
+                                {% elseif item.status == 'paused' %}
+                                    <p class="muted">Open the editor to resume this publication.</p>
+                                {% elseif item.status == 'due' %}
+                                    <p class="muted">Waiting for the publisher.</p>
+                                {% endif %}
+                            </div>
+                            <div class="publication-queue__time">
+                                <span class="badge {{ item.status == 'scheduled' ? 'badge-published' : 'badge-draft' }}">{{ statuses[item.status] }}</span>
+                                <time datetime="{{ item.at|date('c') }}">{{ item.at|date('M j, Y · H:i', timezone) }}</time>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+    {% endfor %}
+
+    {% if not items %}
+        <section class="empty-state">
+            {% if page == 1 %}
+                <h2>Nothing scheduled yet</h2>
+                <p>Open a page or post and choose Publication to schedule a saved draft.</p>
+                <div class="row-actions"><a class="button button-secondary" href="{{ path('admin_pages') }}">Pages {{ ui.icon('arrow', 16) }}</a><a class="button button-secondary" href="{{ path('admin_posts') }}">Posts {{ ui.icon('arrow', 16) }}</a></div>
+            {% else %}
+                <h2>No publications on this page</h2><a href="{{ path('admin_publishing') }}">Back to the first page</a>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    {% if page > 1 or has_next %}
+        <nav class="publication-queue__pagination row-actions" aria-label="Publishing queue pagination">
+            {% if page > 1 %}<a rel="prev" href="{{ path('admin_publishing', page > 2 ? {page: page - 1} : {}) }}">Previous page</a>{% endif %}
+            <span class="muted">Page {{ page }}</span>
+            {% if has_next %}<a rel="next" href="{{ path('admin_publishing', {page: page + 1}) }}">Next page</a>{% endif %}
+        </nav>
+    {% endif %}
+
+    <details class="publication-queue__help detail-card">
+        <summary>Publisher setup</summary>
+        <p>Configure your hosting scheduler to run <code>php bin/console cms89:publish-due --env=prod</code> every minute.</p>
+    </details>
+</div>
+{% endblock %}

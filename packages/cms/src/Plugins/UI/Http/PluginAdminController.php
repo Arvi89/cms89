@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cms89\Cms\Plugins\UI\Http;
+
+use Cms89\Cms\Plugins\Contracts\PluginConflict;
+use Cms89\Cms\Plugins\Contracts\PluginManager;
+use Cms89\Cms\Plugins\Contracts\PluginMissing;
+use Cms89\Cms\Plugins\Contracts\PluginView;
+use Cms89\Cms\Plugins\UI\Form\PluginSwitchType;
+use Cms89\Cms\Shared\Error\UserFacingError;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormFactoryInterface;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryString;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Exception\RouteNotFoundException;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+#[IsGranted('ROLE_ADMIN')]
+#[Route('/admin/plugins')]
+final class PluginAdminController extends AbstractController
+{
+    public function __construct(private readonly PluginManager $plugins, private readonly FormFactoryInterface $forms)
+    {
+    }
+
+    #[Route('', name: 'admin_plugins', methods: ['GET'])]
+    public function index(
+        #[MapQueryString(validationFailedStatusCode: 400)] PluginQuery $query = new PluginQuery(),
+    ): Response {
+        return $this->screen($query);
+    }
+
+    #[Route('/{id}/{action}', name: 'admin_plugin_switch', methods: ['POST'], requirements: ['id' => '[a-z][a-z0-9]*(?:-[a-z0-9]+)*', 'action' => 'enable|disable'])]
+    public function change(
+        string $id,
+        string $action,
+        Request $request,
+        #[MapQueryString(validationFailedStatusCode: 400)] PluginQuery $query = new PluginQuery(),
+    ): Response {
+        try {
+            $plugin = $this->plugins->get($id);
+        } catch (PluginMissing) {
+            throw $this->createNotFoundException();
+        }
+        $form = $this->switchForm($plugin, $query);
+        $form->handleRequest($request);
+        if (!$form->isSubmitted()) {
+            $form->addError(new FormError('The plugin action was missing. Try again.'));
+        }
+        if (!$form->isSubmitted() || !$form->isValid()) {
+            return $this->screen($query, $id, $form, 422);
+        }
+        $data = $form->getData();
+        try {
+            if ('enable' === $action) {
+                $this->plugins->enable($id, (int) $data['version']);
+            } else {
+                $this->plugins->disable($id, (int) $data['version']);
+            }
+        } catch (PluginConflict|UserFacingError $error) {
+            $form->addError(new FormError($error->getMessage()));
+
+            return $this->screen($query, $id, $form, $error instanceof PluginConflict ? 409 : 422);
+        }
+        $this->addFlash('success', $plugin->name.('enable' === $action
+            ? ' enabled. Its features are now available.'
+            : ' disabled. Its content, settings and saved data are kept.'));
+
+        return $this->redirectToRoute('admin_plugins', $query->parameters(), 303);
+    }
+
+    private function screen(
+        PluginQuery $query,
+        ?string $submittedId = null,
+        ?FormInterface $submitted = null,
+        int $status = 200,
+    ): Response {
+        $installed = $this->plugins->all();
+        $names = $dependents = [];
+        foreach ($installed as $plugin) {
+            $names[$plugin->id] = $plugin->name;
+            if ($plugin->enabled) {
+                foreach ($plugin->requires as $dependency) {
+                    $dependents[$dependency][$plugin->id] = $plugin->name;
+                }
+            }
+        }
+
+        $search = trim($query->q);
+        $counts = ['all' => 0, 'enabled' => 0, 'disabled' => 0];
+        $cards = [];
+        foreach ($installed as $plugin) {
+            $pluginStatus = $plugin->enabled ? 'enabled' : 'disabled';
+            $matchesSearch = '' === $search || false !== mb_stripos($plugin->name.' '.$plugin->id.' '.$plugin->description, $search);
+            if ($matchesSearch) {
+                ++$counts['all'];
+                ++$counts[$pluginStatus];
+            }
+            $matchesFilter = $matchesSearch && ('all' === $query->status || $pluginStatus === $query->status);
+            if (!$matchesFilter && $plugin->id !== $submittedId) {
+                continue;
+            }
+
+            $requirements = [];
+            foreach ($plugin->requires as $id) {
+                $requirements[$id] = $names[$id] ?? null;
+            }
+            $cards[] = [
+                'plugin' => $plugin,
+                'form' => $this->switchForm($plugin, $query)->createView(),
+                'errors' => $plugin->id === $submittedId ? $submitted?->createView() : null,
+                'matches_filter' => $matchesFilter,
+                'settings_url' => $this->settingsUrl($plugin, $query),
+                'requirements' => $requirements,
+                'dependents' => $dependents[$plugin->id] ?? [],
+            ];
+        }
+
+        return $this->render('@plugins/index.html.twig', [
+            'cards' => $cards,
+            'counts' => $counts,
+            'installed_count' => count($installed),
+            'query' => $query,
+            'search' => $search,
+        ], new Response(status: $status, headers: ['Cache-Control' => 'private, no-store']));
+    }
+
+    private function settingsUrl(PluginView $plugin, PluginQuery $query): ?string
+    {
+        try {
+            return null === $plugin->settingsRoute ? null : $this->generateUrl($plugin->settingsRoute, $query->context());
+        } catch (RouteNotFoundException) {
+            return null;
+        }
+    }
+
+    private function switchForm(PluginView $plugin, PluginQuery $query): FormInterface
+    {
+        return $this->forms->createNamed('plugin_switch_'.$plugin->id, PluginSwitchType::class, ['version' => $plugin->version], [
+            'action' => $this->generateUrl('admin_plugin_switch', [
+                'id' => $plugin->id,
+                'action' => $plugin->enabled ? 'disable' : 'enable',
+                ...$query->parameters(),
+            ]),
+            'csrf_token_id' => 'plugin_switch_'.$plugin->id,
+        ]);
+    }
+}

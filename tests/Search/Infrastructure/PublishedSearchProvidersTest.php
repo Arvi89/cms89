@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Search\Infrastructure;
 
-use App\Blog\Infrastructure\Search\PostSearchProvider;
-use App\Content\Infrastructure\Search\PageSearchProvider;
-use App\Search\Application\RegisteredSiteSearch;
-use App\Site\Contracts\SiteNavigation;
+use Cms89\Cms\Blog\Infrastructure\Search\PostSearchProvider;
+use Cms89\Cms\Content\Infrastructure\Search\PageSearchProvider;
+use Cms89\Cms\Search\Application\RegisteredSiteSearch;
+use Cms89\Cms\Site\Contracts\SiteNavigation;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Schema\Schema;
@@ -38,7 +38,7 @@ final class PublishedSearchProvidersTest extends KernelTestCase
         $site->method('homepageId')->willReturn('home');
         $urls = $this->createStub(UrlGeneratorInterface::class);
         $urls->method('generate')->willReturnCallback(static fn (string $route, array $params = []): string => match ($route) {
-            'app_home' => '/', 'blog_post' => '/blog/'.$params['slug'], default => '/'.$params['slug'],
+            'cms89_home' => '/', 'blog_post' => '/blog/'.$params['slug'], default => '/'.$params['slug'],
         });
         $this->search = new RegisteredSiteSearch([new PageSearchProvider($this->connection, $site, $urls), new PostSearchProvider($this->connection, $urls)]);
     }

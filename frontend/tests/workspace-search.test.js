@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Window } from 'happy-dom';
 
-const source = readFileSync(new URL('../../public/workspace-search.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../../packages/cms/public/workspace-search.js', import.meta.url), 'utf8');
 
 function setup(t) {
     const window = new Window({ url: 'https://cms.test/tenant/admin/editor/new' });

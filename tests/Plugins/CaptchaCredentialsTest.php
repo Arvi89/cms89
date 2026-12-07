@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Shared\Error\UserFacingError;
 use Cms89\Captcha\Infrastructure\Security\VaultCaptchaSecret;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Lock\LockFactory;

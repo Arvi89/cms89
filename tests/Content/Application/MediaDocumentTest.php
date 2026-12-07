@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Application;
 
-use App\Content\Application\DynamicBlocks;
-use App\Content\Domain\Document;
-use App\Content\Domain\Page;
-use App\Content\Domain\PageMediaReference;
-use App\Content\Infrastructure\Documents\ValidatedDocumentFormat;
-use App\Content\Infrastructure\Media\PageMediaReferences;
-use App\Content\Infrastructure\Sidebar\CustomContentBlockRenderer;
-use App\Content\UI\Twig\DocumentBlocks;
-use App\Media\Contracts\ExternalVideo;
-use App\Shared\Error\UserFacingError;
+use Cms89\Cms\Content\Application\DynamicBlocks;
+use Cms89\Cms\Content\Domain\Document;
+use Cms89\Cms\Content\Domain\Page;
+use Cms89\Cms\Content\Domain\PageMediaReference;
+use Cms89\Cms\Content\Infrastructure\Documents\ValidatedDocumentFormat;
+use Cms89\Cms\Content\Infrastructure\Media\PageMediaReferences;
+use Cms89\Cms\Content\Infrastructure\Sidebar\CustomContentBlockRenderer;
+use Cms89\Cms\Content\UI\Twig\DocumentBlocks;
+use Cms89\Cms\Media\Contracts\ExternalVideo;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
@@ -77,8 +77,9 @@ final class MediaDocumentTest extends KernelTestCase
             'title' => 'Private film', 'caption' => '',
         ]];
         $blocks = new DocumentBlocks($this->createStub(DynamicBlocks::class));
-        $loader = new FilesystemLoader(dirname(__DIR__, 3).'/templates');
-        $loader->addPath(dirname(__DIR__, 3).'/src/Content/UI/Templates', 'content');
+        $loader = new FilesystemLoader(dirname(__DIR__, 3).'/packages/cms/templates');
+        $loader->addPath(dirname(__DIR__, 3).'/packages/cms/templates', 'cms');
+        $loader->addPath(dirname(__DIR__, 3).'/packages/cms/src/Content/UI/Templates', 'content');
         $twig = new Environment($loader, ['autoescape' => 'html']);
         $twig->addFunction(new TwigFunction('document_block', static fn (): string => ''));
         $twig->addFunction(new TwigFunction('video_embed_url', $blocks->videoEmbedUrl(...)));
@@ -86,7 +87,7 @@ final class MediaDocumentTest extends KernelTestCase
         $twig->addFunction(new TwigFunction('document_context', $blocks->context(...)));
         $twig->addFunction(new TwigFunction('document_gallery', static fn (array $attributes): array => $attributes));
         $twig->addFunction(new TwigFunction('path', static fn (string $route, array $parameters): string => '/media/files/'.$parameters['id']));
-        $template = $twig->createTemplate('{% import "document.html.twig" as ui %}{{ ui.node(document, context|default({})) }}');
+        $template = $twig->createTemplate('{% import "@cms/document.html.twig" as ui %}{{ ui.node(document, context|default({})) }}');
         $normalized = Document::fromArray($document)->toArray();
         $html = $template->render(['document' => $normalized]);
         self::assertStringContainsString('href="/media/files/'.str_repeat('a', 64).'.pdf"', $html);
@@ -118,7 +119,7 @@ final class MediaDocumentTest extends KernelTestCase
         $configuration = ORMSetup::createConfig(true);
         $configuration->enableNativeLazyObjects(true);
         $configuration->setMetadataDriverImpl(new SimplifiedXmlDriver([
-            dirname(__DIR__, 3).'/src/Content/Infrastructure/Persistence/Mapping' => 'App\Content\Domain',
+            dirname(__DIR__, 3).'/packages/cms/src/Content/Infrastructure/Persistence/Mapping' => 'Cms89\Cms\Content\Domain',
         ]));
         $em = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]), $configuration);
         try {

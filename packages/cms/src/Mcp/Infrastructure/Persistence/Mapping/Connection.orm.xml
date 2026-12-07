@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="Cms89\Cms\Mcp\Domain\Connection" table="mcp_connections">
+        <indexes>
+            <index name="mcp_connection_owner" columns="owner_id,created_at"/>
+        </indexes>
+        <id name="id" type="string" length="32"/>
+        <field name="ownerId" type="string" length="32" column="owner_id"/>
+        <field name="ownerVersion" type="integer" column="owner_version"/>
+        <field name="name" type="string" length="100"/>
+        <field name="tokenHash" type="string" length="64" column="token_hash" unique="true"/>
+        <field name="siteUrl" type="string" length="512" column="site_url"/>
+        <field name="scopes" type="json"/>
+        <field name="createdAt" type="datetime_immutable" column="created_at"/>
+        <field name="expiresAt" type="datetime_immutable" column="expires_at"/>
+        <field name="lastUsedAt" type="datetime_immutable" column="last_used_at" nullable="true"/>
+        <field name="revokedAt" type="datetime_immutable" column="revoked_at" nullable="true"/>
+    </entity>
+</doctrine-mapping>

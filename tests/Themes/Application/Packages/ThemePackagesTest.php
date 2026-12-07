@@ -5,21 +5,21 @@ declare(strict_types=1);
 namespace App\Tests\Themes\Application\Packages;
 
 use App\Tests\Support\TestDatabase;
-use App\Themes\Application\ManageThemes;
-use App\Themes\Application\RegisteredSidebarBlockTypes;
-use App\Themes\Application\ThemeAreaConfiguration;
-use App\Themes\Application\ThemeTemplateValidator;
-use App\Themes\Contracts\Theme;
-use App\Themes\Contracts\ThemeConflict;
-use App\Themes\Contracts\ThemeDesign;
-use App\Themes\Contracts\ThemeInvalid;
-use App\Themes\Contracts\ThemeMissing;
-use App\Themes\Domain\ThemeSettings;
-use App\Themes\Infrastructure\Packages\DirectoryThemeCatalog;
-use App\Themes\Infrastructure\Packages\ThemeDirectories;
-use App\Themes\Infrastructure\Packages\ThemeManifest;
-use App\Themes\Infrastructure\Packages\ZipThemePackages;
-use App\Themes\Infrastructure\Persistence\DoctrineThemeSettingsRepository;
+use Cms89\Cms\Themes\Application\ManageThemes;
+use Cms89\Cms\Themes\Application\RegisteredSidebarBlockTypes;
+use Cms89\Cms\Themes\Application\ThemeAreaConfiguration;
+use Cms89\Cms\Themes\Application\ThemeTemplateValidator;
+use Cms89\Cms\Themes\Contracts\Theme;
+use Cms89\Cms\Themes\Contracts\ThemeConflict;
+use Cms89\Cms\Themes\Contracts\ThemeDesign;
+use Cms89\Cms\Themes\Contracts\ThemeInvalid;
+use Cms89\Cms\Themes\Contracts\ThemeMissing;
+use Cms89\Cms\Themes\Domain\ThemeSettings;
+use Cms89\Cms\Themes\Infrastructure\Packages\DirectoryThemeCatalog;
+use Cms89\Cms\Themes\Infrastructure\Packages\ThemeDirectories;
+use Cms89\Cms\Themes\Infrastructure\Packages\ThemeManifest;
+use Cms89\Cms\Themes\Infrastructure\Packages\ZipThemePackages;
+use Cms89\Cms\Themes\Infrastructure\Persistence\DoctrineThemeSettingsRepository;
 use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Mapping\Driver\SimplifiedXmlDriver;
@@ -585,7 +585,7 @@ final class ThemePackagesTest extends KernelTestCase
     {
         $config = ORMSetup::createConfig(true);
         $config->enableNativeLazyObjects(true);
-        $config->setMetadataDriverImpl(new SimplifiedXmlDriver([dirname(__DIR__, 4).'/src/Themes/Infrastructure/Persistence/Mapping' => 'App\Themes\Domain']));
+        $config->setMetadataDriverImpl(new SimplifiedXmlDriver([dirname(__DIR__, 4).'/packages/cms/src/Themes/Infrastructure/Persistence/Mapping' => 'Cms89\Cms\Themes\Domain']));
 
         return new EntityManager(TestDatabase::isolatedSqlite($this->directory.'/data.db'), $config);
     }

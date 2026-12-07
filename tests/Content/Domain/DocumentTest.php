@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Domain;
 
-use App\Content\Domain\Document;
-use App\Shared\Error\UserFacingError;
+use Cms89\Cms\Content\Domain\Document;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Infrastructure;
 
-use App\Shared\Http\ContentHashVersionStrategy;
+use Cms89\Cms\Shared\Http\ContentHashVersionStrategy;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Asset\Packages;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -29,10 +29,10 @@ final class ContentHashVersionStrategyTest extends KernelTestCase
     public function testTemplatesGetContentVersionedUrlsForPublicFiles(): void
     {
         $packages = self::getContainer()->get(Packages::class);
-        $url = $packages->getUrl('navigation.js');
-        $hash = substr(hash_file('xxh128', self::getContainer()->getParameter('kernel.project_dir').'/public/navigation.js'), 0, 12);
+        $url = $packages->getUrl('bundles/cms89cms/navigation.js');
+        $hash = substr(hash_file('xxh128', self::getContainer()->getParameter('kernel.project_dir').'/public/bundles/cms89cms/navigation.js'), 0, 12);
 
-        self::assertSame('/navigation.js?v='.$hash, $url);
+        self::assertSame('/bundles/cms89cms/navigation.js?v='.$hash, $url);
         self::assertSame('/missing-file.js', $packages->getUrl('missing-file.js'), 'Unknown files are linked without a version.');
     }
 

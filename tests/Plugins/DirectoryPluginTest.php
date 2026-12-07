@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Content\Contracts\PageEditor;
-use App\Identity\Application\ManageUsers;
-use App\Identity\Application\PasswordHasher;
-use App\Identity\Application\PasswordVerifier;
-use App\Identity\Contracts\ActiveAccounts;
-use App\Identity\Domain\User;
-use App\Media\Contracts\MediaLibrary;
-use App\Plugins\Contracts\PluginManager;
-use App\Site\Application\NavigationTargets;
-use App\Site\Contracts\SiteConfiguration;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Identity\Application\PasswordHasher;
+use Cms89\Cms\Identity\Application\PasswordVerifier;
+use Cms89\Cms\Identity\Contracts\ActiveAccounts;
+use Cms89\Cms\Identity\Domain\User;
+use Cms89\Cms\Media\Contracts\MediaLibrary;
+use Cms89\Cms\Plugins\Contracts\PluginManager;
+use Cms89\Cms\Site\Application\NavigationTargets;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Cms89\Directory\Contracts\OwnerBusinesses;
 use Cms89\Directory\Domain\Categories;
 use Cms89\Directory\Domain\Category;

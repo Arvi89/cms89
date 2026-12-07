@@ -1,0 +1,5 @@
+{% extends '@cms/base.html.twig' %}
+{% block title %}Appearance needs a refresh · CMS89{% endblock %}
+{% block body %}
+<section class="detail-card theme-conflict"><p class="eyebrow">Something changed</p><h1>Review the latest design.</h1><p>{{ message }}</p><a class="button" href="{{ return_url|default(path('admin_themes')) }}">{{ return_label|default('Back to Appearance') }}</a></section>
+{% endblock %}

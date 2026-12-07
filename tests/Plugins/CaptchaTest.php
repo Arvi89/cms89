@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Plugins\Contracts\PluginManager;
-use App\Shared\Error\UserFacingError;
 use Cms89\Captcha\Application\CaptchaSecret;
 use Cms89\Captcha\Application\VerifyTurnstile;
 use Cms89\Captcha\CaptchaPlugin;
 use Cms89\Captcha\UI\Form\CommentCaptcha;
 use Cms89\Captcha\UI\Form\TurnstileType;
+use Cms89\Cms\Plugins\Contracts\PluginManager;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;

@@ -1,0 +1,30 @@
+{% extends '@cms/base.html.twig' %}
+{% block title %}Comment settings · CMS89{% endblock %}
+{% block body %}
+<a class="back-link" href="{{ path('admin_comments') }}">← Comments</a>
+<div class="page-heading settings-heading"><div><h1>Comment settings</h1><p class="muted">Control publication and protect conversations from rapid or repeated submissions.</p></div></div>
+<section class="card settings-panel">
+    {{ form_start(form, {attr: {class: 'comment-protection-settings', 'data-admin-unsaved': form.vars.submitted ? 'true' : 'false'}}) }}
+        {% if not form.vars.valid %}<div class="form-alert" role="alert">{{ form_errors(form) }}</div>{% endif %}
+        {{ form_row(form.requireApproval) }}
+        <section class="comment-settings-section" aria-labelledby="account-protection-heading">
+            <h2 id="account-protection-heading">Account protection</h2>
+            <p class="microcopy">Limits count submission attempts, including failed verification and repeated attempts. The minimum gap starts after a saved comment. Blocked visitors keep their text.</p>
+            <div class="comment-protection-grid">
+                {{ form_row(form.cooldownSeconds) }}
+                {{ form_row(form.duplicateWindowMinutes) }}
+                {{ form_row(form.minuteLimit) }}
+                {{ form_row(form.hourlyLimit) }}
+            </div>
+        </section>
+        <section class="comment-settings-section" aria-labelledby="network-protection-heading">
+            <h2 id="network-protection-heading">Shared network protection</h2>
+            <p class="microcopy">Use higher limits here: families, offices and public Wi-Fi can share one network address. Per-account limits still apply.</p>
+            <div class="comment-protection-grid">{{ form_row(form.ipMinuteLimit) }}{{ form_row(form.ipHourlyLimit) }}</div>
+        </section>
+        <p class="microcopy">CAPTCHA is an optional extra check. Configure it in <a href="{{ path('admin_plugins') }}">Plugins</a>; these limits stay active independently.</p>
+        {{ form_widget(form.version) }}
+        <div class="form-actions settings-actions"><button class="button" type="submit">Save comment settings</button><a class="button button-secondary" href="{{ path('admin_comments') }}">Back to comments</a></div>
+    {{ form_end(form) }}
+</section>
+{% endblock %}

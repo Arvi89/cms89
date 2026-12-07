@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Plugins\Infrastructure\Security\VaultPluginSecrets;
+use Cms89\Cms\Plugins\Infrastructure\Security\VaultPluginSecrets;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Lock\LockFactory;

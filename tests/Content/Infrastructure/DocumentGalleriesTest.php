@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Infrastructure;
 
-use App\Content\UI\Twig\DocumentGalleries;
-use App\Media\Contracts\GalleryContents;
-use App\Media\Contracts\GalleryLibrary;
+use Cms89\Cms\Content\UI\Twig\DocumentGalleries;
+use Cms89\Cms\Media\Contracts\GalleryContents;
+use Cms89\Cms\Media\Contracts\GalleryLibrary;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class DocumentGalleriesTest extends KernelTestCase

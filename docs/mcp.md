@@ -2,7 +2,7 @@
 
 CMS89 exposes a PHP STDIO MCP server using symfony/mcp-bundle and the official
 mcp/sdk. Symfony's bundle is experimental; Composer locks the tested versions.
-The CMS transport adapters live in src/Mcp and use existing module contracts.
+The CMS transport adapters live in packages/cms/src/Mcp and use existing module contracts.
 
 ## Connect a desktop/editor client
 

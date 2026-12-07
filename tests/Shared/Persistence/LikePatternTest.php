@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Shared\Persistence;
 
-use App\Shared\Persistence\LikePattern;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Shared\Persistence\LikePattern;
 use PHPUnit\Framework\TestCase;
 
 final class LikePatternTest extends TestCase

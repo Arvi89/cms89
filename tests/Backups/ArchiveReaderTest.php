@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Backups;
 
-use App\Backups\Application\ArchiveReader;
-use App\Backups\Contracts\BackupReviewChanged;
+use Cms89\Cms\Backups\Application\ArchiveReader;
+use Cms89\Cms\Backups\Contracts\BackupReviewChanged;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Exception\IOException;

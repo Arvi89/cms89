@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Search\Application;
 
-use App\Search\Application\RegisteredSiteSearch;
-use App\Search\Contracts\SearchBatch;
-use App\Search\Contracts\SearchItem;
-use App\Search\Contracts\SearchPage;
-use App\Search\Contracts\SearchProvider;
+use Cms89\Cms\Search\Application\RegisteredSiteSearch;
+use Cms89\Cms\Search\Contracts\SearchBatch;
+use Cms89\Cms\Search\Contracts\SearchItem;
+use Cms89\Cms\Search\Contracts\SearchPage;
+use Cms89\Cms\Search\Contracts\SearchProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 

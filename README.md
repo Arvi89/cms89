@@ -9,7 +9,7 @@ Install Composer, the Symfony CLI, and the PHP version in `.php-version` with th
 ```sh
 symfony composer install
 symfony console doctrine:migrations:migrate --no-interaction
-symfony console app:admin:create you@example.com
+symfony console cms89:admin:create you@example.com
 symfony serve -d
 ```
 
@@ -39,6 +39,6 @@ The GitHub Actions workflow runs both check sets and verifies that a clean build
 - [Writing, the block editor, media, and revisions](docs/writing.md)
 - [Site administration, accounts, navigation, and moderation](docs/administration.md)
 - [Scheduling and shared previews](docs/publishing.md) · [Content archives and restore](docs/backups.md) · [Post series](docs/series.md)
-- [Theme development](themes/README.md) · [Plugin development](src/Plugins/README.md) · [Public events](src/Plugins/EVENTS.md)
+- [Theme development](themes/README.md) · [Plugin development](packages/cms/src/Plugins/README.md) · [Public events](packages/cms/src/Plugins/EVENTS.md)
 - [Module boundaries and testing](docs/development.md) · [Reusable editor API](frontend/editor/README.md)
 - [Local MCP connections](docs/mcp.md) · [MCP editing guide](docs/mcp-editor-guide.md)

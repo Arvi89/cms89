@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Media\Functional;
 
-use App\Content\Contracts\PageEditor;
-use App\Identity\Application\ManageUsers;
-use App\Media\Contracts\ImageVariants;
-use App\Media\Contracts\MediaFile;
-use App\Media\Contracts\MediaLibrary;
-use App\Shared\Error\UserFacingError;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Media\Contracts\ImageVariants;
+use Cms89\Cms\Media\Contracts\MediaFile;
+use Cms89\Cms\Media\Contracts\MediaLibrary;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

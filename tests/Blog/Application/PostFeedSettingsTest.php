@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Blog\Application;
 
-use App\Blog\Application\PostFeedSettings;
-use App\Blog\Infrastructure\Blocks\BlogPostsBlockType;
-use App\Shared\Error\UserFacingError;
+use Cms89\Cms\Blog\Application\PostFeedSettings;
+use Cms89\Cms\Blog\Infrastructure\Blocks\BlogPostsBlockType;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 

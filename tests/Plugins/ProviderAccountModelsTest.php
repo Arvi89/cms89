@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Plugins\Infrastructure\Ai\ProviderAccountModels;
+use Cms89\Cms\Plugins\Infrastructure\Ai\ProviderAccountModels;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;

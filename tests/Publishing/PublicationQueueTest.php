@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Publishing;
 
-use App\Blog\Contracts\PostEditor;
-use App\Content\Contracts\PageEditor;
-use App\Identity\Domain\User;
-use App\Identity\Domain\UserRepository;
-use App\Identity\Infrastructure\Security\SecurityUser;
-use App\Publishing\Contracts\PublicationQueue;
-use App\Publishing\Domain\PublicationRepository;
-use App\Publishing\Domain\ScheduledPublication;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Identity\Domain\User;
+use Cms89\Cms\Identity\Domain\UserRepository;
+use Cms89\Cms\Identity\Infrastructure\Security\SecurityUser;
+use Cms89\Cms\Publishing\Contracts\PublicationQueue;
+use Cms89\Cms\Publishing\Domain\PublicationRepository;
+use Cms89\Cms\Publishing\Domain\ScheduledPublication;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

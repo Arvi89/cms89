@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Admin;
 
-use App\Blog\Contracts\PostEditor;
-use App\Content\Contracts\PageEditor;
-use App\Identity\Application\ManageUsers;
-use App\Media\Contracts\GalleryLibrary;
-use App\Media\Contracts\MediaLibrary;
-use App\Patterns\Contracts\PatternLibrary;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Media\Contracts\GalleryLibrary;
+use Cms89\Cms\Media\Contracts\MediaLibrary;
+use Cms89\Cms\Patterns\Contracts\PatternLibrary;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -139,7 +139,10 @@ final class WorkspaceSearchTest extends WebTestCase
     public function testWorkspaceSearchFindsReusableContentAndGatesAdministratorTasks(): void
     {
         $pattern = self::getContainer()->get(PatternLibrary::class)->save(null, 0, 'Workshop callout', self::DOCUMENT);
-        $image = self::getContainer()->get(MediaLibrary::class)->upload(__DIR__.'/../../assets/demo-homepage/hero.webp', 'Field study.webp');
+        $file = tempnam(sys_get_temp_dir(), 'cms89-field-study');
+        imagewebp(imagecreatetruecolor(64, 48), $file);
+        $image = self::getContainer()->get(MediaLibrary::class)->upload($file, 'Field study.webp');
+        @unlink($file);
         $gallery = self::getContainer()->get(GalleryLibrary::class)->create('Workshop photos', [['src' => '/media/images/'.$image->id, 'alt' => 'Field study']]);
         self::getContainer()->get(ManageUsers::class)->create('search-admin@example.test', 'test-password-123', 'admin');
         $this->login('editor');

@@ -1,0 +1,63 @@
+{% extends '@cms/base.html.twig' %}
+{% block title %}{{ variation ? variation.name : theme.name }} theme areas · CMS89{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ asset('bundles/cms89cms/theme-admin.css') }}"><script src="{{ asset('bundles/cms89cms/theme-areas.js') }}" defer></script>{% endblock %}
+{% block body %}
+{% if sidebar_editing %}<a class="back-link" href="{{ path('admin_theme_variations', {id:theme.id}) }}">← Sidebars</a>{% else %}<a class="back-link" href="{{ path('admin_themes') }}">← All themes</a>{% endif %}
+<div class="page-heading">
+    <div><p class="eyebrow">{{ theme.name }} · {{ sidebar_editing ? 'Sidebar editor' : 'Shared site structure' }}</p><h1>{{ variation ? variation.name : (sidebar_editing ? (sidebar_multi ? sidebar_regions[sidebar_region].label : 'Default sidebar') : 'Theme areas') }}</h1><p class="muted">{% if sidebar_editing %}Arrange the blocks here and choose which kinds of content use them. Publish when ready; every matching page updates together.{% else %}Manage the shared content areas provided by {{ theme.name }}. The theme decides where they appear and which blocks they allow. Save to preview, then apply the complete design.{% endif %}</p></div>
+    {% if not sidebar_editing %}<a class="button button-secondary" href="{{ path('admin_theme_design', {id:theme.id}) }}">Preview &amp; apply design</a>{% endif %}
+</div>
+<nav class="theme-section-nav" aria-label="Theme customization">
+    <a href="{{ path('admin_theme_design', {id:theme.id}) }}">Design</a>
+    <a href="{{ path('admin_theme_areas', {id:theme.id}) }}"{% if not sidebar_editing %} aria-current="page"{% endif %}>Theme areas</a>
+    {% if theme.pageSidebar or theme.sidebars %}<a href="{{ path('admin_theme_variations', {id:theme.id}) }}"{% if sidebar_editing %} aria-current="page"{% endif %}>Sidebars</a>{% endif %}
+</nav>
+{% if sidebar_editing %}
+    {% include '@themes/_sidebar_toolbar.html.twig' %}
+    {% set assigned_kinds = sidebar_usage[variation ? variation.id : 'area']|default([]) %}
+    <p class="sidebar-editor-usage">{% if sidebar_multi %}<strong>Region:</strong> {{ sidebar_regions[sidebar_region].label }}. {% endif %}{% if assigned_kinds %}<strong>Assigned to:</strong> {{ assigned_kinds|join(', ') }}.{% else %}No content type is explicitly assigned yet.{% endif %} {% if not variation %}The theme layout also uses these default blocks when it shows this region.{% endif %} <a href="#sidebar-editor-assignments">Change assignments ↓</a></p>
+{% elseif has_saved_changes %}<div class="theme-design-note" role="status"><span aria-hidden="true">◌</span><p>Your saved theme areas have changes ready to apply. Visitors are seeing the previously applied design.</p></div>{% endif %}
+{% if areas %}
+<div class="theme-area-grid">
+    {% for area_id, area in areas %}
+    <section class="theme-area-card" data-theme-area="{{ area_id }}" aria-labelledby="area-title-{{ area_id }}">
+        <header class="theme-area-heading"><div><h2 id="area-title-{{ area_id }}">{{ area.label }}</h2>{% if area.description %}<p class="muted">{{ area.description }}</p>{% endif %}</div><span class="theme-area-count">{{ area.blocks|length }} / {{ area.maxBlocks }} blocks</span></header>
+        <p class="microcopy">{{ sidebar_editing ? 'All content assigned to this sidebar shares these blocks.' : 'The same blocks appear everywhere this area is used.' }} Drag the handle or use the arrow buttons to rearrange them.</p>
+        <ol class="theme-area-list" data-theme-area-list data-reorder-url="{{ path('admin_theme_area_reorder', {id:theme.id, area:area_id,variation:variation ? variation.id : null,sidebar:sidebar_editing and not variation ? 1 : null,region:sidebar_editing and not variation ? sidebar_region_query : null}) }}" data-version="{{ state.version }}" data-csrf="{{ csrf_token('theme_area_reorder_' ~ theme.id ~ '_' ~ area_id ~ (variation ? '_' ~ variation.id : '')) }}">
+        {% for block in area.blocks %}
+            <li class="theme-area-block" data-area-block="{{ block.id }}">
+                <button class="theme-area-drag" type="button" aria-label="Drag {{ block.label }} to reorder" title="Drag to reorder" data-area-drag draggable="true"><span aria-hidden="true">⠿</span></button>
+                <div class="theme-area-block-content"><a class="theme-area-block-name" href="{{ path('admin_theme_area_edit', {id:theme.id, area:area_id, block:block.id,variation:variation ? variation.id : null,sidebar:sidebar_editing and not variation ? 1 : null,region:sidebar_editing and not variation ? sidebar_region_query : null}) }}">{{ block.label }}</a>{% if block.settings.title|default('') %}<p>{{ block.settings.title }}</p>{% endif %}</div>
+                <div class="theme-area-block-actions">
+                    {{ form_start(block.up_form) }}{{ form_widget(block.up_form) }}<button class="icon-button" type="submit" aria-label="Move {{ block.label }} up" title="Move up"{% if loop.first %} disabled{% endif %}>↑</button>{{ form_end(block.up_form) }}
+                    {{ form_start(block.down_form) }}{{ form_widget(block.down_form) }}<button class="icon-button" type="submit" aria-label="Move {{ block.label }} down" title="Move down"{% if loop.last %} disabled{% endif %}>↓</button>{{ form_end(block.down_form) }}
+                    <a class="text-link" href="{{ path('admin_theme_area_edit', {id:theme.id, area:area_id, block:block.id,variation:variation ? variation.id : null,sidebar:sidebar_editing and not variation ? 1 : null,region:sidebar_editing and not variation ? sidebar_region_query : null}) }}">Edit</a>
+                    {{ form_start(block.remove_form) }}{{ form_widget(block.remove_form) }}<button class="text-link danger-text" type="submit" aria-label="Remove {{ block.label }}">Remove</button>{{ form_end(block.remove_form) }}
+                </div>
+            </li>
+        {% else %}
+            <li class="theme-area-empty">No blocks yet. Add something useful for your readers.</li>
+        {% endfor %}
+        </ol>
+        <p class="theme-area-error" role="alert" data-area-error hidden></p>
+        {% if not area.allowed %}
+            <p class="microcopy">No blocks are available for this area.</p>
+        {% elseif area.blocks|length < area.maxBlocks %}
+            <details class="theme-area-add"><summary class="button button-secondary">+ Add block</summary><div class="theme-area-choices" aria-label="Available blocks">{% for type, label in area.allowed %}<a href="{{ path('admin_theme_area_add', {id:theme.id, area:area_id, type:type,variation:variation ? variation.id : null,sidebar:sidebar_editing and not variation ? 1 : null,region:sidebar_editing and not variation ? sidebar_region_query : null}) }}">{{ label }} <span aria-hidden="true">→</span></a>{% endfor %}</div></details>
+        {% else %}
+            <p class="microcopy">This area is full. Remove a block to add another.</p>
+        {% endif %}
+    </section>
+    {% endfor %}
+</div>
+{% else %}
+<section class="theme-design-card"><h2>A complete layout.</h2><p class="muted">{{ theme.name }} does not provide editable theme areas.</p><a class="text-link" href="{{ path('admin_theme_design', {id:theme.id}) }}">Return to design</a></section>
+{% endif %}
+{% if sidebar_editing %}
+<details class="theme-design-card sidebar-inline-assignments" id="sidebar-editor-assignments">
+    <summary>Where this sidebar appears</summary>
+    <p class="muted">Select {{ variation ? variation.name : 'Default sidebar blocks' }} for {{ sidebar_multi ? sidebar_regions[sidebar_region].label ~ ' on ' : '' }}the kinds of content that should use these blocks. Pages following site defaults update automatically after publishing.</p>
+    {% include '@themes/_sidebar_assignments.html.twig' %}
+</details>
+{% endif %}
+{% endblock %}

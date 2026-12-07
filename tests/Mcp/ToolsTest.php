@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace App\Tests\Mcp;
 
-use App\Blog\Contracts\PostEditor;
-use App\Content\Contracts\PageEditor;
-use App\Content\Contracts\PublishedPages;
-use App\Identity\Application\ManageUsers;
-use App\Identity\Application\UserView;
-use App\Identity\Infrastructure\Security\UserProvider;
-use App\Mcp\Application\ConnectionContext;
-use App\Mcp\Application\Connections;
-use App\Mcp\UI\Resources\EditorResources;
-use App\Mcp\UI\Tools\ContentTools;
-use App\Mcp\UI\Tools\MediaTools;
-use App\Mcp\UI\Tools\PreviewTools;
-use App\Media\Contracts\GalleryLibrary;
-use App\Media\Contracts\MediaLibrary;
-use App\Plugins\Contracts\PluginManager;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Content\Contracts\PublishedPages;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Identity\Application\UserView;
+use Cms89\Cms\Identity\Infrastructure\Security\UserProvider;
+use Cms89\Cms\Mcp\Application\ConnectionContext;
+use Cms89\Cms\Mcp\Application\Connections;
+use Cms89\Cms\Mcp\UI\Resources\EditorResources;
+use Cms89\Cms\Mcp\UI\Tools\ContentTools;
+use Cms89\Cms\Mcp\UI\Tools\MediaTools;
+use Cms89\Cms\Mcp\UI\Tools\PreviewTools;
+use Cms89\Cms\Media\Contracts\GalleryLibrary;
+use Cms89\Cms\Media\Contracts\MediaLibrary;
+use Cms89\Cms\Plugins\Contracts\PluginManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Clock;
@@ -109,7 +109,7 @@ final class ToolsTest extends KernelTestCase
         $post = $this->tools()->create('create-post', 'post', 'A post', 'mcp-post', $this->doc('A post body'));
         $posts = self::getContainer()->get(PostEditor::class);
         $p = $posts->get($post['id']);
-        $series = self::getContainer()->get(\App\Blog\Application\ManageSeries::class)->save(null, 0, 'A preserved series', 'preserved-series', '');
+        $series = self::getContainer()->get(\Cms89\Cms\Blog\Application\ManageSeries::class)->save(null, 0, 'A preserved series', 'preserved-series', '');
         $p = $posts->save($p->id, $p->version, $p->title, $p->slug, $p->document, false, false, 'An intentional excerpt', seo: ['title' => 'Search title', 'description' => 'Keep this description'], reading: ['seriesId' => $series['id'], 'showToc' => true]);
         $result = $this->tools()->update('edit-post', 'post', $p->id, $p->version, ['document' => $this->doc('Edited body')]);
         $read = $this->tools()->get('post', $p->id);
@@ -175,8 +175,8 @@ final class ToolsTest extends KernelTestCase
         // Another entity manager represents an independent editor tab.
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $other = new \Doctrine\ORM\EntityManager($em->getConnection(), $em->getConfiguration());
-        $page = $other->find(\App\Content\Domain\Page::class, $p['id']);
-        $page->reviseDocument('External editor', 'mcp-refresh', \App\Content\Domain\Document::fromPlainText('External edit'));
+        $page = $other->find(\Cms89\Cms\Content\Domain\Page::class, $p['id']);
+        $page->reviseDocument('External editor', 'mcp-refresh', \Cms89\Cms\Content\Domain\Document::fromPlainText('External edit'));
         $other->flush();
         $other->clear();
         self::assertSame('External editor', $this->tools()->get('page', $p['id'])['title']);

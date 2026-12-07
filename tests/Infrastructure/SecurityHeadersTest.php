@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Infrastructure;
 
-use App\Shared\Http\SecurityHeaders;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Shared\Http\SecurityHeaders;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

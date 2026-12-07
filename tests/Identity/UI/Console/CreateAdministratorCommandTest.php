@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Identity\UI\Console;
 
-use App\Identity\Application\PasswordHasher;
-use App\Identity\Domain\User;
-use App\Identity\Domain\UserRepository;
+use Cms89\Cms\Identity\Application\PasswordHasher;
+use Cms89\Cms\Identity\Domain\User;
+use Cms89\Cms\Identity\Domain\UserRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -27,7 +27,7 @@ final class CreateAdministratorCommandTest extends KernelTestCase
         $this->hasher = $this->createMock(PasswordHasher::class);
         self::getContainer()->set(UserRepository::class, $this->users);
         self::getContainer()->set(PasswordHasher::class, $this->hasher);
-        $this->command = new CommandTester((new Application($kernel))->find('app:admin:create'));
+        $this->command = new CommandTester((new Application($kernel))->find('cms89:admin:create'));
     }
 
     #[DataProvider('validPasswords')]
@@ -89,8 +89,8 @@ final class CreateAdministratorCommandTest extends KernelTestCase
         $this->expectNoCreation();
         $script = <<<'PHP'
 require 'vendor/autoload.php';
-$users = new class implements \App\Identity\Domain\UserRepository {
-    public function find(string $id): ?\App\Identity\Domain\User
+$users = new class implements \Cms89\Cms\Identity\Domain\UserRepository {
+    public function find(string $id): ?\Cms89\Cms\Identity\Domain\User
     {
         throw new \LogicException('Creation must not be reached.');
     }
@@ -98,31 +98,31 @@ $users = new class implements \App\Identity\Domain\UserRepository {
     {
         throw new \LogicException('Creation must not be reached.');
     }
-    public function refresh(\App\Identity\Domain\User $user): void
+    public function refresh(\Cms89\Cms\Identity\Domain\User $user): void
     {
         throw new \LogicException('Creation must not be reached.');
     }
-    public function findByEmail(string $email): ?\App\Identity\Domain\User
+    public function findByEmail(string $email): ?\Cms89\Cms\Identity\Domain\User
     {
         throw new \LogicException('Creation must not be reached.');
     }
-    public function findByUsername(string $username): ?\App\Identity\Domain\User
+    public function findByUsername(string $username): ?\Cms89\Cms\Identity\Domain\User
     {
         throw new \LogicException('Creation must not be reached.');
     }
-    public function save(\App\Identity\Domain\User $user): void
+    public function save(\Cms89\Cms\Identity\Domain\User $user): void
     {
         throw new \LogicException('Creation must not be reached.');
     }
 };
-$hasher = new class implements \App\Identity\Application\PasswordHasher {
+$hasher = new class implements \Cms89\Cms\Identity\Application\PasswordHasher {
     public function hash(string $password): string
     {
         throw new \LogicException('Hashing must not be reached.');
     }
 };
 \Symfony\Component\Console\Helper\QuestionHelper::disableStty();
-$command = new \App\Identity\UI\Console\CreateAdministratorCommand(new \App\Identity\Application\CreateAdministrator($users, $hasher));
+$command = new \Cms89\Cms\Identity\UI\Console\CreateAdministratorCommand(new \Cms89\Cms\Identity\Application\CreateAdministrator($users, $hasher));
 try {
     $command->run(new \Symfony\Component\Console\Input\ArrayInput(['email' => 'admin@example.test']), new \Symfony\Component\Console\Output\ConsoleOutput());
 } catch (\Symfony\Component\Console\Exception\RuntimeException $e) {

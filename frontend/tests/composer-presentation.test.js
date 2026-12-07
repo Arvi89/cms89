@@ -9,12 +9,12 @@ function presentation(t, width, editing) {
     const styles = editing
         ? ['frontend/editor/styles/document.css', 'frontend/editor/styles/composer.css']
         : [
-              'public/foundation.css',
-              'public/site.css',
+              'packages/cms/public/foundation.css',
+              'packages/cms/public/site.css',
               'frontend/editor/styles/document.css',
               ...JSON.parse(
-                  readFileSync(new URL('../../themes/editorial/theme.json', import.meta.url), 'utf8'),
-              ).styles.map((path) => 'themes/editorial/' + path),
+                  readFileSync(new URL('../../packages/cms/themes/editorial/theme.json', import.meta.url), 'utf8'),
+              ).styles.map((path) => 'packages/cms/themes/editorial/' + path),
           ];
     window.document.head.innerHTML = styles
         .map((path) => '<style>' + readFileSync(new URL('../../' + path, import.meta.url), 'utf8') + '</style>')

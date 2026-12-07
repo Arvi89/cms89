@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Identity\Application;
 
-use App\Identity\Application\ManageUsers;
-use App\Identity\Application\PasswordHasher;
-use App\Identity\Application\UserConflict;
-use App\Identity\Application\UserNotFound;
-use App\Identity\Domain\User;
-use App\Identity\Domain\UserRepository;
-use App\Identity\Infrastructure\Persistence\DoctrineUserRepository;
-use App\Shared\Error\UserFacingError;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Identity\Application\PasswordHasher;
+use Cms89\Cms\Identity\Application\UserConflict;
+use Cms89\Cms\Identity\Application\UserNotFound;
+use Cms89\Cms\Identity\Domain\User;
+use Cms89\Cms\Identity\Domain\UserRepository;
+use Cms89\Cms\Identity\Infrastructure\Persistence\DoctrineUserRepository;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;

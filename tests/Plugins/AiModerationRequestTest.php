@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Blog\Contracts\PostEditor;
-use App\Comments\Application\ManageCommentSettings;
-use App\Comments\Application\SubmitComment;
-use App\Comments\Contracts\CommentModeration;
-use App\Identity\Application\ManageUsers;
-use App\Plugins\Contracts\PluginManager;
 use App\Tests\Support\UsesIsolatedAiDatabase;
 use Cms89\AiModeration\Application\AssessmentResult;
 use Cms89\AiModeration\Application\CommentClassifier;
 use Cms89\AiModeration\Application\ProviderCredentials;
 use Cms89\AiModeration\Application\ReviewComments;
 use Cms89\AiModeration\Infrastructure\Http\DeliverCommentChecks;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Comments\Application\ManageCommentSettings;
+use Cms89\Cms\Comments\Application\SubmitComment;
+use Cms89\Cms\Comments\Contracts\CommentModeration;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Plugins\Contracts\PluginManager;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;

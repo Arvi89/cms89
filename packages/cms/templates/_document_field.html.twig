@@ -1,0 +1,4 @@
+{{ form_widget(field, {attr:{'data-document-field-value':''}}) }}
+<div class="inline-document-field" data-document-field="{{ field.vars.id }}" data-document-config="{{ editor_media_config()|json_encode|e('html_attr') }}"><p class="microcopy">Loading editor…</p></div>
+<link rel="stylesheet" href="{{ asset('bundles/cms89cms/editor/editor.css') }}">
+<script type="module" src="{{ asset('bundles/cms89cms/editor/editor.js') }}"></script>

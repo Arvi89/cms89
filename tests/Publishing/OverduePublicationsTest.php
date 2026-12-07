@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Publishing;
 
-use App\Identity\Domain\User;
-use App\Identity\Domain\UserRepository;
-use App\Identity\Infrastructure\Security\SecurityUser;
-use App\Publishing\Domain\PublicationRepository;
-use App\Publishing\Domain\ScheduledPublication;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Identity\Domain\User;
+use Cms89\Cms\Identity\Domain\UserRepository;
+use Cms89\Cms\Identity\Infrastructure\Security\SecurityUser;
+use Cms89\Cms\Publishing\Domain\PublicationRepository;
+use Cms89\Cms\Publishing\Domain\ScheduledPublication;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Clock;
@@ -45,7 +45,7 @@ final class OverduePublicationsTest extends WebTestCase
             $browser->request('GET', '/admin');
             self::assertSelectorTextContains($card, 'Overdue scheduled publications');
             self::assertSelectorTextContains($card.' .attention-card-count', '1');
-            self::assertSelectorTextContains($card, 'cms:publish-due');
+            self::assertSelectorTextContains($card, 'cms89:publish-due');
             self::assertSame('/admin/publishing', $browser->getCrawler()->filter($card)->attr('href'));
         } finally {
             Clock::set($previousClock);

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Window } from 'happy-dom';
-const source = readFileSync(new URL('../../public/theme-preview.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../../packages/cms/public/theme-preview.js', import.meta.url), 'utf8');
 
 function setup(t, preview = true, prefix = '', sidebar = '', area = '') {
     const window = new Window({

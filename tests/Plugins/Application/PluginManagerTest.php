@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins\Application;
 
-use App\Plugins\Application\ManagePlugins;
-use App\Plugins\Contracts\PluginActivationCheck;
-use App\Plugins\Contracts\PluginConflict;
-use App\Plugins\Contracts\PluginDefinition;
-use App\Plugins\Contracts\PluginProvider;
-use App\Plugins\Domain\PluginState;
-use App\Plugins\Infrastructure\Persistence\DoctrinePluginStateRepository;
-use App\Shared\Error\UserFacingError;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Plugins\Application\ManagePlugins;
+use Cms89\Cms\Plugins\Contracts\PluginActivationCheck;
+use Cms89\Cms\Plugins\Contracts\PluginConflict;
+use Cms89\Cms\Plugins\Contracts\PluginDefinition;
+use Cms89\Cms\Plugins\Contracts\PluginProvider;
+use Cms89\Cms\Plugins\Domain\PluginState;
+use Cms89\Cms\Plugins\Infrastructure\Persistence\DoctrinePluginStateRepository;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -118,7 +118,7 @@ final class PluginManagerTest extends KernelTestCase
     {
         $manager = $this->manager(
             $this->provider('missing', ['absent']),
-            $this->provider('future', [], 3),
+            $this->provider('future', [], 4),
             $this->provider('cycle-a', ['cycle-b']),
             $this->provider('cycle-b', ['cycle-a']),
         );
@@ -154,7 +154,7 @@ final class PluginManagerTest extends KernelTestCase
         $provider = new class implements PluginProvider {
             public function definition(): PluginDefinition
             {
-                return new PluginDefinition('future', 'Future plugin', '3.0.0', 'Uses a future API.', apiVersion: 3);
+                return new PluginDefinition('future', 'Future plugin', '4.0.0', 'Uses a future API.', apiVersion: 4);
             }
 
             public function normalizeSettings(array $settings): array
@@ -170,12 +170,12 @@ final class PluginManagerTest extends KernelTestCase
         $manager->configure('future', 0, []);
     }
 
-    public function testPluginsBuiltForPluginApi1AreListedButCannotBeEnabled(): void
+    public function testPluginsBuiltForPluginApi2AreListedButCannotBeEnabled(): void
     {
-        $manager = $this->manager($this->provider('legacy', api: 1));
+        $manager = $this->manager($this->provider('legacy', api: 2));
         $plugin = $manager->get('legacy');
         self::assertFalse($plugin->compatible);
-        self::assertSame('This plugin requires CMS89 plugin API 1. This installation supports API 2.', $plugin->reason);
+        self::assertSame('This plugin requires CMS89 plugin API 2. This installation supports API 3.', $plugin->reason);
         $this->expectException(UserFacingError::class);
         $manager->enable('legacy', 0);
     }
@@ -220,7 +220,7 @@ final class PluginManagerTest extends KernelTestCase
         $provider = new class implements PluginProvider, PluginActivationCheck {
             public function definition(): PluginDefinition
             {
-                return new PluginDefinition('needs-setup', 'Needs setup', '1.0.0', 'A configured integration.', apiVersion: 2);
+                return new PluginDefinition('needs-setup', 'Needs setup', '1.0.0', 'A configured integration.', apiVersion: 3);
             }
 
             public function normalizeSettings(array $settings): array
@@ -263,7 +263,7 @@ final class PluginManagerTest extends KernelTestCase
         return new ManagePlugins($providers, new DoctrinePluginStateRepository($this->em), self::getContainer()->get(LockFactory::class));
     }
 
-    private function provider(string $id, array $requires = [], int $api = 2, array $stylesheets = []): PluginProvider
+    private function provider(string $id, array $requires = [], int $api = 3, array $stylesheets = []): PluginProvider
     {
         return new class($id, $requires, $api, $stylesheets) implements PluginProvider {
             public function __construct(private readonly string $id, private readonly array $requires, private readonly int $api, private readonly array $stylesheets)

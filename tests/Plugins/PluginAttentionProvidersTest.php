@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Comments\Contracts\CommentReviewAvailability;
-use App\Plugins\Contracts\PluginManager;
 use Cms89\AiModeration\Application\ReviewQueue;
 use Cms89\AiModeration\Domain\Assessment;
 use Cms89\AiModeration\Infrastructure\Admin\StalledChecksAttention;
 use Cms89\AiModeration\Infrastructure\CommentReviewQueue;
 use Cms89\AiModeration\Infrastructure\Persistence\DoctrineAssessmentRepository;
+use Cms89\Cms\Comments\Contracts\CommentReviewAvailability;
+use Cms89\Cms\Plugins\Contracts\PluginManager;
 use Cms89\ContactForm\Domain\Submission;
 use Cms89\ContactForm\Infrastructure\DoctrineSubmissionRepository;
 use Cms89\ContactForm\Infrastructure\InboxAttention;

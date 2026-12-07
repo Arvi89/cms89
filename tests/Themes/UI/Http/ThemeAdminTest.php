@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\UI\Http;
 
-use App\Blog\Contracts\PostEditor;
-use App\Content\Contracts\PageEditor;
-use App\Content\Domain\Page;
-use App\Identity\Application\CreateAdministrator;
-use App\Identity\Application\ManageUsers;
 use App\Tests\Support\TestDatabase;
-use App\Themes\Application\ThemeManager;
-use App\Themes\Contracts\ThemeCatalog;
+use Cms89\Cms\Blog\Contracts\PostEditor;
+use Cms89\Cms\Content\Contracts\PageEditor;
+use Cms89\Cms\Content\Domain\Page;
+use Cms89\Cms\Identity\Application\CreateAdministrator;
+use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Themes\Application\ThemeManager;
+use Cms89\Cms\Themes\Contracts\ThemeCatalog;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

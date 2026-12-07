@@ -7,16 +7,16 @@ const read = (path) => readFileSync(new URL('../../' + path, import.meta.url), '
 function controls(t, shell, markup, theme = null) {
     const window = new Window({ width: 1440, height: 900 });
     t.after(() => window.close());
-    const styles = ['public/foundation.css', shell];
+    const styles = ['packages/cms/public/foundation.css', shell];
     if (theme) {
-        const manifest = JSON.parse(read('themes/' + theme + '/theme.json'));
-        styles.push(...manifest.styles.map((path) => 'themes/' + theme + '/' + path));
+        const manifest = JSON.parse(read('packages/cms/themes/' + theme + '/theme.json'));
+        styles.push(...manifest.styles.map((path) => 'packages/cms/themes/' + theme + '/' + path));
     }
-    styles.push('public/controls.css');
+    styles.push('packages/cms/public/controls.css');
     window.document.head.innerHTML = styles.map((path) => '<style>' + read(path) + '</style>').join('');
     window.document.body.className = theme
         ? 'public-layout theme-' + theme
-        : shell === 'public/cms.css'
+        : shell === 'packages/cms/public/cms.css'
           ? 'admin-layout'
           : 'public-layout';
     window.document.body.innerHTML = markup;
@@ -36,7 +36,7 @@ test('sign-in password visibility preserves the value and exposes the next actio
     const password = document.getElementById('password');
     const toggle = document.querySelector('button');
     password.value = 'a value typed by the caller';
-    new Function('document', read('public/sign-in.js'))(document);
+    new Function('document', read('packages/cms/public/sign-in.js'))(document);
     assert.equal(toggle.hidden, false);
     toggle.click();
     assert.equal(password.type, 'text');
@@ -50,7 +50,7 @@ test('sign-in password visibility preserves the value and exposes the next actio
 test('the shared account header constrains uploaded logos and allows long site names to wrap', (t) => {
     const { style } = controls(
         t,
-        'public/cms.css',
+        'packages/cms/public/cms.css',
         '<header class="site-header"><a class="brand" href="/"><img class="site-brand-logo" width="1200" height="800"><span>Site name</span></a></header>',
     );
     const cap = parseFloat(style('.site-brand-logo').maxHeight);
@@ -61,7 +61,7 @@ test('the shared account header constrains uploaded logos and allows long site n
 test('single selects get a visible affordance while native listboxes stay native', (t) => {
     const { style } = controls(
         t,
-        'public/cms.css',
+        'packages/cms/public/cms.css',
         '<select id="single"><option>Default</option></select>' +
             '<select id="one" size="1"><option>One</option></select>' +
             '<select id="multiple" multiple><option>Several</option></select>' +
@@ -80,7 +80,7 @@ test('single selects get a visible affordance while native listboxes stay native
     }
 });
 
-for (const shell of ['public/cms.css', 'public/site.css']) {
+for (const shell of ['packages/cms/public/cms.css', 'packages/cms/public/site.css']) {
     test(shell + ' keeps choice controls compact and upload/color controls usable', (t) => {
         const { style } = controls(
             t,
@@ -95,7 +95,7 @@ for (const shell of ['public/cms.css', 'public/site.css']) {
             assert.equal(style('#' + id).padding, '0px');
         }
         assert.notEqual(style('#color').width, '100%');
-        assert.ok(parseFloat(style('#color').minHeight) >= (shell === 'public/cms.css' ? 36 : 44));
+        assert.ok(parseFloat(style('#color').minHeight) >= (shell === 'packages/cms/public/cms.css' ? 36 : 44));
         assert.equal(style('#file').maxWidth, '100%');
         assert.equal(style('#file').height, 'auto');
         assert.ok(parseFloat(style('#file').padding) < 10);
@@ -105,7 +105,7 @@ for (const shell of ['public/cms.css', 'public/site.css']) {
 test('shared defaults preserve the compact admin search component', (t) => {
     const { style } = controls(
         t,
-        'public/cms.css',
+        'packages/cms/public/cms.css',
         '<label class="search-field"><input id="search" type="search"></label>',
     );
     assert.notEqual(style('#search').width, '100%');
@@ -124,7 +124,7 @@ for (const [name, palette] of Object.entries(palettes)) {
     test(name + ' maps shared controls and native options to its own palette', (t) => {
         const { document, style } = controls(
             t,
-            'public/site.css',
+            'packages/cms/public/site.css',
             '<main id="shell" class="' +
                 (palette.shell || '') +
                 '">' +
@@ -145,7 +145,7 @@ for (const [name, palette] of Object.entries(palettes)) {
 test('Mosaic footer controls switch to its dark palette instead of inheriting the light surface', (t) => {
     const { style } = controls(
         t,
-        'public/site.css',
+        'packages/cms/public/site.css',
         '<main class="mosaic-shell mosaic-site" style="--mosaic-surface:#fff9ef">' +
             '<div class="mosaic-footer"><select id="footer-select"><option id="footer-option">Footer</option></select></div></main>',
         'mosaic',

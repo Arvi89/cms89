@@ -4,33 +4,33 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Blog\Contracts\Event\PostDeleted;
-use App\Blog\Contracts\Event\PostPublished;
-use App\Blog\Contracts\Event\PostUnpublished;
-use App\Blog\Domain\Post;
-use App\Blog\Infrastructure\Media\PostMediaReferences;
-use App\Blog\Infrastructure\Persistence\DoctrinePostRepository;
-use App\Content\Contracts\DocumentFormat;
-use App\Content\Contracts\Event\PageDeleted;
-use App\Content\Contracts\Event\PagePublished;
-use App\Content\Contracts\Event\PageUnpublished;
-use App\Content\Domain\Page;
-use App\Content\Infrastructure\Media\PageMediaReferences;
-use App\Content\Infrastructure\Persistence\DoctrinePageRepository;
-use App\Identity\Contracts\Event\UserRegistered;
-use App\Identity\Contracts\Event\UserUpdated;
-use App\Identity\Contracts\Event\UserVerified;
-use App\Identity\Domain\AccountToken;
-use App\Identity\Domain\User;
-use App\Identity\Infrastructure\Persistence\DoctrineAccountTokenRepository;
-use App\Identity\Infrastructure\Persistence\DoctrineUserRepository;
-use App\Media\Contracts\Event\MediaCreated;
-use App\Media\Contracts\Event\MediaMoved;
-use App\Media\Contracts\ExternalVideo;
-use App\Media\Domain\Asset;
-use App\Media\Domain\Folder;
-use App\Media\Infrastructure\Persistence\DoctrineMediaRepository;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Contracts\Event\PostDeleted;
+use Cms89\Cms\Blog\Contracts\Event\PostPublished;
+use Cms89\Cms\Blog\Contracts\Event\PostUnpublished;
+use Cms89\Cms\Blog\Domain\Post;
+use Cms89\Cms\Blog\Infrastructure\Media\PostMediaReferences;
+use Cms89\Cms\Blog\Infrastructure\Persistence\DoctrinePostRepository;
+use Cms89\Cms\Content\Contracts\DocumentFormat;
+use Cms89\Cms\Content\Contracts\Event\PageDeleted;
+use Cms89\Cms\Content\Contracts\Event\PagePublished;
+use Cms89\Cms\Content\Contracts\Event\PageUnpublished;
+use Cms89\Cms\Content\Domain\Page;
+use Cms89\Cms\Content\Infrastructure\Media\PageMediaReferences;
+use Cms89\Cms\Content\Infrastructure\Persistence\DoctrinePageRepository;
+use Cms89\Cms\Identity\Contracts\Event\UserRegistered;
+use Cms89\Cms\Identity\Contracts\Event\UserUpdated;
+use Cms89\Cms\Identity\Contracts\Event\UserVerified;
+use Cms89\Cms\Identity\Domain\AccountToken;
+use Cms89\Cms\Identity\Domain\User;
+use Cms89\Cms\Identity\Infrastructure\Persistence\DoctrineAccountTokenRepository;
+use Cms89\Cms\Identity\Infrastructure\Persistence\DoctrineUserRepository;
+use Cms89\Cms\Media\Contracts\Event\MediaCreated;
+use Cms89\Cms\Media\Contracts\Event\MediaMoved;
+use Cms89\Cms\Media\Contracts\ExternalVideo;
+use Cms89\Cms\Media\Domain\Asset;
+use Cms89\Cms\Media\Domain\Folder;
+use Cms89\Cms\Media\Infrastructure\Persistence\DoctrineMediaRepository;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -206,7 +206,7 @@ final class LifecycleEventsTest extends KernelTestCase
         try {
             $pages->remove($stale);
             self::fail('The stale delete must be rejected.');
-        } catch (\App\Content\Contracts\EditConflict) {
+        } catch (\Cms89\Cms\Content\Contracts\EditConflict) {
         }
         self::assertSame([], $this->events);
         self::assertNotNull($pages->find($page->getId()));

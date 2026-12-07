@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Blog\Application;
 
-use App\Blog\Application\InlineTags;
-use App\Blog\Application\ManageTaxonomy;
-use App\Blog\Application\TaxonomyConflict;
-use App\Blog\Domain\TaxonomyTerm;
-use App\Blog\Infrastructure\Persistence\DoctrineTaxonomyRepository;
-use App\Shared\Error\UserFacingError;
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Application\InlineTags;
+use Cms89\Cms\Blog\Application\ManageTaxonomy;
+use Cms89\Cms\Blog\Application\TaxonomyConflict;
+use Cms89\Cms\Blog\Domain\TaxonomyTerm;
+use Cms89\Cms\Blog\Infrastructure\Persistence\DoctrineTaxonomyRepository;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;

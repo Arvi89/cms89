@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Application;
 
-use App\Content\Application\Editing\ContentPageEditor;
-use App\Content\Application\PageQueries;
-use App\Content\Contracts\DocumentFormat;
-use App\Content\Contracts\PageSidebarPolicy;
-use App\Content\Contracts\SidebarPreference;
-use App\Content\Domain\Page;
-use App\Content\Domain\PageRepository;
-use App\Content\Domain\PageStatus;
-use App\Content\Infrastructure\History\PageRevisionSource;
-use App\History\Application\RevisionComparison;
-use App\Shared\Error\UserFacingError;
+use Cms89\Cms\Content\Application\Editing\ContentPageEditor;
+use Cms89\Cms\Content\Application\PageQueries;
+use Cms89\Cms\Content\Contracts\DocumentFormat;
+use Cms89\Cms\Content\Contracts\PageSidebarPolicy;
+use Cms89\Cms\Content\Contracts\SidebarPreference;
+use Cms89\Cms\Content\Domain\Page;
+use Cms89\Cms\Content\Domain\PageRepository;
+use Cms89\Cms\Content\Domain\PageStatus;
+use Cms89\Cms\Content\Infrastructure\History\PageRevisionSource;
+use Cms89\Cms\History\Application\RevisionComparison;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
