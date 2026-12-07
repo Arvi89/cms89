@@ -4,7 +4,7 @@
 
 Before 0.1.0, CMS89 was a Symfony application with its code in `App\`. It is now the `cms89/cms` bundle with the namespace `Cms89\Cms\`. Content, settings and uploads keep working, but the app around them changes.
 
-1. Rebuild the app as in the [installation guide](README.md): require `cms89/cms` and your plugins, import the routes, and use the new `security.yaml`. Keep your `.env.local` and the whole `var/` folder: it holds the database (for SQLite), uploads, installed themes and plugin secrets.
+1. Rebuild the app as in the [installation guide](README.md): require `cms89/cms` and your plugins, import the routes, and use the new `security.yaml`. Keep your `.env.local` and the whole `var/` folder: it holds the database (for SQLite), uploads, installed themes, plugin secrets and AI provider keys.
 
 2. Doctrine records each migration by class name, and the CMS migrations moved from `App\Migrations` to `Cms89\Cms\Migrations`. Rename the records of the migrations your database already ran, then run the rest:
 
@@ -28,5 +28,15 @@ Before 0.1.0, CMS89 was a Symfony application with its code in `App\`. It is now
    | `theme:validate`, `theme:pack` | `cms89:theme:validate`, `cms89:theme:pack` |
 
 4. Run `php bin/console assets:install` and clear the cache. Styles and scripts are now served from `/bundles/cms89cms/`.
+
+5. AI settings now belong to CMS89 itself, in **Extensions → AI settings**, instead of the AI comment moderation plugin. The migrations above moved the provider, model and on/off switch there. API keys are files, not rows, so move them once:
+
+   ```sh
+   php bin/console cms89:ai:move-keys
+   ```
+
+   It moves the keys that AI comment moderation or editorial review saved into `var/ai-keys/<environment>`, reports each provider, and deletes the old copies. A key already saved in AI settings is kept. Then open AI settings to check the provider and model, and back up `var/ai-keys` with the rest of `var/`.
+
+   AI comment moderation now checks new comments as soon as the plugin and AI are on. The extra "save the shared settings to confirm" step is gone.
 
 Plugins move to plugin API 3. Plugin authors can follow [Upgrading from plugin API 2](src/Plugins/README.md#upgrading-from-plugin-api-2).

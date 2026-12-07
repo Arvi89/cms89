@@ -12,7 +12,7 @@ media metadata and originals, galleries, menus, identity, patterns, revisions,
 URL history, theme files/settings/areas/variations and publication schedules.
 
 Excluded: accounts and passwords, account settings/tokens, sessions, application
-and email secrets, AI connections/activity, plugin settings/API keys/private inboxes, queues, caches and
+and email secrets, AI connections/activity, AI settings and API keys, plugin settings/secrets/private inboxes, queues, caches and
 derived image variants. Those remain unchanged on the destination. Install and
 configure required plugins separately. Comment author IDs and revision actor IDs
 are preserved; importing content does not create accounts for those authors.

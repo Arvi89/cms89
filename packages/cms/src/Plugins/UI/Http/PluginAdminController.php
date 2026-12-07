@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Cms89\Cms\Plugins\UI\Http;
 
+use Cms89\Cms\Ai\Contracts\AiSettings;
+use Cms89\Cms\Ai\Contracts\AiUsageProvider;
 use Cms89\Cms\Plugins\Contracts\PluginConflict;
 use Cms89\Cms\Plugins\Contracts\PluginManager;
 use Cms89\Cms\Plugins\Contracts\PluginMissing;
@@ -11,6 +13,7 @@ use Cms89\Cms\Plugins\Contracts\PluginView;
 use Cms89\Cms\Plugins\UI\Form\PluginSwitchType;
 use Cms89\Cms\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
@@ -25,10 +28,12 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/admin/plugins')]
 final class PluginAdminController extends AbstractController
 {
+    /** @param iterable<AiUsageProvider> $aiUsages */
     public function __construct(
         private readonly PluginManager $plugins,
         private readonly FormFactoryInterface $forms,
-        private readonly AiUsages $ai,
+        private readonly AiSettings $ai,
+        #[AutowireIterator('app.plugin_ai_usage')] private readonly iterable $aiUsages,
     ) {
     }
 
@@ -74,11 +79,12 @@ final class PluginAdminController extends AbstractController
         $this->addFlash('success', $plugin->name.('enable' === $action
             ? ' enabled. Its features are now available.'
             : ' disabled. Its content, settings and saved data are kept.'));
-        if ('enable' === $action && $this->ai->uses($id)) {
-            $warning = match ($this->ai->status()) {
-                AiUsages::UNAVAILABLE => 'It needs an AI provider. Install AI comment moderation to save a shared API key.',
-                AiUsages::PAUSED => 'Its AI features stay off until you turn shared AI back on in AI settings.',
-                AiUsages::KEY_NEEDED => 'Its AI features need an API key. Add one in AI settings.',
+        if ('enable' === $action && $this->usesAi($id)) {
+            $ai = $this->ai->configuration();
+            $warning = match (true) {
+                '' === $ai->provider => 'Its AI features need a provider. Choose one and save its API key in AI settings.',
+                !$ai->enabled => 'Its AI features stay off until you turn AI back on in AI settings.',
+                !$ai->keySaved => 'Its AI features need an API key. Add one in AI settings.',
                 default => null,
             };
             if (null !== $warning) {
@@ -164,5 +170,16 @@ final class PluginAdminController extends AbstractController
             ]),
             'csrf_token_id' => 'plugin_switch_'.$plugin->id,
         ]);
+    }
+
+    private function usesAi(string $pluginId): bool
+    {
+        foreach ($this->aiUsages as $usage) {
+            if ($usage->aiUsage()->pluginId === $pluginId) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

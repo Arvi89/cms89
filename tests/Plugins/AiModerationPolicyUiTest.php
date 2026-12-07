@@ -41,7 +41,7 @@ final class AiModerationPolicyUiTest extends WebTestCase
         self::assertSelectorNotExists('select[name="ai_settings[action]"]');
         self::assertSame('Flagged comments', $crawler->filter('main form section h2')->first()->text());
 
-        $this->browser->submitForm('Save AI settings', ['ai_settings[action]' => 'hold']);
+        $this->browser->submitForm('Save moderation settings', ['ai_settings[action]' => 'hold']);
         self::assertResponseRedirects('/admin/plugins/ai-moderation', 303);
         self::assertSame('hold', self::getContainer()->get(PluginManager::class)->get('ai-moderation')->settings['action']);
         $this->browser->followRedirect();
@@ -54,7 +54,7 @@ final class AiModerationPolicyUiTest extends WebTestCase
         self::assertSelectorExists('a[href="/admin/plugins/ai-moderation#flagged-comments"]');
 
         $this->browser->clickLink('Change review policy');
-        $this->browser->submitForm('Save AI settings', ['ai_settings[action]' => 'flag']);
+        $this->browser->submitForm('Save moderation settings', ['ai_settings[action]' => 'flag']);
         self::assertResponseRedirects('/admin/plugins/ai-moderation', 303);
         self::assertSame('flag', self::getContainer()->get(PluginManager::class)->get('ai-moderation')->settings['action']);
         $this->browser->request('GET', '/admin/plugins/ai-moderation/reviews');

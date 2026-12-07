@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
+use App\Tests\Support\ConfiguresAi;
 use App\Tests\Support\UsesIsolatedAiDatabase;
 use Cms89\AiModeration\Application\AssessmentResult;
 use Cms89\AiModeration\Application\CheckComment;
 use Cms89\AiModeration\Application\CommentClassifier;
-use Cms89\AiModeration\Application\ProviderCredentials;
 use Cms89\AiModeration\Application\ReviewComments;
 use Cms89\AiModeration\Infrastructure\CommentReviewSummaries;
 use Cms89\Cms\Blog\Contracts\PostEditor;
@@ -25,6 +25,7 @@ use Symfony\Component\Messenger\Transport\TransportInterface;
 
 final class AiModerationQueueTest extends KernelTestCase
 {
+    use ConfiguresAi;
     use UsesIsolatedAiDatabase;
 
     private EntityManagerInterface $em;
@@ -39,9 +40,8 @@ final class AiModerationQueueTest extends KernelTestCase
         $container = self::getContainer();
         $this->em = $container->get(EntityManagerInterface::class);
         $this->createIsolatedAiSchema($this->em);
-        $credentials = $this->createStub(ProviderCredentials::class);
-        $credentials->method('get')->willReturn('private-integration-test-key');
-        $credentials->method('has')->willReturn(true);
+        $this->useAiFixtures();
+        $this->configureAi('openai', 'gpt-4o-mini', 'private-integration-test-key');
         $classifier = $this->createStub(CommentClassifier::class);
         $classifier->method('classify')->willReturnCallback(function ($provider, $model, $key, $rules, $body): AssessmentResult {
             ++$this->providerCalls;
@@ -52,7 +52,6 @@ final class AiModerationQueueTest extends KernelTestCase
 
             return new AssessmentResult(true, ['spam'], 'Promotional links unrelated to the article.');
         });
-        $container->set(ProviderCredentials::class, $credentials);
         $container->set(CommentClassifier::class, $classifier);
 
         $plugins = $container->get(PluginManager::class);

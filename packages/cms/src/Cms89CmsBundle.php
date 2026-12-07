@@ -48,6 +48,8 @@ final class Cms89CmsBundle extends AbstractBundle
                 'account_registration' => ['policy' => 'sliding_window', 'limit' => 5, 'interval' => '15 minutes'],
                 'account_email' => ['policy' => 'sliding_window', 'limit' => 3, 'interval' => '15 minutes'],
                 'account_email_ip' => ['policy' => 'sliding_window', 'limit' => 10, 'interval' => '15 minutes'],
+                // Connection tests in AI settings send a billed request to the provider.
+                'ai_provider_test' => ['policy' => 'sliding_window', 'limit' => 10, 'interval' => '1 hour'],
             ],
         ]);
         $container->prependExtensionConfig('mcp', ['servers' => ['cms' => [

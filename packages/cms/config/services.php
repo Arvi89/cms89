@@ -29,6 +29,7 @@ return static function (ContainerConfigurator $container): void {
         '../src/Content/Application/PageNotFound.php',
         '../src/Identity/Infrastructure/Security/SecurityUser.php',
         '../src/Themes/UI/Http/SidebarAreaOrder.php',
+        '../src/Ai/Infrastructure/Ai/ConnectionReply.php',
     ]);
 
     // Content and Blog application code stays framework-free, so these aliases live here

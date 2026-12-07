@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Cms89\Cms\Plugins\UI\Http;
 
+use Cms89\Cms\Ai\Contracts\AiSettings;
 use Cms89\Cms\Plugins\Contracts\AiModerationAdvisor;
 use Cms89\Cms\Plugins\Contracts\AiModerationSubject;
 use Cms89\Cms\Plugins\Contracts\PluginListContext;
 use Cms89\Cms\Plugins\Contracts\PluginManager;
-use Cms89\Cms\Plugins\Contracts\SharedAiSettings;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
@@ -28,8 +28,8 @@ final class AiModerationController extends AbstractController
         private readonly PluginManager $plugins,
         private readonly PluginListContext $list,
         #[AutowireIterator('app.ai_moderation_subject')] private readonly iterable $subjects,
+        private readonly AiSettings $ai,
         private readonly ?AiModerationAdvisor $advisor = null,
-        private readonly ?SharedAiSettings $ai = null,
     ) {
     }
 
@@ -56,13 +56,12 @@ final class AiModerationController extends AbstractController
         $submission = $subject->pending($id) ?? throw $this->createNotFoundException();
         $plugin = $this->plugins->get($pluginId);
         $context = $this->list->parameters();
-        $configuration = $this->ai?->configuration();
-        $available = $plugin->enabled && null !== $this->advisor && $configuration?->enabled
-            && $this->ai->hasKey($configuration->provider, $configuration);
+        $configuration = $this->ai->configuration();
+        $available = $plugin->enabled && null !== $this->advisor && $configuration->ready();
         $token = 'plugin-ai-review:'.$pluginId.':'.$id;
         $form = $this->createFormBuilder([
             'revision' => (string) $submission->version,
-            'configuration' => $configuration?->revision() ?? '',
+            'configuration' => $configuration->revision(),
             'usage' => (string) $plugin->version,
         ], ['csrf_token_id' => $token])
             ->add('revision', HiddenType::class, ['constraints' => [new Assert\NotBlank(), new Assert\Regex('/\A\d{1,9}\z/D')]])
@@ -109,7 +108,7 @@ final class AiModerationController extends AbstractController
             'plugin' => $plugin, 'plugin_context' => $context, 'form' => $form->createView(), 'submission' => $submission,
             'available' => $available, 'review_route' => $subject->reviewRoute(), 'id' => $id,
             'review_context' => $returnContext + $context,
-            'provider' => $configuration?->provider, 'model' => $configuration?->model, 'advice' => $advice, 'issue' => $issue,
+            'provider' => $configuration->providerName(), 'model' => $configuration->model, 'advice' => $advice, 'issue' => $issue,
         ], new Response(status: $status, headers: self::PRIVATE_HEADERS));
     }
 

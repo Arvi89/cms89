@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
-use App\Tests\Support\FixtureAiAccountModels;
+use App\Tests\Support\ConfiguresAi;
 use App\Tests\Support\UsesIsolatedAiDatabase;
-use Cms89\AiModeration\Application\ProviderCredentials;
 use Cms89\Cms\Blog\Application\DeletePost;
 use Cms89\Cms\Blog\Contracts\EditorPost;
 use Cms89\Cms\Blog\Contracts\PostEditor;
@@ -17,9 +16,7 @@ use Cms89\Cms\Content\Domain\Page;
 use Cms89\Cms\Identity\Domain\User;
 use Cms89\Cms\Identity\Domain\UserRepository;
 use Cms89\Cms\Identity\Infrastructure\Security\SecurityUser;
-use Cms89\Cms\Plugins\Contracts\AiAccountModels;
 use Cms89\Cms\Plugins\Contracts\PluginManager;
-use Cms89\Cms\Plugins\Contracts\PluginSecrets;
 use Cms89\Cms\Plugins\Domain\PluginState;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
@@ -34,6 +31,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class EditorialReviewTest extends WebTestCase
 {
+    use ConfiguresAi;
     use UsesIsolatedAiDatabase;
 
     private const KEY = 'sk-test-editorial-provider-key';
@@ -42,7 +40,6 @@ final class EditorialReviewTest extends WebTestCase
     private KernelBrowser $browser;
     private MockHttpClient $http;
     private array $calls = [];
-    private array $keys = [];
 
     protected function setUp(): void
     {
@@ -50,15 +47,7 @@ final class EditorialReviewTest extends WebTestCase
         $this->browser = self::createClient();
         $this->browser->disableReboot();
         $this->createIsolatedAiSchema(self::getContainer()->get(EntityManagerInterface::class));
-        $secrets = $this->createStub(PluginSecrets::class);
-        $secrets->method('has')->willReturnCallback(fn (string $plugin, string $name): bool => isset($this->keys[$plugin][$name]));
-        $secrets->method('get')->willReturnCallback(fn (string $plugin, string $name): ?string => $this->keys[$plugin][$name] ?? null);
-        $secrets->method('set')->willReturnCallback(function (string $plugin, string $name, ?string $value): void {
-            $this->keys[$plugin][$name] = $value;
-        });
-        self::getContainer()->set(PluginSecrets::class, $secrets);
-        self::getContainer()->set(ProviderCredentials::class, $this->createStub(ProviderCredentials::class));
-        self::getContainer()->set(AiAccountModels::class, new FixtureAiAccountModels());
+        $this->useAiFixtures();
         $this->http = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
             $this->calls[] = json_decode($options['body'], true, flags: JSON_THROW_ON_ERROR);
 
@@ -166,7 +155,7 @@ final class EditorialReviewTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertNull($this->json()['review']);
         }
-        unset($this->keys['editorial-review']['OPENAI_KEY']);
+        unset($this->providerKeys->keys['openai']);
         $this->postVersion($editor['reviewUrl'], $page->version, $editor['csrf']);
         self::assertResponseStatusCodeSame(503);
         self::assertStringContainsString('save an API key', $this->json()['message']);
@@ -243,13 +232,13 @@ final class EditorialReviewTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
         $this->browser->request('GET', '/admin/ai');
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('a[href="/admin/ai/keys"]');
+        self::assertSelectorExists('[data-ai-status]');
         self::assertSelectorExists('[data-ai-usage="editorial-review"]');
         self::assertSelectorNotExists('[data-ai-usage="editorial-review"] a');
         self::assertSame([], $this->calls);
     }
 
-    public function testChangingSharedModelsRefreshesTheSavedReviewAndPausingStopsExecution(): void
+    public function testChangingTheModelInAiSettingsRefreshesTheSavedReviewAndTurningAiOffStopsExecution(): void
     {
         $this->login('editor');
         $this->enable();
@@ -260,18 +249,18 @@ final class EditorialReviewTest extends WebTestCase
         self::assertSame('gpt-4o-mini', $this->calls[0]['model']);
 
         $plugins = self::getContainer()->get(PluginManager::class);
-        $shared = $plugins->get('ai-moderation');
-        $shared = $plugins->configure('ai-moderation', $shared->version, [...$shared->settings, 'rules' => 'A new comment rule.']);
+        $moderation = $plugins->get('ai-moderation');
+        $plugins->configure('ai-moderation', $moderation->version, [...$moderation->settings, 'rules' => 'A new comment rule.']);
         $this->postVersion($editor['reviewUrl'], $page->version, $editor['csrf']);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $this->calls, 'Changing the comment policy does not invalidate editorial feedback.');
 
-        $shared = $plugins->configure('ai-moderation', $shared->version, [...$shared->settings, 'model' => 'gpt-4o', 'sharedConfigured' => true]);
+        $this->configureAi('openai', 'gpt-4o', self::KEY);
         $this->postVersion($editor['reviewUrl'], $page->version, $editor['csrf']);
         self::assertResponseIsSuccessful();
         self::assertSame('gpt-4o', $this->calls[1]['model']);
 
-        $plugins->configure('ai-moderation', $shared->version, [...$shared->settings, 'aiEnabled' => false]);
+        $this->configureAi('openai', 'gpt-4o', self::KEY, enabled: false);
         $this->postVersion($editor['reviewUrl'], $page->version, $editor['csrf']);
         self::assertResponseStatusCodeSame(503);
         self::assertCount(2, $this->calls);
@@ -286,7 +275,9 @@ final class EditorialReviewTest extends WebTestCase
 
     private function enable(): void
     {
-        $this->keys['editorial-review']['OPENAI_KEY'] = self::KEY;
+        if (!isset($this->providerKeys->keys['openai'])) {
+            $this->configureAi('openai', 'gpt-4o-mini', self::KEY);
+        }
         $plugins = self::getContainer()->get(PluginManager::class);
         $plugins->enable('editorial-review', $plugins->get('editorial-review')->version);
     }

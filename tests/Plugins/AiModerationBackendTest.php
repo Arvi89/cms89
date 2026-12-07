@@ -9,20 +9,19 @@ use Cms89\AiModeration\Application\AssessmentResult;
 use Cms89\AiModeration\Application\CheckComment;
 use Cms89\AiModeration\Application\CheckCommentHandler;
 use Cms89\AiModeration\Application\CommentClassifier;
-use Cms89\AiModeration\Application\ProviderCredentials;
 use Cms89\AiModeration\Application\ReviewComments;
-use Cms89\AiModeration\Application\SharedAi;
 use Cms89\AiModeration\Domain\Assessment;
 use Cms89\AiModeration\Domain\AssessmentConflict;
 use Cms89\AiModeration\Infrastructure\Http\DeliverCommentChecks;
 use Cms89\AiModeration\Infrastructure\Persistence\DoctrineAssessmentRepository;
+use Cms89\Cms\Ai\Contracts\AiConfiguration;
+use Cms89\Cms\Ai\Contracts\AiSettings;
 use Cms89\Cms\Comments\Contracts\CommentModeration;
 use Cms89\Cms\Comments\Contracts\CommentReviewActions;
 use Cms89\Cms\Comments\Contracts\CommentSnapshot;
 use Cms89\Cms\Comments\Contracts\Event\CommentModerated;
 use Cms89\Cms\Comments\Contracts\Event\CommentSubmitted;
 use Cms89\Cms\Plugins\Contracts\PluginManager;
-use Cms89\Cms\Plugins\Contracts\PluginSecrets;
 use Cms89\Cms\Plugins\Contracts\PluginView;
 use Cms89\Cms\Shared\Error\UserFacingError;
 use Doctrine\DBAL\DriverManager;
@@ -40,9 +39,6 @@ use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
-use Symfony\Component\Serializer\Encoder\JsonEncoder;
-use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
-use Symfony\Component\Serializer\Serializer;
 
 final class AiModerationBackendTest extends KernelTestCase
 {
@@ -58,7 +54,8 @@ final class AiModerationBackendTest extends KernelTestCase
     private PluginView $plugin;
     private ?CommentSnapshot $comment;
     private ?string $key = 'private-test-key';
-    private ?string $legacyKey = null;
+    private string $model = 'gpt-4o-mini';
+    private bool $aiEnabled = true;
     /** @var list<CheckComment> */
     private array $queued = [];
     private bool $held = false;
@@ -73,9 +70,6 @@ final class AiModerationBackendTest extends KernelTestCase
         $this->em = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]), $config);
         (new SchemaTool($this->em))->createSchema([$this->em->getClassMetadata(Assessment::class)]);
         $this->assessments = new DoctrineAssessmentRepository($this->em);
-        $credentials = $this->createStub(ProviderCredentials::class);
-        $credentials->method('get')->willReturnCallback(fn () => $this->key);
-        $credentials->method('has')->willReturnCallback(fn (): bool => null !== $this->key);
         $this->definition = new AiModerationPlugin();
         $this->plugin = $this->pluginView();
         $this->comment = new CommentSnapshot(str_repeat('a', 32), str_repeat('b', 32), 'Read my unrelated promotional link.', 'approved', 1);
@@ -83,10 +77,9 @@ final class AiModerationBackendTest extends KernelTestCase
         $plugins->method('get')->willReturnCallback(fn () => $this->plugin);
         $plugins->method('isEnabled')->willReturnCallback(fn () => $this->plugin->enabled);
         $plugins->method('settings')->willReturnCallback(fn () => $this->plugin->settings);
-        $legacy = $this->createStub(PluginSecrets::class);
-        $legacy->method('get')->willReturnCallback(fn () => $this->legacyKey);
-        $legacy->method('has')->willReturnCallback(fn (): bool => null !== $this->legacyKey);
-        $ai = new SharedAi($plugins, $credentials, $legacy, new LockFactory(new InMemoryStore()));
+        $ai = $this->createStub(AiSettings::class);
+        $ai->method('configuration')->willReturnCallback(fn (): AiConfiguration => new AiConfiguration($this->aiEnabled, 'openai', $this->model, null !== $this->key, 1));
+        $ai->method('key')->willReturnCallback(fn (): ?string => $this->key);
         $comments = $this->createStub(CommentModeration::class);
         $comments->method('get')->willReturnCallback(fn () => $this->comment);
         $comments->method('hold')->willReturnCallback(function (string $id, int $version): bool {
@@ -134,11 +127,11 @@ final class AiModerationBackendTest extends KernelTestCase
         parent::tearDown();
     }
 
-    private function pluginView(bool $enabled = true, int $version = 1, string $action = 'flag', string $processing = 'background', bool $sharedConfigured = false): PluginView
+    private function pluginView(bool $enabled = true, int $version = 1, string $action = 'flag', string $processing = 'background'): PluginView
     {
         return new PluginView(
             'ai-moderation', 'AI moderation', '1.0.0', 'AI reviews', $enabled, $version,
-            $this->definition->normalizeSettings(['action' => $action, 'processing' => $processing, 'sharedConfigured' => $sharedConfigured]), 'admin_ai_moderation', true, null,
+            $this->definition->normalizeSettings(['action' => $action, 'processing' => $processing]), 'admin_ai_moderation', true, null,
         );
     }
 
@@ -147,37 +140,6 @@ final class AiModerationBackendTest extends KernelTestCase
         $this->reviews->queue($this->comment->id);
 
         return $this->queued[array_key_last($this->queued)];
-    }
-
-    public function testAnUnconfirmedEditorialKeyIsOnlyUsedForRequestedCommentChecks(): void
-    {
-        $this->key = null;
-        $this->legacyKey = 'editorial-key';
-        $id = $this->comment->id;
-
-        $this->reviews->submitted(new CommentSubmitted($id, 1));
-        self::assertNull($this->assessments->find($id));
-        self::assertCount(0, $this->queued);
-
-        $manual = $this->request();
-        self::assertTrue($manual->manual);
-        $serializer = new Serializer([new ObjectNormalizer()], [new JsonEncoder()]);
-        $legacy = $serializer->deserialize(json_encode(['commentId' => $manual->commentId, 'generation' => $manual->generation], JSON_THROW_ON_ERROR), CheckComment::class, 'json');
-        self::assertFalse($legacy->manual);
-        ($this->handler)($legacy);
-        self::assertSame('skipped', $this->assessments->find($id)?->getState());
-        self::assertSame(0, $this->calls);
-
-        ($this->handler)($this->request());
-        self::assertSame(1, $this->calls);
-
-        // A saved shared configuration also lets messages created before the upgrade run automatically.
-        $this->plugin = $this->pluginView(version: 2, sharedConfigured: true);
-        $this->reviews->queue($id, manual: false);
-        $automatic = $this->queued[array_key_last($this->queued)];
-        self::assertFalse($automatic->manual);
-        ($this->handler)($automatic);
-        self::assertSame(2, $this->calls);
     }
 
     public function testNewSitesCheckDuringTheRequestLegacySettingsKeepBackgroundProcessingAndBothModesAreValidated(): void
@@ -317,6 +279,10 @@ final class AiModerationBackendTest extends KernelTestCase
             $this->plugin = $this->pluginView(false, 2);
         } elseif ('settings' === $change) {
             $this->plugin = $this->pluginView(true, 2);
+        } elseif ('model' === $change) {
+            $this->model = 'gpt-4.1';
+        } elseif ('ai off' === $change) {
+            $this->aiEnabled = false;
         } elseif ('deleted' === $change) {
             $this->comment = null;
         } else {
@@ -332,6 +298,8 @@ final class AiModerationBackendTest extends KernelTestCase
     {
         yield 'disabled' => ['disabled'];
         yield 'settings changed' => ['settings'];
+        yield 'model changed in AI settings' => ['model'];
+        yield 'AI turned off' => ['ai off'];
         yield 'comment deleted' => ['deleted'];
         yield 'human moderation' => ['moderated'];
     }
@@ -348,6 +316,8 @@ final class AiModerationBackendTest extends KernelTestCase
                 $this->plugin = $this->pluginView(false, 2, 'hold');
             } elseif ('settings' === $change) {
                 $this->plugin = $this->pluginView(true, 2, 'hold');
+            } elseif ('model' === $change) {
+                $this->model = 'gpt-4.1';
             } elseif ('requeued' === $change) {
                 $this->reviews->queue($this->comment->id);
             } else {
@@ -373,6 +343,7 @@ final class AiModerationBackendTest extends KernelTestCase
         yield 'dismissed' => ['dismissed'];
         yield 'disabled' => ['disabled'];
         yield 'settings changed' => ['settings'];
+        yield 'model changed in AI settings' => ['model'];
         yield 'newer check' => ['requeued'];
         yield 'human approval' => ['moderated'];
     }

@@ -48,6 +48,8 @@ data are unchanged.
 | Shared templates without a namespace: `'base.html.twig'`, `'admin/plugin_workspace.html.twig'`, `'_icons.html.twig'`, … | the same names under `@cms/`: `'@cms/admin/plugin_workspace.html.twig'` |
 | Core assets such as `asset('plugin-admin.css')` | `asset('bundles/cms89cms/plugin-admin.css')` |
 | Routes `app_login`, `app_logout`, `app_home` | `cms89_login`, `cms89_logout`, `cms89_home` |
+| `App\Plugins\Contracts\AiUsageProvider`, `AiUsageDefinition` | `Cms89\Cms\Ai\Contracts\AiUsageProvider`, `AiUsageDefinition` |
+| A provider, model or API key in the plugin's own settings or vault | read them from `Cms89\Cms\Ai\Contracts\AiSettings` (see [AI providers](#ai-providers)) |
 
 ## Upgrading from plugin API 1
 
@@ -303,3 +305,32 @@ its version. Publishing and scheduling run independently of this integration.
 Plugins can keep provider keys in an environment-specific encrypted vault through
 Cms89\Cms\Plugins\Contracts\PluginSecrets. Use a stable plugin ID and an uppercase secret
 name. Store only public configuration in PluginManager settings.
+
+## AI providers
+
+Administrators save one provider, model and set of API keys in **Extensions → AI
+settings**. Plugins don't ask for their own: they inject
+`Cms89\Cms\Ai\Contracts\AiSettings`.
+
+```php
+$configuration = $this->ai->configuration(); // no provider call, no key
+if (!$configuration->ready()) {
+    // AI is off, or no provider, model or key is saved: say so and stop.
+}
+$key = $this->ai->key($configuration); // throws AiSettingsChanged if the settings changed since
+$reply = $client->ask($configuration->provider, $configuration->model, $key, $text);
+```
+
+- `AiConfiguration` carries `enabled`, `provider` (a key of
+  `AiConfiguration::PROVIDERS`), `model` and `keySaved`. `ready()` combines them.
+- Store `revision()` with results you keep, and compare it later: it changes when an
+  administrator turns AI off, picks another provider or model, or replaces a key.
+  Before applying a slow provider answer, read `configuration()` again and drop the
+  answer if the provider or model changed.
+- Read the key only right before the call, never store it, and keep it out of logs
+  and error messages.
+
+To appear in the list on the AI settings page, implement
+`Cms89\Cms\Ai\Contracts\AiUsageProvider` and tag the service `app.plugin_ai_usage`.
+`AiUsageDefinition` names the plugin, says what it uses AI for, and can link to the
+plugin's settings route.
