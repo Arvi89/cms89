@@ -55,6 +55,7 @@
     {% include '@cms/_breadcrumbs.html.twig' with {crumbs: crumbs, breadcrumb_locale: public_locale} only %}
     {% for message in app.flashes('success') %}<div class="notice" role="status">{{ icons.icon('check',18) }}{{ message }}</div>{% endfor %}
     {% for message in app.flashes('error') %}<div class="form-alert" role="alert">{{ message }}</div>{% endfor %}
+    {% if homepage_fallback|default(false) and is_granted('ROLE_ADMIN') and not theme.preview and not (force_public_layout|default(false)) %}<p class="notice site-homepage-notice">{{ icons.icon('eye',18) }}<span>No homepage is chosen yet, so visitors see your latest posts here. <a href="{{ path('admin_site_navigation') }}">Set your homepage</a></span></p>{% endif %}
     {% block body %}{% endblock %}
 {% endset %}
 {% set theme_contact %}{% if identity.contactEmail or identity.socialLinks %}<nav class="site-contact-links" aria-label="{{ 'Contact and social links'|trans({}, 'site_navigation', public_locale) }}">{% if identity.contactEmail %}<a href="mailto:{{ identity.contactEmail }}">Email</a>{% endif %}{{ social.links(identity.socialLinks) }}</nav>{% endif %}{% endset %}

@@ -1,9 +1,9 @@
-import { i as _, c as R, f as I } from "./disclose-version-ChCtu89q.js";
-import { o as N, b as O } from "./index-client-Ddf5VHZQ.js";
-import { a as f, j as v, m as T, i as j, p as z, v as V, b as i, g as t, k as l, c as H, s as D, e as Q, f as W, o as X } from "./main-B6NZLSaL.js";
-import { p as Y } from "./props-DgE4l1sN.js";
-import { R as Z, e as $, w as b, G as ee, P as te } from "./GalleryDialog-BY9tLn8I.js";
-import { M as re } from "./MediaLibrary-psMlvGzf.js";
+import { i as _, c as R, f as I } from "./disclose-version-lf4ZA0C0.js";
+import { o as N, b as O } from "./index-client-cwb-cKaU.js";
+import { a as f, j as v, m as T, i as j, p as z, v as V, b as i, g as t, k as l, c as H, s as D, e as Q, f as W, o as X } from "./main-CcJwLpzr.js";
+import { p as Y } from "./props-BhVHRcxl.js";
+import { R as Z, e as $, w as b, G as ee, P as te } from "./GalleryDialog-fRu5a_2x.js";
+import { M as re } from "./MediaLibrary-DMF5nbg7.js";
 import { a as ne, i as ae } from "./image-policy-dzrPpgfP.js";
 var ie = I('<p class="form-alert" role="alert"> </p>'), oe = I('<div class="inline-document-editor"><!> <!> <p class="microcopy">Use / for blocks or insert a saved pattern. Keep this area short and useful.</p> <!> <!></div>');
 function fe(K, o) {

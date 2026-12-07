@@ -899,9 +899,7 @@
 
     {#if !isPost && publication === 'published' && homepageSetupUrl}
         <section class="editor-home-setup" aria-label="Homepage setup">
-            <p
-                >Visitors see a holding page at your site address. Choose this page as your homepage in Homepage & menu.</p
-            >
+            <p>No homepage is chosen yet. Choose this page as your homepage in Homepage & menu.</p>
             <a class="button button-secondary button-small" href={homepageSetupUrl}>Use as homepage</a>
         </section>
     {/if}

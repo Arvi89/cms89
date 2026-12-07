@@ -323,11 +323,13 @@
                 <p class="settings-note">Save navigation to make {suggestedHomepage.label} your homepage.</p>
             {:else if homepageId && !homepage?.url}
                 <p class="navigation-warning"
-                    >This page is unpublished or unavailable. Visitors see a holding page until a published homepage is
-                    selected.</p
+                    >This page is unpublished or unavailable. Visitors see your latest posts, or a short welcome, until
+                    a published homepage is selected.</p
                 >
             {:else if !homepageId}
-                <p class="microcopy">Visitors see a holding page until you select a published page.</p>
+                <p class="microcopy"
+                    >Visitors see your latest posts, or a short welcome, until you select a published page.</p
+                >
             {/if}
             <div class="navigation-home-links"
                 >{#if homepage?.editUrl}<a class="text-link" href={homepage.editUrl}>Edit homepage ↗</a>{/if}<a

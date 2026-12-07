@@ -312,11 +312,13 @@ Choose this page under **Homepage & menu → Homepage** and save navigation to m
 blog appear at /. Pagination then uses /?page=2; /blog?page=2 temporarily
 redirects to it with no-store. Post URLs stay /blog/{slug}. Existing legacy Blog
 menu targets and real page references resolve to the same canonical location;
-new destination choices offer the actual page once.
+new destination choices offer the actual page once. While no homepage is chosen
+at all, / already shows the published blog page once it has a published post,
+with the same pagination, and /blog keeps its own address.
 
 The page’s /blog address is fixed, and the page cannot be deleted accidentally.
 You can unpublish it: /blog becomes unavailable, its menu targets disappear,
-and a selected unpublished homepage shows the neutral holding page. Individual
+and if it was the homepage, the site address shows a short welcome instead. Individual
 published posts remain available. Hiding the title/date or publishing an empty
 introduction is supported. All document blocks keep their position on paginated archive pages.
 

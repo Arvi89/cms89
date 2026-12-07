@@ -1,16 +1,25 @@
 {% extends '@cms/public_base.html.twig' %}
 {% block title %}{{ site_identity().name }}{% endblock %}
+{% block page_meta %}{% if site_identity().tagline|trim %}<meta name="description" content="{{ site_identity().tagline }}">{% endif %}{% endblock %}
 {% block body %}
-<section class="site-hero site-home-setup">
-    {% if is_granted('ROLE_ADMIN') %}
-        <div class="hero-kicker"><span class="status-dot"></span> Your site's front door</div>
-        <h1>Make this space<br><em>your homepage.</em></h1>
-        <p>Choose a published page as your homepage,<br>then build the menu visitors will use to explore your site.</p>
-        <a class="button" href="{{ path('admin_site_navigation') }}">Set your homepage</a>
-    {% else %}
-        <div class="hero-kicker"><span class="status-dot"></span> A new chapter</div>
-        <h1>Something good<br>is <em>taking shape.</em></h1>
-        <p>This site's homepage is being prepared.<br>Please check back soon.</p>
-    {% endif %}
-</section>
+{% set welcome = site_identity() %}
+{% if is_granted('ROLE_ADMIN') %}
+    <section class="site-welcome site-welcome-setup" aria-labelledby="site-welcome-title">
+        <p class="site-welcome-kicker">Only you can see this</p>
+        <h1 id="site-welcome-title">Choose your homepage</h1>
+        <p class="site-welcome-text">Pick a published page to greet visitors here. Until you do, they see your latest posts, or a short welcome with your site’s name while nothing is published.</p>
+        <div class="site-welcome-actions">
+            <a class="button" href="{{ path('admin_site_navigation') }}">Set your homepage</a>
+            <a class="button button-secondary" href="{{ path('admin_post_editor_new') }}">Write a post</a>
+        </div>
+        <a class="text-link site-welcome-link" href="{{ path('admin_site_settings') }}">Edit your site’s name and tagline</a>
+    </section>
+{% else %}
+    <section class="site-welcome" aria-labelledby="site-welcome-title">
+        <p class="site-welcome-kicker">{{ 'Welcome'|trans({}, 'site_home', welcome.language) }}</p>
+        <h1 id="site-welcome-title">{{ welcome.name }}</h1>
+        {# The layouts already show the tagline in the header and footer. #}
+        <p class="site-welcome-text">{{ 'New writing will appear here as it’s published.'|trans({}, 'site_home', welcome.language) }}</p>
+    </section>
+{% endif %}
 {% endblock %}
