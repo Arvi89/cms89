@@ -192,8 +192,10 @@ visitors. If the page is already in the menu, the shortcut points to its
 existing item. **Back to page editor** returns to the same editing context.
 
 Open **Homepage & menu** in the admin sidebar to choose a published homepage and
-edit the primary menu. If visitors see the holding page, administrators can
-start from **Choose homepage** on Overview. The editor also offers **Use as
+edit the primary menu. Until a homepage is chosen, the site address shows the
+published Blog page once it has a published post, or a short welcome with the
+site name before that. Administrators see a reminder there and can start from
+**Choose homepage** on Overview. The editor also offers **Use as
 homepage** on a published page when the site needs one. The link preselects
 the page in Homepage & menu. **Save navigation** applies it to the public site.
 Visitors see the published version at the site address.

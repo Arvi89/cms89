@@ -4,17 +4,24 @@ declare(strict_types=1);
 
 namespace Cms89\Cms\Content\UI\Http;
 
+use Cms89\Cms\Content\Contracts\HomepageFallback;
 use Cms89\Cms\Content\Contracts\PageMissing;
 use Cms89\Cms\Content\Contracts\PagePresentations;
 use Cms89\Cms\Content\Contracts\PublishedPages;
 use Cms89\Cms\Site\Contracts\SiteNavigation;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class PublicPageController extends AbstractController
 {
+    /** @param iterable<HomepageFallback> $fallbacks */
+    public function __construct(#[AutowireIterator('app.homepage_fallback')] private readonly iterable $fallbacks)
+    {
+    }
+
     #[Route('/', name: 'cms89_home', methods: ['GET'])]
     public function home(
         PublishedPages $pages,
@@ -30,6 +37,14 @@ final class PublicPageController extends AbstractController
                 return $this->render($view->template, [...$view->parameters, 'page_number' => $query->page]);
             } catch (PageMissing) {
                 // A concurrent unpublish/delete must never expose draft content.
+            }
+        }
+
+        foreach ($this->fallbacks as $fallback) {
+            if (null !== $page = $fallback->page()) {
+                $view = $views->present($page, true, $query->page);
+
+                return $this->render($view->template, [...$view->parameters, 'page_number' => $query->page, 'homepage_fallback' => true]);
             }
         }
 

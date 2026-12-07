@@ -24,7 +24,7 @@
     <section class="desk-homepage" aria-labelledby="desk-homepage-title">
         <div>
             <h2 id="desk-homepage-title">{{ ui.icon('grid', 18) }} Set up your homepage</h2>
-            <p>{{ counts.page.published ? 'Visitors see a holding page at your site address. Choose a published page to show there.' : 'Publish a page first so you can set it as your homepage.' }}</p>
+            <p>{{ counts.page.published ? 'Your site address shows your latest posts, or a short welcome while none are published. Choose a published page to show there instead.' : 'Publish a page first so you can set it as your homepage.' }}</p>
         </div>
         {% if counts.page.published %}
             <a class="text-link" href="{{ path('admin_site_navigation', {_fragment: 'homepage'}) }}">Choose homepage {{ ui.icon('arrow', 15) }}</a>

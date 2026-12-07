@@ -1,7 +1,7 @@
-import { p as Jt, i as U, a as Je, b as Pa, c as b, s as h, d as Ba, f as _, k as Yt, e as wa, h as Ht, j as qt } from "./disclose-version-ChCtu89q.js";
-import { o as Xt, b as ue, a as Se } from "./index-client-Ddf5VHZQ.js";
-import { a as zt, j as C, m as Ie, e as S, h as E, g as e, i as Gt, p as Kt, s as i, c, f as A, b as o, o as D, q as Ye, k as w, d as Qt, n as ve, l as Wt } from "./main-B6NZLSaL.js";
-import { e as Te, i as He } from "./each-BRw4Ixnm.js";
+import { p as Jt, i as U, a as Je, b as Pa, c as b, s as h, d as wa, f as _, k as Yt, e as Ba, h as Ht, j as qt } from "./disclose-version-lf4ZA0C0.js";
+import { o as Xt, b as ue, a as Se } from "./index-client-cwb-cKaU.js";
+import { a as zt, j as C, m as Ie, e as S, h as E, g as e, i as Gt, p as Kt, s as i, c, f as A, b as o, o as D, q as Ye, k as B, d as Qt, n as ve, l as Wt } from "./main-CcJwLpzr.js";
+import { e as Te, i as He } from "./each-CY28iOOc.js";
 const Ke = 3, ze = 100;
 function Zt(p) {
   const g = /* @__PURE__ */ new Set();
@@ -65,47 +65,47 @@ function Xe(p, g, d) {
   const r = new Uint8Array(16);
   return globalThis.crypto.getRandomValues(r), { id: Array.from(r, (I) => I.toString(16).padStart(2, "0")).join(""), type: p, target: g, label: d, children: [] };
 }
-var en = _('<a class="text-link">Back to page editor</a>'), an = _('<p>Another administrator saved first. Download your changes before reloading the latest version.</p><button type="button" class="button button-secondary button-small">Download your changes</button><button type="button" class="button button-secondary button-small">Reload saved navigation</button>', 1), tn = _('<div class="form-alert navigation-alert" role="alert" tabindex="-1"><p> </p><!></div>'), nn = _('<button type="button" class="button button-secondary button-small">Undo removal</button>'), rn = _('<div class="notice navigation-notice" role="status"><span> </span><!></div>'), Ue = _("<option> </option>"), Va = _('<p class="navigation-warning" role="status"> </p>'), ln = _('<p class="settings-note"> </p>'), on = _(`<p class="navigation-warning">This page is unpublished or unavailable. Visitors see a holding page until a published homepage is
-                    selected.</p>`), sn = _('<p class="microcopy">Visitors see a holding page until you select a published page.</p>'), dn = _('<a class="text-link">Edit homepage ↗</a>'), un = _('<p class="navigation-candidate" role="status"> </p>'), vn = _('<p class="navigation-candidate"><a> </a>.</p>'), cn = _('<p class="navigation-candidate"> </p>'), pn = _('<div class="navigation-empty"><span aria-hidden="true">☷</span><h3>Make the first connection.</h3><p>Add a page, a link, or a heading from the panel to build your site’s navigation.</p></div>'), gn = _('<span class="navigation-hidden-badge">Breadcrumbs only</span>'), bn = _('<span class="navigation-hidden-badge">Hidden until published</span>'), hn = _('<p class="microcopy">This item and its submenu stay out of the primary menu.</p>'), fn = _('<label class="navigation-item-url">Link address<input type="text" maxlength="2000"/></label>'), mn = _("<a>Edit ↗</a>"), _n = _('<p class="navigation-item-destination"> <!></p>'), yn = _('<p class="navigation-warning">This item and its submenu are hidden while this destination is unavailable.</p>'), kn = _(`<p class="microcopy">Choose this heading as another item’s parent to create a submenu. Empty headings stay
+var en = _('<a class="text-link">Back to page editor</a>'), an = _('<p>Another administrator saved first. Download your changes before reloading the latest version.</p><button type="button" class="button button-secondary button-small">Download your changes</button><button type="button" class="button button-secondary button-small">Reload saved navigation</button>', 1), tn = _('<div class="form-alert navigation-alert" role="alert" tabindex="-1"><p> </p><!></div>'), nn = _('<button type="button" class="button button-secondary button-small">Undo removal</button>'), rn = _('<div class="notice navigation-notice" role="status"><span> </span><!></div>'), Ue = _("<option> </option>"), Va = _('<p class="navigation-warning" role="status"> </p>'), ln = _('<p class="settings-note"> </p>'), on = _(`<p class="navigation-warning">This page is unpublished or unavailable. Visitors see your latest posts, or a short welcome, until
+                    a published homepage is selected.</p>`), sn = _('<p class="microcopy">Visitors see your latest posts, or a short welcome, until you select a published page.</p>'), dn = _('<a class="text-link">Edit homepage ↗</a>'), un = _('<p class="navigation-candidate" role="status"> </p>'), vn = _('<p class="navigation-candidate"><a> </a>.</p>'), cn = _('<p class="navigation-candidate"> </p>'), pn = _('<div class="navigation-empty"><span aria-hidden="true">☷</span><h3>Make the first connection.</h3><p>Add a page, a link, or a heading from the panel to build your site’s navigation.</p></div>'), gn = _('<span class="navigation-hidden-badge">Breadcrumbs only</span>'), bn = _('<span class="navigation-hidden-badge">Hidden until published</span>'), hn = _('<p class="microcopy">This item and its submenu stay out of the primary menu.</p>'), fn = _('<label class="navigation-item-url">Link address<input type="text" maxlength="2000"/></label>'), mn = _("<a>Edit ↗</a>"), _n = _('<p class="navigation-item-destination"> <!></p>'), yn = _('<p class="navigation-warning">This item and its submenu are hidden while this destination is unavailable.</p>'), kn = _(`<p class="microcopy">Choose this heading as another item’s parent to create a submenu. Empty headings stay
                                 hidden.</p>`), xn = _('<li><div class="navigation-item-top"><button class="navigation-grip" type="button" title="Drag to reorder">⠿</button> <span class="navigation-item-type"> </span> <!> <div class="navigation-item-actions"><button type="button" title="Move up">↑</button> <button type="button" title="Move down">↓</button> <button type="button" class="navigation-remove">×</button></div></div> <div class="navigation-item-fields"><label>Menu label<input type="text" maxlength="100"/></label> <label>Parent<select></select></label></div> <label class="navigation-visibility"><input type="checkbox"/> <span>Show only in breadcrumbs</span></label> <!> <!> <!> <!></li>'), Mn = _('<div class="site-navigation-admin"><div class="page-heading"><div><h1>Homepage & menu</h1><p class="muted">Choose your homepage and the links visitors see in the site menu.</p></div></div> <div class="site-navigation-toolbar"><div class="site-navigation-links"><!> <a class="text-link" target="_blank" rel="noopener noreferrer">View site ↗</a></div> <div class="site-navigation-save"><span role="status"> </span><button class="button" type="button"> </button></div></div> <!> <!> <section class="navigation-home-panel" id="homepage"><div><h2>Homepage</h2><p>Choose the published page visitors see when they open your site.</p></div> <div class="navigation-home-choice"><label>Page shown at /</label> <select><option>No homepage selected</option><!><!></select> <!> <!> <div class="navigation-home-links"><!><a class="text-link">Create a page ↗</a></div></div></section> <div class="navigation-workspace"><aside class="navigation-add-panel" id="add-to-menu" tabindex="-1"><h2>Add to menu</h2> <div class="navigation-add-section"><!> <label>Pages and destinations</label> <input type="search" aria-label="Search destinations" placeholder="Search destinations…"/> <select><option>Choose a destination</option><!></select> <button type="button" class="button button-secondary button-small">Add destination</button> <p class="microcopy">Page links follow URL changes automatically. Unpublished destinations stay hidden.</p></div> <div class="navigation-add-section"><label>Custom link</label> <input maxlength="100" placeholder="Menu label"/> <label class="sr-only">Link address</label><input type="text" maxlength="2000" placeholder="/contact or https://…"/> <button type="button" class="button button-secondary button-small">Add custom link</button></div> <div class="navigation-add-section"><label>Submenu heading</label><input maxlength="100" placeholder="For example, Resources"/> <button type="button" class="button button-secondary button-small">Add heading</button> <p class="microcopy">A heading opens a submenu without linking to a page.</p></div> <!></aside> <section class="navigation-tree-panel"><div class="navigation-tree-heading"><div><p class="eyebrow">Primary menu</p><h2>Your menu, in order.</h2></div><span> </span></div> <p class="navigation-tree-help">Use the arrows or drag a grip to reorder. Choose a parent to organize pages in up to three levels.</p> <!> <ol class="navigation-tree" aria-label="Menu structure"></ol> <div class="navigation-publish-note"><strong>Save when you’re ready.</strong><p>Saved navigation is visible on your site immediately. Page drafts must be published separately.</p></div></section></div></div>');
 function Cn(p, g) {
   const d = Jt();
   Kt(g, !0);
   const r = zt(() => g.config), I = d + "-homepage", m = d + "-target", y = d + "-url", R = r.targets.filter((a) => a.type === "page" && a.status === "published" && a.url), N = R.find((a) => a.id === r.homepageCandidate), T = R.find((a) => a.id === r.menuCandidate && a.selectable !== !1), k = (a) => a.type === "page" && a.target === (T == null ? void 0 : T.id);
   let f = C(r.site.items), x = C(Ie((N == null ? void 0 : N.id) || r.site.homepageId || "")), X = C(Ie(r.site.version)), Ze = C(Ie(JSON.stringify({ homepageId: r.site.homepageId || null, items: r.site.items }))), v = C(!1), ce = C(!1), J = C(""), V = C(""), z = C(null), Ce = C(null), Y = C(Ie(T && !q(r.site.items).some(k) ? "page:" + T.id : "")), pe = C(""), $ = C(""), ee = C(""), ae = C(""), G = C(null), te = C(null), K, le, Ae, Ee, De = C(null);
-  const ne = w(() => q(e(f))), Le = w(() => T ? e(ne).find(k) : null), ie = w(() => JSON.stringify({ homepageId: e(x) || null, items: e(f) }) !== e(Ze)), O = w(() => e(ne).length >= ze), ge = w(() => r.targets.find((a) => a.type === "page" && a.id === e(x))), $e = w(() => r.targets.filter((a) => a.selectable !== !1 && (!e(pe).trim() || (a.label + " " + a.type).toLowerCase().includes(e(pe).trim().toLowerCase()))));
+  const ne = B(() => q(e(f))), Le = B(() => T ? e(ne).find(k) : null), ie = B(() => JSON.stringify({ homepageId: e(x) || null, items: e(f) }) !== e(Ze)), O = B(() => e(ne).length >= ze), ge = B(() => r.targets.find((a) => a.type === "page" && a.id === e(x))), $e = B(() => r.targets.filter((a) => a.selectable !== !1 && (!e(pe).trim() || (a.label + " " + a.type).toLowerCase().includes(e(pe).trim().toLowerCase()))));
   function Ja(a) {
     return r.targets.find((t) => t.type === a.type && t.id === a.target);
   }
-  function B(a) {
+  function w(a) {
     e(v) || a === e(f) || (o(f, a), o(J, ""), o(V, ""), o(z, null));
   }
   function Re(a, t) {
-    B(Fa(e(f), a, t));
+    w(Fa(e(f), a, t));
   }
   async function Ya(a) {
     var s;
     if (e(v)) return;
     const t = e(f), n = We(e(f), a.id);
-    n !== t && (B(n), o(z, { items: t, id: a.id }), o(V, "Removed " + a.label + (a.children.length ? " and its submenu." : ".")), await Ye(), (s = e(Ce)) == null || s.focus());
+    n !== t && (w(n), o(z, { items: t, id: a.id }), o(V, "Removed " + a.label + (a.children.length ? " and its submenu." : ".")), await Ye(), (s = e(Ce)) == null || s.focus());
   }
   async function Ha() {
     var t, n;
     if (e(v) || !e(z)) return;
     const a = e(z);
-    B(a.items), o(V, "Menu item restored."), await Ye(), (n = (t = document.getElementById(d + "-item-" + a.id)) == null ? void 0 : t.querySelector("input")) == null || n.focus();
+    w(a.items), o(V, "Menu item restored."), await Ye(), (n = (t = document.getElementById(d + "-item-" + a.id)) == null ? void 0 : t.querySelector("input")) == null || n.focus();
   }
   function qa() {
     const a = e($e).find((s) => s.type + ":" + s.id === e(Y));
     if (!a || e(O) || e(v)) return;
     const t = a.label.replace(/[\u0000-\u001f\u007f]/g, " ").trim(), n = Array.from(t).slice(0, 100).join("").trimEnd() || "Menu link";
-    B([...e(f), Xe(a.type, a.id, n)]), o(Y, ""), o(V, n + " added. " + (a.url ? "Save navigation to show it on your site." : "Visitors will see it after you publish the destination and save navigation."));
+    w([...e(f), Xe(a.type, a.id, n)]), o(Y, ""), o(V, n + " added. " + (a.url ? "Save navigation to show it on your site." : "Visitors will see it after you publish the destination and save navigation."));
   }
   function Xa() {
-    !e($).trim() || !e(ee).trim() || e(O) || e(v) || (B([...e(f), Xe("url", e(ee).trim(), e($).trim())]), o($, ""), o(ee, ""));
+    !e($).trim() || !e(ee).trim() || e(O) || e(v) || (w([...e(f), Xe("url", e(ee).trim(), e($).trim())]), o($, ""), o(ee, ""));
   }
   function za() {
-    !e(ae).trim() || e(O) || e(v) || (B([...e(f), Xe("group", null, e(ae).trim())]), o(ae, ""));
+    !e(ae).trim() || e(O) || e(v) || (w([...e(f), Xe("group", null, e(ae).trim())]), o(ae, ""));
   }
   function Ga(a, t) {
     const n = Ge(e(f), a.id, t || null);
@@ -113,7 +113,7 @@ function Cn(p, g) {
       o(J, "That would make the menu deeper than three levels.");
       return;
     }
-    B(n);
+    w(n);
   }
   function ea(a, t) {
     return qe(e(f), a.id, t) !== e(f);
@@ -130,7 +130,7 @@ function Cn(p, g) {
     const n = a.dataTransfer.getData("application/x-cms-menu-item");
     if (n && e(G) === n && n !== t.id) {
       const s = Ge(e(f), n, t.parentId, t.id);
-      s === e(f) ? o(J, "This item cannot move there. Menus support three levels.") : B(s);
+      s === e(f) ? o(J, "This item cannot move there. Menus support three levels.") : w(s);
     }
     o(G, null), o(te, null);
   }
@@ -185,8 +185,8 @@ function Cn(p, g) {
       var t = tn(), n = c(t), s = D(n, !0), u = i(n);
       {
         var F = (j) => {
-          var L = an(), W = i(Wt(L)), we = i(W);
-          E("click", W, Wa), E("click", we, () => window.location.reload()), b(j, L);
+          var L = an(), W = i(Wt(L)), Be = i(W);
+          E("click", W, Wa), E("click", Be, () => window.location.reload()), b(j, L);
         };
         U(u, (j) => {
           e(ce) && j(F);
@@ -227,7 +227,7 @@ function Cn(p, g) {
         var u;
         A(n, `${(((u = e(ge)) == null ? void 0 : u.label) || "Unavailable page") ?? ""} — not currently published`), s !== (s = e(x)) && (t.value = (t.__value = s) ?? "");
       }), b(a, t);
-    }, dt = w(() => e(x) && !R.some((a) => a.id === e(x)));
+    }, dt = B(() => e(x) && !R.some((a) => a.id === e(x)));
     U(ua, (a) => {
       e(dt) && a(st);
     });
@@ -295,9 +295,9 @@ function Cn(p, g) {
       r.menuCandidateMessage ? a(_t) : e(Le) ? a(yt, 1) : T && e(Y) === "page:" + T.id && a(kt, 2);
     });
   }
-  var fa = i(ha, 2), he = i(fa, 2), Q = i(he, 2), Be = c(Q);
-  Be.value = Be.__value = "";
-  var xt = i(Be);
+  var fa = i(ha, 2), he = i(fa, 2), Q = i(he, 2), we = c(Q);
+  we.value = we.__value = "";
+  var xt = i(we);
   Te(xt, 17, () => e($e), He, (a, t) => {
     var n = Ue(), s = D(n), u = {};
     S(() => {
@@ -327,10 +327,10 @@ function Cn(p, g) {
   }
   var At = i(Aa, 2);
   Te(At, 21, () => e(ne), (a) => a.id, (a, t) => {
-    const n = w(() => Ja(e(t)));
+    const n = B(() => Ja(e(t)));
     var s = xn();
     let u, F;
-    var j = c(s), L = c(j), W = i(L, 2), we = D(W, !0), Ea = i(W, 2);
+    var j = c(s), L = c(j), W = i(L, 2), Be = D(W, !0), Ea = i(W, 2);
     {
       var Et = (l) => {
         var M = gn();
@@ -338,7 +338,7 @@ function Cn(p, g) {
       }, Dt = (l) => {
         var M = bn();
         b(l, M);
-      }, Lt = w(() => {
+      }, Lt = B(() => {
         var l;
         return !["url", "group"].includes(e(t).type) && !((l = e(n)) != null && l.url);
       });
@@ -370,7 +370,7 @@ function Cn(p, g) {
       var Nt = (l) => {
         var M = fn(), P = i(c(M));
         S(() => {
-          wa(P, e(t).target), P.disabled = e(v);
+          Ba(P, e(t).target), P.disabled = e(v);
         }), E("input", P, (oe) => Re(e(t).id, { target: oe.currentTarget.value })), b(l, M);
       }, Pt = (l) => {
         var M = _n(), P = c(M), oe = i(P);
@@ -395,15 +395,15 @@ function Cn(p, g) {
     }
     var Na = i(ja, 2);
     {
-      var Bt = (l) => {
+      var wt = (l) => {
         var M = yn();
         b(l, M);
-      }, wt = w(() => {
+      }, Bt = B(() => {
         var l;
         return !["url", "group"].includes(e(t).type) && !((l = e(n)) != null && l.url) && e(t).children.length;
       });
       U(Na, (l) => {
-        e(wt) && l(Bt);
+        e(Bt) && l(wt);
       });
     }
     var Vt = i(Na, 2);
@@ -417,16 +417,16 @@ function Cn(p, g) {
       });
     }
     S((l, M) => {
-      h(s, "id", d + "-item-" + e(t).id), u = Ba(s, 1, "navigation-item", null, u, { "drop-target": e(te) === e(t).id, "being-dragged": e(G) === e(t).id }), F = Yt(s, "", F, { "--menu-depth": e(t).depth }), h(L, "draggable", !e(v)), L.disabled = e(v), h(L, "aria-label", "Drag " + e(t).label + " to reorder"), A(we, e(t).type === "url" ? "Custom link" : e(t).type === "group" ? "Heading" : e(t).type), h(ye, "aria-label", "Move " + e(t).label + " up"), ye.disabled = l, h(ke, "aria-label", "Move " + e(t).label + " down"), ke.disabled = M, h(xe, "title", e(t).children.length ? "Remove item and its submenu" : "Remove item"), h(xe, "aria-label", "Remove " + e(t).label + (e(t).children.length ? " and its submenu" : "")), xe.disabled = e(v), wa(Ve, e(t).label), Ve.disabled = e(v), Z.disabled = e(v), Me !== (Me = e(t).parentId || "") && (Z.value = (Z.__value = Me) ?? "", Ht(Z, Me)), qt(Fe, e(t).breadcrumbOnly === !0), Fe.disabled = e(v);
+      h(s, "id", d + "-item-" + e(t).id), u = wa(s, 1, "navigation-item", null, u, { "drop-target": e(te) === e(t).id, "being-dragged": e(G) === e(t).id }), F = Yt(s, "", F, { "--menu-depth": e(t).depth }), h(L, "draggable", !e(v)), L.disabled = e(v), h(L, "aria-label", "Drag " + e(t).label + " to reorder"), A(Be, e(t).type === "url" ? "Custom link" : e(t).type === "group" ? "Heading" : e(t).type), h(ye, "aria-label", "Move " + e(t).label + " up"), ye.disabled = l, h(ke, "aria-label", "Move " + e(t).label + " down"), ke.disabled = M, h(xe, "title", e(t).children.length ? "Remove item and its submenu" : "Remove item"), h(xe, "aria-label", "Remove " + e(t).label + (e(t).children.length ? " and its submenu" : "")), xe.disabled = e(v), Ba(Ve, e(t).label), Ve.disabled = e(v), Z.disabled = e(v), Me !== (Me = e(t).parentId || "") && (Z.value = (Z.__value = Me) ?? "", Ht(Z, Me)), qt(Fe, e(t).breadcrumbOnly === !0), Fe.disabled = e(v);
     }, [() => e(v) || !ea(e(t), -1), () => e(v) || !ea(e(t), 1)]), ve("dragover", s, (l) => {
       e(G) && e(G) !== e(t).id && (l.preventDefault(), o(te, e(t).id, !0));
     }), ve("dragleave", s, () => {
       e(te) === e(t).id && o(te, null);
     }), ve("drop", s, (l) => Qa(l, e(t))), ve("dragstart", L, (l) => Ka(l, e(t).id)), ve("dragend", L, () => {
       o(G, null), o(te, null);
-    }), E("click", ye, () => B(qe(e(f), e(t).id, -1))), E("click", ke, () => B(qe(e(f), e(t).id, 1))), E("click", xe, () => Ya(e(t))), E("input", Ve, (l) => Re(e(t).id, { label: l.currentTarget.value })), E("change", Z, (l) => Ga(e(t), l.currentTarget.value)), E("change", Fe, (l) => Re(e(t).id, { breadcrumbOnly: l.currentTarget.checked ? !0 : void 0 })), b(a, s);
+    }), E("click", ye, () => w(qe(e(f), e(t).id, -1))), E("click", ke, () => w(qe(e(f), e(t).id, 1))), E("click", xe, () => Ya(e(t))), E("input", Ve, (l) => Re(e(t).id, { label: l.currentTarget.value })), E("change", Z, (l) => Ga(e(t), l.currentTarget.value)), E("change", Fe, (l) => Re(e(t).id, { breadcrumbOnly: l.currentTarget.checked ? !0 : void 0 })), b(a, s);
   }), S((a, t) => {
-    h(et, "href", r.siteUrl), ra = Ba(Oe, 1, "", null, ra, { unsaved: e(ie) }), A(tt, e(v) ? "Saving…" : e(ie) ? "Unsaved changes" : "All changes saved"), je.disabled = e(v) || e(ce) || !e(ie), A(nt, e(v) ? "Saving…" : "Save navigation"), h(Ne, "aria-labelledby", I + "-heading"), h(lt, "id", I + "-heading"), h(da, "for", I), h(H, "id", I), H.disabled = e(v), h(ft, "href", r.createPageUrl), h(be, "aria-labelledby", d + "-add-heading"), h(ga, "id", d + "-add-heading"), h(fa, "for", m), he.disabled = e(v), h(Q, "id", m), Q.disabled = e(v) || e(O), ma.disabled = e(v) || e(O) || !e(Y), h(ya, "for", y + "-label"), h(fe, "id", y + "-label"), fe.disabled = e(v) || e(O), h(ka, "for", y), h(me, "id", y), me.disabled = e(v) || e(O), xa.disabled = a, h(Sa, "for", y + "-group"), h(_e, "id", y + "-group"), _e.disabled = e(v) || e(O), Ia.disabled = t, h(Ta, "aria-labelledby", d + "-menu-heading"), h(It, "id", d + "-menu-heading"), A(Ut, `${e(ne).length ?? ""} ${e(ne).length === 1 ? "item" : "items"}`);
+    h(et, "href", r.siteUrl), ra = wa(Oe, 1, "", null, ra, { unsaved: e(ie) }), A(tt, e(v) ? "Saving…" : e(ie) ? "Unsaved changes" : "All changes saved"), je.disabled = e(v) || e(ce) || !e(ie), A(nt, e(v) ? "Saving…" : "Save navigation"), h(Ne, "aria-labelledby", I + "-heading"), h(lt, "id", I + "-heading"), h(da, "for", I), h(H, "id", I), H.disabled = e(v), h(ft, "href", r.createPageUrl), h(be, "aria-labelledby", d + "-add-heading"), h(ga, "id", d + "-add-heading"), h(fa, "for", m), he.disabled = e(v), h(Q, "id", m), Q.disabled = e(v) || e(O), ma.disabled = e(v) || e(O) || !e(Y), h(ya, "for", y + "-label"), h(fe, "id", y + "-label"), fe.disabled = e(v) || e(O), h(ka, "for", y), h(me, "id", y), me.disabled = e(v) || e(O), xa.disabled = a, h(Sa, "for", y + "-group"), h(_e, "id", y + "-group"), _e.disabled = e(v) || e(O), Ia.disabled = t, h(Ta, "aria-labelledby", d + "-menu-heading"), h(It, "id", d + "-menu-heading"), A(Ut, `${e(ne).length ?? ""} ${e(ne).length === 1 ? "item" : "items"}`);
   }, [() => e(v) || e(O) || !e($).trim() || !e(ee).trim(), () => e(v) || e(O) || !e(ae).trim()]), E("click", je, Za), E("change", H, () => {
     o(V, ""), o(J, ""), o(z, null);
   }), Pa(H, () => e(x), (a) => o(x, a)), E("input", he, () => {
