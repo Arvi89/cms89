@@ -9,12 +9,13 @@ const window = new Window();
 Object.assign(globalThis, {
     window,
     document: window.document,
-    navigator: window.navigator,
     HTMLElement: window.HTMLElement,
     Element: window.Element,
     Node: window.Node,
     getComputedStyle: window.getComputedStyle.bind(window),
 });
+// Node 21+ defines navigator as a getter-only global, which Object.assign cannot overwrite.
+Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: window.navigator });
 const editors = [];
 const source = (letter) => '/media/images/' + letter.repeat(64) + '.png';
 const attrs = (extra = {}) => ({

@@ -14,7 +14,6 @@ const window = new Window({ url: 'https://editor.test' });
 Object.assign(globalThis, {
     window,
     document: window.document,
-    navigator: window.navigator,
     HTMLElement: window.HTMLElement,
     Element: window.Element,
     Node: window.Node,
@@ -23,6 +22,8 @@ Object.assign(globalThis, {
     cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
     getComputedStyle: window.getComputedStyle.bind(window),
 });
+// Node 21+ defines navigator as a getter-only global, which Object.assign cannot overwrite.
+Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: window.navigator });
 const editors = [];
 const paragraph = (text) => (text ? { type: 'paragraph', content: [{ type: 'text', text }] } : { type: 'paragraph' });
 const columns = (layout = 'two', texts = ['Left', 'Right']) => ({
