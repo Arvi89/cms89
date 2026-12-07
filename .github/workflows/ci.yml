@@ -66,10 +66,12 @@ jobs:
           php bin/console doctrine:migrations:migrate --no-interaction
           php bin/console doctrine:migrations:up-to-date
           php bin/console doctrine:schema:validate
-      - name: Run the PHP tests against PostgreSQL
+      # The php job runs every test on SQLite. Here only the tests whose behaviour depends on the
+      # database engine run again: queries, locking, transactions, time zones and backups.
+      - name: Run the database tests against PostgreSQL
         run: |
           php bin/console doctrine:database:create --env=test --if-not-exists
-          php vendor/bin/phpunit
+          php vendor/bin/phpunit --group database
 
   frontend:
     runs-on: ubuntu-latest

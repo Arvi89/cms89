@@ -142,10 +142,11 @@ final class AiModerationBackendTest extends KernelTestCase
         return $this->queued[array_key_last($this->queued)];
     }
 
-    public function testNewSitesCheckDuringTheRequestLegacySettingsKeepBackgroundProcessingAndBothModesAreValidated(): void
+    public function testNewSitesCheckDuringTheRequestAndBothModesAreValidated(): void
     {
         self::assertSame('request', $this->definition->normalizeSettings([])['processing']);
-        self::assertSame('background', $this->definition->normalizeSettings(['action' => 'hold'])['processing']);
+        self::assertSame('request', $this->definition->normalizeSettings(['action' => 'hold'])['processing']);
+        self::assertSame('background', $this->definition->normalizeSettings(['processing' => 'background'])['processing']);
         self::assertSame('request', $this->definition->normalizeSettings(['processing' => 'request'])['processing']);
         $this->expectException(UserFacingError::class);
         $this->definition->normalizeSettings(['processing' => 'unknown']);

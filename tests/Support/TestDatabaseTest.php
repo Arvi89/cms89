@@ -12,8 +12,10 @@ use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
+#[Group('database')]
 final class TestDatabaseTest extends KernelTestCase
 {
     public function testTheSqliteTestDatabaseDoesNotWaitForTheDisk(): void

@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\LockInterface;
 
-/** @phpstan-type PendingReview array{id: string, hash: string, review: array, expires: int, staged?: bool} */
+/** @phpstan-type PendingReview array{id: string, hash: string, review: array, expires: int} */
 final readonly class RestoreReviewArchives
 {
     private const LIFETIME = 1800;
@@ -51,7 +51,7 @@ final readonly class RestoreReviewArchives
                 // Moving an UploadedFile can keep the source's old modification time.
                 $this->files->touch($path, $now);
 
-                return ['id' => $id, 'hash' => $hash, 'review' => $review, 'expires' => $now + self::LIFETIME, 'staged' => true];
+                return ['id' => $id, 'hash' => $hash, 'review' => $review, 'expires' => $now + self::LIFETIME];
             } catch (\Throwable $error) {
                 $this->removeQuietly($path);
                 throw $error;
@@ -72,7 +72,7 @@ final readonly class RestoreReviewArchives
         $id = $this->id($pending);
 
         return $this->withLock($id, function () use ($pending, $id, $action): mixed {
-            $path = $this->path($pending, $id);
+            $path = $this->path($id);
             if ($pending['expires'] <= $this->clock->now()->getTimestamp() || is_link($path) || !is_file($path)) {
                 throw new RestoreReviewUnavailable();
             }
@@ -90,8 +90,8 @@ final readonly class RestoreReviewArchives
     {
         try {
             $id = $this->id($pending);
-            $this->withLock($id, function () use ($pending, $id): void {
-                $this->removeQuietly($this->path($pending, $id));
+            $this->withLock($id, function () use ($id): void {
+                $this->removeQuietly($this->path($id));
             });
         } catch (\Exception $error) {
             $this->logger->warning('The staged restore review could not be discarded.', ['exception' => $error]);
@@ -148,11 +148,9 @@ final readonly class RestoreReviewArchives
         return $id;
     }
 
-    /** @param PendingReview $pending */
-    private function path(array $pending, string $id): string
+    private function path(string $id): string
     {
-        // Older sessions can still use the archive they reviewed. Global cleanup never scans that directory.
-        return (($pending['staged'] ?? false) ? $this->stagingDirectory() : $this->backups->directory()).'/'.$id.'.zip';
+        return $this->stagingDirectory().'/'.$id.'.zip';
     }
 
     private function stagingDirectory(): string

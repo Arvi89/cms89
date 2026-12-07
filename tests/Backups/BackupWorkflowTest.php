@@ -25,8 +25,10 @@ use Cms89\Cms\Publishing\Domain\PublicationStatus;
 use Cms89\Cms\Shared\Error\UserFacingError;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
+#[Group('database')]
 final class BackupWorkflowTest extends WebTestCase
 {
     private array $cleanup = [];

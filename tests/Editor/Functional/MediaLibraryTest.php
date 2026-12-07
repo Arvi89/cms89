@@ -7,10 +7,12 @@ namespace App\Tests\Editor\Functional;
 use App\Tests\Support\TestDatabase;
 use Cms89\Cms\Identity\Application\CreateAdministrator;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
+#[Group('database')]
 final class MediaLibraryTest extends WebTestCase
 {
     private KernelBrowser $browser;

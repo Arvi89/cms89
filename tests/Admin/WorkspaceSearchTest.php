@@ -12,9 +12,11 @@ use Cms89\Cms\Media\Contracts\GalleryLibrary;
 use Cms89\Cms\Media\Contracts\MediaLibrary;
 use Cms89\Cms\Patterns\Contracts\PatternLibrary;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
+#[Group('database')]
 final class WorkspaceSearchTest extends WebTestCase
 {
     private const URL = '/admin/workspace/search';

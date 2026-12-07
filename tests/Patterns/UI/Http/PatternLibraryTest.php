@@ -9,9 +9,11 @@ use Cms89\Cms\Identity\Application\CreateAdministrator;
 use Cms89\Cms\Identity\Application\ManageUsers;
 use Cms89\Cms\Patterns\Contracts\PatternLibrary;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
+#[Group('database')]
 final class PatternLibraryTest extends WebTestCase
 {
     private KernelBrowser $browser;

@@ -21,6 +21,7 @@ use Cms89\Cms\Media\Contracts\GalleryLibrary;
 use Cms89\Cms\Media\Contracts\MediaLibrary;
 use Cms89\Cms\Plugins\Contracts\PluginManager;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\ClockInterface;
@@ -30,6 +31,7 @@ use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
+#[Group('database')]
 final class ToolsTest extends KernelTestCase
 {
     private UserView $editor;

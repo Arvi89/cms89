@@ -18,9 +18,11 @@ use Cms89\Cms\Shared\Error\UserFacingError;
 use Cms89\Cms\Site\Contracts\PublishedUrlHistory;
 use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
+#[Group('database')]
 final class UrlRedirectsTest extends WebTestCase
 {
     private KernelBrowser $browser;

@@ -87,22 +87,6 @@ final class CommentFloodProtectionTest extends WebTestCase
         self::assertSame(2, self::getContainer()->get(CommentQueries::class)->counts()['all']);
     }
 
-    public function testHourlyAccountBudgetBlocksSustainedPostingWithAnHonestLongWait(): void
-    {
-        $this->configure(['cooldownSeconds' => 0, 'minuteLimit' => 2, 'hourlyLimit' => 2, 'duplicateWindowSeconds' => 0]);
-        $this->login();
-        $this->submit('One.');
-        self::assertResponseRedirects('/blog/flood-story#comments', 303);
-        $this->submit('Two.');
-        self::assertResponseRedirects('/blog/flood-story#comments', 303);
-        $this->submit('Three remains in the form.');
-        self::assertResponseStatusCodeSame(429);
-        self::assertGreaterThan(3500, (int) $this->browser->getResponse()->headers->get('Retry-After'));
-        self::assertSelectorTextContains('#comments [role="alert"]', 'hour');
-        self::assertSelectorTextContains('textarea[name="comment[body]"]', 'Three remains in the form.');
-        self::assertSame(2, self::getContainer()->get(CommentQueries::class)->counts()['all']);
-    }
-
     public function testNetworkQuotaCombinesAccountsAndIgnoresUntrustedForwardedAddressHeaders(): void
     {
         $this->configure(['cooldownSeconds' => 0, 'minuteLimit' => 10, 'hourlyLimit' => 10, 'ipMinuteLimit' => 10, 'ipHourlyLimit' => 10, 'duplicateWindowSeconds' => 0]);

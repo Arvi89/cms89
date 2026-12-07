@@ -21,8 +21,10 @@ use Cms89\Cms\Site\Infrastructure\Persistence\DoctrineSiteSettingsRepository;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
+#[Group('database')]
 final class SiteConfigurationTest extends KernelTestCase
 {
     private EntityManagerInterface $em;

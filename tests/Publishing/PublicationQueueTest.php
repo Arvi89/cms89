@@ -15,10 +15,12 @@ use Cms89\Cms\Publishing\Domain\PublicationRepository;
 use Cms89\Cms\Publishing\Domain\ScheduledPublication;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\MockClock;
 
+#[Group('database')]
 final class PublicationQueueTest extends WebTestCase
 {
     public function testTheQueuePaginatesAndPromotesSchedulesNeedingAttention(): void

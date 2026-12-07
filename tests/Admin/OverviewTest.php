@@ -24,9 +24,11 @@ use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Cms89\ContactForm\Domain\Submission;
 use Cms89\ContactForm\Domain\SubmissionRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
+#[Group('database')]
 final class OverviewTest extends WebTestCase
 {
     use ConfiguresAi;

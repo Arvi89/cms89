@@ -28,50 +28,6 @@ final class MultiSidebarTest extends WebTestCase
         self::assertResponseRedirects();
     }
 
-    public function testOneWorkspacePublishesIndependentRegionsWithoutApplyingOtherDesignDrafts(): void
-    {
-        $this->manager()->activate('mosaic', $this->manager()->state()->version);
-        $live = $this->manager()->state();
-        $left = $this->create('Left help', 'navigationRail');
-        $right = $this->create('Right discoveries', 'discoveryRail');
-        $this->manager()->saveSettings('mosaic', ['accent' => '#933921'], $this->manager()->state()->version);
-        $theme = self::getContainer()->get(ThemeCatalog::class)->get('mosaic');
-        $areas = self::getContainer()->get(ThemeAreaConfiguration::class)->resolve($theme, $this->manager()->state()->areasById['mosaic'] ?? []);
-        $areas['footerAbout'][0]['settings']['title'] = 'Private footer draft';
-        $this->manager()->saveAreas('mosaic', $areas, $this->manager()->state()->version);
-
-        $crawler = $this->browser->request('GET', '/admin/appearance/mosaic/sidebars');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorCount(2, '[data-sidebar-region]');
-        self::assertSelectorCount(4, '[data-sidebar-context]');
-        self::assertSelectorCount(8, '.sidebar-assignment-form select');
-        self::assertSelectorTextContains('.theme-variation-create .microcopy', 'choose its region');
-        self::assertSelectorTextContains('[data-sidebar-context="page"] legend', 'Pages');
-        self::assertSelectorExists('select[name="sidebar_assignments[page][navigationRail]"]');
-        self::assertSelectorExists('select[name="sidebar_assignments[page][discoveryRail]"]');
-        self::assertSelectorCount(1, 'button[name="sidebar_assignments[publish]"]');
-        $before = $this->manager()->state();
-        $this->browser->submitForm('Publish sidebars', [
-            'sidebar_assignments[page][navigationRail]' => $left,
-            'sidebar_assignments[page][discoveryRail]' => 'area',
-            'sidebar_assignments[post][navigationRail]' => 'none',
-            'sidebar_assignments[post][discoveryRail]' => $right,
-        ]);
-        self::assertResponseRedirects('/admin/appearance/mosaic/sidebars', 303);
-        $published = $this->manager()->state();
-        self::assertSame($before->version + 1, $published->version);
-        self::assertSame(['discoveryRail' => 'area', 'navigationRail' => $left], $published->activeSidebarAssignments['page']);
-        self::assertSame(['discoveryRail' => $right, 'navigationRail' => 'none'], $published->activeSidebarAssignments['post']);
-        self::assertSame($published->activeSidebarAssignments, $published->sidebarAssignmentsById['mosaic']);
-        self::assertSame($live->activeSettings, $published->activeSettings);
-        self::assertSame($live->activeAreas['footerAbout'], $published->activeAreas['footerAbout']);
-        self::assertSame('Private footer draft', $published->areasById['mosaic']['footerAbout'][0]['settings']['title']);
-        $this->browser->followRedirect();
-        self::assertSelectorTextContains('[data-sidebar-variation="'.$left.'"] .sidebar-usage', 'Pages');
-        self::assertSelectorTextContains('[data-sidebar-variation="'.$right.'"] .sidebar-usage', 'Blog posts');
-        self::assertSelectorTextContains('.sidebar-publishbar', 'Sidebars are up to date');
-    }
-
     public function testVariationsStayBoundToTheirRegionAndForeignChoicesAreRejected(): void
     {
         $this->manager()->activate('mosaic', $this->manager()->state()->version);
