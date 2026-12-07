@@ -1,0 +1,135 @@
+# CMS89 for Symfony
+
+`cms89/cms` is a content management system packaged as a Symfony bundle. Editors write pages and posts in a block editor with autosave, revisions and scheduled publishing, and manage media, navigation, themes and comments. AI editors can connect over MCP, and optional plugins add features such as contact forms, events or classifieds.
+
+The CMS owns the whole site: it serves `/`, `/blog`, `/search`, `/login`, `/account` and `/admin`. Install it in a new Symfony app.
+
+CMS89 is free software under the GNU General Public License v3.0 or later. It is developed in the [CMS89 monorepo](https://github.com/OWNER/cms89); this repository is a read-only copy for Composer.
+
+## Requirements
+
+- PHP 8.4 with the ctype, dom, exif, fileinfo, gd, iconv, mbstring and zip extensions, plus the PDO driver for your database.
+- Symfony 8.2.
+- SQLite, PostgreSQL or MySQL.
+
+## Install
+
+1. Create the app and require the bundle. Symfony Flex registers `Cms89CmsBundle` and the bundles it depends on.
+
+   ```sh
+   symfony new my-site --version=8.2
+   cd my-site
+   composer require cms89/cms
+   ```
+
+2. Import the CMS routes at the end of `config/routes.yaml`. The CMS ends with the site's page routes, so it must come after your own routes.
+
+   ```yaml
+   cms89:
+       resource: '@Cms89CmsBundle/config/routes.php'
+   ```
+
+3. Replace `config/packages/security.yaml`. The CMS brings its own user provider, sign-in form and roles (editor, administrator).
+
+   ```yaml
+   security:
+       password_hashers:
+           Cms89\Cms\Identity\Infrastructure\Security\SecurityUser: auto
+       role_hierarchy:
+           ROLE_ADMIN: [ROLE_EDITOR]
+           ROLE_EDITOR: [ROLE_USER]
+       providers:
+           cms_users:
+               id: Cms89\Cms\Identity\Infrastructure\Security\UserProvider
+       firewalls:
+           dev:
+               pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+               security: false
+           main:
+               lazy: true
+               provider: cms_users
+               login_throttling:
+                   max_attempts: 5
+                   interval: '1 minute'
+               form_login:
+                   login_path: cms89_login
+                   check_path: cms89_login
+                   enable_csrf: true
+                   default_target_path: admin_home
+                   success_handler: Cms89\Cms\Identity\Infrastructure\Security\LoginSuccessHandler
+               remember_me:
+                   secret: '%kernel.secret%'
+                   name: CMS89REMEMBERME
+                   lifetime: 2592000
+                   secure: auto
+                   httponly: true
+                   samesite: lax
+                   signature_properties: [password, version]
+               logout:
+                   path: cms89_logout
+                   target: cms89_home
+                   enable_csrf: true
+       access_control:
+           - { path: '^/admin/settings/accounts(?:/|$)', roles: ROLE_ADMIN }
+           - { path: '^/account(?:/|$)', roles: ROLE_USER }
+           - { path: '^/admin/comments(?:/|$)', roles: ROLE_ADMIN }
+           - { path: '^/admin/users(?:/|$)', roles: ROLE_ADMIN }
+           - { path: '^/admin/site(?:/|$)', roles: ROLE_ADMIN }
+           - { path: '^/admin(?:/|$)', roles: ROLE_EDITOR }
+   ```
+
+4. Delete `config/packages/mcp.yaml`. The MCP bundle's recipe creates a `default` server that exposes every MCP tool over HTTP at `/mcp`, including the CMS editing tools. CMS89 declares its own server, `cms`, which only runs locally over standard input and output.
+
+5. Point `DATABASE_URL` at your database in `.env.local`, for example SQLite:
+
+   ```sh
+   DATABASE_URL="sqlite:///%kernel.project_dir%/var/data_%kernel.environment%.db"
+   ```
+
+6. Create the tables and the first administrator. The command asks for a password.
+
+   ```sh
+   php bin/console doctrine:migrations:migrate --no-interaction
+   php bin/console cms89:admin:create you@example.com
+   symfony serve -d
+   ```
+
+Sign in at `/login`. **Workspace → Overview** walks you through choosing a homepage.
+
+## Plugins
+
+Plugins are separate packages. Require one, run its migrations, then enable it under **Extensions → Plugins**:
+
+```sh
+composer require cms89/contact-form
+php bin/console doctrine:migrations:migrate --no-interaction
+```
+
+| Package | What it adds |
+| --- | --- |
+| `cms89/ai-moderation` | Background AI comment moderation |
+| `cms89/captcha` | Cloudflare Turnstile for comment forms |
+| `cms89/classifieds` | A moderated, expiring community classifieds board |
+| `cms89/contact-form` | A contact form with a private administrator inbox |
+| `cms89/directory` | A searchable, mapped and owner-managed directory |
+| `cms89/editorial-review` | Editorial feedback on saved pages and posts |
+| `cms89/events` | An event calendar with moderated submissions |
+
+To write your own, see the [plugin guide](src/Plugins/README.md).
+
+## Production
+
+- Set a unique `APP_SECRET`, and keep `var/` on durable storage: it holds uploads, installed themes, plugin secrets and backups.
+- Run `php bin/console cms89:publish-due --env=prod` every minute from cron, so scheduled posts and pages go live.
+- If you use the AI moderation plugin, keep a worker running: `php bin/console messenger:consume ai_moderation --time-limit=3600`.
+- After every update, run the migrations and clear the cache:
+
+  ```sh
+  composer update "cms89/*"
+  php bin/console doctrine:migrations:migrate --no-interaction
+  php bin/console cache:clear --env=prod
+  ```
+
+## Connect an AI editor
+
+Create a connection under **Extensions → AI connections**. It shows the client configuration to paste into a local MCP client such as Claude Desktop, including the `CMS_MCP_TOKEN` that `php bin/console mcp:server cms` needs. Without a valid token the server refuses to start. See the [MCP editing guide](docs/mcp-editor-guide.md) for what AI editors may do.

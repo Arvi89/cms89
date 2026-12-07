@@ -2,11 +2,4 @@ framework:
     messenger:
         serializer:
             default_serializer: messenger.transport.symfony_serializer
-        failure_transport: failed
-        transports:
-            # Plugins add their own transports (the AI moderation plugin adds ai_moderation).
-            failed:
-                dsn: 'doctrine://default'
-                options:
-                    queue_name: failed
-                    auto_setup: false
+        # cms89/cms declares the "failed" transport; plugins add their own (AI moderation adds ai_moderation).

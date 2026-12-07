@@ -36,6 +36,12 @@ final class Cms89CmsBundle extends AbstractBundle
         $container->prependExtensionConfig('framework', [
             // asset() adds a hash of each file's content, so edited CSS and JS get a new URL on deploy.
             'assets' => ['version_strategy' => ContentHashVersionStrategy::class],
+            // The durable queue (messenger_messages, created by the CMS migrations) that plugins route
+            // background work to. Declaring a Doctrine transport keeps the table in the mapped schema.
+            'messenger' => [
+                'failure_transport' => 'failed',
+                'transports' => ['failed' => ['dsn' => 'doctrine://default', 'options' => ['queue_name' => 'failed', 'auto_setup' => false]]],
+            ],
             'rate_limiter' => [
                 'account_registration' => ['policy' => 'sliding_window', 'limit' => 5, 'interval' => '15 minutes'],
                 'account_email' => ['policy' => 'sliding_window', 'limit' => 3, 'interval' => '15 minutes'],

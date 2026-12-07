@@ -6,7 +6,7 @@ The CMS transport adapters live in packages/cms/src/Mcp and use existing module 
 
 ## Connect a desktop/editor client
 
-1. Open Workspace → AI connections.
+1. Open Extensions → AI connections.
 2. Create a named connection and choose its access and expiry. Start with Read
    only if you are exploring. Draft access can create/update drafts; preview
    access can also create expiring bearer links to saved snapshots. Publishing,

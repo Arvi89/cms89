@@ -40,7 +40,7 @@ final readonly class StdioConnection
             return;
         }
         if (null === $this->token || '' === $this->token) {
-            throw new \RuntimeException('Set CMS_MCP_TOKEN to a connection token created in Workspace → AI connections. No MCP access is available without a valid connection.');
+            throw new \RuntimeException('Set CMS_MCP_TOKEN to a connection token created in Extensions → AI connections. No MCP access is available without a valid connection.');
         }
         $connection = $this->connections->authenticate($this->token);
         $account = $this->accounts->editor($connection->ownerId) ?? throw new \RuntimeException('This editor account is unavailable.');

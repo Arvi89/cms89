@@ -133,7 +133,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/cms",
-                "reference": "b475c3dd0b4935bea5192ff8fefed53cd21397c9"
+                "reference": "8916e372989c31c862bcf31adead845ee9091510"
             },
             "require": {
                 "doctrine/doctrine-bundle": "^3.3",
@@ -155,6 +155,7 @@
                 "symfony/asset": "^8.2",
                 "symfony/clock": "^8.2",
                 "symfony/console": "^8.2",
+                "symfony/doctrine-messenger": "^8.2",
                 "symfony/filesystem": "^8.2",
                 "symfony/form": "^8.2",
                 "symfony/framework-bundle": "^8.2",
@@ -162,6 +163,7 @@
                 "symfony/lock": "^8.2",
                 "symfony/mailer": "^8.2",
                 "symfony/mcp-bundle": "^0.15.0",
+                "symfony/messenger": "^8.2",
                 "symfony/mime": "^8.2",
                 "symfony/process": "^8.2",
                 "symfony/rate-limiter": "^8.2",
