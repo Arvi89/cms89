@@ -85,6 +85,12 @@ final class Cms89CmsBundle extends AbstractBundle
         // Bundled files (themes, the MCP editor guide) live next to the code, not in the host project.
         $configurator->parameters()->set('cms89.path', $this->getPath());
         $configurator->parameters()->set('cms89.publishing.publish_on_requests', $config['publishing']['publish_on_requests']);
+        // Flex recipes give a new app development values for MAILER_DSN (null://null) and
+        // DEFAULT_URI (http://localhost), but no recipe writes MAILER_FROM, which account emails
+        // and plugins send from. This is its development value, under a reserved domain (.test)
+        // so mail never claims someone else's address. A site sets its own sender in .env.local;
+        // a real MAILER_FROM, or an env(MAILER_FROM) parameter in the app, takes precedence.
+        $configurator->parameters()->set('env(MAILER_FROM)', 'CMS89 <no-reply@example.test>');
         $configurator->import('../config/services.php');
     }
 

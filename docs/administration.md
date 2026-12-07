@@ -342,8 +342,9 @@ Public names are separate from private email addresses.
 
 Symfony Mailer is installed through Flex. The committed development default is
 MAILER_DSN=null://null: it records messages in the development profiler without
-sending them. Configure real delivery in the ignored .env.local before opening
-registration:
+sending them. Until you set MAILER_FROM, CMS89 sends from the placeholder
+"CMS89 <no-reply@example.test>". Configure real delivery in the ignored .env.local
+before opening registration:
 
     MAILER_DSN=smtp://your-provider
     MAILER_FROM="Your site <accounts@your-domain.example>"
