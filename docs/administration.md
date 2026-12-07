@@ -79,10 +79,10 @@ enqueue background work, then perform external calls after commit. See the
 **Comments → Comment settings** chooses administrator approval (the default) or
 immediate publication. This setting works independently of plugins.
 
-Configure the shared provider, API key and model in **Extensions → AI settings**.
-Enable AI comment moderation in **Plugins**, then select its rules and
-processing mode. Checks send the comment text and moderation rules to the
-shared provider. Account emails and private account fields stay in CMS89.
+Choose the provider and model, and save the API key, in **Extensions → AI settings**
+(see [AI settings](#ai-settings)). Enable AI comment moderation in **Plugins**, then
+select its rules and processing mode. Checks send the comment text and moderation
+rules to that provider. Account emails and private account fields stay in CMS89.
 
 The default action only flags concerns. **Hold flagged comments** can return a
 published comment to Pending. With background processing, immediate publication
@@ -128,33 +128,37 @@ application migration, never on the first public request. Request processing run
 after the transaction commits and the session is saved; it performs no provider
 calls inside transactional event listeners and needs no queue worker.
 
-API keys use Symfony's encrypted SodiumVault under
-var/plugin-secrets/<environment>/ai-moderation, outside public assets and the
-database. Back up this private directory separately from database backups and
-retain its restrictive permissions. Keys never appear in plugin JSON settings;
-credential POSTs and outbound provider calls are excluded from profiler traces.
-No real API key is included in the repository.
+## AI settings
 
-## Shared AI settings
+**Extensions → AI settings** holds the one provider, model and set of API keys that
+every AI feature uses: comment moderation, classifieds and events advice, and
+editorial review. Plugins keep only their own workflow settings, such as moderation
+rules, and each still has to be enabled in **Plugins**. Only administrators can open
+the page.
 
-Open **Extensions → AI settings → Change provider and keys** to choose a provider,
-save its API key and select a model. Comments, classifieds, events and
-editorial review use this configuration. Each plugin retains its own activation
-and workflow. Pausing shared AI stops new checks and reviews across all four
-uses.
+1. Under **API keys**, choose a provider and save its key. Keys can be saved for
+   several providers; only the chosen one is used.
+2. Under **Provider and model**, choose the provider and one of the models its key
+   can use. **Refresh models** asks the provider for that list; CMS89 keeps it for up
+   to five minutes. Save with **Save AI settings**.
+3. **Test connection** sends a short sample to the saved provider and model.
 
-**Refresh models** asks the provider which compatible models this key can use.
-CMS89 caches successful lists for up to five minutes per key. A review or
-**Test saved connection** checks whether the chosen model can answer. Those
-requests may incur provider charges.
+Turning off **Use AI features** stops every AI feature at once, keeps the keys and
+the choice, and makes checks already in progress discard their results. Changing
+the provider or model has the same effect on checks in progress. The page lists
+each plugin that uses AI with its status: ready, waiting for a provider, AI off,
+API key needed, or plugin disabled.
 
-For existing installations, a usable shared configuration takes precedence.
-When the configuration falls back to the legacy editorial key, save the shared
-settings before restarting automatic comment checks. Existing editorial keys
-remain encrypted in their original vault. Removing a key in the shared screen
-prevents an older key from being used in its place. Retain the legacy private
-directory `var/plugin-secrets/<environment>/editorial-review` in backups for
-installations using an earlier editorial key.
+API keys use Symfony's encrypted SodiumVault in `var/ai-keys/<environment>`,
+outside public assets and the database, with 0700/0600 permissions. They are never
+shown again, never stored in plugin settings and not part of CMS89 backups: back up
+`var/ai-keys` separately and keep its permissions. Key changes and outbound provider
+calls are excluded from profiler traces. No real API key is included in the
+repository.
+
+Sites upgraded from a version where AI comment moderation or editorial review kept
+their own keys run `php bin/console cms89:ai:move-keys` once (see the
+[upgrade notes](../packages/cms/UPGRADE.md)).
 
 ## Editorial review
 

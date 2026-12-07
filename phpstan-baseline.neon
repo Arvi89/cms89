@@ -25,12 +25,6 @@ parameters:
 			path: packages/ai-moderation/src/Infrastructure/Persistence/DoctrineAssessmentRepository.php
 
 		-
-			message: '#^Class Cms89\\AiModeration\\UI\\Form\\ConnectionTestType extends generic class Symfony\\Component\\Form\\AbstractType but does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: packages/ai-moderation/src/UI/Form/ConnectionTestType.php
-
-		-
 			message: '#^Class Cms89\\AiModeration\\UI\\Form\\ReviewActionType extends generic class Symfony\\Component\\Form\\AbstractType but does not specify its types\: TData$#'
 			identifier: missingType.generics
 			count: 1
@@ -41,18 +35,6 @@ parameters:
 			identifier: missingType.generics
 			count: 1
 			path: packages/ai-moderation/src/UI/Form/SettingsType.php
-
-		-
-			message: '#^Method Cms89\\AiModeration\\UI\\Http\\ProviderKeysController\:\:accounts\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/ai-moderation/src/UI/Http/ProviderKeysController.php
-
-		-
-			message: '#^Method Cms89\\AiModeration\\UI\\Http\\ProviderKeysController\:\:save\(\) has parameter \$form with generic interface Symfony\\Component\\Form\\FormInterface but does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: packages/ai-moderation/src/UI/Http/ProviderKeysController.php
 
 		-
 			message: '#^Method Cms89\\AiModeration\\UI\\Http\\ReviewsController\:\:actionForm\(\) return type with generic interface Symfony\\Component\\Form\\FormInterface does not specify its types\: TData$#'
@@ -3113,18 +3095,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: packages/cms/src/Plugins/Application/ManagePlugins.php
-
-		-
-			message: '#^Method Cms89\\Cms\\Plugins\\Contracts\\AiModerationSettings\:\:validate\(\) has parameter \$settings with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/cms/src/Plugins/Contracts/AiModerationSettings.php
-
-		-
-			message: '#^Class Cms89\\Cms\\Plugins\\Contracts\\AiProviderSettingsType extends generic class Symfony\\Component\\Form\\AbstractType but does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: packages/cms/src/Plugins/Contracts/AiProviderSettingsType.php
 
 		-
 			message: '#^Method Cms89\\Cms\\Plugins\\Contracts\\PluginActivationCheck\:\:enableProblem\(\) has parameter \$settings with no value type specified in iterable type array\.$#'

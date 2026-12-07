@@ -32,7 +32,7 @@ function setupPicker(t) {
             </optgroup>
         </select>
         <p data-ai-model-status></p>
-        <a href="/admin/plugins/editorial-review?provider=mistral&amp;refresh=1" data-ai-model-refresh>Refresh models</a>
+        <a href="/admin/ai?provider=mistral&amp;refresh=1" data-ai-model-refresh>Refresh models</a>
         <input type="password" data-ai-api-key name="apiKey">
         <input type="checkbox" data-ai-remove-key name="removeKey">
     </form>`;

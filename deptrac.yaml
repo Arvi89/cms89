@@ -82,6 +82,21 @@ deptrac:
         - name: PluginsUI
           collectors:
               - { type: classLike, value: '^Cms89\\Cms\\Plugins\\UI\\.*' }
+        - name: AiContracts
+          collectors:
+              - { type: classLike, value: '^Cms89\\Cms\\Ai\\Contracts\\.*' }
+        - name: AiDomain
+          collectors:
+              - { type: classLike, value: '^Cms89\\Cms\\Ai\\Domain\\.*' }
+        - name: AiApplication
+          collectors:
+              - { type: classLike, value: '^Cms89\\Cms\\Ai\\Application\\.*' }
+        - name: AiInfrastructure
+          collectors:
+              - { type: classLike, value: '^Cms89\\Cms\\Ai\\Infrastructure\\.*' }
+        - name: AiUI
+          collectors:
+              - { type: classLike, value: '^Cms89\\Cms\\Ai\\UI\\.*' }
         # Plugins (packages/*) follow the core layering. Each may use the core modules' Contracts only.
         - name: CmsBundle
           collectors:
@@ -305,19 +320,25 @@ deptrac:
         PublishingUI: [PublishingContracts, PublishingApplication, PublishingDomain, ContentContracts, MediaContracts, SiteContracts, Symfony, SymfonyValidatorString, Twig, PsrLog, SharedErrors]
         AdminContracts: [SharedErrors]
         AdminUI: [AdminContracts, BlogContracts, ContentContracts, MediaContracts, PatternsContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SymfonyValidatorString, Twig, PsrLog, SharedErrors]
-        PluginsContracts: [Symfony, SymfonyValidatorString, SharedErrors]
+        # AI settings belong to the core; plugins read them through AiContracts only.
+        AiContracts: [SharedErrors]
+        AiDomain: [AiContracts, SharedErrors]
+        AiApplication: [AiContracts, AiDomain, Symfony, SharedErrors]
+        AiInfrastructure: [AiContracts, AiDomain, AiApplication, Doctrine, Symfony, SharedErrors]
+        AiUI: [AiContracts, AiApplication, PluginsContracts, Symfony, SymfonyValidatorString, Twig, SharedErrors]
+        PluginsContracts: [AiContracts, Symfony, SymfonyValidatorString, SharedErrors]
         CmsBundle: [SharedHttp, Symfony, ComposerRuntime]
         PluginBundle: [PluginDefinition, PluginsContracts, Symfony, SharedErrors]
-        PluginDefinition: [PluginApplication, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SharedErrors]
-        PluginContracts: [PluginDefinition, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, SharedErrors]
+        PluginDefinition: [PluginApplication, AiContracts, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SharedErrors]
+        PluginContracts: [PluginDefinition, AiContracts, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, SharedErrors]
         PluginDomain: [PluginContracts, PluginDefinition, SymfonyValidatorString, DoctrineCollections, SharedErrors]
-        PluginApplication: [PluginDefinition, PluginDomain, PluginContracts, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SymfonyValidatorString, PsrLog, SharedErrors]
-        PluginInfrastructure: [PluginDefinition, PluginDomain, PluginApplication, PluginContracts, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, Twig, PsrLog, PhpRuntime, SharedErrors]
-        PluginUI: [PluginDefinition, PluginApplication, PluginDomain, PluginContracts, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SymfonyValidatorString, Twig, PsrLog, SharedErrors]
+        PluginApplication: [PluginDefinition, PluginDomain, PluginContracts, AiContracts, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SymfonyValidatorString, PsrLog, SharedErrors]
+        PluginInfrastructure: [PluginDefinition, PluginDomain, PluginApplication, PluginContracts, AiContracts, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, Twig, PsrLog, PhpRuntime, SharedErrors]
+        PluginUI: [PluginDefinition, PluginApplication, PluginDomain, PluginContracts, AiContracts, AdminContracts, BackupsContracts, BlogContracts, CommentsContracts, ContentContracts, EditorContracts, IdentityContracts, MediaContracts, PluginsContracts, PublishingContracts, SiteContracts, ThemesContracts, Symfony, SymfonyValidatorString, Twig, PsrLog, SharedErrors]
         PluginsDomain: [SharedErrors]
         PluginsApplication: [PluginsContracts, PluginsDomain, Symfony, SymfonyValidatorString, SharedErrors]
         PluginsInfrastructure: [PluginsContracts, PluginsDomain, ComposerRuntime, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, SharedErrors]
-        PluginsUI: [PluginsContracts, Symfony, SymfonyValidatorString, Twig, SharedErrors]
+        PluginsUI: [AiContracts, PluginsContracts, Symfony, SymfonyValidatorString, Twig, SharedErrors]
         EditorContracts: [SharedErrors]
         ContentContracts: [SharedErrors]
         # The CMS adapter reads current account identity to resume uploads safely after sign-in.

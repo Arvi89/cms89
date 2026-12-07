@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Admin;
 
+use App\Tests\Support\ConfiguresAi;
 use App\Tests\Support\TestDatabase;
 use Cms89\AiModeration\Application\AssessmentResult;
 use Cms89\AiModeration\Application\CommentClassifier;
-use Cms89\AiModeration\Application\ProviderCredentials;
 use Cms89\AiModeration\Application\ReviewComments;
 use Cms89\AiModeration\Domain\Assessment;
 use Cms89\AiModeration\Domain\AssessmentRepository;
@@ -29,6 +29,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class OverviewTest extends WebTestCase
 {
+    use ConfiguresAi;
+
     private KernelBrowser $browser;
     private EntityManagerInterface $em;
     private string $postId;
@@ -45,12 +47,10 @@ final class OverviewTest extends WebTestCase
         $container = self::getContainer();
         $this->em = $container->get(EntityManagerInterface::class);
         TestDatabase::reset($this->em);
-        $credentials = $this->createStub(ProviderCredentials::class);
-        $credentials->method('get')->willReturn('private-overview-test-key');
-        $credentials->method('has')->willReturn(true);
+        $this->useAiFixtures();
+        $this->configureAi('openai', 'gpt-4o-mini', 'private-overview-test-key');
         $classifier = $this->createStub(CommentClassifier::class);
         $classifier->method('classify')->willReturn(new AssessmentResult(true, ['spam'], 'An unrelated promotional link.'));
-        $container->set(ProviderCredentials::class, $credentials);
         $container->set(CommentClassifier::class, $classifier);
 
         $users = $container->get(ManageUsers::class);

@@ -374,6 +374,71 @@ final class MigrationTest extends KernelTestCase
         self::assertSame(array_column($rows, 'username'), $this->connection->fetchFirstColumn('SELECT username FROM identity_users ORDER BY id'));
     }
 
+    public function testAiUpgradeMovesTheConfirmedChoiceIntoAiSettingsAndStripsPluginCopies(): void
+    {
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261206120000');
+        $this->pluginState('ai-moderation', [
+            'provider' => 'mistral', 'model' => 'mistral-small-latest', 'aiEnabled' => false, 'sharedConfigured' => true,
+            'keyRevision' => 3, 'automaticCommentsReady' => true, 'rules' => 'Be kind.', 'action' => 'hold',
+        ]);
+        $this->pluginState('editorial-review', ['provider' => 'anthropic', 'model' => 'claude-haiku-4-5', 'keyRevision' => 1]);
+        $this->pluginState('classifieds', ['aiProvider' => 'openai', 'aiModel' => 'gpt-4o', 'title' => 'Swap shop']);
+        $this->pluginState('contact-form', ['provider' => 'kept-because-it-is-not-ai']);
+
+        $this->migrate();
+        self::assertSame(
+            ['id' => 'ai', 'version' => 1, 'enabled' => 0, 'provider' => 'mistral', 'model' => 'mistral-small-latest', 'key_revision' => 0],
+            array_map(static fn (mixed $value): mixed => is_numeric($value) ? (int) $value : $value, $this->connection->fetchAssociative('SELECT id, version, enabled, provider, model, key_revision FROM ai_settings')),
+        );
+        // Moderation saved before the processing choice existed keeps running in the background.
+        self::assertSame(['rules' => 'Be kind.', 'action' => 'hold', 'processing' => 'background'], $this->pluginSettings('ai-moderation'));
+        self::assertSame([], $this->pluginSettings('editorial-review'));
+        self::assertSame(['title' => 'Swap shop'], $this->pluginSettings('classifieds'));
+        self::assertSame(['provider' => 'kept-because-it-is-not-ai'], $this->pluginSettings('contact-form'));
+        $this->console('doctrine:schema:validate');
+
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261206120000');
+        self::assertNotContains('ai_settings', $this->connection->createSchemaManager()->listTableNames());
+        $this->migrate();
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ai_settings'));
+    }
+
+    public function testAiUpgradeWithoutAConfirmedChoiceStartsFromTheFirstPluginThatHadOne(): void
+    {
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261206120000');
+        $this->pluginState('ai-moderation', ['provider' => 'openai', 'model' => 'gpt-4o-mini', 'processing' => 'request']);
+        $this->pluginState('editorial-review', ['provider' => 'unknown', 'model' => 'gpt-4o']);
+        $this->pluginState('events', ['aiProvider' => 'anthropic', 'aiModel' => 'claude-haiku-4-5']);
+
+        $this->migrate();
+        $row = $this->connection->fetchAssociative('SELECT enabled, provider, model FROM ai_settings');
+        self::assertIsArray($row);
+        self::assertSame(['enabled' => 1, 'provider' => 'anthropic', 'model' => 'claude-haiku-4-5'], [...$row, 'enabled' => (int) $row['enabled']]);
+        self::assertSame(['processing' => 'request'], $this->pluginSettings('ai-moderation'));
+        self::assertSame([], $this->pluginSettings('events'));
+    }
+
+    public function testAiUpgradeOfASiteThatNeverUsedAiLeavesAiSettingsEmpty(): void
+    {
+        $this->migrate('Cms89\\Cms\\Migrations\\Version20261206120000');
+        $this->pluginState('ai-moderation', []);
+        $this->migrate();
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ai_settings'));
+        self::assertSame([], $this->pluginSettings('ai-moderation'));
+    }
+
+    /** @param array<string, mixed> $settings */
+    private function pluginState(string $id, array $settings): void
+    {
+        $this->connection->insert('plugin_states', ['id' => $id, 'version' => 2, 'enabled' => 0, 'settings' => json_encode((object) $settings, JSON_THROW_ON_ERROR)]);
+    }
+
+    /** @return array<string, mixed> */
+    private function pluginSettings(string $id): array
+    {
+        return json_decode((string) $this->connection->fetchOne('SELECT settings FROM plugin_states WHERE id = ?', [$id]), true, flags: JSON_THROW_ON_ERROR);
+    }
+
     private function assertReference(string $pageId, string $assetId, bool $draft, bool $published): void
     {
         $reference = $this->connection->createQueryBuilder()->select('draft', 'published')

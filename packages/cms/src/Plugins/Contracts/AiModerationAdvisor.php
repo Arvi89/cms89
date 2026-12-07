@@ -4,18 +4,13 @@ declare(strict_types=1);
 
 namespace Cms89\Cms\Plugins\Contracts;
 
+use Cms89\Cms\Ai\Contracts\AiConfiguration;
+
+/** Gives a moderator an AI opinion on a pending submission. AI comment moderation provides it. */
 interface AiModerationAdvisor
 {
     /**
-     * @return array<string, array{models: list<string>, status: 'ready'|'missing'|'denied'|'unavailable'}>
+     * @throws \RuntimeException when the provider cannot give advice with this configuration
      */
-    public function models(?string $refreshProvider = null): array;
-
-    /** Check local credential storage without contacting the provider. */
-    public function hasCredentials(string $provider): bool;
-
-    public function assess(
-        SharedAiConfiguration $configuration,
-        AiModerationSubmission $submission,
-    ): AiModerationAdvice;
+    public function assess(AiConfiguration $configuration, AiModerationSubmission $submission): AiModerationAdvice;
 }

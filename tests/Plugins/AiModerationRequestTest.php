@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
+use App\Tests\Support\ConfiguresAi;
 use App\Tests\Support\UsesIsolatedAiDatabase;
 use Cms89\AiModeration\Application\AssessmentResult;
 use Cms89\AiModeration\Application\CommentClassifier;
-use Cms89\AiModeration\Application\ProviderCredentials;
 use Cms89\AiModeration\Application\ReviewComments;
 use Cms89\AiModeration\Infrastructure\Http\DeliverCommentChecks;
 use Cms89\Cms\Blog\Contracts\PostEditor;
@@ -28,6 +28,7 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 final class AiModerationRequestTest extends WebTestCase
 {
+    use ConfiguresAi;
     use UsesIsolatedAiDatabase;
 
     private const KEY = 'private-request-test-provider-key';
@@ -52,9 +53,8 @@ final class AiModerationRequestTest extends WebTestCase
         $this->em = $container->get(EntityManagerInterface::class);
         $this->createIsolatedAiSchema($this->em);
 
-        $credentials = $this->createStub(ProviderCredentials::class);
-        $credentials->method('get')->willReturn(self::KEY);
-        $credentials->method('has')->willReturn(true);
+        $this->useAiFixtures();
+        $this->configureAi('openai', 'gpt-4o-mini', self::KEY);
         $classifier = $this->createStub(CommentClassifier::class);
         $classifier->method('classify')->willReturnCallback(function ($provider, $model, $key, $rules, $body): AssessmentResult {
             $request = self::getContainer()->get(RequestStack::class)->getMainRequest();
@@ -73,7 +73,6 @@ final class AiModerationRequestTest extends WebTestCase
                 ? new AssessmentResult(true, ['spam'], 'Unrelated promotional links.')
                 : new AssessmentResult(false, [], 'No issues flagged.');
         });
-        $container->set(ProviderCredentials::class, $credentials);
         $container->set(CommentClassifier::class, $classifier);
 
         $users = $container->get(ManageUsers::class);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins\UI\Http;
 
+use App\Tests\Support\ConfiguresAi;
 use App\Tests\Support\TestDatabase;
 use Cms89\Cms\Identity\Application\CreateAdministrator;
 use Cms89\Cms\Identity\Domain\User;
@@ -18,6 +19,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class PluginAdminTest extends WebTestCase
 {
+    use ConfiguresAi;
+
     private KernelBrowser $browser;
 
     protected function setUp(): void
@@ -65,23 +68,31 @@ final class PluginAdminTest extends WebTestCase
         self::assertTrue(self::getContainer()->get(PluginManager::class)->isEnabled('contact-form'));
     }
 
-    public function testEnablingAnAiPluginWithoutAnApiKeySaysSoAndOtherPluginsDoNot(): void
+    public function testEnablingAnAiPluginSaysWhatAiSettingsStillNeedAndOtherPluginsDoNot(): void
     {
+        $this->browser->disableReboot();
+        $this->useAiFixtures();
         $this->login();
         $crawler = $this->browser->request('GET', '/admin/plugins');
         $this->browser->submit($crawler->filter('[data-plugin-id="editorial-review"] form')->form());
         $this->browser->followRedirect();
         self::assertSelectorTextContains('.notice', 'Editorial review enabled.');
-        self::assertSelectorTextContains('.notice-warning', 'Its AI features need an API key. Add one in AI settings.');
+        self::assertSelectorTextContains('.notice-warning', 'Its AI features need a provider. Choose one and save its API key in AI settings.');
 
         $this->toggle();
         $this->browser->followRedirect();
         self::assertSelectorTextContains('.notice', 'Contact form enabled.');
         self::assertSelectorNotExists('.notice-warning');
 
+        $this->configureAi('openai', key: null);
+        $crawler = $this->browser->request('GET', '/admin/plugins');
+        $this->browser->submit($crawler->filter('[data-plugin-id="classifieds"] form')->form());
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('.notice-warning', 'Its AI features need an API key. Add one in AI settings.');
+
         $this->browser->request('GET', '/admin/ai');
-        self::assertSelectorTextContains('[aria-labelledby="ai-shared-status"] .status-badge', 'API key needed');
-        self::assertSelectorTextContains('[aria-labelledby="ai-shared-status"] [role="alert"]', 'No OpenAI API key is saved');
+        self::assertSelectorTextContains('[data-ai-status]', 'API key needed');
+        self::assertSelectorTextContains('[role="alert"]', 'No OpenAI API key is saved');
         self::assertSelectorTextContains('[data-ai-usage="editorial-review"] .status-badge', 'API key needed');
     }
 
