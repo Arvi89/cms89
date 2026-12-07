@@ -41,6 +41,8 @@ body.theme-after-hours { color:var(--ink); background:var(--paper); font:16px/1.
 .after-main { min-width:0; padding-block:32px 48px; }
 .after-main :is(.back-link,.text-link) { font:12px/1.6 var(--after-mono); }
 .after-main .back-link { color:var(--muted); margin:0 0 24px; }
+/* Breadcrumbs already lead back; a second "Home" link under them only repeats it. */
+.after-main:has(>.public-breadcrumbs) .back-link { display:none; }
 .after-main .page-content { color:var(--ink); font:16px/1.75 var(--after-sans); padding:0; white-space:normal; }
 .after-main :is(.article-header,.blog-heading) { margin:0 0 28px; padding:0; border:0; }
 .after-main :is(.article-header h1,.blog-heading h1) { color:var(--ink); font:650 clamp(36px,5vw,64px)/1.1 var(--after-sans); letter-spacing:-.045em; margin:0; }

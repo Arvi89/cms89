@@ -132,6 +132,65 @@ final class AfterHoursThemeTest extends WebTestCase
         self::assertSame($page->document, self::getContainer()->get(PageEditor::class)->get($page->id)->document);
     }
 
+    public function testProfilePageKeepsASizedPortraitButtonRowsLabelsAndOneWayBack(): void
+    {
+        $gray = static fn (string $text): array => ['type' => 'text', 'text' => $text, 'marks' => [['type' => 'textColor', 'attrs' => ['tone' => 'gray']]]];
+        $button = static fn (string $label, string $href, string $variant): array => ['type' => 'button', 'attrs' => ['label' => $label, 'href' => $href, 'variant' => $variant, 'align' => 'left']];
+        $document = ['version' => 1, 'type' => 'doc', 'content' => [
+            ['type' => 'section', 'attrs' => ['tone' => 'accent', 'width' => 'wide', 'spacing' => 'compact'], 'content' => [
+                ['type' => 'columns', 'attrs' => ['layout' => 'two'], 'content' => [
+                    ['type' => 'column', 'content' => [
+                        ['type' => 'paragraph', 'content' => [$gray('CV · Backend engineer')]],
+                        ['type' => 'heading', 'attrs' => ['level' => 1], 'content' => [['type' => 'text', 'text' => 'Ada Example']]],
+                        $button('Get in touch', '/blog', 'primary'),
+                        $button('LinkedIn', 'https://www.linkedin.com/in/example/', 'secondary'),
+                    ]],
+                    ['type' => 'column', 'content' => [['type' => 'image', 'attrs' => [...$this->image(), 'width' => 46]]]],
+                ]],
+            ]],
+            ['type' => 'section', 'attrs' => ['tone' => 'default', 'width' => 'wide', 'spacing' => 'compact'], 'content' => [
+                ['type' => 'columns', 'attrs' => ['layout' => 'right-wide'], 'content' => [
+                    ['type' => 'column', 'content' => [
+                        ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Languages', 'marks' => [['type' => 'bold']]], ['type' => 'hardBreak'], $gray('Go · PHP')]],
+                    ]],
+                    ['type' => 'column', 'content' => [
+                        ['type' => 'heading', 'attrs' => ['level' => 3], 'content' => [['type' => 'text', 'text' => 'Example Ltd', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'https://example.com/']]]]]],
+                    ]],
+                ]],
+            ]],
+        ]];
+        $pages = self::getContainer()->get(PageEditor::class);
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Ada Example · CV', 'cv', $document, showTitle: false, showDate: false);
+        $pages->publish($page->id, $page->version);
+
+        $crawler = $this->browser->request('GET', '/cv');
+        self::assertResponseIsSuccessful();
+        // The theme hides the back link when breadcrumbs already lead home, so both must stay where it expects them.
+        self::assertSelectorExists('.after-main > .public-breadcrumbs');
+        self::assertSelectorExists('.after-main .after-page > .back-link');
+        // An image the author sized keeps that width instead of the cropped 4:3 introduction frame.
+        self::assertSelectorExists('.after-page[data-introduction="photo"] .composer-section[data-tone="accent"] .content-image[data-width="46"] img');
+        self::assertSelectorExists('.composer-column > .composer-button[data-align="left"] + .composer-button[data-align="left"]');
+        // Only a first paragraph holding nothing but gray text is a label; a skill line with a bold name is not.
+        self::assertSelectorCount(1, '.composer-column > p:first-child > [data-text-color="gray"]:only-child');
+        self::assertSelectorExists('.composer-column > p:first-child > strong + br + [data-text-color="gray"]');
+        self::assertSelectorExists('.composer-column > h3 > a[href="https://example.com/"]');
+
+        $styles = $crawler->filter('link[rel="stylesheet"][href*="/after-hours/"]')->each(static fn ($link): string => (string) $link->attr('href'));
+        self::assertCount(3, $styles);
+        $css = '';
+        foreach ($styles as $href) {
+            $this->browser->request('GET', $href);
+            self::assertResponseIsSuccessful();
+            $css .= $this->browser->getInternalResponse()->getContent();
+        }
+        self::assertStringContainsString('.after-main:has(>.public-breadcrumbs) .back-link { display:none; }', $css);
+        self::assertStringContainsString('.content-image:not([data-width]) .image-frame { width:100%; aspect-ratio:4/3;', $css);
+        self::assertStringContainsString('.composer-button[data-align=left]+.composer-button[data-align=left] { display:inline-block;', $css);
+        self::assertStringContainsString('>p:first-child:has(>[data-text-color=gray]:only-child) {', $css);
+        self::assertStringContainsString(':is(h1,h2,h3,h4)>a[href^="http"]::after', $css);
+    }
+
     public function testPostDisplayChoicesAndTopicsDoNotRemoveTheCoreDiscussionForm(): void
     {
         $this->login();

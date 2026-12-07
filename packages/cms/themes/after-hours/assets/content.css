@@ -20,6 +20,10 @@
 .theme-after-hours .rich-document :where(p) { margin:0 0 1.15em; }
 .theme-after-hours .rich-document :where(a) { color:var(--ink); text-decoration-thickness:1px; text-underline-offset:5px; }
 .theme-after-hours .rich-document :where(a:hover) { color:var(--after-link); }
+/* A linked heading reads as a heading: no underline until hover, and a quiet arrow when it leaves the site. */
+.theme-after-hours .rich-document :is(h1,h2,h3,h4)>a { text-decoration:none; }
+.theme-after-hours .rich-document :is(h1,h2,h3,h4)>a:hover { color:var(--after-link); text-decoration:underline; text-decoration-thickness:1px; }
+.theme-after-hours .rich-document :is(h1,h2,h3,h4)>a[href^="http"]::after { content:"\2197"; content:"\2197" / ""; display:inline-block; margin-left:.3em; color:var(--muted); font-size:.6em; font-weight:400; vertical-align:.35em; }
 .theme-after-hours .rich-document :where(ul,ol) { padding-left:1.6em; margin:1.1em 0; }
 .theme-after-hours .rich-document :where(li) { margin:.35em 0; }
 .theme-after-hours .rich-document li>p { margin:0; }
