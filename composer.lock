@@ -8,11 +8,11 @@
     "packages": [
         {
             "name": "cms89/ai-moderation",
-            "version": "dev-package-cms",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/ai-moderation",
-                "reference": "d4185c33c54a32be28e3222f182f467cd175ca15"
+                "reference": "0578214393c3f4a327871ff9a76299319ab969c0"
             },
             "require": {
                 "cms89/plugin-api": "^3.0",
@@ -47,6 +47,11 @@
                 "GPL-3.0-or-later"
             ],
             "description": "Optional background AI comment moderation for CMS89.",
+            "homepage": "https://github.com/Arvi89/cms89",
+            "support": {
+                "issues": "https://github.com/Arvi89/cms89/issues",
+                "source": "https://github.com/Arvi89/cms89/tree/main/packages/ai-moderation"
+            },
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -54,11 +59,11 @@
         },
         {
             "name": "cms89/captcha",
-            "version": "dev-package-cms",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/captcha",
-                "reference": "8aa638caebcba0ef5649b4cd7def4fc68baee441"
+                "reference": "489cd9ea1fa3f26bceaf30656f690fabdcd0f9c4"
             },
             "require": {
                 "cms89/plugin-api": "^3.0",
@@ -84,6 +89,11 @@
                 "GPL-3.0-or-later"
             ],
             "description": "Optional Cloudflare Turnstile verification for CMS89 comments.",
+            "homepage": "https://github.com/Arvi89/cms89",
+            "support": {
+                "issues": "https://github.com/Arvi89/cms89/issues",
+                "source": "https://github.com/Arvi89/cms89/tree/main/packages/captcha"
+            },
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -91,11 +101,11 @@
         },
         {
             "name": "cms89/classifieds",
-            "version": "dev-package-cms",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/classifieds",
-                "reference": "f6791d1541de3db1c3b67ae0e6c57a3631bc6ba7"
+                "reference": "9beb357230c355793bc3a7e0c4801fc3edc72cd4"
             },
             "require": {
                 "cms89/plugin-api": "^3.0",
@@ -122,6 +132,11 @@
                 "GPL-3.0-or-later"
             ],
             "description": "A moderated, expiring community classifieds board for CMS89.",
+            "homepage": "https://github.com/Arvi89/cms89",
+            "support": {
+                "issues": "https://github.com/Arvi89/cms89/issues",
+                "source": "https://github.com/Arvi89/cms89/tree/main/packages/classifieds"
+            },
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -129,11 +144,11 @@
         },
         {
             "name": "cms89/cms",
-            "version": "dev-package-cms",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/cms",
-                "reference": "8916e372989c31c862bcf31adead845ee9091510"
+                "reference": "e9bbe013974192311b844d359d27a91a8bc62a3c"
             },
             "require": {
                 "doctrine/doctrine-bundle": "^3.3",
@@ -189,6 +204,7 @@
                 "GPL-3.0-or-later"
             ],
             "description": "CMS89: a modular content management system for Symfony, with pages, a blog, media, themes, comments, an MCP server for AI editors, and plugins.",
+            "homepage": "https://github.com/Arvi89/cms89",
             "keywords": [
                 "blog",
                 "cms",
@@ -196,6 +212,10 @@
                 "symfony",
                 "symfony-bundle"
             ],
+            "support": {
+                "issues": "https://github.com/Arvi89/cms89/issues",
+                "source": "https://github.com/Arvi89/cms89/tree/main/packages/cms"
+            },
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -203,11 +223,11 @@
         },
         {
             "name": "cms89/contact-form",
-            "version": "dev-package-cms",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/contact-form",
-                "reference": "a4e5eae831145f91d5f62ae3301c7b39d0990a64"
+                "reference": "723d697e124964e10054b7e624634954a04390c3"
             },
             "require": {
                 "cms89/plugin-api": "^3.0",
@@ -232,6 +252,11 @@
                 "GPL-3.0-or-later"
             ],
             "description": "A CMS89 contact form with a private administrator inbox.",
+            "homepage": "https://github.com/Arvi89/cms89",
+            "support": {
+                "issues": "https://github.com/Arvi89/cms89/issues",
+                "source": "https://github.com/Arvi89/cms89/tree/main/packages/contact-form"
+            },
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -239,11 +264,11 @@
         },
         {
             "name": "cms89/directory",
-            "version": "dev-package-cms",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/directory",
-                "reference": "4d8eb7643c361f4358e1595d8a41e41932fed36f"
+                "reference": "7c7640c2f86f58aa8fd3c0f8f67dca7cf4c1497c"
             },
             "require": {
                 "cms89/plugin-api": "^3.0",
@@ -270,6 +295,11 @@
                 "GPL-3.0-or-later"
             ],
             "description": "A searchable, mapped and owner-managed directory for CMS89.",
+            "homepage": "https://github.com/Arvi89/cms89",
+            "support": {
+                "issues": "https://github.com/Arvi89/cms89/issues",
+                "source": "https://github.com/Arvi89/cms89/tree/main/packages/directory"
+            },
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -277,11 +307,11 @@
         },
         {
             "name": "cms89/editorial-review",
-            "version": "dev-package-cms",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/editorial-review",
-                "reference": "d32f9dac781e9653b19d085c24deb2fb30e86a46"
+                "reference": "870cc6fb22ed3774065e43bd4ce3ccc4a8060c07"
             },
             "require": {
                 "cms89/plugin-api": "^3.0",
@@ -312,6 +342,11 @@
                 "GPL-3.0-or-later"
             ],
             "description": "Optional editorial feedback on saved CMS89 pages and blog posts.",
+            "homepage": "https://github.com/Arvi89/cms89",
+            "support": {
+                "issues": "https://github.com/Arvi89/cms89/issues",
+                "source": "https://github.com/Arvi89/cms89/tree/main/packages/editorial-review"
+            },
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -319,11 +354,11 @@
         },
         {
             "name": "cms89/events",
-            "version": "dev-package-cms",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/events",
-                "reference": "9d64f5c19788db5e835ad799d2cc130805e1e7a6"
+                "reference": "d4987c8f5c213a941bc06dee790040eefc88932d"
             },
             "require": {
                 "cms89/plugin-api": "^3.0",
@@ -352,6 +387,11 @@
                 "GPL-3.0-or-later"
             ],
             "description": "An editorial event calendar with moderated submissions for CMS89.",
+            "homepage": "https://github.com/Arvi89/cms89",
+            "support": {
+                "issues": "https://github.com/Arvi89/cms89/issues",
+                "source": "https://github.com/Arvi89/cms89/tree/main/packages/events"
+            },
             "transport-options": {
                 "symlink": true,
                 "relative": true

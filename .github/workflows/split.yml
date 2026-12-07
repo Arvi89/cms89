@@ -1,0 +1,56 @@
+name: Split packages
+
+# Every push to main, and every v* tag, is copied into the read-only package repositories
+# (cms89-cms, cms89-captcha, …) that Composer and Packagist read. Each repository has a
+# write deploy key; its private half is the SPLIT_KEY_* secret named below.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: split-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { package: cms, secret: SPLIT_KEY_CMS }
+          - { package: ai-moderation, secret: SPLIT_KEY_AI_MODERATION }
+          - { package: captcha, secret: SPLIT_KEY_CAPTCHA }
+          - { package: classifieds, secret: SPLIT_KEY_CLASSIFIEDS }
+          - { package: contact-form, secret: SPLIT_KEY_CONTACT_FORM }
+          - { package: directory, secret: SPLIT_KEY_DIRECTORY }
+          - { package: editorial-review, secret: SPLIT_KEY_EDITORIAL_REVIEW }
+          - { package: events, secret: SPLIT_KEY_EVENTS }
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Push packages/${{ matrix.package }} to ${{ github.repository_owner }}/cms89-${{ matrix.package }}
+        env:
+          DEPLOY_KEY: ${{ secrets[matrix.secret] }}
+          PACKAGE: ${{ matrix.package }}
+          TARGET: git@github.com:${{ github.repository_owner }}/cms89-${{ matrix.package }}.git
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/split_key
+          chmod 600 ~/.ssh/split_key
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/split_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git config user.name 'CMS89 split'
+          git config user.email 'split@users.noreply.github.com'
+          # subtree split is deterministic: the same history always gives the same commits,
+          # so a tag lands on the commit main already pushed.
+          split=$(git subtree split --prefix="packages/$PACKAGE" HEAD)
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            git push "$TARGET" "$split:refs/tags/$GITHUB_REF_NAME"
+          else
+            git push "$TARGET" "$split:refs/heads/main"
+          fi
