@@ -9,9 +9,11 @@ use Cms89\Cms\Blog\Contracts\EditorPost;
 use Cms89\Cms\Blog\Contracts\PostEditor;
 use Cms89\Cms\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
+#[Group('database')]
 final class PostSearchTest extends WebTestCase
 {
     private KernelBrowser $browser;

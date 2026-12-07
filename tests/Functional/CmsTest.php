@@ -14,9 +14,11 @@ use Cms89\Cms\Content\Domain\PageStatus;
 use Cms89\Cms\Identity\Application\CreateAdministrator;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
+#[Group('database')]
 final class CmsTest extends WebTestCase
 {
     private KernelBrowser $browser;

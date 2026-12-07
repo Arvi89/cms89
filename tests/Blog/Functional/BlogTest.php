@@ -13,10 +13,12 @@ use Cms89\Cms\Content\Domain\PageRepository;
 use Cms89\Cms\Identity\Application\ManageUsers;
 use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
+#[Group('database')]
 final class BlogTest extends WebTestCase
 {
     private KernelBrowser $browser;

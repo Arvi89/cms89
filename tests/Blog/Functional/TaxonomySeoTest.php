@@ -12,9 +12,11 @@ use Cms89\Cms\Content\Contracts\PageEditor;
 use Cms89\Cms\Identity\Application\CreateAdministrator;
 use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
+#[Group('database')]
 final class TaxonomySeoTest extends WebTestCase
 {
     private KernelBrowser $browser;

@@ -12,9 +12,11 @@ use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Cms89\Cms\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
+#[Group('database')]
 final class SearchTest extends WebTestCase
 {
     private KernelBrowser $browser;

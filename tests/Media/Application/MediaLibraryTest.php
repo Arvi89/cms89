@@ -14,8 +14,10 @@ use Cms89\Cms\Media\Contracts\MediaUsageLookup;
 use Cms89\Cms\Media\Contracts\MediaUse;
 use Cms89\Cms\Shared\Error\UserFacingError;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
+#[Group('database')]
 final class MediaLibraryTest extends KernelTestCase
 {
     private MediaLibrary $library;

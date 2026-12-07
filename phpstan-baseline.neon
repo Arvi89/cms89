@@ -541,12 +541,6 @@ parameters:
 			path: packages/cms/src/Backups/Application/RestoreReviewArchives.php
 
 		-
-			message: '#^Method Cms89\\Cms\\Backups\\Application\\RestoreReviewArchives\:\:path\(\) has parameter \$pending with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/cms/src/Backups/Application/RestoreReviewArchives.php
-
-		-
 			message: '#^Method Cms89\\Cms\\Backups\\Application\\RestoreReviewArchives\:\:stage\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1

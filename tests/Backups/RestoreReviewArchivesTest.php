@@ -66,7 +66,6 @@ final class RestoreReviewArchivesTest extends KernelTestCase
 
         $pending = $this->reviews->stage(new UploadedFile($upload, 'site.zip', test: true));
         $staged = $this->uploads.'/'.$pending['id'].'.zip';
-        self::assertTrue($pending['staged']);
         self::assertSame($this->clock->now()->getTimestamp() + 1800, $pending['expires']);
         self::assertSame($staged, $this->reviews->useArchive($pending, static fn (string $path): string => $path));
 
@@ -114,21 +113,5 @@ final class RestoreReviewArchivesTest extends KernelTestCase
         }
         self::assertSame(1, $this->reviews->prune());
         self::assertFileDoesNotExist($active);
-    }
-
-    public function testExistingSessionCanStillUseAndDiscardItsLegacyArchive(): void
-    {
-        $id = str_repeat('a', 32);
-        $legacy = $this->root.'/archives/'.$id.'.zip';
-        $this->files->dumpFile($legacy, 'legacy archive');
-        $pending = [
-            'id' => $id, 'hash' => hash('sha256', 'legacy archive'), 'review' => [],
-            'expires' => $this->clock->now()->getTimestamp() + 1800,
-        ];
-
-        self::assertSame($legacy, $this->reviews->useArchive($pending, static fn (string $path): string => $path));
-        $this->reviews->discard($pending);
-        $this->reviews->discard($pending);
-        self::assertFileDoesNotExist($legacy);
     }
 }

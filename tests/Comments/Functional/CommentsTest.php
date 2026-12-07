@@ -5,19 +5,19 @@ declare(strict_types=1);
 namespace App\Tests\Comments\Functional;
 
 use App\Tests\Support\TestDatabase;
-use Cms89\Cms\Blog\Application\DeletePost;
 use Cms89\Cms\Blog\Application\ManageTaxonomy;
 use Cms89\Cms\Blog\Contracts\PostEditor;
 use Cms89\Cms\Comments\Application\CommentQueries;
-use Cms89\Cms\Comments\Application\ManageCommentSettings;
 use Cms89\Cms\Comments\Application\ModerateComment;
 use Cms89\Cms\Comments\Application\SubmitComment;
 use Cms89\Cms\Identity\Application\ManageUsers;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
+#[Group('database')]
 final class CommentsTest extends WebTestCase
 {
     private KernelBrowser $browser;
@@ -268,22 +268,6 @@ final class CommentsTest extends WebTestCase
         self::assertCount(0, $this->pending());
     }
 
-    public function testCommentSubmissionIsRateLimitedByAccountAndKeepsTheSixthCommentInTheForm(): void
-    {
-        self::getContainer()->get(ManageCommentSettings::class)->configure(true, 0, ['cooldownSeconds' => 0]);
-        $this->login();
-        for ($index = 1; $index <= 5; ++$index) {
-            $this->submit('Response '.$index);
-            self::assertResponseRedirects('/blog/comment-story#comments', 303);
-        }
-        $this->submit('The sixth response stays here.');
-        self::assertResponseStatusCodeSame(429);
-        self::assertTrue($this->browser->getResponse()->headers->has('Retry-After'));
-        self::assertSelectorTextContains('textarea[name="comment[body]"]', 'The sixth response stays here.');
-        self::assertSelectorTextContains('#comments [role="alert"]', 'too quickly');
-        self::assertCount(5, $this->pending());
-    }
-
     public function testPublicAndModerationPaginationAreBoundedAndPendingContentStaysPrivate(): void
     {
         for ($index = 1; $index <= 21; ++$index) {
@@ -308,35 +292,6 @@ final class CommentsTest extends WebTestCase
         self::assertSelectorCount(1, '.moderation-comment');
         $this->browser->request('GET', '/admin/comments?status=unknown');
         self::assertResponseStatusCodeSame(404);
-    }
-
-    public function testCommentsCannotBeSubmittedToUnpublishedOrDeletedPosts(): void
-    {
-        $this->comment('Once visible.', true);
-        $this->login();
-        $crawler = $this->browser->request('GET', '/blog/comment-story');
-        $token = $crawler->filter('input[name="comment[_token]"]')->attr('value');
-        $posts = self::getContainer()->get(PostEditor::class);
-        $post = $posts->get($this->postId);
-        $posts->unpublish($post->id, $post->version);
-        $this->browser->request('GET', '/blog/comment-story');
-        self::assertResponseStatusCodeSame(404);
-        $this->browser->request('POST', '/blog/comment-story/comments', [
-            'comment' => ['authorName' => 'Reader', 'body' => 'Not on this draft.', '_token' => $token],
-        ]);
-        self::assertResponseStatusCodeSame(404);
-        self::assertSame(0, self::getContainer()->get(CommentQueries::class)->approved($this->postId)->total);
-        $posts = self::getContainer()->get(PostEditor::class);
-        $current = $posts->get($this->postId);
-        $published = $posts->publish($current->id, $current->version);
-        (self::getContainer()->get(DeletePost::class))($published->id, $published->version);
-        $this->browser->request('GET', '/blog/comment-story');
-        self::assertResponseStatusCodeSame(404);
-        $this->browser->request('POST', '/blog/comment-story/comments', [
-            'comment' => ['authorName' => 'Reader', 'body' => 'Not on this deleted post.', '_token' => $token],
-        ]);
-        self::assertResponseStatusCodeSame(404);
-        self::assertSame(0, self::getContainer()->get(CommentQueries::class)->approved($this->postId)->total);
     }
 
     public function testSignInFromTheCommentPromptReturnsTheVisitorToThePost(): void

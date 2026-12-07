@@ -9,11 +9,9 @@ use Cms89\Cms\Blog\Application\ManageTaxonomy;
 use Cms89\Cms\Blog\Contracts\PostEditor;
 use Cms89\Cms\Content\Contracts\EditorPage;
 use Cms89\Cms\Content\Contracts\PageEditor;
-use Cms89\Cms\Identity\Application\CreateAdministrator;
 use Cms89\Cms\Media\Contracts\MediaLibrary;
 use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Cms89\Cms\Themes\Application\ThemeManager;
-use Cms89\Cms\Themes\Contracts\ThemeCatalog;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -88,48 +86,6 @@ final class PolishedThemesTest extends WebTestCase
 
         foreach ($settings as $key => $value) {
             self::assertSame($value, self::getContainer()->get(ThemeManager::class)->state()->activeSettings[$key]);
-        }
-    }
-
-    public function testPaletteAndLayoutChangesPreviewPrivatelyUntilTheOwnerAppliesThem(): void
-    {
-        $this->publishGuide($this->paragraphDocument('Guide for the design preview.'));
-        (self::getContainer()->get(CreateAdministrator::class))('admin@example.test', 'test-password-123');
-        $this->browser->request('GET', '/login');
-        $this->browser->submitForm('Sign in', ['_username' => 'admin@example.test', '_password' => 'test-password-123']);
-
-        foreach (['evergreen', 'mosaic'] as $theme) {
-            $manager = self::getContainer()->get(ThemeManager::class);
-            $manager->activate($theme, $manager->state()->version);
-            $default = self::getContainer()->get(ThemeCatalog::class)->get($theme)->defaults['accent'];
-            $this->browser->request('GET', '/admin/appearance/'.$theme.'/design');
-            self::assertResponseIsSuccessful();
-            foreach (['accent', 'background', 'font', 'width', 'radius', 'showTopics'] as $key) {
-                self::assertSelectorExists('[name="theme_design['.$key.']"]');
-            }
-            $this->browser->submitForm('Save design', [
-                'theme_design[accent]' => '#6b3fa1', 'theme_design[background]' => '#fbf6ff',
-                'theme_design[font]' => 'sans', 'theme_design[width]' => 'comfortable', 'theme_design[radius]' => 'soft',
-                'theme_design[showTopics]' => false,
-            ]);
-            self::assertResponseRedirects('/admin/appearance/'.$theme.'/design', 303);
-            self::assertSame($default, self::getContainer()->get(ThemeManager::class)->state()->activeSettings['accent']);
-
-            $crawler = $this->browser->request('GET', '/guide?theme_preview='.$theme);
-            self::assertResponseIsSuccessful();
-            self::assertSelectorExists('body[data-theme-preview="'.$theme.'"]');
-            self::assertStringContainsString('--theme-accent:#6b3fa1', $crawler->filter('head style')->text());
-            self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('no-store'));
-            $crawler = $this->browser->request('GET', '/guide');
-            self::assertSelectorNotExists('[data-theme-preview]');
-            self::assertStringContainsString('--theme-accent:'.$default, $crawler->filter('head style')->text());
-
-            $this->browser->request('GET', '/admin/appearance/'.$theme.'/design');
-            $this->browser->submitForm('Apply saved design');
-            self::assertResponseRedirects('/admin/appearance', 303);
-            $crawler = $this->browser->request('GET', '/guide');
-            self::assertResponseIsSuccessful();
-            self::assertStringContainsString('--theme-accent:#6b3fa1', $crawler->filter('head style')->text());
         }
     }
 

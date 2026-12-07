@@ -78,12 +78,16 @@ resets only empty those tables, which is about 100 times faster on SQLite and
 a database named after it with a `_test` suffix (create it once with
 `php bin/console doctrine:database:create --env=test`), and TestDatabase refuses
 any other name. Run PHP suites serially; separate PHP test processes must not reset
-that same database concurrently. Migration and overlapping-writer tests use
+that same database concurrently. Migration, overlapping-writer and plugin tests use
 isolated temporary SQLite databases. Migrations written after the December 2026
 baselines run on every supported database, so check new ones on SQLite and
 PostgreSQL (the CI job does); use `$this->platform` for statements that differ.
-Migration coverage includes fresh installs, legacy snapshot preservation, and
-indexed draft/published media references.
+Migration tests check that a fresh install reaches the current mappings; keep a
+data-upgrade test only until every site that could still run that migration has.
+Tests whose queries could behave differently on another database (search,
+sorting, pagination, counts, time zones, backups) carry `#[Group('database')]`.
+The CI PostgreSQL job runs only that group (`vendor/bin/phpunit --group database`);
+tag a new test with it when it reads the shared test database that way.
 Credential storage is also checked with PHP opcode caching enabled, protecting
 immediate key replacement/removal even when timestamp validation is disabled.
 
