@@ -26,8 +26,8 @@ Re-enabling restores the feature with its prior configuration.
 
 New plugins start disabled. The list explains unsupported API versions and
 missing/disabled dependencies. Disable enabled dependents before their required
-plugin. There is no uninstall or data-deletion UI: package removal is a separate
-deployment change requiring a content/data migration plan.
+plugin. There is no uninstall or data-deletion UI: removing a package is a deployment
+change, described in [Removing a plugin](../../README.md#removing-a-plugin).
 
 ## Upgrading from plugin API 2
 
@@ -101,7 +101,9 @@ Bundled plugins use the same layers as the core modules, and Deptrac checks them
 
 - **Domain** holds entities, value objects and repository interfaces, with no
   Doctrine or Symfony code beyond Validator constraints. Doctrine maps the
-  entities from `config/doctrine/*.orm.xml`.
+  entities from `config/doctrine/*.orm.xml`, under a mapping named after the
+  bundle (`$this->getName()`) so hosts that keep Doctrine's `auto_mapping: true`
+  do not map those files a second time.
 - **Application** holds use cases, and the ports that Infrastructure implements
   (`AiReviewer`, `PhotoStorage`, Directory's `UnitOfWork`).
 - **Infrastructure** implements them with Doctrine, the filesystem or a mailer,
