@@ -22,7 +22,15 @@ Homepage content is normal editable sections and columns in Pages:
 
 Secondary pages can use the same first Accent section and two-column pattern for
 a balanced introduction. The oversized cover choice applies only to the homepage.
-The standalone contact form uses a split introduction/form layout and stacks on
+An introduction image fills its column in a cropped 4:3 frame; give it a width in
+the editor, such as for a small portrait, and it keeps that width and its own
+shape instead of being enlarged.
+
+Small details work the same on every page: buttons placed one after another sit
+on one row, a first paragraph holding only gray text becomes a small uppercase
+label above the heading, and linked headings stay unstyled until hover, with an
+arrow when they lead to another site. When breadcrumbs are shown, they replace
+the separate back link. The standalone contact form uses a split introduction/form layout and stacks on
 phones. Its heading and introduction stay editable in the Contact form plugin;
 the direct email link comes from the site identity.
 
