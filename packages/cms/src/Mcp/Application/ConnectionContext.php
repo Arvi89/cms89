@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace Cms89\Cms\Mcp\Application;
 
-/** Transport adapters bind an authenticated connection; tools never choose their identity. */
-final class ConnectionContext
+use Symfony\Contracts\Service\ResetInterface;
+
+/**
+ * Transport adapters bind an authenticated connection; tools never choose their identity.
+ * Over HTTP the binding lasts one request, including in long-running workers.
+ */
+final class ConnectionContext implements ResetInterface
 {
     private ?string $id = null;
 
@@ -22,5 +27,10 @@ final class ConnectionContext
     public function clear(): void
     {
         $this->id = null;
+    }
+
+    public function reset(): void
+    {
+        $this->clear();
     }
 }

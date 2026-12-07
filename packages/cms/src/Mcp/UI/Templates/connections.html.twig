@@ -2,27 +2,45 @@
 {% block title %}AI connections · CMS89{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{{ asset('bundles/cms89cms/mcp-connections.css') }}">{% endblock %}
 {% block body %}
-<div class="page-heading"><div><h1>AI connections</h1><p class="muted">Connect a local desktop or editor client. Each connection uses your editor account and only the access you choose.</p></div></div>
-{% if created %}
-<section class="settings-panel" aria-label="New AI connection"><h2>Connection created</h2><p>Copy the setup for your client below: it already contains this connection’s token. The token is shown only on this page.</p>
-<label for="mcp-new-token">Token for {{ created.connection.name }}</label><input id="mcp-new-token" data-mcp-token type="password" readonly value="{{ created.token }}" autocomplete="off" spellcheck="false" aria-describedby="mcp-token-help">
-<p id="mcp-token-help" class="microcopy">For a client not listed below, select the field and copy its complete value. Anyone with this token can use the permissions you granted until it expires or you revoke it.</p>
-<p><a class="button button-secondary button-small" href="{{ path('admin_mcp_connections') }}">Done</a></p>
-<p class="microcopy">Expires {{ created.connection.expiresAt|date('M j, Y, H:i') }}. Changes to your account also invalidate the connection.</p></section>
+<div class="page-heading"><div><h1>AI connections</h1><p class="muted">Let an AI app such as Claude read your site and write drafts for you. It works as you, with only the access you allow, and never publishes.</p></div></div>
+
+<section class="settings-panel mcp-configurations mcp-connect" aria-labelledby="mcp-connect-heading">
+<h2 id="mcp-connect-heading">Connect an AI app</h2>
+{% if notice == 'setup' %}<p class="notice notice-warning" data-mcp-notice>Connecting AI apps isn’t switched on for this site yet. Whoever installed it needs to add the “mcp” firewall to config/packages/security.yaml, as the <a href="https://github.com/getcms89/cms89/blob/main/packages/cms/UPGRADE.md">upgrade guide</a> explains.{% if clients %} Until then, apps on this computer can use “Connect with a token” below.{% endif %}</p>
+{% elseif notice == 'local' %}<p class="notice notice-warning" data-mcp-notice>This site runs on this computer, so Claude on the web and on phones can’t reach it. Apps on this computer can. For Claude Desktop, use “Connect with a token” below.</p>
+{% elseif notice == 'https' %}<p class="notice notice-warning" data-mcp-notice>This site doesn’t use HTTPS yet, so Claude and most AI apps won’t connect. Turn on HTTPS for the site first.</p>{% endif %}
+{% if apps %}
+<label for="mcp-address">Paste this address into your AI app</label>
+<div class="mcp-copy-actions mcp-address"><input id="mcp-address" type="text" readonly value="{{ address }}" spellcheck="false"><button class="button button-small" type="button" data-mcp-copy="mcp-address">Copy</button><span role="status" aria-live="polite"></span></div>
+<p class="microcopy">No password or key needed: the app opens this site, and you sign in and choose what it may do.</p>
+{% for app in apps %}<details data-mcp-app="{{ app.id }}"{% if loop.first and not created %} open{% endif %}><summary>{{ app.name }}</summary>
+<ol class="mcp-steps">{% for step in app.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+{% if app.code %}<pre class="code-example" id="mcp-app-{{ app.id }}" tabindex="0">{{ app.code }}</pre><div class="mcp-copy-actions"><button class="button button-secondary button-small" type="button" data-mcp-copy="mcp-app-{{ app.id }}" aria-label="Copy setup for {{ app.name }}">Copy</button><span role="status" aria-live="polite"></span></div>{% endif %}
+{% if app.note %}<p class="microcopy">{{ app.note }}</p>{% endif %}</details>{% endfor %}
 {% endif %}
-{% if not created %}<section class="settings-panel"><h2>Create a connection</h2>{{ form_start(form) }}{{ form_errors(form) }}{{ form_row(form.name) }}{{ form_row(form.permissions) }}{{ form_row(form.days) }}{{ form_row(form.create) }}{{ form_end(form) }}</section>{% endif %}
-<section class="settings-panel mcp-configurations"><h2>Connect your client</h2><p>{% if created %}Open your client below and copy its setup.{% else %}Create a connection first: its setup then appears here with the token filled in.{% endif %} Each one already has this site’s paths and environment.</p>
-{% for client in clients %}<details data-mcp-client="{{ client.id }}"{% if created and loop.first %} open{% endif %}><summary>{{ client.name }}</summary>
-<p class="microcopy">{{ client.instructions }}</p>
-<pre class="code-example" id="mcp-configuration-{{ client.id }}" tabindex="0">{{ client.code }}</pre><div class="mcp-copy-actions"><button class="button button-secondary button-small" type="button" data-mcp-copy="mcp-configuration-{{ client.id }}" aria-label="Copy setup for {{ client.name }}">Copy</button><span role="status" aria-live="polite"></span></div></details>{% endfor %}
-<p class="microcopy">Then ask the assistant to read <code>cms://editor-guide</code>. It can read content and save drafts; publishing stays with you. No Node server or background worker is needed. <a href="https://github.com/getcms89/cms89/blob/main/docs/mcp.md">Setup guide</a></p></section>
+</section>
 
 <section class="library mcp-library" aria-label="Your AI connections">
 <div class="library-toolbar"><h2>Your connections</h2></div>
 {% if items %}<div class="table-wrap" tabindex="0" role="region" aria-label="AI connections table"><table><thead><tr><th scope="col">Connection</th><th scope="col">Access</th><th scope="col">Status</th><th scope="col">Last used</th><th scope="col"></th></tr></thead><tbody>
-{% for item in items %}<tr><td><strong>{{ item.name }}</strong><small>Expires {{ item.expiresAt|date('M j, Y, H:i') }}</small></td><td>{{ 'preview' in item.scopes ? 'Drafts & previews' : ('draft' in item.scopes ? 'Read & edit drafts' : 'Read only') }}</td><td>{{ item.revokedAt ? 'Revoked' : (item.expiresAt <= date() ? 'Expired' : (item.ownerVersion != accountVersion ? 'Account changed' : 'Active')) }}</td><td>{{ item.lastUsedAt ? item.lastUsedAt|date('M j, Y, H:i') : 'Never' }}</td><td>{% if not item.revokedAt and item.expiresAt > date() %}<form action="{{ path('admin_mcp_revoke',{id:item.id}) }}" method="post"><input type="hidden" name="_token" value="{{ csrf_token('revoke_mcp_'~item.id) }}"><button type="submit" class="button button-secondary button-small" aria-label="Revoke {{ item.name }}">Revoke<span class="sr-only"> {{ item.name }}</span></button></form>{% endif %}</td></tr>{% endfor %}
-</tbody></table></div>{% else %}<div class="empty-state"><h2>No connected assistants yet.</h2><p>Create a connection above, then add it to your desktop client.</p></div>{% endif %}
+{% for item in items %}<tr><td><strong>{{ item.name }}</strong><small>{{ item.clientId ? 'Signed in' : 'Token' }} · Expires {{ item.expiresAt|date('M j, Y, H:i') }}</small></td><td>{{ 'preview' in item.scopes ? 'Drafts & previews' : ('draft' in item.scopes ? 'Read & edit drafts' : 'Read only') }}</td><td>{{ item.revokedAt ? 'Revoked' : (item.expiresAt <= date() ? 'Expired' : (item.ownerVersion != accountVersion ? 'Account changed' : 'Active')) }}</td><td>{{ item.lastUsedAt ? item.lastUsedAt|date('M j, Y, H:i') : 'Never' }}</td><td>{% if not item.revokedAt and item.expiresAt > date() %}<form action="{{ path('admin_mcp_revoke',{id:item.id}) }}" method="post"><input type="hidden" name="_token" value="{{ csrf_token('revoke_mcp_'~item.id) }}"><button type="submit" class="button button-secondary button-small" aria-label="Revoke {{ item.name }}">Revoke<span class="sr-only"> {{ item.name }}</span></button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty-state"><h2>No connected apps yet.</h2><p>{{ apps ? 'Paste the address above into your AI app and sign in when it asks.' : 'Apps you connect appear here.' }}</p></div>{% endif %}
 </section>
+
+{% if clients %}<details id="connect-with-token" class="settings-panel mcp-configurations mcp-advanced" data-mcp-advanced{% if created or form.vars.submitted %} open{% endif %}><summary><h2>Connect with a token</h2></summary>
+{% if created %}
+<p class="notice" role="status" data-mcp-created>Token created for {{ created.connection.name }}. Copy the setup for your app below: the token is already in it, and this is the only time it’s shown.</p>
+{% for client in clients %}<details data-mcp-client="{{ client.id }}"{% if loop.first %} open{% endif %}><summary>{{ client.name }}</summary>
+<p class="microcopy">{{ client.instructions }}</p>
+<pre class="code-example" id="mcp-configuration-{{ client.id }}" tabindex="0">{{ client.code }}</pre><div class="mcp-copy-actions"><button class="button button-secondary button-small" type="button" data-mcp-copy="mcp-configuration-{{ client.id }}" aria-label="Copy setup for {{ client.name }}">Copy</button><span role="status" aria-live="polite"></span></div></details>{% endfor %}
+<p class="microcopy">Anyone with this token can use the access you granted until it expires on {{ created.connection.expiresAt|date('M j, Y') }} or you revoke it.</p>
+<p><a class="button button-secondary button-small" href="{{ path('admin_mcp_connections') }}">Done</a></p>
+{% else %}
+<p>For an app that can’t sign in. You create a token, then copy the setup for your app.</p>
+{{ form_start(form, {action: path('admin_mcp_connections') ~ '#connect-with-token'}) }}{{ form_errors(form) }}{{ form_row(form.name) }}{{ form_row(form.permissions) }}{{ form_row(form.days) }}{{ form_row(form.create) }}{{ form_end(form) }}
+{% endif %}
+</details>{% endif %}
+
 {% if actions %}<section class="library mcp-library" aria-label="AI activity"><div class="library-toolbar"><h2>Recent activity</h2><p class="microcopy">Successful draft changes and preview actions. Draft edits also appear in revision history under your account.</p></div><div class="table-wrap" tabindex="0" role="region" aria-label="AI activity table"><table><thead><tr><th scope="col">Connection</th><th scope="col">Action</th><th scope="col">Content</th><th scope="col">When</th></tr></thead><tbody>
 {% for action in actions %}<tr><td>{{ names[action.connectionId]|default('Previous connection') }}</td><td>{{ action.tool|replace({'_':' '})|capitalize }}</td><td>{% if action.result.id|default(null) and action.result.type|default(null) in ['page','post'] %}<a href="{{ path(action.result.type=='page'?'admin_editor_edit':'admin_post_editor_edit',{id:action.result.id}) }}">{{ action.result.title|default(action.result.type|capitalize) }}{% if action.result.version|default(null) %} · v{{ action.result.version }}{% endif %}</a>{% endif %}</td><td>{{ action.createdAt|date('M j, Y, H:i') }}</td></tr>{% endfor %}
 </tbody></table></div></section>{% endif %}

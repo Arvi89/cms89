@@ -38,3 +38,62 @@
 .mcp-library .table-wrap {
     position: relative;
 }
+.mcp-address input {
+    flex: 1 1 260px;
+    min-width: 0;
+    font-family: var(--font-mono, ui-monospace, monospace);
+}
+.mcp-steps {
+    margin: 10px 0;
+    padding-left: 1.4em;
+}
+.mcp-steps li + li {
+    margin-top: 4px;
+}
+.mcp-advanced > summary {
+    cursor: pointer;
+    list-style-position: outside;
+}
+.mcp-advanced > summary h2 {
+    display: inline;
+    margin: 0;
+    font-size: 1.05rem;
+}
+.mcp-advanced[open] > summary {
+    margin-bottom: 12px;
+}
+.mcp-connect .notice:last-child {
+    margin-bottom: 0;
+}
+.mcp-consent-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+}
+.mcp-consent fieldset {
+    border: 0;
+    margin: 0 0 16px;
+    padding: 0;
+}
+.mcp-consent #consent_permissions {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0;
+}
+.mcp-consent #consent_permissions input {
+    width: auto;
+    margin: 0;
+}
+.mcp-consent #consent_permissions label {
+    margin: 0;
+    font-weight: 400;
+}
+.mcp-configurations details + p {
+    margin-top: 16px;
+}
+.mcp-advanced {
+    margin-top: 18px;
+}

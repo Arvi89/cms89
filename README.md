@@ -60,4 +60,4 @@ The GitHub Actions workflow runs both check sets and verifies that a clean build
 - [Scheduling and shared previews](docs/publishing.md) · [Content archives and restore](docs/backups.md) · [Post series](docs/series.md)
 - [Theme development](packages/cms/themes/README.md) · [Plugin development](packages/cms/src/Plugins/README.md) · [Public events](packages/cms/src/Plugins/EVENTS.md)
 - [Module boundaries and testing](docs/development.md) · [Reusable editor API](frontend/editor/README.md)
-- [Local MCP connections](docs/mcp.md) · [MCP editing guide](packages/cms/docs/mcp-editor-guide.md)
+- [Connecting AI assistants (MCP)](docs/mcp.md) · [MCP editing guide](packages/cms/docs/mcp-editor-guide.md)

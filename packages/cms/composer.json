@@ -16,7 +16,6 @@
         "mcp"
     ],
     "require": {
-        "php": ">=8.4",
         "ext-ctype": "*",
         "ext-dom": "*",
         "ext-exif": "*",
@@ -25,9 +24,11 @@
         "ext-iconv": "*",
         "ext-mbstring": "*",
         "ext-zip": "*",
+        "php": ">=8.4",
         "doctrine/doctrine-bundle": "^3.3",
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "doctrine/orm": "^3.7",
+        "nyholm/psr7": "^1.8",
         "symfony/ai-anthropic-platform": "^0.15.0",
         "symfony/ai-mistral-platform": "^0.15.0",
         "symfony/ai-open-ai-platform": "^0.15.0",

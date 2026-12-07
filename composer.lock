@@ -12,7 +12,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/ai-moderation",
-                "reference": "0578214393c3f4a327871ff9a76299319ab969c0"
+                "reference": "8df6fe5527538b3096b7e888d659fc9feba355a5"
             },
             "require": {
                 "cms89/plugin-api": "^3.0",
@@ -63,7 +63,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/captcha",
-                "reference": "489cd9ea1fa3f26bceaf30656f690fabdcd0f9c4"
+                "reference": "6bb0833ee8b28355f4df3d6bdaff36fe9c229a3b"
             },
             "require": {
                 "cms89/plugin-api": "^3.0",
@@ -105,7 +105,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/classifieds",
-                "reference": "9beb357230c355793bc3a7e0c4801fc3edc72cd4"
+                "reference": "6a43a4694131b5984f908985c1d488ca08b03d31"
             },
             "require": {
                 "cms89/plugin-api": "^3.0",
@@ -148,7 +148,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/cms",
-                "reference": "e9bbe013974192311b844d359d27a91a8bc62a3c"
+                "reference": "3318f1990caf369c14139ea1deb8a77e95bdd8be"
             },
             "require": {
                 "doctrine/doctrine-bundle": "^3.3",
@@ -162,6 +162,7 @@
                 "ext-iconv": "*",
                 "ext-mbstring": "*",
                 "ext-zip": "*",
+                "nyholm/psr7": "^1.8",
                 "php": ">=8.4",
                 "symfony/ai-anthropic-platform": "^0.15.0",
                 "symfony/ai-mistral-platform": "^0.15.0",
@@ -227,7 +228,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/contact-form",
-                "reference": "723d697e124964e10054b7e624634954a04390c3"
+                "reference": "875a9ce6e74a9bceedd302bd0ec56a56012b7651"
             },
             "require": {
                 "cms89/plugin-api": "^3.0",
@@ -268,7 +269,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/directory",
-                "reference": "7c7640c2f86f58aa8fd3c0f8f67dca7cf4c1497c"
+                "reference": "694e11e1984f32f7f6f9a8f6fc84f97280814bb6"
             },
             "require": {
                 "cms89/plugin-api": "^3.0",
@@ -311,7 +312,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/editorial-review",
-                "reference": "870cc6fb22ed3774065e43bd4ce3ccc4a8060c07"
+                "reference": "c2df1516474dfd6a017794c3ee1dce55be13c2d1"
             },
             "require": {
                 "cms89/plugin-api": "^3.0",
@@ -358,7 +359,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/events",
-                "reference": "d4987c8f5c213a941bc06dee790040eefc88932d"
+                "reference": "c3761b736a57de5844b5af71572dbeacb0f0bdcf"
             },
             "require": {
                 "cms89/plugin-api": "^3.0",
@@ -1674,6 +1675,84 @@
                 "source": "https://github.com/modelcontextprotocol/php-sdk/tree/v0.9.0"
             },
             "time": "2026-10-18T14:29:29+00:00"
+        },
+        {
+            "name": "nyholm/psr7",
+            "version": "1.8.3",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Nyholm/psr7.git",
+                "reference": "26c1581611614447a5ff753a450390a23f3e323e"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Nyholm/psr7/zipball/26c1581611614447a5ff753a450390a23f3e323e",
+                "reference": "26c1581611614447a5ff753a450390a23f3e323e",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=7.2",
+                "psr/http-factory": "^1.0",
+                "psr/http-message": "^1.1 || ^2.0"
+            },
+            "provide": {
+                "php-http/message-factory-implementation": "1.0",
+                "psr/http-factory-implementation": "1.0",
+                "psr/http-message-implementation": "1.0"
+            },
+            "require-dev": {
+                "http-interop/http-factory-tests": "^0.9",
+                "php-http/message-factory": "^1.0",
+                "php-http/psr7-integration-tests": "^1.0",
+                "phpunit/phpunit": "^7.5 || ^8.5 || ^9.4",
+                "symfony/error-handler": "^4.4"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "1.8-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Nyholm\\Psr7\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Tobias Nyholm",
+                    "email": "tobias.nyholm@gmail.com"
+                },
+                {
+                    "name": "Martijn van der Ven",
+                    "email": "martijn@vanderven.se"
+                }
+            ],
+            "description": "A fast PHP7 implementation of PSR-7",
+            "homepage": "https://tnyholm.se",
+            "keywords": [
+                "psr-17",
+                "psr-7"
+            ],
+            "support": {
+                "issues": "https://github.com/Nyholm/psr7/issues",
+                "source": "https://github.com/Nyholm/psr7/tree/1.8.3"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/Zegnat",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nyholm",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-11-26T08:19:16+00:00"
         },
         {
             "name": "opis/json-schema",
