@@ -71,7 +71,10 @@ Functional tests share the disposable `var/data_test.db` database through
 tests/Support/TestDatabase.php, which verifies its resolved project path before
 resetting it. The test environment turns off SQLite's disk syncs and keeps its
 journal in memory (tests/Support/UnsyncedSqliteMiddleware.php): the file is
-rebuilt for every test, and waiting for the disk took about half of the run. With a PostgreSQL or MySQL `DATABASE_URL`, the test environment uses
+written for every test, and waiting for the disk took about half of the run.
+The first reset of a run rebuilds the schema from the current mappings; later
+resets only empty those tables, which is about 100 times faster on SQLite and
+10 times faster on PostgreSQL. MySQL still rebuilds for every test. With a PostgreSQL or MySQL `DATABASE_URL`, the test environment uses
 a database named after it with a `_test` suffix (create it once with
 `php bin/console doctrine:database:create --env=test`), and TestDatabase refuses
 any other name. Run PHP suites serially; separate PHP test processes must not reset
