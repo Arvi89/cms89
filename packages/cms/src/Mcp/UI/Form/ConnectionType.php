@@ -18,6 +18,6 @@ final class ConnectionType extends AbstractType
         $builder->add('name', TextType::class, ['label' => 'Connection name', 'help' => 'For example, My desktop assistant. This name appears in the activity log.', 'attr' => ['maxlength' => 100, 'autocomplete' => 'off'], 'constraints' => [new Assert\NotBlank(), new Assert\Length(max: 100)]])
             ->add('permissions', ChoiceType::class, ['label' => 'Access', 'choices' => ['Read only' => 'read', 'Read and edit drafts' => 'draft', 'Read, edit drafts and share previews' => 'preview'], 'data' => 'read', 'help' => 'Shared previews can be read by anyone with the link. Publishing is unavailable through this integration.'])
             ->add('days', ChoiceType::class, ['label' => 'Expires after', 'choices' => ['1 day' => 1, '7 days' => 7, '30 days' => 30, '90 days' => 90, '6 months' => 182, '1 year' => 365], 'data' => 90, 'help' => 'You can revoke it at any time. Any change to your account also ends it.'])
-            ->add('create', SubmitType::class, ['label' => 'Create connection', 'attr' => ['class' => 'button']]);
+            ->add('create', SubmitType::class, ['label' => 'Create token', 'attr' => ['class' => 'button']]);
     }
 }

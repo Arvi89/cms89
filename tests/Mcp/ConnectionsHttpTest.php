@@ -8,7 +8,6 @@ use App\Tests\Support\TestDatabase;
 use Cms89\Cms\Identity\Application\CreateAdministrator;
 use Cms89\Cms\Identity\Application\ManageUsers;
 use Cms89\Cms\Mcp\Application\Connections;
-use Cms89\Cms\Mcp\UI\ClientSetup;
 use Cms89\Cms\Shared\Error\UserFacingError;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -28,41 +27,39 @@ final class ConnectionsHttpTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[aria-current="page"][href="/admin/connections"]');
         // Signing in is the main way: one address, no token, the first app's steps already open.
+        // The test site runs on localhost, which Claude cannot reach from the internet, so it is not offered.
         $page = $browser->getCrawler();
         self::assertSame('http://localhost/mcp', $page->filter('#mcp-address')->attr('value'));
-        self::assertSame(['claude', 'claude-code', 'cursor', 'vscode', 'other'], $page->filter('[data-mcp-app]')->each(static fn ($app): string => $app->attr('data-mcp-app')));
-        self::assertCount(1, $page->filter('[data-mcp-app="claude"][open]'));
-        self::assertSelectorTextContains('[data-mcp-app="claude"]', 'Add custom connector');
+        self::assertSame(['claude-code', 'cursor', 'vscode', 'other'], $page->filter('[data-mcp-app]')->each(static fn ($app): string => $app->attr('data-mcp-app')));
+        self::assertCount(1, $page->filter('[data-mcp-app="claude-code"][open]'));
         self::assertSame('claude mcp add --transport http --scope user cms89 http://localhost/mcp', $page->filter('#mcp-app-claude-code')->text());
         self::assertSame(['mcpServers' => ['cms89' => ['url' => 'http://localhost/mcp']]], json_decode($page->filter('#mcp-app-cursor')->text(), true, flags: JSON_THROW_ON_ERROR));
         self::assertSame(['servers' => ['cms89' => ['type' => 'http', 'url' => 'http://localhost/mcp']]], json_decode($page->filter('#mcp-app-vscode')->text(), true, flags: JSON_THROW_ON_ERROR));
-        // The test site is on localhost, which Claude's apps cannot reach from the internet.
         self::assertSelectorTextContains('[data-mcp-notice]', 'runs on this computer');
+        // A token is the collapsed fallback; its setups appear once there is a token to put in them.
         self::assertSelectorNotExists('[data-mcp-advanced][open]');
+        self::assertSelectorNotExists('[data-mcp-client]');
         $browser->enableProfiler();
-        $browser->submitForm('Create connection', ['connection[name]' => 'Local assistant', 'connection[permissions]' => 'preview', 'connection[days]' => '7']);
+        $browser->submitForm('Create token', ['connection[name]' => 'Local assistant', 'connection[permissions]' => 'preview', 'connection[days]' => '7']);
         self::assertResponseStatusCodeSame(201);
         self::assertNull($browser->getProfile(), 'One-time credentials must not be kept in a profiler snapshot.');
         self::assertTrue($browser->getResponse()->headers->hasCacheControlDirective('no-store'));
-        $token = $browser->getCrawler()->filter('[data-mcp-token]')->attr('value');
-        self::assertMatchesRegularExpression('/^cms89_mcp_[a-f0-9]{64}$/D', $token);
+        $setup = $browser->getCrawler();
+        self::assertSame(1, preg_match('/^http:\/\/localhost\/mcp\nAuthorization: Bearer (cms89_mcp_[a-f0-9]{64})$/D', $setup->filter('#mcp-configuration-headers')->text(normalizeWhitespace: false), $match));
+        $token = $match[1];
         $connection = self::getContainer()->get(Connections::class)->authenticate($token);
         self::assertSame(['read', 'draft', 'preview'], $connection->scopes);
-        $setup = $browser->getCrawler();
-        self::assertSame(['headers', 'claude-desktop', 'claude-code', 'cursor', 'vscode', 'other'], $setup->filter('[data-mcp-client]')->each(static fn ($client): string => $client->attr('data-mcp-client')));
+        self::assertSelectorTextContains('[data-mcp-created]', 'Local assistant');
+        // On the computer the site runs on, apps can also start the server themselves.
+        self::assertSame(['headers', 'claude-desktop', 'other'], $setup->filter('[data-mcp-client]')->each(static fn ($client): string => $client->attr('data-mcp-client')));
         self::assertCount(1, $setup->filter('[data-mcp-advanced][open]'));
         self::assertCount(1, $setup->filter('[data-mcp-client="headers"][open]'));
-        self::assertSame("http://localhost/mcp\nAuthorization: Bearer ".$token, $setup->filter('#mcp-configuration-headers')->text(normalizeWhitespace: false));
         self::assertStringContainsString('"CMS_MCP_TOKEN": "'.$token.'"', $setup->filter('#mcp-configuration-claude-desktop')->text());
-        self::assertStringContainsString('claude mcp add --transport stdio --scope user --env CMS_MCP_TOKEN='.$token.' cms89 -- ', $setup->filter('#mcp-configuration-claude-code')->text());
-        self::assertStringContainsString('mcp:server cms --env=test --no-debug', $setup->filter('#mcp-configuration-claude-code')->text());
-        self::assertSame('stdio', json_decode($setup->filter('#mcp-configuration-vscode')->text(), true, flags: JSON_THROW_ON_ERROR)['servers']['cms89']['type']);
-        self::assertSelectorExists('a[href="https://github.com/getcms89/cms89/blob/main/docs/mcp.md"]');
+        self::assertStringContainsString('mcp:server', $setup->filter('#mcp-configuration-other')->text());
+        self::assertStringContainsString('--env=test', $setup->filter('#mcp-configuration-other')->text());
         $browser->request('GET', '/admin/connections');
-        self::assertSelectorNotExists('[data-mcp-token]');
         self::assertStringNotContainsString($token, $browser->getResponse()->getContent());
-        self::assertSelectorTextContains('#mcp-configuration-other', ClientSetup::PLACEHOLDER);
-        self::assertSelectorNotExists('[data-mcp-client][open]');
+        self::assertSelectorNotExists('[data-mcp-client]');
         $browser->request('POST', '/admin/connections/'.$connection->id.'/revoke', ['_token' => 'bad']);
         self::assertResponseStatusCodeSame(403);
         $browser->request('GET', '/admin/connections');
@@ -72,6 +69,28 @@ final class ConnectionsHttpTest extends WebTestCase
         self::assertSelectorTextContains('[aria-label="Your AI connections"]', 'Revoked');
         $this->expectException(UserFacingError::class);
         self::getContainer()->get(Connections::class)->authenticate($token);
+    }
+
+    public function testAPublicSiteOffersClaudeAndOnlySetupsThatWorkFromAnotherComputer(): void
+    {
+        $browser = self::createClient(server: ['HTTP_HOST' => 'cms.example', 'HTTPS' => 'on']);
+        TestDatabase::reset(self::getContainer()->get(EntityManagerInterface::class));
+        self::getContainer()->get(ManageUsers::class)->create('public@mcp.test', 'test-password-123', 'editor');
+        $browser->request('GET', '/login');
+        $browser->submitForm('Sign in', ['_username' => 'public@mcp.test', '_password' => 'test-password-123']);
+        $browser->request('GET', '/admin/connections');
+        self::assertResponseIsSuccessful();
+        $page = $browser->getCrawler();
+        self::assertSame('https://cms.example/mcp', $page->filter('#mcp-address')->attr('value'));
+        self::assertSelectorNotExists('[data-mcp-notice]');
+        self::assertSame(['claude', 'claude-code', 'cursor', 'vscode', 'other'], $page->filter('[data-mcp-app]')->each(static fn ($app): string => $app->attr('data-mcp-app')));
+        self::assertCount(1, $page->filter('[data-mcp-app="claude"][open]'));
+        self::assertSelectorTextContains('[data-mcp-app="claude"]', 'Add custom connector');
+        // Paths on the server mean nothing on the editor's computer, so only the header setup is offered.
+        $browser->submitForm('Create token', ['connection[name]' => 'Remote app', 'connection[permissions]' => 'read']);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(['headers'], $browser->getCrawler()->filter('[data-mcp-client]')->each(static fn ($client): string => $client->attr('data-mcp-client')));
+        self::assertStringNotContainsString('mcp:server', $browser->getResponse()->getContent());
     }
 
     public function testVisitorsCannotCreateConnectionsAndOneEditorCannotRevokeAnothersConnection(): void

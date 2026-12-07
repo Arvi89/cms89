@@ -19,7 +19,7 @@ final class Version20261208120000 extends AbstractMigration
     private const array SQL = [
         SQLitePlatform::class => [
             'CREATE TABLE mcp_clients (id VARCHAR(32) NOT NULL, name VARCHAR(100) NOT NULL, redirect_uris CLOB NOT NULL, created_at DATETIME NOT NULL, authorized_at DATETIME DEFAULT NULL, PRIMARY KEY (id))',
-            'CREATE TABLE mcp_authorization_codes (hash VARCHAR(64) NOT NULL, client_id VARCHAR(32) NOT NULL, owner_id VARCHAR(32) NOT NULL, redirect_uri VARCHAR(2000) NOT NULL, challenge VARCHAR(43) NOT NULL, scopes CLOB NOT NULL, days INTEGER NOT NULL, site_url VARCHAR(512) NOT NULL, created_at DATETIME NOT NULL, expires_at DATETIME NOT NULL, used_at DATETIME DEFAULT NULL, connection_id VARCHAR(32) DEFAULT NULL, PRIMARY KEY (hash))',
+            'CREATE TABLE mcp_authorization_codes (hash VARCHAR(64) NOT NULL, client_id VARCHAR(32) NOT NULL, owner_id VARCHAR(32) NOT NULL, redirect_uri VARCHAR(2000) NOT NULL, challenge VARCHAR(43) NOT NULL, scopes CLOB NOT NULL, site_url VARCHAR(512) NOT NULL, created_at DATETIME NOT NULL, expires_at DATETIME NOT NULL, used_at DATETIME DEFAULT NULL, connection_id VARCHAR(32) DEFAULT NULL, PRIMARY KEY (hash))',
             'ALTER TABLE mcp_connections ADD COLUMN client_id VARCHAR(32) DEFAULT NULL',
             'ALTER TABLE mcp_connections ADD COLUMN refresh_hash VARCHAR(64) DEFAULT NULL',
             'ALTER TABLE mcp_connections ADD COLUMN token_expires_at DATETIME DEFAULT NULL',
@@ -27,7 +27,7 @@ final class Version20261208120000 extends AbstractMigration
         ],
         PostgreSQLPlatform::class => [
             'CREATE TABLE mcp_clients (id VARCHAR(32) NOT NULL, name VARCHAR(100) NOT NULL, redirect_uris JSON NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, authorized_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, PRIMARY KEY (id))',
-            'CREATE TABLE mcp_authorization_codes (hash VARCHAR(64) NOT NULL, client_id VARCHAR(32) NOT NULL, owner_id VARCHAR(32) NOT NULL, redirect_uri VARCHAR(2000) NOT NULL, challenge VARCHAR(43) NOT NULL, scopes JSON NOT NULL, days INT NOT NULL, site_url VARCHAR(512) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, expires_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, used_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, connection_id VARCHAR(32) DEFAULT NULL, PRIMARY KEY (hash))',
+            'CREATE TABLE mcp_authorization_codes (hash VARCHAR(64) NOT NULL, client_id VARCHAR(32) NOT NULL, owner_id VARCHAR(32) NOT NULL, redirect_uri VARCHAR(2000) NOT NULL, challenge VARCHAR(43) NOT NULL, scopes JSON NOT NULL, site_url VARCHAR(512) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, expires_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, used_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, connection_id VARCHAR(32) DEFAULT NULL, PRIMARY KEY (hash))',
             'ALTER TABLE mcp_connections ADD client_id VARCHAR(32) DEFAULT NULL',
             'ALTER TABLE mcp_connections ADD refresh_hash VARCHAR(64) DEFAULT NULL',
             'ALTER TABLE mcp_connections ADD token_expires_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL',
@@ -35,7 +35,7 @@ final class Version20261208120000 extends AbstractMigration
         ],
         AbstractMySQLPlatform::class => [
             'CREATE TABLE mcp_clients (id VARCHAR(32) NOT NULL, name VARCHAR(100) NOT NULL, redirect_uris JSON NOT NULL, created_at DATETIME NOT NULL, authorized_at DATETIME DEFAULT NULL, PRIMARY KEY (id)) DEFAULT CHARACTER SET utf8mb4 COLLATE `utf8mb4_unicode_ci`',
-            'CREATE TABLE mcp_authorization_codes (hash VARCHAR(64) NOT NULL, client_id VARCHAR(32) NOT NULL, owner_id VARCHAR(32) NOT NULL, redirect_uri VARCHAR(2000) NOT NULL, challenge VARCHAR(43) NOT NULL, scopes JSON NOT NULL, days INT NOT NULL, site_url VARCHAR(512) NOT NULL, created_at DATETIME NOT NULL, expires_at DATETIME NOT NULL, used_at DATETIME DEFAULT NULL, connection_id VARCHAR(32) DEFAULT NULL, PRIMARY KEY (hash)) DEFAULT CHARACTER SET utf8mb4 COLLATE `utf8mb4_unicode_ci`',
+            'CREATE TABLE mcp_authorization_codes (hash VARCHAR(64) NOT NULL, client_id VARCHAR(32) NOT NULL, owner_id VARCHAR(32) NOT NULL, redirect_uri VARCHAR(2000) NOT NULL, challenge VARCHAR(43) NOT NULL, scopes JSON NOT NULL, site_url VARCHAR(512) NOT NULL, created_at DATETIME NOT NULL, expires_at DATETIME NOT NULL, used_at DATETIME DEFAULT NULL, connection_id VARCHAR(32) DEFAULT NULL, PRIMARY KEY (hash)) DEFAULT CHARACTER SET utf8mb4 COLLATE `utf8mb4_unicode_ci`',
             'ALTER TABLE mcp_connections ADD client_id VARCHAR(32) DEFAULT NULL, ADD refresh_hash VARCHAR(64) DEFAULT NULL, ADD token_expires_at DATETIME DEFAULT NULL',
             'CREATE UNIQUE INDEX mcp_connection_refresh ON mcp_connections (refresh_hash)',
         ],

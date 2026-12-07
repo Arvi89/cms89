@@ -59,11 +59,11 @@
     margin: 0;
     font-size: 1.05rem;
 }
-.mcp-connect > p:last-child {
-    margin-top: 16px;
-}
 .mcp-advanced[open] > summary {
     margin-bottom: 12px;
+}
+.mcp-connect .notice:last-child {
+    margin-bottom: 0;
 }
 .mcp-consent-actions {
     display: flex;
@@ -90,4 +90,10 @@
 .mcp-consent #consent_permissions label {
     margin: 0;
     font-weight: 400;
+}
+.mcp-configurations details + p {
+    margin-top: 16px;
+}
+.mcp-advanced {
+    margin-top: 18px;
 }

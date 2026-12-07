@@ -16,6 +16,8 @@ final readonly class Connections
     public const int MAX_DAYS = 365;
     /** How long a signed-in app's access token lasts before the app refreshes it. */
     public const int TOKEN_SECONDS = 3600;
+    /** A signed-in app stays connected while it is used, and is disconnected after this many days unused. */
+    public const int SIGNED_IN_DAYS = 90;
 
     public function __construct(
         private McpStore $store,
@@ -46,19 +48,19 @@ final readonly class Connections
      *
      * @return array{connection: Connection, token: string, refreshToken: string}
      */
-    public function open(string $ownerId, string $clientId, string $name, array $scopes, int $days, string $siteUrl): array
+    public function open(string $ownerId, string $clientId, string $name, array $scopes, string $siteUrl): array
     {
         $now = $this->clock->now();
         $token = self::token('cms89_mcp_');
         $refreshToken = self::token('cms89_refresh_');
-        $connection = $this->grant($ownerId, $name, $scopes, $days, $siteUrl, hash('sha256', $token), $clientId);
+        $connection = $this->grant($ownerId, $name, $scopes, self::SIGNED_IN_DAYS, $siteUrl, hash('sha256', $token), $clientId);
         foreach ($this->store->owned($ownerId) as $earlier) {
             if ($clientId === $earlier->clientId && null === $earlier->revokedAt) {
                 $earlier->revoke($now);
                 $this->store->save($earlier);
             }
         }
-        $connection->renew(hash('sha256', $token), hash('sha256', $refreshToken), $now->modify('+'.self::TOKEN_SECONDS.' seconds'));
+        $connection->renew(hash('sha256', $token), hash('sha256', $refreshToken), $now->modify('+'.self::TOKEN_SECONDS.' seconds'), $connection->expiresAt);
         $this->store->save($connection);
 
         return ['connection' => $connection, 'token' => $token, 'refreshToken' => $refreshToken];
@@ -66,7 +68,7 @@ final readonly class Connections
 
     /**
      * Trades a refresh token for a new pair. The old refresh token stops working, so a copied
-     * one is only good until the app's next refresh.
+     * one is only good until the app's next refresh. Refreshing keeps the app connected.
      *
      * @return array{connection: Connection, token: string, refreshToken: string}
      */
@@ -82,7 +84,8 @@ final readonly class Connections
         $this->valid($connection);
         $token = self::token('cms89_mcp_');
         $next = self::token('cms89_refresh_');
-        $connection->renew(hash('sha256', $token), hash('sha256', $next), $this->clock->now()->modify('+'.self::TOKEN_SECONDS.' seconds'));
+        $now = $this->clock->now();
+        $connection->renew(hash('sha256', $token), hash('sha256', $next), $now->modify('+'.self::TOKEN_SECONDS.' seconds'), $now->modify('+'.self::SIGNED_IN_DAYS.' days'));
         if (!$this->store->saveRenewal($connection, $previous)) {
             throw new UserFacingError('This sign-in has ended. Connect the app again.');
         }

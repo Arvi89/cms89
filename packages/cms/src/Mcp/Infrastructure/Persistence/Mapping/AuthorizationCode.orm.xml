@@ -9,7 +9,6 @@
         <field name="redirectUri" type="string" length="2000" column="redirect_uri"/>
         <field name="challenge" type="string" length="43"/>
         <field name="scopes" type="json"/>
-        <field name="days" type="integer"/>
         <field name="siteUrl" type="string" length="512" column="site_url"/>
         <field name="createdAt" type="datetime_immutable" column="created_at"/>
         <field name="expiresAt" type="datetime_immutable" column="expires_at"/>

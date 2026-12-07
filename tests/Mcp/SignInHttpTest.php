@@ -7,6 +7,8 @@ namespace App\Tests\Mcp;
 use App\Tests\Support\TestDatabase;
 use Cms89\Cms\Identity\Application\ManageUsers;
 use Cms89\Cms\Mcp\Application\Connections;
+use Cms89\Cms\Mcp\Domain\Connection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -59,7 +61,7 @@ final class SignInHttpTest extends WebTestCase
         self::assertSelectorTextContains('.mcp-consent', 'claude.ai');
         self::assertSelectorTextContains('.mcp-consent', 'editor@mcp.test');
         self::assertTrue($browser->getResponse()->headers->hasCacheControlDirective('no-store'));
-        $browser->submitForm('Allow', ['consent[permissions]' => 'draft', 'consent[days]' => '30']);
+        $browser->submitForm('Allow', ['consent[permissions]' => 'draft']);
         self::assertResponseStatusCodeSame(303);
         $back = (string) $browser->getResponse()->headers->get('Location');
         self::assertStringStartsWith(self::CALLBACK.'?code=', $back);
@@ -116,8 +118,11 @@ final class SignInHttpTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // Another app's client_id is refused; an app that leaves it out can still refresh.
         self::assertSame('invalid_grant', $this->token($browser, ['grant_type' => 'refresh_token', 'refresh_token' => $renewed['refresh_token'], 'client_id' => str_repeat('b', 32)])['error']);
+        // Using the app keeps it connected: a refresh moves the end of the connection to 90 days away.
+        self::getContainer()->get(EntityManagerInterface::class)->createQuery('UPDATE '.Connection::class.' c SET c.expiresAt = :soon')->setParameter('soon', new \DateTimeImmutable('+1 day'), Types::DATETIME_IMMUTABLE)->execute();
         $renewed = $this->token($browser, ['grant_type' => 'refresh_token', 'refresh_token' => $renewed['refresh_token']]);
         self::assertResponseIsSuccessful();
+        self::assertGreaterThan(new \DateTimeImmutable('+89 days'), self::getContainer()->get(Connections::class)->authenticate($renewed['access_token'])->expiresAt);
 
         // The editor sees one connection named after the app, and can disconnect it.
         $browser->request('GET', '/admin/connections');
@@ -175,7 +180,7 @@ final class SignInHttpTest extends WebTestCase
         $browser->request('GET', '/oauth/authorize?'.http_build_query($request));
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Connect Desktop app to');
-        self::assertSelectorTextContains('.mcp-consent', 'an app on this computer');
+        self::assertSelectorTextContains('.mcp-consent', 'an app on this device');
 
         // An unknown app or return address is shown here, never followed.
         foreach ([['client_id' => str_repeat('a', 32)], ['redirect_uri' => 'https://evil.example/callback'], ['redirect_uri' => 'http://localhost:3118/other']] as $change) {
@@ -187,7 +192,7 @@ final class SignInHttpTest extends WebTestCase
         foreach ([['code_challenge_method' => 'plain'], ['response_type' => 'token'], ['code_challenge' => 'short']] as $change) {
             $browser->request('GET', '/oauth/authorize?'.http_build_query($change + $request));
             self::assertResponseStatusCodeSame(400);
-            self::assertSelectorTextContains('[role="alert"]', 'PKCE S256');
+            self::assertSelectorTextContains('[role="alert"]', 'Try updating the app');
         }
         $browser->request('GET', '/oauth/authorize?'.http_build_query(['resource' => 'https://other.example/mcp'] + $request));
         self::assertResponseStatusCodeSame(400);

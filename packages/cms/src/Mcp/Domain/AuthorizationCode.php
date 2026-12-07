@@ -21,7 +21,6 @@ final class AuthorizationCode
         public private(set) string $redirectUri,
         public private(set) string $challenge,
         public private(set) array $scopes,
-        public private(set) int $days,
         public private(set) string $siteUrl,
         public private(set) \DateTimeImmutable $createdAt,
         public private(set) \DateTimeImmutable $expiresAt,

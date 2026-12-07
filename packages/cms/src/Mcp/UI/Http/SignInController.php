@@ -111,7 +111,7 @@ final class SignInController extends AbstractController
         }
         $back = fn (array $answer): RedirectResponse => new RedirectResponse(self::append($redirect, $answer + ['state' => $query->state, 'iss' => self::issuer($request)]), 303, self::NO_STORE);
         if ('code' !== $query->responseType || 'S256' !== $query->codeChallengeMethod || 1 !== preg_match('/^[A-Za-z0-9_-]{43}$/D', $query->codeChallenge ?? '')) {
-            return $this->problem('This app asked to sign in in a way this site does not support (it needs the authorization code flow with PKCE S256). Try updating the app.', 400);
+            return $this->problem('This app signs in in a way this site doesn’t support. Try updating the app.', 400);
         }
         $resource = $this->generateUrl('_mcp_endpoint_cms', [], UrlGeneratorInterface::ABSOLUTE_URL);
         if (null !== $query->resource && '' !== $query->resource && rtrim($query->resource, '/') !== $resource) {
@@ -137,7 +137,7 @@ final class SignInController extends AbstractController
                     'read' => ['read'], 'draft' => ['read', 'draft'], 'preview' => ['read', 'draft', 'preview'], default => throw $this->createAccessDeniedException(),
                 };
                 try {
-                    $code = $signIn->approve($client, $owner, $redirect, (string) $query->codeChallenge, $scopes, (int) $form->get('days')->getData(), self::issuer($request));
+                    $code = $signIn->approve($client, $owner, $redirect, (string) $query->codeChallenge, $scopes, self::issuer($request));
                 } catch (UserFacingError $error) {
                     return $this->problem($error->getMessage(), 400);
                 }
@@ -212,12 +212,7 @@ final class SignInController extends AbstractController
     private static function destination(string $uri): string
     {
         $parts = parse_url($uri) ?: [];
-        $scheme = strtolower($parts['scheme'] ?? '');
 
-        return match ($scheme) {
-            'https' => strtolower($parts['host'] ?? ''),
-            'http' => 'an app on this computer',
-            default => 'the app on this device that opens '.$scheme.': links',
-        };
+        return 'https' === strtolower($parts['scheme'] ?? '') ? strtolower($parts['host'] ?? '') : 'an app on this device';
     }
 }

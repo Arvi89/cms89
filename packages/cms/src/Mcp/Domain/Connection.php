@@ -44,11 +44,15 @@ final class Connection
         return null === $this->tokenExpiresAt || $this->tokenExpiresAt > $now;
     }
 
-    /** Signed-in apps get a new access token and a new single-use refresh token together. */
-    public function renew(string $tokenHash, string $refreshHash, \DateTimeImmutable $tokenExpiresAt): void
+    /**
+     * Signed-in apps get a new access token and a new single-use refresh token together.
+     * Each renewal also moves the end of the connection, so an app in use stays connected.
+     */
+    public function renew(string $tokenHash, string $refreshHash, \DateTimeImmutable $tokenExpiresAt, \DateTimeImmutable $expiresAt): void
     {
         $this->tokenHash = $tokenHash;
         $this->refreshHash = $refreshHash;
+        $this->expiresAt = max($this->expiresAt, $expiresAt);
         $this->tokenExpiresAt = min($tokenExpiresAt, $this->expiresAt);
     }
 

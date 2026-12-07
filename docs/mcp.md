@@ -13,13 +13,12 @@ contracts. The CMS needs no AI provider key: the assistant brings its own model.
 2. Add it to your assistant:
    - **Claude** (web, desktop and mobile): Customize → Connectors, choose
      **+ Add**, then **Add custom connector**. Paste the address, choose
-     **Continue**, then **Add**, then **Connect**. Free plans can add one custom
-     connector. On Team and Enterprise plans an owner adds it first under
-     Organization settings → Connectors.
+     **Continue**, then **Add**, then **Connect**. On Team and Enterprise plans
+     an owner adds it first under Organization settings → Connectors.
    - **Claude Code**: `claude mcp add --transport http --scope user cms89 https://example.com/mcp`,
      then type `/mcp` in Claude Code and sign in.
-   - **Cursor**, **VS Code** and other apps: add a remote (Streamable HTTP) MCP
-     server with the address. The page shows the exact setup for each.
+   - **Cursor**, **VS Code** and other apps: add a remote MCP server with the
+     address. The page shows the exact setup for each.
 3. The assistant opens the site in your browser. Sign in if asked, choose what
    it may do, and choose **Allow**:
    - **Read** pages, posts and media.
@@ -29,11 +28,15 @@ contracts. The CMS needs no AI provider key: the assistant brings its own model.
 
    Publishing, deleting, settings, accounts, uploads and file access are not
    tools, whatever you choose.
-4. Ask the assistant to read `cms://editor-guide`.
 
-The connection then appears under **Your connections**, named after the app,
-until it expires (30 days, 90 days or a year) or you revoke it. Signing in again
-from the same app replaces its earlier connection.
+The connection then appears under **Your connections**, named after the app. It
+stays connected while you use it, and ends after 90 days without use or when you
+revoke it. Signing in again from the same app replaces its earlier connection.
+The assistant is told to read `cms://editor-guide` before editing.
+
+The page only shows what works on the site: on a site that runs on your
+computer it leaves out Claude, which connects from the internet, and it warns
+when the site is not on HTTPS or the `mcp` firewall is missing.
 
 ### What the site needs
 
@@ -67,25 +70,26 @@ CMS89 follows the MCP authorization specification (OAuth 2.1):
   before the editor chooses Allow or Cancel are shown on the page: the site
   never sends anyone to an app's address they have not seen.
 - `/oauth/token` exchanges the one-time code (valid five minutes) for an access
-  token that lasts an hour and a refresh token. Refreshing replaces both, and a
-  code used twice ends the connection it opened.
+  token that lasts an hour and a refresh token. Refreshing replaces both and
+  moves the end of the connection to 90 days later. A code used twice ends the
+  connection it opened.
 
 Only SHA-256 hashes of codes and tokens are stored.
 
 ## Connect with a token
 
-For an app that can't sign in, or one that runs on the same computer as the
-site, expand **Connect with a token** on the AI connections page:
+For an app that can't sign in, expand **Connect with a token** on the AI
+connections page:
 
-1. Name the connection and choose its access and expiry (one day to one year).
+1. Name the token and choose its access and expiry (one day to one year).
 2. Copy the setup for your app. It already contains the new token. The token is
    not shown again after you leave the page.
 
 Apps that accept a token send it to the `/mcp` address in an
-`Authorization: Bearer …` header. In Claude's **Add custom connector**, for
-example, it goes under request headers.
+`Authorization: Bearer …` header.
 
-Apps on the same computer can instead start the server over standard input and
+When the site runs on your computer, the page also offers setups for Claude
+Desktop and other apps there. They start the server over standard input and
 output (STDIO), with the token in the `CMS_MCP_TOKEN` environment variable:
 
     php /absolute/path/to/cms89/bin/console mcp:server cms --env=prod --no-debug
@@ -95,13 +99,12 @@ environment. Development uses --env=dev. In WSL, a Windows client launches
 wsl.exe with --distribution DISTRO --cd PROJECT --exec PHP CONSOLE mcp:server cms
 --env=dev --no-debug, and environment variables CMS_MCP_TOKEN plus
 WSLENV=CMS_MCP_TOKEN/u. The latter forwards the credential without putting it in
-the process arguments. When the site runs in WSL, the setups for Claude Desktop,
-Cursor and VS Code use that form.
+the process arguments. When the site runs in WSL, the Claude Desktop setup uses
+that form.
 
 The token belongs only in the app's private settings. It is not an
 OpenAI/Anthropic/Mistral key and should not be put in a conversation, URL or
-committed file. The Claude Code command contains it, so it also lands in your
-shell history.
+committed file.
 
 After installing or updating code, clear the non-debug container:
 php bin/console cache:clear --env=prod --no-debug

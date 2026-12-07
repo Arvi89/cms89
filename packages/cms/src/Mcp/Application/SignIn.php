@@ -63,7 +63,7 @@ final readonly class SignIn
      *
      * @param list<string> $scopes
      */
-    public function approve(Client $client, string $ownerId, string $redirectUri, string $challenge, array $scopes, int $days, string $siteUrl): string
+    public function approve(Client $client, string $ownerId, string $redirectUri, string $challenge, array $scopes, string $siteUrl): string
     {
         if (null === $this->accounts->editor($ownerId)) {
             throw new UserFacingError('Only active, verified editors can connect AI apps.');
@@ -74,7 +74,7 @@ final readonly class SignIn
         $now = $this->clock->now();
         $code = bin2hex(random_bytes(32));
         $this->store->forgetCodes($now->modify('-1 day'));
-        $this->store->saveCode(new AuthorizationCode(hash('sha256', $code), $client->id, $ownerId, $redirectUri, $challenge, $scopes, $days, $siteUrl, $now, $now->modify('+'.self::CODE_SECONDS.' seconds')));
+        $this->store->saveCode(new AuthorizationCode(hash('sha256', $code), $client->id, $ownerId, $redirectUri, $challenge, $scopes, $siteUrl, $now, $now->modify('+'.self::CODE_SECONDS.' seconds')));
         $client->authorize($now);
         $this->store->saveClient($client);
 
@@ -111,7 +111,7 @@ final readonly class SignIn
             }
             $client = $this->store->client($clientId);
             try {
-                $opened = $this->connections->open($saved->ownerId, $clientId, $client->name ?? 'AI app', $saved->scopes, $saved->days, $saved->siteUrl);
+                $opened = $this->connections->open($saved->ownerId, $clientId, $client->name ?? 'AI app', $saved->scopes, $saved->siteUrl);
             } catch (UserFacingError $error) {
                 $saved->spend($now);
                 $this->store->saveCode($saved);
