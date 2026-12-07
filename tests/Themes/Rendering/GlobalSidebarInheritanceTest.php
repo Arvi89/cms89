@@ -40,8 +40,6 @@ final class GlobalSidebarInheritanceTest extends WebTestCase
     public static function themes(): iterable
     {
         yield 'Evergreen' => ['evergreen', 'mainSidebar', ['pageLayout' => 'reading', 'postLayout' => 'reading', 'archiveLayout' => 'reading']];
-        yield 'Editorial' => ['editorial', 'mainSidebar', ['pageLayout' => 'reading', 'postLayout' => 'reading', 'archiveLayout' => 'reading']];
-        yield 'Atlas' => ['atlas', 'railTools', ['showRailTools' => false]];
         yield 'Mosaic' => ['mosaic', 'discoveryRail', ['showRail' => false]];
     }
 
@@ -98,7 +96,6 @@ final class GlobalSidebarInheritanceTest extends WebTestCase
     public static function classicThemes(): iterable
     {
         yield 'Evergreen' => ['evergreen'];
-        yield 'Editorial' => ['editorial'];
     }
 
     #[DataProvider('classicThemes')]
@@ -157,16 +154,16 @@ final class GlobalSidebarInheritanceTest extends WebTestCase
     public function testDeletedPageExceptionFallsBackToTheSharedNamedDefaultWithoutRewritingThePage(): void
     {
         $fixture = $this->content();
-        $this->prepare('editorial', 'mainSidebar', ['pageLayout' => 'reading']);
-        $this->rules('editorial', ['page' => self::SUPPORT]);
-        $this->manager()->saveVariation('editorial', self::EXTRA, 'Old campaign', $this->blocks('Old campaign links.'), $this->manager()->state()->version);
-        $this->publish('editorial');
-        $choice = ['mode' => 'variation', 'theme' => 'editorial', 'area' => 'mainSidebar', 'variationId' => self::EXTRA];
+        $this->prepare('evergreen', 'mainSidebar', ['pageLayout' => 'reading']);
+        $this->rules('evergreen', ['page' => self::SUPPORT]);
+        $this->manager()->saveVariation('evergreen', self::EXTRA, 'Old campaign', $this->blocks('Old campaign links.'), $this->manager()->state()->version);
+        $this->publish('evergreen');
+        $choice = ['mode' => 'variation', 'theme' => 'evergreen', 'area' => 'mainSidebar', 'variationId' => self::EXTRA];
         $page = $this->assign($fixture['page']->id, $choice);
         $this->assertSidebar('/guide', 'mainSidebar', 'Old campaign links.');
-        $this->manager()->removeVariation('editorial', self::EXTRA, $this->manager()->state()->version);
+        $this->manager()->removeVariation('evergreen', self::EXTRA, $this->manager()->state()->version);
         $this->assertSidebar('/guide', 'mainSidebar', 'Old campaign links.');
-        $this->publish('editorial');
+        $this->publish('evergreen');
         $this->assertSidebar('/guide', 'mainSidebar', 'Support links.');
         $options = self::getContainer()->get(PageSidebarChoices::class)->options($choice);
         self::assertFalse($options['available']);

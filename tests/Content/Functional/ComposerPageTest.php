@@ -79,7 +79,7 @@ final class ComposerPageTest extends WebTestCase
         $this->loginAgain();
         $this->publish();
 
-        foreach (['evergreen', 'editorial', 'atlas', 'mosaic', 'folio'] as $theme) {
+        foreach (['after-hours', 'evergreen', 'mosaic'] as $theme) {
             $manager = self::getContainer()->get(ThemeManager::class);
             $manager->activate($theme, $manager->state()->version);
             $this->browser->request('GET', '/neighbourhood');

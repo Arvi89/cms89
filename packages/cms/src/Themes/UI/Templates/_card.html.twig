@@ -10,7 +10,7 @@
         {% endif %}
         <p class="theme-card-description">{{ theme.description }}</p>
         <p class="theme-card-meta">
-            <span>{{ theme.bundled ? 'Included with CMS89' : 'Uploaded theme' }}</span><span>Version {{ theme.version }}</span><span>By {{ theme.author }}</span>
+            <span>{{ theme.bundled ? 'Included with CMS89' : (theme.bundledVersion ? 'Updated by upload (CMS89 includes ' ~ theme.bundledVersion ~ ')' : 'Uploaded theme') }}</span><span>Version {{ theme.version }}</span><span>By {{ theme.author }}</span>
         </p>
         {% if theme.areas %}
             <div class="theme-card-areas">
@@ -33,11 +33,13 @@
                     <a class="text-link" href="{{ path('admin_theme_design', {id:theme.id}) }}" aria-label="Customize {{ theme.name }}">Customize</a>
                 {% endif %}
             </div>
-            {% if theme.areas or theme.pageSidebar or theme.sidebars or (not live and not theme.bundled) %}
+            {% set removable = theme.bundledVersion or not live %}
+            {% if theme.areas or theme.pageSidebar or theme.sidebars or removable %}
                 <div class="theme-card-links">
                     {% if theme.areas %}<a class="text-link" href="{{ path('admin_theme_areas', {id:theme.id}) }}" aria-label="{{ theme.name }} theme areas">Theme areas</a>{% endif %}
                     {% if theme.pageSidebar or theme.sidebars %}<a class="text-link" href="{{ path('admin_theme_variations', {id:theme.id}) }}" aria-label="{{ theme.name }} sidebars">Sidebars</a>{% endif %}
-                    {% if not live and not theme.bundled %}<a class="text-link danger-text theme-remove" href="{{ path('admin_theme_remove_confirm', {id:theme.id}) }}" aria-label="Remove {{ theme.name }}">Remove</a>{% endif %}
+                    {% if theme.bundledVersion %}<a class="text-link theme-remove" href="{{ path('admin_theme_remove_confirm', {id:theme.id}) }}" aria-label="Use the version of {{ theme.name }} included with CMS89">Use included version</a>
+                    {% elseif removable %}<a class="text-link danger-text theme-remove" href="{{ path('admin_theme_remove_confirm', {id:theme.id}) }}" aria-label="Remove {{ theme.name }}">Remove</a>{% endif %}
                 </div>
             {% endif %}
         </div>

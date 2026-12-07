@@ -12,7 +12,7 @@ use Cms89\Cms\Themes\Contracts\ThemeInvalid;
 
 final class ThemeManifest
 {
-    public function read(string $directory, bool $bundled): Theme
+    public function read(string $directory, bool $bundled, ?string $bundledVersion = null): Theme
     {
         $files = ThemeFiles::list($directory);
         if (!in_array('theme.json', $files, true)) {
@@ -88,6 +88,6 @@ final class ThemeManifest
             hash_update($hash, $file."\0".$digest."\0");
         }
 
-        return new Theme($data['id'], $data['name'], $data['version'], $data['description'], $data['author'], $bundled, substr(hash_final($hash), 0, 24), $directory, $templates, $styles, $defaults, $settings, $areas, $pageSidebar, $sidebars);
+        return new Theme($data['id'], $data['name'], $data['version'], $data['description'], $data['author'], $bundled, substr(hash_final($hash), 0, 24), $directory, $templates, $styles, $defaults, $settings, $areas, $pageSidebar, $sidebars, $bundledVersion);
     }
 }

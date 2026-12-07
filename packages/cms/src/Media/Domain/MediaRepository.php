@@ -10,6 +10,8 @@ interface MediaRepository
 
     public function save(Asset $asset): void;
 
+    public function remove(Asset $asset): void;
+
     public function transactional(callable $operation): mixed;
 
     public function addIfAbsent(Asset $asset): bool;
@@ -69,4 +71,7 @@ interface MediaRepository
     public function folder(string $id): ?Folder;
 
     public function saveFolder(Folder $folder): void;
+
+    /** Deletes a collection after taking every item, active or archived, out of it. */
+    public function removeFolder(Folder $folder): void;
 }

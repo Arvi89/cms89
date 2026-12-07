@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cms89\Cms\Media\Application;
 
 use Cms89\Cms\Media\Contracts\ExternalVideo;
+use Cms89\Cms\Media\Contracts\ImageVariants;
 use Cms89\Cms\Media\Contracts\MediaConflict;
 use Cms89\Cms\Media\Contracts\MediaFile;
 use Cms89\Cms\Media\Contracts\MediaFolder;
@@ -22,6 +23,7 @@ use Cms89\Cms\Media\Domain\ImageStorage;
 use Cms89\Cms\Media\Domain\MediaRepository;
 use Cms89\Cms\Shared\Error\UserFacingError;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 #[AsAlias(MediaLibrary::class)]
 #[AsAlias(MediaSearch::class)]
@@ -32,6 +34,9 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
         private ImageStorage $storage,
         private MediaUsageLookup $usage,
         private DocumentStorage $documents,
+        // Lazy: variants are only needed when deleting, so reading media never builds the image pipeline.
+        #[Autowire(lazy: true)]
+        private ?ImageVariants $variants = null,
     ) {
     }
 
@@ -202,6 +207,15 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
         return $this->folderView($folder);
     }
 
+    public function deleteFolder(string $id): void
+    {
+        $folder = $this->repository->folder($id);
+        if (null === $folder || 'site' !== $folder->getScope()) {
+            throw new UserFacingError('This collection is no longer available.');
+        }
+        $this->repository->removeFolder($folder);
+    }
+
     public function move(string $assetId, ?string $folderId, ?int $version = null): MediaItem
     {
         $this->requireFolder($folderId);
@@ -240,6 +254,18 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
         return $this->availability($id, $version, false);
     }
 
+    public function delete(string $id, int $version): void
+    {
+        $asset = $this->repository->transactional(function () use ($id, $version): Asset {
+            $asset = $this->versioned($id, $version);
+            $this->requireUnused([$asset]);
+            $this->repository->remove($asset);
+
+            return $asset;
+        });
+        $this->discardFiles([$asset]);
+    }
+
     private function availability(string $id, int $version, bool $archived): MediaItem
     {
         $asset = $this->versioned($id, $version);
@@ -251,7 +277,7 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
 
     public function batch(array $items, string $action, ?string $folderId = null): array
     {
-        if (!in_array($action, ['move', 'archive', 'restore'], true) || !array_is_list($items) || count($items) < 1 || count($items) > 60) {
+        if (!in_array($action, ['move', 'archive', 'restore', 'delete'], true) || !array_is_list($items) || count($items) < 1 || count($items) > 60) {
             throw new UserFacingError('Choose 1 to 60 media items and a valid action.');
         }
         if ('move' === $action) {
@@ -260,15 +286,23 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
             throw new UserFacingError('A collection is only needed when moving media.');
         }
 
-        return $this->repository->transactional(function () use ($items, $action, $folderId): array {
-            $assets = [];
-            foreach ($items as $item) {
-                if (!is_array($item) || array_diff(array_keys($item), ['id', 'version'])
-                    || !is_string($item['id'] ?? null) || !is_int($item['version'] ?? null) || isset($assets[$item['id']])) {
-                    throw new UserFacingError('Choose each media item once with its current version.');
+        if ('delete' === $action) {
+            $deleted = $this->repository->transactional(function () use ($items): array {
+                $assets = $this->batchAssets($items);
+                $this->requireUnused(array_values($assets));
+                foreach ($assets as $asset) {
+                    $this->repository->remove($asset);
                 }
-                $assets[$item['id']] = $this->versioned($item['id'], $item['version']);
-            }
+
+                return array_values($assets);
+            });
+            $this->discardFiles($deleted);
+
+            return [];
+        }
+
+        return $this->repository->transactional(function () use ($items, $action, $folderId): array {
+            $assets = $this->batchAssets($items);
             foreach ($assets as $asset) {
                 if ('move' === $action) {
                     $asset->move($folderId);
@@ -281,6 +315,64 @@ final readonly class SiteMediaLibrary implements MediaLibrary, MediaSearch
 
             return array_values(array_map(fn (Asset $asset): MediaItem => $this->view($asset, $uses), $assets));
         });
+    }
+
+    /**
+     * @param array<array-key, mixed> $items
+     *
+     * @return array<string, Asset>
+     */
+    private function batchAssets(array $items): array
+    {
+        $assets = [];
+        foreach ($items as $item) {
+            if (!is_array($item) || array_diff(array_keys($item), ['id', 'version'])
+                || !is_string($item['id'] ?? null) || !is_int($item['version'] ?? null) || isset($assets[$item['id']])) {
+                throw new UserFacingError('Choose each media item once with its current version.');
+            }
+            $assets[$item['id']] = $this->versioned($item['id'], $item['version']);
+        }
+
+        return $assets;
+    }
+
+    /** @param list<Asset> $assets */
+    private function requireUnused(array $assets): void
+    {
+        $uses = $this->usage->forAssets(array_map(static fn (Asset $asset): string => $asset->getId(), $assets));
+        if ([] === $uses) {
+            return;
+        }
+        if (1 === count($assets)) {
+            $places = count(array_unique(array_map(static fn (MediaUse $use): string => $use->type.':'.$use->id, $uses)));
+
+            throw new UserFacingError(sprintf('This item is still used in %d %s. Remove it from %s first, or archive it instead.', $places, 1 === $places ? 'place' : 'places', 1 === $places ? 'there' : 'them'));
+        }
+        $used = count(array_unique(array_map(static fn (MediaUse $use): string => $use->assetId, $uses)));
+
+        throw new UserFacingError(sprintf('%d of the selected files %s still used, so nothing was deleted. Filter by Usage: Unused to find files you can delete, or archive them instead.', $used, 1 === $used ? 'is' : 'are'));
+    }
+
+    /**
+     * Runs after the records are gone, so a failure can only leave an unreachable file behind.
+     *
+     * @param list<Asset> $assets
+     */
+    private function discardFiles(array $assets): void
+    {
+        foreach ($assets as $asset) {
+            $this->variants?->forget($asset->getId());
+            $blob = $asset->getBlobKey();
+            // Keep a file another item shares, or that older content still links by its storage name.
+            if (null === $blob || $this->repository->hasBlob($blob) || [] !== $this->usage->forAssets([$blob])) {
+                continue;
+            }
+            if ('document' === $asset->getKind()) {
+                $this->documents->remove($blob);
+            } else {
+                $this->storage->remove($blob);
+            }
+        }
     }
 
     private function versioned(string $id, int $version): Asset

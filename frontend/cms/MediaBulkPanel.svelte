@@ -21,6 +21,11 @@
         oncreategallery,
         onreload,
     } = $props();
+    // A confirmation covers the exact selection it was asked for; any change asks again.
+    let confirmedSelection = $state('');
+    const selection = $derived(selected.map((item) => item.id + ':' + item.version).join(','));
+    const confirmDelete = $derived(!!selection && confirmedSelection === selection);
+    const usedCount = $derived(selected.filter((item) => (item.usages || []).length).length);
 </script>
 
 <aside class="media-placement media-bulk-panel" {id} bind:this={panel} tabindex="-1" aria-label="Selected files">
@@ -65,6 +70,37 @@
                 onclick={() => onbatch('archive')}>Archive selected</button
             ><p class="media-bulk-note">Archiving hides files from new selections. Existing content keeps working.</p
             >{/if}
+        <div class="media-bulk-delete"
+            >{#if confirmDelete}<div class="media-discard media-delete-confirm" role="alert"
+                    ><strong
+                        >Delete {selected.length === 1 ? 'this file' : 'these ' + selected.length + ' files'} for good?</strong
+                    ><p>They are removed from the library and from the server. This cannot be undone.</p><div
+                        ><button
+                            type="button"
+                            class="media-danger-button"
+                            disabled={busy || conflict}
+                            onclick={() => onbatch('delete')}>Delete permanently</button
+                        ><button
+                            type="button"
+                            class="media-text-button"
+                            disabled={busy}
+                            onclick={() => {
+                                confirmedSelection = '';
+                            }}>Keep files</button
+                        ></div
+                    ></div
+                >{:else}<button
+                    type="button"
+                    class="media-text-button media-danger-text"
+                    disabled={busy || conflict || usedCount > 0}
+                    onclick={() => {
+                        confirmedSelection = selection;
+                    }}>Delete selected…</button
+                >{#if usedCount}<p class="media-bulk-note"
+                        >{usedCount} of the selected files {usedCount === 1 ? 'is' : 'are'} still used. Only unused files
+                        can be deleted. Filter by Usage: Unused to find them.</p
+                    >{/if}{/if}</div
+        >
         {#if galleryAvailable}<button
                 type="button"
                 class="button button-small"

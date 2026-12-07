@@ -8,18 +8,19 @@
         <h1>Appearance</h1>
         <p class="muted">Manage your live theme and preview installed designs with your published content.</p>
     </div>
-    <a class="button button-secondary" href="#upload-theme">{{ ui.icon('plus', 16) }} Upload a theme</a>
+    <a class="button button-secondary" href="#upload-theme">{{ ui.icon('plus', 16) }} Upload or update a theme</a>
 </div>
 {% set upload_panel %}
     <section id="upload-theme" class="theme-upload-card" aria-labelledby="upload-theme-heading">
         <div>
-            <h2 id="upload-theme-heading">Upload a theme</h2>
-            <p>Install a CMS89 theme ZIP from an author you trust. You can preview and customize the theme after installation.</p>
+            <h2 id="upload-theme-heading">Upload or update a theme</h2>
+            <p>Install a CMS89 theme ZIP from an author you trust. You can preview and customize a new theme before it goes live.</p>
+            <p>To update a theme, upload the ZIP of its new version. It replaces the installed one and keeps your design choices, theme areas and sidebars. If it is your live theme, your website uses the new version right away.</p>
         </div>
         {{ form_start(upload_form, {attr:{class:'theme-upload-form'}}) }}
             {{ form_errors(upload_form) }}
             {{ form_rest(upload_form) }}
-            <button class="button" type="submit">Install theme</button>
+            <button class="button" type="submit">Upload theme</button>
         {{ form_end(upload_form) }}
     </section>
 {% endset %}
@@ -39,6 +40,24 @@
         {% endfor %}
     </div>
 </section>
+
+{% if removed_themes %}
+<section class="theme-removed" aria-labelledby="removed-themes-heading">
+    <h2 id="removed-themes-heading">Removed themes</h2>
+    <p class="muted">These themes come with CMS89. Add one back to preview or use it again; its saved design is kept.</p>
+    <ul class="theme-removed-list">
+        {% for theme in removed_themes %}
+            <li data-removed-theme="{{ theme.id }}">
+                <span><strong>{{ theme.name }}</strong> <span class="muted">Version {{ theme.version }}</span></span>
+                {{ form_start(restore_forms[theme.id], {attr:{class:'theme-restore-form'}}) }}
+                    {{ form_widget(restore_forms[theme.id]) }}
+                    <button class="button button-secondary button-small" type="submit" aria-label="Add {{ theme.name }} back">Add back</button>
+                {{ form_end(restore_forms[theme.id]) }}
+            </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
 
 {% if not upload_form.vars.submitted %}{{ upload_panel }}{% endif %}
 {% endblock %}

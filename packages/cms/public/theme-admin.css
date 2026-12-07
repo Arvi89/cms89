@@ -18,6 +18,38 @@
     margin: 0 0 12px;
     font-size: 1.05rem;
 }
+.theme-removed {
+    margin-block: 26px;
+}
+.theme-removed > h2 {
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+}
+.theme-removed > p {
+    margin: 0 0 12px;
+}
+.theme-removed-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--white);
+}
+.theme-removed-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 12px var(--panel-padding, 18px);
+}
+.theme-removed-list li + li {
+    border-top: 1px solid var(--line);
+}
+.theme-restore-form {
+    margin: 0;
+}
 .theme-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
@@ -796,11 +828,8 @@
 
 /* Small layout illustrations help compare structure before opening a live preview. */
 .theme-cover--evergreen,
-.theme-cover--editorial,
 .theme-cover--after-hours,
-.theme-cover--atlas,
-.theme-cover--mosaic,
-.theme-cover--folio {
+.theme-cover--mosaic {
     padding: 22px 24px 34px;
 }
 .layout-cover {
@@ -850,59 +879,6 @@
 }
 .cover-paragraph i:last-child {
     width: 65%;
-}
-.cover-atlas {
-    display: grid;
-    grid-template-columns: 28% minmax(0, 1fr);
-}
-.cover-atlas-rail {
-    padding: 16px 12px;
-    background: color-mix(in srgb, var(--cover-accent) 7%, var(--cover-background));
-    border-right: 1px solid color-mix(in srgb, var(--cover-accent) 15%, var(--cover-background));
-}
-.cover-atlas-rail strong {
-    font:
-        750 14px/1.2 system-ui,
-        sans-serif;
-    letter-spacing: -0.06em;
-}
-.cover-mini-search {
-    height: 13px;
-    border: 1px solid color-mix(in srgb, var(--cover-accent) 20%, var(--cover-background));
-    border-radius: 3px;
-    background: var(--cover-background);
-    margin: 16px 0;
-}
-.cover-atlas-rail > i {
-    height: 3px;
-    width: 80%;
-    margin: 10px 0;
-    background: color-mix(in srgb, var(--cover-accent) 40%, var(--cover-background));
-}
-.cover-rail-note {
-    margin-top: 28px;
-    display: grid;
-    gap: 5px;
-}
-.cover-rail-note b {
-    height: 3px;
-    background: color-mix(in srgb, var(--cover-muted) 25%, var(--cover-background));
-}
-.cover-atlas-page {
-    padding: 23px 23px 12px;
-}
-.cover-atlas-page > p {
-    font:
-        650 clamp(18px, 2.3vw, 30px)/1.1 system-ui,
-        sans-serif;
-    letter-spacing: -0.055em;
-    margin-top: 9px;
-}
-.cover-bottom-note {
-    margin-top: 18px;
-    height: 18px;
-    border-top: 1px solid color-mix(in srgb, var(--cover-muted) 20%, var(--cover-background));
-    background: color-mix(in srgb, var(--cover-accent) 5%, var(--cover-background));
 }
 .cover-mosaic {
     padding: 12px 16px;
@@ -982,78 +958,6 @@
     height: 8px;
     background: color-mix(in srgb, var(--cover-muted) 15%, var(--cover-background));
 }
-.cover-folio {
-    padding: 15px 20px;
-}
-.cover-folio-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-.cover-folio-header strong {
-    font:
-        750 12px/1 system-ui,
-        sans-serif;
-    letter-spacing: -0.04em;
-}
-.cover-folio-header strong span {
-    color: var(--cover-accent);
-    padding-left: 4px;
-}
-.cover-folio-header i {
-    height: 3px;
-    width: 38px;
-    background: var(--cover-muted);
-}
-.cover-folio-body {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
-    align-items: start;
-    margin-top: 25px;
-}
-.cover-folio-body p {
-    font:
-        650 clamp(17px, 2.4vw, 30px)/1.06 system-ui,
-        sans-serif;
-    letter-spacing: -0.07em;
-}
-.cover-folio-body p span {
-    color: var(--cover-accent);
-}
-.cover-folio-copy .cover-paragraph:first-child {
-    margin-top: 2px;
-}
-.cover-folio-band {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 22px;
-    padding: 14px 10px;
-    background: color-mix(in srgb, var(--cover-accent) 13%, var(--cover-background));
-    border-radius: 4px;
-}
-.cover-folio-band b {
-    width: 17px;
-    height: 17px;
-    border-radius: 50%;
-    border: 1px solid var(--cover-accent);
-}
-.cover-folio-band span {
-    font:
-        550 7px/1.3 system-ui,
-        sans-serif;
-}
-.cover-folio-footer {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 16px;
-}
-.cover-folio-footer i {
-    height: 3px;
-    width: 25%;
-    background: color-mix(in srgb, var(--cover-muted) 25%, var(--cover-background));
-}
 .theme-card-areas {
     margin: 0 0 20px;
 }
@@ -1086,9 +990,7 @@
     overflow-wrap: anywhere;
 }
 @media (max-width: 760px) {
-    .cover-atlas-page > p,
-    .cover-mosaic-body p,
-    .cover-folio-body p {
+    .cover-mosaic-body p {
         font-size: 27px;
     }
 }
@@ -1802,94 +1704,7 @@
 .cover-evergreen-entry i:last-child {
     width: 60%;
 }
-.cover-editorial {
-    padding: 10px 18px;
-    border-radius: 0;
-}
-.cover-editorial-nameplate {
-    text-align: center;
-    border-top: 3px solid var(--cover-text);
-    border-bottom: 3px double var(--cover-text);
-    padding-top: 6px;
-}
-.cover-editorial-nameplate small {
-    color: var(--cover-muted);
-    font-size: 5px;
-}
-.cover-editorial-nameplate strong {
-    display: block;
-    padding: 7px 0;
-    font:
-        800 clamp(20px, 2.6vw, 32px)/1 Georgia,
-        serif;
-    letter-spacing: -0.07em;
-}
-.cover-editorial-nameplate > span {
-    display: flex;
-    justify-content: center;
-    gap: 15px;
-    padding: 5px 0;
-    border-top: 1px solid var(--cover-text);
-}
-.cover-editorial-nameplate i {
-    width: 25px;
-    height: 2px;
-    background: var(--cover-text);
-}
-.cover-editorial-stories {
-    padding-top: 10px;
-}
-.cover-editorial-lead {
-    display: grid;
-    grid-template-columns: 43% 1fr;
-    gap: 12px;
-    align-items: center;
-}
-.cover-editorial-lead b {
-    height: 52px;
-    background: color-mix(in srgb, var(--cover-accent) 23%, var(--cover-background));
-}
-.cover-editorial-lead p {
-    font:
-        700 clamp(13px, 1.9vw, 22px)/1.04 Georgia,
-        serif;
-    letter-spacing: -0.04em;
-}
-.cover-editorial-columns {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    margin-top: 10px;
-}
-.cover-editorial-columns i {
-    border-top: 2px solid var(--cover-text);
-    height: 25px;
-    background: color-mix(in srgb, var(--cover-text) 8%, var(--cover-background));
-}
 @media (max-width: 760px) {
-    .cover-editorial-nameplate strong {
-        font-size: 26px;
-        padding-block: 5px;
-    }
-    .cover-editorial-lead b {
-        height: 36px;
-    }
-    .cover-editorial-columns i {
-        height: 18px;
-    }
-    .cover-folio-body {
-        margin-top: 17px;
-    }
-    .cover-folio-body p {
-        font-size: 20px;
-    }
-    .cover-folio-band {
-        margin-top: 14px;
-        padding: 10px 8px;
-    }
-    .cover-folio-footer {
-        margin-top: 12px;
-    }
     .cover-evergreen-page {
         padding-top: 12px;
     }
@@ -2032,58 +1847,6 @@
 }
 .theme-grid .cover-evergreen-page > p {
     font-size: clamp(17px, 9cqi, 29px);
-}
-.theme-grid .cover-atlas-page {
-    padding: 16px 12px 10px;
-}
-.theme-grid .cover-atlas-page > p {
-    font-size: clamp(17px, 9cqi, 28px);
-}
-.theme-grid .cover-atlas-rail {
-    padding: 13px 9px;
-}
-.theme-grid .cover-mini-search {
-    margin-block: 10px;
-}
-.theme-grid .cover-editorial {
-    padding: 8px 12px;
-}
-.theme-grid .cover-editorial-nameplate strong {
-    padding-block: 5px;
-    font-size: clamp(17px, 10.5cqi, 32px);
-}
-.theme-grid .cover-editorial-lead {
-    gap: 8px;
-}
-.theme-grid .cover-editorial-lead b {
-    height: clamp(26px, 14cqi, 42px);
-}
-.theme-grid .cover-editorial-lead p {
-    font-size: clamp(11px, 5.6cqi, 20px);
-}
-.theme-grid .cover-editorial-columns {
-    margin-top: 8px;
-}
-.theme-grid .cover-editorial-columns i {
-    height: 15px;
-}
-.theme-grid .cover-folio {
-    padding: 13px 14px;
-}
-.theme-grid .cover-folio-body {
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
-    gap: 10px;
-    margin-top: 16px;
-}
-.theme-grid .cover-folio-body p {
-    font-size: clamp(16px, 8.6cqi, 28px);
-}
-.theme-grid .cover-folio-band {
-    margin-top: 12px;
-    padding: 8px;
-}
-.theme-grid .cover-folio-footer {
-    margin-top: 10px;
 }
 .theme-grid .cover-mosaic {
     padding: 10px 12px;

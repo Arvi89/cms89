@@ -15,7 +15,7 @@ final class ThemeUploadType extends AbstractType
     {
         $builder->add('archive', FileType::class, [
             'label' => 'Theme ZIP file',
-            'help' => 'Up to 5 MB. Installation keeps your current theme live until you activate the new one.',
+            'help' => 'Up to 5 MB. A new theme stays inactive until you activate it. An update replaces the installed version.',
             'constraints' => [new Assert\NotNull(), new Assert\File(maxSize: '5M', extensions: ['zip'])],
             'attr' => ['accept' => '.zip,application/zip'],
         ]);

@@ -128,6 +128,26 @@ final class ImageVariantsTest extends KernelTestCase
         yield [8, [1, 3, 0, 2]];
     }
 
+    public function testForgettingAnItemRemovesEveryGeneratedSizeAndOnlyThatItem(): void
+    {
+        $image = imagecreatetruecolor(1600, 900);
+        $path = $this->directory.'/source.png';
+        imagepng($image, $path);
+        imagedestroy($image);
+        $source = new MediaFile(str_repeat('a', 64).'.png', $path, 'image/png', 1600, 900);
+        $other = new MediaFile(str_repeat('b', 64).'.png', $path, 'image/png', 1600, 900);
+        $sizes = array_map(fn (int $width): string => $this->variants->get($source, $width)->path, GdImageVariants::WIDTHS);
+        $kept = $this->variants->get($other, 320)->path;
+        $this->variants->forget($source->id);
+        foreach ($sizes as $size) {
+            self::assertFileDoesNotExist($size);
+        }
+        self::assertFileExists($kept);
+        self::assertFileExists($path, 'The original belongs to the media storage, not the variant cache.');
+        $this->variants->forget('../'.str_repeat('b', 64).'.png');
+        self::assertFileExists($kept);
+    }
+
     public function testUnsupportedWidthsCannotCreateArbitraryVariants(): void
     {
         $this->expectException(UserFacingError::class);

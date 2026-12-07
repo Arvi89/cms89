@@ -1,9 +1,10 @@
 # After Hours
 
 A dark personal journal with a balanced photo introduction, clean image grids,
-readable sans-serif text and cobalt details. Mono is reserved for navigation and
-metadata. An oversized Anton cover is available as an explicit design choice.
-There are no widget sidebars.
+friendly sans-serif type, soft rounded corners and cobalt details. Navigation,
+labels, dates and buttons use the same readable system font as the text; a
+monospace font appears only in code. An oversized Anton cover is available as an
+explicit design choice. There are no widget sidebars.
 
 ## Start and edit
 
@@ -27,7 +28,7 @@ the editor, such as for a small portrait, and it keeps that width and its own
 shape instead of being enlarged.
 
 Small details work the same on every page: buttons placed one after another sit
-on one row, a first paragraph holding only gray text becomes a small uppercase
+on one row, a first paragraph holding only gray text becomes a small accent-colored
 label above the heading, and linked headings stay unstyled until hover, with an
 arrow when they lead to another site. When breadcrumbs are shown, they replace
 the separate back link. The standalone contact form uses a split introduction/form layout and stacks on
@@ -38,6 +39,10 @@ The cover image is reusable media and the layout is portable sections/columns,
 not HTML stored inside the theme. Switching themes retains the content. On phones
 the introduction and photo stack, grids become a single column, and navigation
 becomes a compact menu with a search shortcut.
+
+The footer shows the site name, the contact and social links from Site settings,
+and a small **Sign in** button for visitors who are not signed in (**Workspace**
+for editors), so the site's own people can always find their way in.
 
 ## Theme controls
 
@@ -74,9 +79,12 @@ CMS89 theme API 1: five Twig slots and three stylesheets for shell/feeds, docume
 content/components and composer. Core slots retain routes, escaping, forms,
 publication rules and access control. No theme JavaScript or runtime Node process.
 
-Anton and IBM Plex Mono are bundled as WOFF2, with Latin and Latin Extended
-subsets. They load locally using font-display:swap. LICENSE.txt contains the full
-SIL Open Font License notices, sources and binary hashes.
+Text uses the visitor's system sans-serif (San Francisco, Segoe UI, Roboto and
+similar), so nothing is downloaded for body type. Anton, used only by the oversized
+cover, is bundled as WOFF2 with Latin and Latin Extended subsets and loads locally
+using font-display:swap. LICENSE.txt contains the full SIL Open Font License
+notice, sources and binary hashes. Version 1.3.0 replaced the IBM Plex Mono
+interface font and square controls with this friendlier look.
 
 Post-card category/tag data are public scalar lists. readingMinutes can be null
 for custom/older renderers; hide unknown metadata instead of inventing a value.

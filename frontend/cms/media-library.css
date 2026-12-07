@@ -1813,3 +1813,37 @@
         height: auto;
     }
 }
+.media-danger-button {
+    border: 1px solid var(--danger, #a95740);
+    border-radius: 6px;
+    background: var(--danger, #a95740);
+    color: #fff;
+    padding: 7px 12px;
+    min-height: 34px;
+    font:
+        600 0.75rem/1.4 'Segoe UI',
+        system-ui,
+        -apple-system,
+        sans-serif;
+    cursor: pointer;
+}
+.media-danger-button:hover:not(:disabled) {
+    filter: brightness(0.92);
+}
+.media-text-button.media-danger-text {
+    color: var(--danger, #a95740);
+}
+.media-asset-delete {
+    margin-top: 10px;
+}
+.media-asset-delete p {
+    margin: 0;
+}
+.media-bulk-delete {
+    margin-top: 12px;
+    padding-top: 7px;
+    border-top: 1px solid var(--line, #e1e6d8);
+}
+.media-collection-delete .media-folder-create p {
+    margin: 0 0 8px;
+}

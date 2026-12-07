@@ -10,6 +10,7 @@ use Cms89\Cms\Themes\Application\ThemeManager;
 use Cms89\Cms\Themes\Application\ThemePreviewTargets;
 use Cms89\Cms\Themes\Application\ThemeSidebarAssignments;
 use Cms89\Cms\Themes\Application\ThemeSidebarConfiguration;
+use Cms89\Cms\Themes\Contracts\AppearanceThemes;
 use Cms89\Cms\Themes\Contracts\Theme;
 use Cms89\Cms\Themes\Contracts\ThemeCatalog;
 use Cms89\Cms\Themes\Contracts\ThemeConflict;
@@ -44,6 +45,7 @@ final class ThemeAdminController extends AbstractController
         private readonly ThemeAreaConfiguration $areas,
         private readonly ThemeSidebarConfiguration $sidebars,
         private readonly ThemeSidebarAssignments $assignments,
+        private readonly AppearanceThemes $appearance,
     ) {
     }
 
@@ -63,11 +65,21 @@ final class ThemeAdminController extends AbstractController
             if (!$archive instanceof UploadedFile) {
                 throw new BadRequestHttpException('Choose a theme ZIP file.');
             }
+            $before = [];
+            foreach ($this->themes->installed() as $installed) {
+                $before[$installed->id] = $installed->version;
+            }
             try {
                 $theme = $this->manager->install($archive->getPathname());
-                $this->addFlash('success', $theme->name.' installed. Preview the design before activating it.');
+                $previous = $before[$theme->id] ?? null;
+                if (null === $previous) {
+                    $this->addFlash('success', $theme->name.' installed. Preview the design before activating it.');
 
-                return $this->redirectToRoute('admin_theme_design', ['id' => $theme->id], 303);
+                    return $this->redirectToRoute('admin_theme_design', ['id' => $theme->id], 303);
+                }
+                $this->addFlash('success', $this->updateMessage($theme, $previous, $this->manager->state()->activeId === $theme->id));
+
+                return $this->redirectToRoute('admin_themes', status: 303);
             } catch (ThemeConflict|UserFacingError $error) {
                 $form->addError(new FormError($error->getMessage()));
             }
@@ -138,7 +150,9 @@ final class ThemeAdminController extends AbstractController
             throw $this->createNotFoundException();
         }
         $state = $this->manager->state();
-        if ($theme->bundled || $state->activeId === $id) {
+        // The live theme can't be removed, and a removed included theme is already gone from Appearance.
+        // An uploaded update of an included theme can always go back to the included copy.
+        if (null === $theme->bundledVersion && ($state->activeId === $id || in_array($id, $state->hiddenIds, true))) {
             throw $this->createNotFoundException();
         }
 
@@ -154,6 +168,29 @@ final class ThemeAdminController extends AbstractController
         return $this->action($id, $request, true);
     }
 
+    #[Route('/{id}/restore', name: 'admin_theme_restore', methods: ['POST'], requirements: ['id' => '[a-z][a-z0-9]*(?:-[a-z0-9]+)*'])]
+    public function restore(string $id, Request $request): Response
+    {
+        $form = $this->actionForm('theme_restore', 'admin_theme_restore', $id, $this->manager->state()->version);
+        $form->handleRequest($request);
+        if (!$form->isSubmitted() || !$form->isValid()) {
+            throw $this->createAccessDeniedException('Reload Appearance before trying this action.');
+        }
+        try {
+            $theme = $this->themes->get($id);
+            $this->manager->restore($id, (int) $form->get('version')->getData());
+            $this->addFlash('success', sprintf('%s is back in Appearance, with its saved design.', $theme->name));
+        } catch (ThemeMissing) {
+            throw $this->createNotFoundException();
+        } catch (ThemeConflict $error) {
+            return $this->render('@themes/conflict.html.twig', ['message' => $error->getMessage()], new Response(status: 409, headers: ['Cache-Control' => 'private, no-store']));
+        } catch (UserFacingError $error) {
+            return $this->render('@themes/conflict.html.twig', ['message' => $error->getMessage()], new Response(status: 422, headers: ['Cache-Control' => 'private, no-store']));
+        }
+
+        return $this->redirectToRoute('admin_themes', status: 303);
+    }
+
     private function action(string $id, Request $request, bool $remove): Response
     {
         $state = $this->manager->state();
@@ -164,8 +201,13 @@ final class ThemeAdminController extends AbstractController
         }
         try {
             if ($remove) {
+                $theme = $this->themes->get($id);
                 $this->manager->remove($id, (int) $form->get('version')->getData());
-                $this->addFlash('success', 'Theme removed. Your content is kept.');
+                $this->addFlash('success', match (true) {
+                    $theme->bundled => sprintf('%s removed from Appearance. You can add it back below, with its saved design.', $theme->name),
+                    null !== $theme->bundledVersion => sprintf('%s is back to version %s, included with CMS89. Your design choices are kept.', $theme->name, $theme->bundledVersion),
+                    default => 'Theme removed. Your content is kept.',
+                });
             } else {
                 $this->manager->activate($id, (int) $form->get('version')->getData());
                 $this->addFlash('success', 'Theme applied. Your website now uses its saved design.');
@@ -184,17 +226,26 @@ final class ThemeAdminController extends AbstractController
     private function listing(?FormInterface $upload = null, int $status = 200): Response
     {
         $state = $this->manager->state();
-        $themes = [];
-        foreach ($this->themes->installed() as $theme) {
+        $themes = $removed = [];
+        foreach ($this->appearance->listed() as $theme) {
             $themes[$theme->id] = $theme;
         }
-        $liveTheme = $themes[$state->activeId] ?? $themes['evergreen'] ?? null;
+        foreach ($this->appearance->removed() as $theme) {
+            $removed[$theme->id] = $theme;
+        }
+        // When the chosen theme is missing, the website falls back to Evergreen even if it was removed.
+        $liveTheme = $themes[$state->activeId] ?? $themes['evergreen'] ?? $removed['evergreen'] ?? null;
         if (null !== $liveTheme) {
-            unset($themes[$liveTheme->id]);
+            unset($themes[$liveTheme->id], $removed[$liveTheme->id]);
+        }
+        $restoreForms = [];
+        foreach ($removed as $id => $theme) {
+            $restoreForms[$id] = $this->actionForm('theme_restore', 'admin_theme_restore', $id, $state->version)->createView();
         }
 
         return $this->render('@themes/index.html.twig', [
             'live_theme' => $liveTheme, 'themes' => $themes,
+            'removed_themes' => $removed, 'restore_forms' => $restoreForms,
             'live_fallback' => null !== $liveTheme && $liveTheme->id !== $state->activeId,
             'has_saved_changes' => null !== $liveTheme && $this->hasSavedChanges($liveTheme, $state),
             'upload_form' => $upload ?? $this->uploadForm(),
@@ -215,6 +266,17 @@ final class ThemeAdminController extends AbstractController
             || $draftVariations !== $liveVariations
             || $this->assignments->resolve($theme, $state->sidebarAssignmentsById[$id] ?? [], $draftVariations)
                 !== $this->assignments->resolve($theme, $state->activeSidebarAssignments, $liveVariations);
+    }
+
+    private function updateMessage(Theme $theme, string $previous, bool $live): string
+    {
+        $message = match (version_compare($theme->version, $previous)) {
+            1 => sprintf('%s updated from version %s to %s.', $theme->name, $previous, $theme->version),
+            0 => sprintf('%s %s replaced with your upload.', $theme->name, $theme->version),
+            default => sprintf('%s went back from version %s to %s.', $theme->name, $previous, $theme->version),
+        };
+
+        return $message.' Your design choices are kept.'.($live ? ' Your website uses the new files now.' : '');
     }
 
     private function controlGroups(array $controls): array

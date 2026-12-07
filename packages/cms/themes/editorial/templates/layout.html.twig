@@ -1,9 +1,0 @@
-<div class="editorial-site">
-    <header class="editorial-masthead">
-        <div class="editorial-topline"><p>{{ site.tagline }}</p><div class="editorial-account">{{ slots.account }}</div></div>
-        <a class="editorial-wordmark" href="{{ site.homeUrl }}">{% if site.logo|default(null) %}<img class="theme-brand-logo" src="{{ site.logo.src }}" alt="{{ site.logo.alt ?: site.name }}">{% else %}{{ site.name }}{% endif %}</a>
-        {% if slots.navigation|trim %}<nav class="editorial-navigation" aria-label="{{ site.navigationLabel|default('Main navigation') }}" data-site-navigation>{{ slots.navigation }}</nav>{% endif %}
-    </header>
-    <main id="main" class="site-main editorial-main">{{ slots.content }}</main>
-    {{ slots.footer }}
-</div>

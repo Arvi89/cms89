@@ -37,8 +37,6 @@ final class PageSidebarChoicesTest extends WebTestCase
     public static function themes(): iterable
     {
         yield 'Evergreen' => ['evergreen', 'mainSidebar', ['pageLayout' => 'reading', 'archiveLayout' => 'reading'], ['pageLayout' => 'sidebar', 'archiveLayout' => 'sidebar']];
-        yield 'Editorial' => ['editorial', 'mainSidebar', ['pageLayout' => 'reading', 'archiveLayout' => 'reading'], ['pageLayout' => 'sidebar', 'archiveLayout' => 'sidebar']];
-        yield 'Atlas' => ['atlas', 'railTools', ['showRailTools' => false], ['showRailTools' => true]];
         yield 'Mosaic' => ['mosaic', 'discoveryRail', ['showRail' => false], ['showRail' => true]];
     }
 
@@ -79,10 +77,6 @@ final class PageSidebarChoicesTest extends WebTestCase
         self::assertSelectorTextContains('main', 'A public guide.');
         self::assertSelectorNotExists('main h1, main .article-header time');
         self::assertSelectorExists('meta[name="description"][content="Public guide description."]');
-        if ('atlas' === $theme) {
-            self::assertSelectorExists('.atlas-rail .atlas-navigation a[href="/guide"]');
-            self::assertSelectorExists('.atlas-rail .atlas-identity');
-        }
         if ('mosaic' === $theme) {
             self::assertSelectorExists('.mosaic-footer [data-theme-area="footerAbout"]');
         }
@@ -105,22 +99,22 @@ final class PageSidebarChoicesTest extends WebTestCase
     {
         $fixture = $this->content();
         (self::getContainer()->get(CreateAdministrator::class))('admin@example.test', 'test-password-123');
-        $this->manager()->saveAreas('editorial', ['mainSidebar' => $this->blocks('Shared default.')], 0);
-        $this->apply('editorial', ['pageLayout' => 'reading']);
-        $this->manager()->saveVariation('editorial', str_repeat('b', 32), 'Support', $this->blocks('Support links.'), $this->manager()->state()->version);
+        $this->manager()->saveAreas('evergreen', ['mainSidebar' => $this->blocks('Shared default.')], 0);
+        $this->apply('evergreen', ['pageLayout' => 'reading']);
+        $this->manager()->saveVariation('evergreen', str_repeat('b', 32), 'Support', $this->blocks('Support links.'), $this->manager()->state()->version);
         $this->login();
         $config = $this->editorConfig($fixture['page']->id);
         self::assertTrue($config['sidebarOptions']['supported']);
         self::assertTrue($config['sidebarOptions']['allowNone']);
         self::assertSame([], $config['sidebarOptions']['variations']);
-        $choice = $this->choice('editorial', 'mainSidebar');
+        $choice = $this->choice('evergreen', 'mainSidebar');
         $this->saveApi($config, $choice);
         self::assertResponseStatusCodeSame(422);
         self::assertSame([], self::getContainer()->get(PageEditor::class)->get($fixture['page']->id)->sidebar);
-        $this->apply('editorial');
+        $this->apply('evergreen');
         $config = $this->editorConfig($fixture['page']->id);
         self::assertSame(str_repeat('b', 32), $config['sidebarOptions']['variations'][0]['id']);
-        self::assertSame('/admin/appearance/editorial/sidebars', $config['sidebarOptions']['manageUrl']);
+        self::assertSame('/admin/appearance/evergreen/sidebars', $config['sidebarOptions']['manageUrl']);
         $this->saveApi($config, $choice);
         self::assertResponseIsSuccessful();
         $saved = json_decode($this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
@@ -141,7 +135,7 @@ final class PageSidebarChoicesTest extends WebTestCase
         $this->assertSidebar('/guide', 'mainSidebar', 'Support links.');
 
         $config = $this->editorConfig($fixture['page']->id);
-        $none = ['mode' => 'none', 'theme' => 'editorial', 'area' => 'mainSidebar'];
+        $none = ['mode' => 'none', 'theme' => 'evergreen', 'area' => 'mainSidebar'];
         $this->saveApi($config, $none);
         self::assertResponseIsSuccessful();
         $saved = json_decode($this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
@@ -156,12 +150,12 @@ final class PageSidebarChoicesTest extends WebTestCase
     {
         $fixture = $this->content();
         (self::getContainer()->get(CreateAdministrator::class))('admin@example.test', 'test-password-123');
-        $this->prepare('editorial', 'mainSidebar', ['pageLayout' => 'sidebar']);
-        $choice = $this->choice('editorial', 'mainSidebar');
+        $this->prepare('evergreen', 'mainSidebar', ['pageLayout' => 'sidebar']);
+        $choice = $this->choice('evergreen', 'mainSidebar');
         $this->assign($fixture['page']->id, $choice);
-        $this->manager()->saveAreas('evergreen', ['mainSidebar' => $this->blocks('Evergreen default.')], $this->manager()->state()->version);
-        $this->apply('evergreen', ['pageLayout' => 'sidebar']);
-        $this->assertSidebar('/guide', 'mainSidebar', 'Evergreen default.');
+        $this->manager()->saveAreas('mosaic', ['discoveryRail' => $this->blocks('Mosaic default.')], $this->manager()->state()->version);
+        $this->apply('mosaic');
+        $this->assertSidebar('/guide', 'discoveryRail', 'Mosaic default.');
         $this->login();
         $config = $this->editorConfig($fixture['page']->id);
         self::assertFalse($config['sidebarOptions']['available']);
@@ -169,20 +163,20 @@ final class PageSidebarChoicesTest extends WebTestCase
         $this->saveApi($config, $choice, 'Unrelated draft edit.');
         self::assertResponseIsSuccessful();
         self::assertEquals($choice, json_decode($this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['sidebar']);
-        $this->assertSidebar('/guide', 'mainSidebar', 'Evergreen default.');
-        $this->apply('editorial');
+        $this->assertSidebar('/guide', 'discoveryRail', 'Mosaic default.');
+        $this->apply('evergreen');
         $this->assertSidebar('/guide', 'mainSidebar', 'Support links.');
-        $this->manager()->removeVariation('editorial', str_repeat('b', 32), $this->manager()->state()->version);
+        $this->manager()->removeVariation('evergreen', str_repeat('b', 32), $this->manager()->state()->version);
         $this->assertSidebar('/guide', 'mainSidebar', 'Support links.');
-        $this->apply('editorial');
+        $this->apply('evergreen');
         $this->assertSidebar('/guide', 'mainSidebar', 'Shared default.');
         self::assertFalse(self::getContainer()->get(PageSidebarChoices::class)->options($choice)['available']);
 
-        $this->apply('folio');
+        $this->apply('after-hours');
         $config = $this->editorConfig($fixture['other']->id);
         self::assertFalse($config['sidebarOptions']['supported']);
         self::assertNull($config['sidebarOptions']['manageUrl']);
-        $this->saveApi($config, ['mode' => 'none', 'theme' => 'folio', 'area' => 'mainSidebar']);
+        $this->saveApi($config, ['mode' => 'none', 'theme' => 'after-hours', 'area' => 'mainSidebar']);
         self::assertResponseStatusCodeSame(422);
         self::assertSame([], self::getContainer()->get(PageEditor::class)->get($fixture['other']->id)->sidebar);
     }

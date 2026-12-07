@@ -1,6 +1,8 @@
+{% set category = post.categories|default([])|first %}
 <article class="blog-card evergreen-card">
     {{ slots.image }}
     <div class="blog-card-copy">
+        {% if category %}<p class="blog-card-category"><a class="post-category" href="{{ category.url }}">{{ category.name }}</a></p>{% endif %}
         {{ slots.date }}
         {{ slots.title }}
         {{ slots.excerpt }}

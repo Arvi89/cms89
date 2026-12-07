@@ -36,6 +36,9 @@ interface MediaLibrary
 
     public function renameFolder(string $id, string $name): MediaFolder;
 
+    /** Deletes a collection. Its items stay in the library without a collection. */
+    public function deleteFolder(string $id): void;
+
     public function move(string $assetId, ?string $folderId, ?int $version = null): MediaItem;
 
     public function update(string $id, int $version, string $name, string $alt = '', string $caption = ''): MediaItem;
@@ -44,8 +47,14 @@ interface MediaLibrary
 
     public function restore(string $id, int $version): MediaItem;
 
+    /**
+     * Permanently deletes an item that no content uses any more, with its stored file unless
+     * another library item shares the same file. Items still in use are refused, never broken.
+     */
+    public function delete(string $id, int $version): void;
+
     /** @param array<array-key, mixed> $items Each item contains a media id and expected version
-     * @return list<MediaItem>
+     * @return list<MediaItem> The updated items; empty after a delete
      */
     public function batch(array $items, string $action, ?string $folderId = null): array;
 

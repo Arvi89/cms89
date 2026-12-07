@@ -75,6 +75,9 @@ final class AfterHoursThemeTest extends WebTestCase
         self::assertSelectorTextContains('.after-entry-time', '2 min read');
         self::assertSelectorNotExists('.after-entry-image, .after-entry .blog-excerpt, .theme-post-sidebar, .theme-content-sidebar, .theme-preview-error');
         self::assertSelectorTextNotContains('main', 'PRIVATE');
+        // Registration is closed, so the header offers no account links: the footer is the owner's way in.
+        self::assertSelectorNotExists('.after-header .after-account');
+        self::assertSelectorTextContains('.after-footer-line .after-footer-account a[href="/login"]', 'Sign in');
         self::assertSame($this->homepage->document, self::getContainer()->get(PageEditor::class)->get($this->homepage->id)->document);
         self::assertNull(self::getContainer()->get(ThemeCatalog::class)->get('after-hours')->pageSidebar);
     }
@@ -206,6 +209,8 @@ final class AfterHoursThemeTest extends WebTestCase
         self::assertSelectorCount(1, '#comments form.comment-form');
         self::assertSelectorCount(1, '#comments textarea');
         self::assertSelectorNotExists('.theme-post-sidebar, .theme-preview-error');
+        self::assertSelectorTextContains('.after-footer-account a[href="/admin"]', 'Workspace');
+        self::assertSelectorNotExists('.after-footer-account a[href="/login"]');
 
         $posts = self::getContainer()->get(PostEditor::class);
         $hidden = $posts->save(bin2hex(random_bytes(16)), 0, 'An internal title', 'quiet-story', $this->document('Let the article lead.'), showTitle: false, showDate: false);

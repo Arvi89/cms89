@@ -19,6 +19,8 @@ final readonly class PublishedPost
         public array $taxonomyIds = [],
         public array $seo = [],
         public array $reading = [],
+        /** The excerpt the writer wrote, or '' when $excerpt was taken from the text. */
+        public string $summary = '',
     ) {
     }
 }

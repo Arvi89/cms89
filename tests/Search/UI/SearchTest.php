@@ -122,7 +122,7 @@ final class SearchTest extends WebTestCase
         $pages->publish($page->id, $page->version);
         $post = self::getContainer()->get(PostEditor::class)->save(bin2hex(random_bytes(16)), 0, 'Needle post', 'needle-post', $this->document('Published post body.'));
         self::getContainer()->get(PostEditor::class)->publish($post->id, $post->version);
-        foreach (['evergreen', 'editorial', 'atlas', 'mosaic', 'folio'] as $id) {
+        foreach (['after-hours', 'evergreen', 'mosaic'] as $id) {
             $themes = self::getContainer()->get(ThemeManager::class);
             $themes->activate($id, $themes->state()->version);
             $this->browser->request('GET', '/search/results?q=Needle');

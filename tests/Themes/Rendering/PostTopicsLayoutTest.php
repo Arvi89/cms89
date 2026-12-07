@@ -89,25 +89,23 @@ final class PostTopicsLayoutTest extends WebTestCase
     public function testWholeSidebarIncludesPublicationTopicsAndActionsWithoutChangingContent(): void
     {
         $fixture = $this->post();
-        foreach (['editorial', 'evergreen'] as $theme) {
-            $this->apply(['postLayout' => 'sidebar'], $theme);
-            $this->browser->request('GET', '/blog/layout-story');
-            self::assertResponseIsSuccessful();
-            self::assertSelectorExists('article.theme-post.has-sidebar[data-post-layout="sidebar"]');
-            self::assertSelectorExists('.theme-post-grid > .post-main');
-            self::assertSelectorExists('.theme-post-grid > aside.theme-post-sidebar');
-            self::assertSelectorTextContains('.post-main .page-content', 'Article body remains readable.');
-            self::assertSelectorExists('.theme-post-sidebar time');
-            $this->assertBothTopics('.theme-post-sidebar ');
-            self::assertSelectorExists('.theme-post-sidebar .theme-post-actions a[href="/blog"]');
-            self::assertSelectorExists('.theme-post-sidebar .theme-post-actions a[href="#comments"]');
-            self::assertSelectorNotExists('.theme-post-sidebar .post-comments');
-            self::assertSelectorNotExists('.theme-post-grid .post-comments');
-            self::assertSelectorCount(1, '#comments');
-            self::assertSelectorTextContains('.post-comments', 'A published response.');
-            self::assertSelectorExists('link[rel="canonical"][href="http://localhost/blog/layout-story"]');
-            self::assertSame($fixture['post']->version, self::getContainer()->get(PostEditor::class)->get($fixture['post']->id)->version);
-        }
+        $this->apply(['postLayout' => 'sidebar'], 'evergreen');
+        $this->browser->request('GET', '/blog/layout-story');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('article.theme-post.has-sidebar[data-post-layout="sidebar"]');
+        self::assertSelectorExists('.theme-post-grid > .post-main');
+        self::assertSelectorExists('.theme-post-grid > aside.theme-post-sidebar');
+        self::assertSelectorTextContains('.post-main .page-content', 'Article body remains readable.');
+        self::assertSelectorExists('.theme-post-sidebar time');
+        $this->assertBothTopics('.theme-post-sidebar ');
+        self::assertSelectorExists('.theme-post-sidebar .theme-post-actions a[href="/blog"]');
+        self::assertSelectorExists('.theme-post-sidebar .theme-post-actions a[href="#comments"]');
+        self::assertSelectorNotExists('.theme-post-sidebar .post-comments');
+        self::assertSelectorNotExists('.theme-post-grid .post-comments');
+        self::assertSelectorCount(1, '#comments');
+        self::assertSelectorTextContains('.post-comments', 'A published response.');
+        self::assertSelectorExists('link[rel="canonical"][href="http://localhost/blog/layout-story"]');
+        self::assertSame($fixture['post']->version, self::getContainer()->get(PostEditor::class)->get($fixture['post']->id)->version);
     }
 
     public function testSidebarRemainsUsefulWithoutTopicsAndCanHideTopicsAsAThemeOption(): void
@@ -140,8 +138,8 @@ final class PostTopicsLayoutTest extends WebTestCase
         $editor = self::getContainer()->get(PostEditor::class);
         $saved = $editor->save($fixture['post']->id, $fixture['post']->version, 'Hidden publication title', 'layout-story', $this->document('Article body remains readable.'), showTitle: false, showDate: false, taxonomyIds: [$fixture['category']->id, $fixture['tag']->id]);
         $editor->publish($saved->id, $saved->version);
-        foreach (['evergreen' => [], 'editorial' => ['postLayout' => 'sidebar']] as $theme => $settings) {
-            $this->apply($settings, $theme);
+        foreach ([[], ['postLayout' => 'sidebar']] as $settings) {
+            $this->apply($settings, 'evergreen');
             $crawler = $this->browser->request('GET', '/blog/layout-story');
             self::assertResponseIsSuccessful();
             self::assertSelectorNotExists('.theme-post h1');
@@ -160,7 +158,7 @@ final class PostTopicsLayoutTest extends WebTestCase
         $this->browser->request('GET', '/admin/appearance/evergreen/design');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[name="theme_design[postLayout]"]');
-        $this->browser->request('GET', '/admin/appearance/folio/design');
+        $this->browser->request('GET', '/admin/appearance/mosaic/design');
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[name="theme_design[postLayout]"]');
         self::assertSelectorNotExists('[name="theme_design[postTopicsPosition]"]');

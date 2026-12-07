@@ -83,7 +83,8 @@ async function change(field, value, type = 'input') {
 }
 function create({ assets = [image, second, pdf, video], props = {}, overrides = {} } = {}) {
     let records = assets.map((item) => ({ ...item }));
-    const calls = { list: [], metadata: [], batch: [], archive: [], restore: [] };
+    let folderRecords = [{ id: 'e'.repeat(32), name: 'Campaign', count: 3 }];
+    const calls = { list: [], metadata: [], batch: [], archive: [], restore: [], delete: [], deleteFolder: [] };
     const media = {
         list: async (query) => {
             calls.list.push(query);
@@ -98,7 +99,7 @@ function create({ assets = [image, second, pdf, video], props = {}, overrides = 
                 offset: query.offset,
             };
         },
-        folders: async () => [{ id: 'e'.repeat(32), name: 'Campaign', count: 3 }],
+        folders: async () => folderRecords,
         item: async (id) => records.find((item) => item.id === id),
         updateItem: async (id, data) => {
             calls.metadata.push({ id, ...data });
@@ -121,6 +122,16 @@ function create({ assets = [image, second, pdf, video], props = {}, overrides = 
         batch: async (data) => {
             calls.batch.push(data);
             return [];
+        },
+        deleteItem: async (id, version) => {
+            calls.delete.push({ id, version });
+            records = records.filter((item) => item.id !== id);
+            return { deleted: true };
+        },
+        deleteFolder: async (id) => {
+            calls.deleteFolder.push(id);
+            folderRecords = folderRecords.filter((folder) => folder.id !== id);
+            return { deleted: true };
         },
         ...overrides,
     };
@@ -527,4 +538,89 @@ test('mobile bulk selection keeps actions reachable through an explicit jump wit
     await settle();
     assert.equal(window.document.activeElement, target.querySelector('.media-image-browser'));
     assert.equal(target.querySelectorAll('.media-image-grid button[aria-pressed=true]').length, 2);
+});
+
+test('deleting an unused file asks first, then removes it; files still in use explain why they stay', async () => {
+    const used = { ...second, usages: [{ id: '1', type: 'page', title: 'Homepage', published: true }] };
+    const { target, calls } = create({ assets: [image, used] });
+    await settle();
+    button(target, 'View details for Second photo').click();
+    await settle();
+    assert.equal(button(target, 'Delete permanently').disabled, true);
+    assert.match(
+        target.querySelector('.media-asset-delete').textContent,
+        /Used in 1 place\. Remove it from there first/,
+    );
+
+    button(target, 'View details for Mountain photo').click();
+    await settle();
+    assert.match(target.querySelector('.media-asset-delete').textContent, /Not used anywhere/);
+    button(target, 'Delete permanently').click();
+    await settle();
+    assert.match(target.querySelector('.media-delete-confirm').textContent, /Delete “Mountain photo” for good\?/);
+    assert.equal(window.document.activeElement.textContent.trim(), 'Keep file');
+    button(target, 'Keep file').click();
+    await settle();
+    assert.equal(target.querySelector('.media-delete-confirm'), null);
+    assert.deepEqual(calls.delete, []);
+
+    button(target, 'Delete permanently').click();
+    await settle();
+    button(target, 'Delete permanently').click();
+    await settle();
+    assert.deepEqual(calls.delete, [{ id: image.id, version: 3 }]);
+    assert.equal(target.querySelector('.media-asset-details'), null);
+    assert.match(target.querySelector('.media-saved-notice').textContent, /“Mountain photo” was deleted/);
+    assert.equal(target.querySelector('[aria-label="View details for Mountain photo"]'), null);
+    assert.ok(target.querySelector('[aria-label="View details for Second photo"]'));
+});
+
+test('bulk delete is blocked by files in use and confirms the exact selection', async () => {
+    const used = { ...pdf, usages: [{ id: '1', type: 'post', title: 'Field notes', published: false }] };
+    const { target, calls } = create({ assets: [image, second, used] });
+    await settle();
+    button(target, 'Select files').click();
+    await settle();
+    button(target, 'Select visible').click();
+    await settle();
+    assert.equal(button(target, 'Delete selected…').disabled, true);
+    assert.match(target.querySelector('.media-bulk-delete').textContent, /1 of the selected files is still used/);
+    button(target, 'Deselect Field guide').click();
+    await settle();
+    button(target, 'Delete selected…').click();
+    await settle();
+    assert.match(target.querySelector('.media-delete-confirm').textContent, /Delete these 2 files for good\?/);
+    button(target, 'Deselect Second photo').click();
+    await settle();
+    assert.equal(target.querySelector('.media-delete-confirm'), null, 'A changed selection asks again');
+    button(target, 'Delete selected…').click();
+    await settle();
+    assert.match(target.querySelector('.media-delete-confirm').textContent, /Delete this file for good\?/);
+    button(target, 'Delete permanently').click();
+    await settle();
+    assert.deepEqual(calls.batch, [{ items: [{ id: image.id, version: 3 }], action: 'delete' }]);
+    assert.match(target.querySelector('.media-saved-notice').textContent, /1 file deleted permanently/);
+    assert.match(target.querySelector('.media-bulk-panel h3').textContent, /0 files selected/);
+});
+
+test('deleting a collection keeps its files and returns to all media', async () => {
+    const { target, calls } = create();
+    await settle();
+    assert.equal(target.querySelector('.media-collection-delete'), null);
+    button(target, 'Campaign3').click();
+    await settle();
+    const tools = target.querySelector('.media-collection-delete');
+    assert.match(tools.textContent, /Deletes “Campaign”\. Its files stay in the library and keep working\./);
+    button(tools, 'Delete').click();
+    await settle();
+    assert.deepEqual(calls.deleteFolder, ['e'.repeat(32)]);
+    assert.equal(target.querySelector('.media-collection-delete'), null);
+    assert.match(
+        target.querySelector('.media-saved-notice').textContent,
+        /Collection “Campaign” deleted\. Its files are still in the library\./,
+    );
+    assert.equal(
+        [...target.querySelectorAll('button')].some((item) => item.textContent.trim() === 'Campaign3'),
+        false,
+    );
 });

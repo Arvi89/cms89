@@ -391,12 +391,9 @@ published posts. Public pages resolve the live query on the server and load no
 editor framework. Ordinary pages can use the same block, including as a homepage.
 
 Themes can offer their own card designs without changing the saved feed.
-In **Appearance > Editorial > Design > Post grid**, choose **Equal cards** or
-**Lead story** (Editorial's default). Lead story makes the newest matching post
-larger on page one of a grid, with a cropped image and responsive stacking.
-Later pages and list feeds retain equal cards. Each Blog posts block also offers
-**Card layout: Theme default / Equal cards**. Choose a category or tag filter and
-Equal cards for a regular selection while another page uses the theme’s lead
+Some themes make the newest post larger, as a lead story. Each Blog posts block
+offers **Card layout: Theme default / Equal cards**; choose Equal cards to keep
+that block's cards the same size while another page uses the theme's lead
 layout. This overrides only that block, without changing the theme default.
 
 Enable **Show category tabs on the paginated feed** to let visitors switch among

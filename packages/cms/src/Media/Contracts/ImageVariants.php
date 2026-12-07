@@ -10,4 +10,7 @@ interface ImageVariants
 
     /** Source must come from MediaLibrary; access is checked by the caller on every request. */
     public function get(MediaFile $source, int $width): MediaFile;
+
+    /** Deletes the generated sizes of a media item that left the library. */
+    public function forget(string $id): void;
 }

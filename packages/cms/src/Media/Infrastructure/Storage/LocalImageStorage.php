@@ -58,6 +58,13 @@ final readonly class LocalImageStorage implements ImageStorage
         return new StoredImage($blobKey, $path, $size['mime'], $size[0], $size[1], filesize($path), new \DateTimeImmutable('@'.filemtime($path)));
     }
 
+    public function remove(string $blobKey): void
+    {
+        if (preg_match('/^[a-f0-9]{64}\.(jpg|png|webp)$/D', $blobKey)) {
+            $this->filesystem->remove($this->directory.'/'.$blobKey);
+        }
+    }
+
     public function existing(): iterable
     {
         if (!is_dir($this->directory)) {

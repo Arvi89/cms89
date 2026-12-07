@@ -10,7 +10,7 @@ use Cms89\Cms\Media\Contracts\GalleryLibrary;
 use Cms89\Cms\Media\Contracts\MediaSearch;
 use Cms89\Cms\Patterns\Contracts\PatternLibrary;
 use Cms89\Cms\Plugins\Contracts\PluginManager;
-use Cms89\Cms\Themes\Contracts\ThemeCatalog;
+use Cms89\Cms\Themes\Contracts\AppearanceThemes;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final readonly class WorkspaceSearch
@@ -24,7 +24,7 @@ final readonly class WorkspaceSearch
         private GalleryLibrary $galleries,
         private PatternLibrary $patterns,
         private PluginManager $plugins,
-        private ThemeCatalog $themes,
+        private AppearanceThemes $themes,
         private UrlGeneratorInterface $urls,
     ) {
     }
@@ -111,7 +111,7 @@ final readonly class WorkspaceSearch
                 $more[] = ['label' => 'All matching plugins', 'url' => $this->urls->generate('admin_plugins', ['q' => $query])];
             }
 
-            $themes = array_filter($this->themes->installed(), static fn ($theme): bool => false !== mb_stripos($theme->name.' '.$theme->id, $query));
+            $themes = array_filter($this->themes->listed(), static fn ($theme): bool => false !== mb_stripos($theme->name.' '.$theme->id, $query));
             foreach (array_slice($themes, 0, self::RESULTS_PER_TYPE) as $theme) {
                 $items[] = [
                     'label' => $theme->name,

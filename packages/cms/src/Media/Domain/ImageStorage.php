@@ -12,4 +12,7 @@ interface ImageStorage
 
     /** @return iterable<StoredImage> */
     public function existing(): iterable;
+
+    /** Deletes a stored file. The caller checks that no library item still points to it. */
+    public function remove(string $blobKey): void;
 }

@@ -42,3 +42,13 @@
     .evergreen-site :is(.reading, .blog-archive) { padding-top: 28px; padding-bottom: 36px; }
     .evergreen-site .site-footer { margin: 0; }
 }
+
+/* Shared post structure: category and date above the title, the excerpt below it. */
+.evergreen-site .evergreen-search { display: inline-flex; align-items: center; gap: 6px; }
+.evergreen-site .post-kicker { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.evergreen-site .post-kicker .post-category { color: var(--green); text-decoration: none; }
+.evergreen-site .post-kicker .post-category:hover { text-decoration: underline; }
+.evergreen-site .post-kicker .post-category + time::before { content: "·"; margin-right: 8px; }
+.evergreen-site .post-deck { margin: 16px 0 0; max-width: 40em; color: var(--muted); font-size: 1.15rem; line-height: 1.6; }
+.evergreen-site .blog-card-category { margin: 0 0 6px; font: 600 .66rem/1.4 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+.evergreen-site .blog-card-category a { color: var(--green); text-decoration: none; }

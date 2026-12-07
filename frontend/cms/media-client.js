@@ -141,6 +141,12 @@ export function createMediaClient(
         async restoreItem(id, version) {
             return item(await request(mediaItemUrl(config.mediaRestoreUrl, id), json('POST', { version })));
         },
+        deleteItem(id, version) {
+            return request(mediaItemUrl(config.mediaDeleteUrl, id), json('POST', { version }));
+        },
+        deleteFolder(id) {
+            return request(mediaItemUrl(config.mediaFolderUrl, id), { method: 'DELETE' });
+        },
         async batch(data) {
             return (await request(config.mediaBatchUrl, json('POST', data))).items;
         },

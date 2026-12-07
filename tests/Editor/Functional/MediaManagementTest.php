@@ -108,7 +108,7 @@ final class MediaManagementTest extends WebTestCase
             ['items' => [['id' => 'invalid', 'version' => 1]], 'action' => 'archive'],
             ['items' => array_fill(0, 2, ['id' => $one['id'], 'version' => $result['items'][0]['version']]), 'action' => 'restore'],
             ['items' => [['id' => $one['id'], 'version' => null]], 'action' => 'restore'],
-            ['items' => $items, 'action' => 'delete'],
+            ['items' => $items, 'action' => 'destroy'],
         ] as $payload) {
             $this->json('POST', '/admin/editor/media/batch', $payload);
             self::assertResponseStatusCodeSame(422);
@@ -123,6 +123,54 @@ final class MediaManagementTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
         $this->json('PUT', '/admin/editor/media/items/'.$one['id'].'/metadata', ['version' => 2, 'name' => 'Forbidden']);
         self::assertResponseStatusCodeSame(403);
+        $this->json('POST', '/admin/editor/media/items/'.$one['id'].'/delete', ['version' => 2]);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testFilesAndCollectionsCanBeDeletedWithCurrentVersionsAndCsrf(): void
+    {
+        $collection = $this->json('POST', '/admin/editor/media/folders', ['name' => 'Trip']);
+        self::assertResponseIsSuccessful();
+        $one = $this->upload('One.png');
+        $two = $this->upload('Two.png');
+        $three = $this->upload('Three.png');
+        $moved = $this->json('PATCH', '/admin/editor/media/items/'.$three['id'], ['folderId' => $collection['id'], 'version' => 1]);
+        self::assertResponseIsSuccessful();
+        $deleteUrl = '/admin/editor/media/items/'.$one['id'].'/delete';
+
+        $this->json('POST', $deleteUrl, ['version' => 1], 'invalid');
+        self::assertResponseStatusCodeSame(403);
+        $this->json('POST', $deleteUrl, ['version' => 2]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame(['deleted' => true], $this->json('POST', $deleteUrl, ['version' => 1]));
+        self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('no-store'));
+        $this->browser->request('GET', '/admin/editor/media/items/'.$one['id']);
+        self::assertResponseStatusCodeSame(404);
+        $this->json('POST', $deleteUrl, ['version' => 1]);
+        self::assertResponseStatusCodeSame(404);
+
+        $this->json('POST', '/admin/editor/media/batch', ['items' => [['id' => $two['id'], 'version' => 1]], 'action' => 'delete', 'folderId' => $collection['id']]);
+        self::assertResponseStatusCodeSame(422);
+        $result = $this->json('POST', '/admin/editor/media/batch', ['items' => [['id' => $two['id'], 'version' => 1]], 'action' => 'delete']);
+        self::assertResponseIsSuccessful();
+        self::assertSame([], $result['items']);
+
+        $folderUrl = '/admin/editor/media/folders/'.$collection['id'];
+        $this->browser->request('DELETE', $folderUrl, server: ['HTTP_X_CSRF_TOKEN' => 'invalid', 'HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseStatusCodeSame(403);
+        $this->browser->request('DELETE', $folderUrl, server: ['HTTP_X_CSRF_TOKEN' => $this->csrf, 'HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['deleted' => true], $this->response());
+        $this->browser->request('GET', '/admin/editor/media/folders');
+        self::assertSame([], $this->response()['folders']);
+        $this->browser->request('GET', '/admin/editor/media/items/'.$three['id']);
+        self::assertResponseIsSuccessful();
+        self::assertNull($this->response()['folderId']);
+        self::assertSame($moved['src'], $this->response()['src']);
+        $this->browser->request('GET', '/admin/editor/media');
+        self::assertSame([$three['id']], array_column($this->response()['items'], 'id'));
+        $this->browser->request('DELETE', $folderUrl, server: ['HTTP_X_CSRF_TOKEN' => $this->csrf, 'HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseStatusCodeSame(422);
     }
 
     public function testUploadRetryKeysRecoverCompletedFilesAndRejectInvalidKeys(): void

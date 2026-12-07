@@ -68,6 +68,16 @@ final class MediaController extends AbstractController
         return $this->result(fn (): array => $this->presenter->folder($this->media->renameFolder($id, $payload->name)));
     }
 
+    #[Route('/folders/{id}', name: 'admin_media_folder_delete', methods: ['DELETE'], requirements: ['id' => '[a-f0-9]{32}'])]
+    public function deleteFolder(string $id): JsonResponse
+    {
+        return $this->result(function () use ($id): array {
+            $this->media->deleteFolder($id);
+
+            return ['deleted' => true];
+        });
+    }
+
     #[Route('/items/{id}', name: 'admin_media_item', methods: ['GET'], requirements: ['id' => '[a-f0-9]{64}\.(jpg|png|webp|pdf|vid)'])]
     public function item(string $id): JsonResponse
     {
@@ -105,6 +115,16 @@ final class MediaController extends AbstractController
     public function restore(string $id, #[MapRequestPayload] MediaVersionPayload $payload): JsonResponse
     {
         return $this->result(fn (): array => $this->presenter->item($this->media->restore($id, $payload->version)));
+    }
+
+    #[Route('/items/{id}/delete', name: 'admin_media_delete', methods: ['POST'], requirements: ['id' => '[a-f0-9]{64}\\.(jpg|png|webp|pdf|vid)'])]
+    public function delete(string $id, #[MapRequestPayload] MediaVersionPayload $payload): JsonResponse
+    {
+        return $this->result(function () use ($id, $payload): array {
+            $this->media->delete($id, $payload->version);
+
+            return ['deleted' => true];
+        });
     }
 
     #[Route('/batch', name: 'admin_media_batch', methods: ['POST'])]

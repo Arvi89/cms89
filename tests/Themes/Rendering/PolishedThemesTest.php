@@ -33,17 +33,18 @@ final class PolishedThemesTest extends WebTestCase
 
     public static function themes(): iterable
     {
-        yield 'Atlas' => ['atlas', 'footerNote'];
-        yield 'Mosaic' => ['mosaic', 'footerNote'];
-        yield 'Folio' => ['folio', 'afterContent'];
+        $design = ['accent' => '#415abe', 'background' => '#f4f3ff', 'font' => 'sans', 'width' => 'comfortable', 'radius' => 'soft', 'showTopics' => false];
+        yield 'After Hours' => ['after-hours', 'footerNote', ['accent' => '#415abe', 'showTopics' => false]];
+        yield 'Evergreen' => ['evergreen', 'mainSidebar', [...$design, 'postLayout' => 'sidebar', 'pageLayout' => 'sidebar']];
+        yield 'Mosaic' => ['mosaic', 'footerNote', $design];
     }
 
+    /** Every included theme shows the same rich content, with its own look and controls. */
     #[DataProvider('themes')]
-    public function testPolishedThemesPreserveRichContentAndPublishTheirOwnCompleteControls(string $theme, string $customArea): void
+    public function testIncludedThemesPreserveRichContentAndPublishTheirOwnControls(string $theme, string $customArea, array $settings): void
     {
         $this->publishRichContent();
         $manager = self::getContainer()->get(ThemeManager::class);
-        $settings = ['accent' => '#415abe', 'background' => '#f4f3ff', 'font' => 'sans', 'width' => 'comfortable', 'radius' => 'soft', 'showTopics' => false];
         $manager->saveSettings($theme, $settings, $manager->state()->version);
         $manager->saveAreas($theme, [$customArea => [[
             'id' => str_repeat('e', 32), 'type' => 'content.custom',
@@ -55,10 +56,13 @@ final class PolishedThemesTest extends WebTestCase
             $crawler = $this->browser->request('GET', $url);
             self::assertResponseIsSuccessful();
             self::assertSelectorExists('body[data-theme="'.$theme.'"]');
-            self::assertStringContainsString('--theme-accent:#415abe', $crawler->filter('head style')->text());
-            self::assertStringContainsString('--theme-background:#f4f3ff', $crawler->filter('head style')->text());
-            self::assertStringContainsString('--theme-content-width:800px', $crawler->filter('head style')->text());
-            self::assertStringContainsString('--theme-radius:8px', $crawler->filter('head style')->text());
+            $style = $crawler->filter('head style')->text();
+            self::assertStringContainsString('--theme-accent:#415abe', $style);
+            if (isset($settings['background'])) {
+                self::assertStringContainsString('--theme-background:#f4f3ff', $style);
+                self::assertStringContainsString('--theme-content-width:800px', $style);
+                self::assertStringContainsString('--theme-radius:8px', $style);
+            }
             self::assertSelectorTextContains('main h2', 'A useful heading');
             self::assertSelectorTextContains('main .content-callout[data-tone="warning"]', 'Keep a local copy.');
             self::assertSelectorTextContains('main table th', 'Feature');
@@ -72,7 +76,7 @@ final class PolishedThemesTest extends WebTestCase
             self::assertSelectorTextContains('main .content-image figcaption', 'Caption for adjusted placement');
             self::assertSelectorTextContains('.site-menu-disclosure>summary', 'Learning resources, guides and practical field notes');
             self::assertSelectorExists('.site-submenu a[href="/guide"]');
-            self::assertSelectorExists('form[role="search"][action="/search/results"] input[name="q"]');
+            self::assertSelectorExists('header a[href="/search/results"]');
             self::assertSelectorTextContains('[data-theme-area="'.$customArea.'"]', 'Shared note without a heading.');
             self::assertSelectorNotExists('[data-theme-area="'.$customArea.'"] .sidebar-widget-title');
             if ('/blog/polished-story' === $url) {
@@ -94,7 +98,7 @@ final class PolishedThemesTest extends WebTestCase
         $this->browser->request('GET', '/login');
         $this->browser->submitForm('Sign in', ['_username' => 'admin@example.test', '_password' => 'test-password-123']);
 
-        foreach (['atlas', 'mosaic', 'folio'] as $theme) {
+        foreach (['evergreen', 'mosaic'] as $theme) {
             $manager = self::getContainer()->get(ThemeManager::class);
             $manager->activate($theme, $manager->state()->version);
             $default = self::getContainer()->get(ThemeCatalog::class)->get($theme)->defaults['accent'];

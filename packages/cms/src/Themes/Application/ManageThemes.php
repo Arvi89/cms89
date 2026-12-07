@@ -10,6 +10,7 @@ use Cms89\Cms\Themes\Contracts\ThemeConflict;
 use Cms89\Cms\Themes\Contracts\ThemeDesign;
 use Cms89\Cms\Themes\Contracts\ThemeInvalid;
 use Cms89\Cms\Themes\Contracts\ThemeState;
+use Cms89\Cms\Themes\Domain\RemovedThemes;
 use Cms89\Cms\Themes\Domain\ThemeSettings;
 use Cms89\Cms\Themes\Domain\ThemeSettingsRepository;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
@@ -27,6 +28,7 @@ final readonly class ManageThemes implements ThemeManager
         private ?ThemeAreaConfiguration $areas = null,
         private ?ThemeSidebarConfiguration $sidebars = null,
         private ?ThemeSidebarAssignments $assignments = null,
+        private ?RemovedThemes $removed = null,
     ) {
     }
 
@@ -34,12 +36,18 @@ final readonly class ManageThemes implements ThemeManager
     {
         $settings = $this->settings->get();
 
-        return new ThemeState($settings?->getActiveId() ?? 'evergreen', $settings?->getVersion() ?? 0, $settings?->getSettingsById() ?? [], $settings?->getActiveSettings() ?? [], $settings?->getAreasById() ?? [], $settings?->getActiveAreas() ?? [], $settings?->getVariationsById() ?? [], $settings?->getActiveVariations() ?? [], $settings?->getSidebarAssignmentsById() ?? [], $settings?->getActiveSidebarAssignments() ?? []);
+        return new ThemeState($settings?->getActiveId() ?? 'evergreen', $settings?->getVersion() ?? 0, $settings?->getSettingsById() ?? [], $settings?->getActiveSettings() ?? [], $settings?->getAreasById() ?? [], $settings?->getActiveAreas() ?? [], $settings?->getVariationsById() ?? [], $settings?->getActiveVariations() ?? [], $settings?->getSidebarAssignmentsById() ?? [], $settings?->getActiveSidebarAssignments() ?? [], $this->removed?->ids() ?? []);
     }
 
     public function install(string $zipPath): Theme
     {
-        return $this->locked(fn (): Theme => $this->packages->install($zipPath));
+        return $this->locked(function () use ($zipPath): Theme {
+            $theme = $this->packages->install($zipPath);
+            // Uploading a theme that was removed from Appearance shows it again.
+            $this->removed?->forget($theme->id);
+
+            return $theme;
+        });
     }
 
     public function saveSettings(string $id, array $settings, int $version): ThemeState
@@ -203,6 +211,8 @@ final readonly class ManageThemes implements ThemeManager
             $assignments = $this->assignmentConfiguration()->resolve($theme, $entity->getSidebarAssignmentsById()[$id] ?? [], $variations);
             $entity->activate($id, $design, $areas, $variations, $assignments);
             $this->settings->save($entity);
+            // The live theme is always listed in Appearance.
+            $this->removed?->forget($id);
 
             return $this->state();
         });
@@ -214,7 +224,20 @@ final readonly class ManageThemes implements ThemeManager
             $theme = $this->catalog->get($id);
             $entity = $this->current($version);
             if ($theme->bundled) {
-                throw new ThemeInvalid('Bundled themes remain available as a fallback.');
+                if ($entity->getActiveId() === $id || null === $this->removed) {
+                    throw new ThemeInvalid('Activate another theme before removing this one.');
+                }
+                // Included themes come back with every CMS89 update, so they are hidden instead.
+                $this->removed->add($id);
+
+                return $this->state();
+            }
+            if (null !== $theme->bundledVersion) {
+                // Removing an uploaded update of an included theme goes back to the included copy.
+                // The theme ID stays available, so it may stay live and keeps its saved design.
+                $this->packages->remove($theme);
+
+                return $this->state();
             }
             if ($entity->getActiveId() === $id) {
                 throw new ThemeInvalid('Activate another theme before removing this one.');
@@ -223,6 +246,20 @@ final readonly class ManageThemes implements ThemeManager
                 $entity->forget($id);
                 $this->settings->save($entity);
             });
+
+            return $this->state();
+        });
+    }
+
+    public function restore(string $id, int $version): ThemeState
+    {
+        return $this->locked(function () use ($id, $version): ThemeState {
+            $this->catalog->get($id);
+            $this->current($version);
+            if (null === $this->removed || !in_array($id, $this->removed->ids(), true)) {
+                throw new ThemeInvalid('This theme is already in Appearance.');
+            }
+            $this->removed->forget($id);
 
             return $this->state();
         });
