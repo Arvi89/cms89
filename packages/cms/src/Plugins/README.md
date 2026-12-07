@@ -4,7 +4,7 @@ Plugins are Composer-installed Symfony bundles. Installing supplies code, routes
 schema and assets; enabling switches the feature on. Bundles remain registered
 while disabled, so saved documents and plugin data remain readable.
 
-[Contact form](https://github.com/Arvi89/cms89/tree/main/packages/contact-form) is the working example.
+[Contact form](https://github.com/getcms89/cms89/tree/main/packages/contact-form) is the working example.
 
 ## User workflow
 
@@ -224,7 +224,7 @@ an unavailable-count notice rather than an incorrect all-clear message.
 
 See the [public event catalog](EVENTS.md) for supported events, immutable payloads,
 transaction timing and version guarantees. Subscribe with Symfony attributes.
-The [AI moderation plugin](https://github.com/Arvi89/cms89/tree/main/packages/ai-moderation) is a working
+The [AI moderation plugin](https://github.com/getcms89/cms89/tree/main/packages/ai-moderation) is a working
 example of durable event-driven background work and public Comments review contracts.
 
 ## Signed-in account data
@@ -296,7 +296,7 @@ fails closed if its secret becomes unavailable, until repaired or disabled.
 ## Editorial draft reviews
 
 Editor's DraftReviewProvider and Publishing's ReviewDrafts support draft reviews.
-The [Editorial review package](https://github.com/Arvi89/cms89/tree/main/packages/editorial-review) contributes an optional
+The [Editorial review package](https://github.com/getcms89/cms89/tree/main/packages/editorial-review) contributes an optional
 review URL to the page and post editor. ReviewDrafts reads saved editorial text and
 its version. Publishing and scheduling run independently of this integration.
 

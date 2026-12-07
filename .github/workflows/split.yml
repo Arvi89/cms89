@@ -1,7 +1,7 @@
 name: Split packages
 
 # Every push to main, and every v* tag, is copied into the read-only package repositories
-# (cms89-cms, cms89-captcha, …) that Composer and Packagist read. Each repository has a
+# (getcms89/cms, getcms89/captcha, …) that Composer and Packagist read. Each repository has a
 # write deploy key; its private half is the SPLIT_KEY_* secret named below.
 on:
   push:
@@ -34,11 +34,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - name: Push packages/${{ matrix.package }} to ${{ github.repository_owner }}/cms89-${{ matrix.package }}
+      - name: Push packages/${{ matrix.package }} to ${{ github.repository_owner }}/${{ matrix.package }}
         env:
           DEPLOY_KEY: ${{ secrets[matrix.secret] }}
           PACKAGE: ${{ matrix.package }}
-          TARGET: git@github.com:${{ github.repository_owner }}/cms89-${{ matrix.package }}.git
+          TARGET: git@github.com:${{ github.repository_owner }}/${{ matrix.package }}.git
         run: |
           install -d -m 700 ~/.ssh
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/split_key

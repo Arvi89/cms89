@@ -4,7 +4,7 @@
 
 The CMS owns the whole site: it serves `/`, `/blog`, `/search`, `/login`, `/account` and `/admin`. Install it in a new Symfony app.
 
-CMS89 is free software under the GNU General Public License v3.0 or later. It is developed in the [CMS89 monorepo](https://github.com/Arvi89/cms89); this repository is a read-only copy for Composer.
+CMS89 is free software under the GNU General Public License v3.0 or later. It is developed in the [CMS89 monorepo](https://github.com/getcms89/cms89); this repository is a read-only copy for Composer.
 
 ## Requirements
 
