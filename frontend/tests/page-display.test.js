@@ -754,7 +754,7 @@ test('the post image picker starts with reusable images and offers an explicit c
     assert.match(target.textContent, /Reuse across pages and posts/);
 });
 
-test('feature pages keep a fixed URL and preview the unsaved introduction with their presentation context', async () => {
+test('the blog page can move its URL and previews the unsaved introduction with its presentation context', async () => {
     const config = configuration({ title: 'Journal', slug: 'blog', routeKey: 'blog.index' });
     const { target, requests } = create(config, async () => ({
         ok: true,
@@ -763,9 +763,9 @@ test('feature pages keep a fixed URL and preview the unsaved introduction with t
         text: async () => '<html><body>Live post list and draft introduction</body></html>',
     }));
     await settle();
-    assert.equal(target.querySelector('.document-slug input').disabled, true);
+    assert.equal(target.querySelector('.document-slug input').disabled, false);
     assert.equal(target.querySelector('.document-title').disabled, false);
-    assert.match(target.textContent, /fixed address/);
+    assert.match(target.textContent, /Posts, categories and tags follow this URL/);
     await toggle(target, 'Show page title', false);
     button(target, 'Preview').click();
     await settle();

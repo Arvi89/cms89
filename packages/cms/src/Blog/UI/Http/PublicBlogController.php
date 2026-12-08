@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cms89\Cms\Blog\UI\Http;
 
+use Cms89\Cms\Blog\Contracts\BlogRoutes;
 use Cms89\Cms\Blog\Contracts\PostMissing;
 use Cms89\Cms\Blog\UI\Presentation\BlogPagePresentationProvider;
 use Cms89\Cms\Content\Contracts\PageMissing;
@@ -17,7 +18,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class PublicBlogController extends AbstractController
 {
-    #[Route('/blog', name: 'blog_index', methods: ['GET'])]
+    #[Route('/{blog}', name: 'blog_index', methods: ['GET'], requirements: [BlogRoutes::PARAMETER => BlogRoutes::ADDRESS], condition: BlogRoutes::CONDITION, priority: BlogRoutes::PRIORITY)]
     public function index(
         PublishedPages $pages,
         BlogPagePresentationProvider $presentation,
@@ -40,7 +41,7 @@ final class PublicBlogController extends AbstractController
         return $this->render($view->template, $view->parameters);
     }
 
-    #[Route('/blog/{slug}', name: 'blog_post', methods: ['GET'], requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])]
+    #[Route('/{blog}/{slug}', name: 'blog_post', methods: ['GET'], requirements: [BlogRoutes::PARAMETER => BlogRoutes::ADDRESS, 'slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'], condition: BlogRoutes::CONDITION, priority: BlogRoutes::PRIORITY)]
     public function show(
         string $slug,
         Request $request,

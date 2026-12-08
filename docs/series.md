@@ -5,7 +5,7 @@ leaving the editor, or open the Series tab in Posts to write an introduction
 and arrange posts by dragging handles or using arrows. One post belongs to one
 series. Draft membership changes become public when the post is published.
 
-Series pages live at /blog/series/SLUG. Only published members appear, in the
+Series pages live at /blog/series/SLUG, under the Blog page's address. Only published members appear, in the
 chosen order; unpublished chapters are skipped. New members append until arranged.
 Previous/next links below each post use published titles and addresses. A series
 without published members returns 404. Remove assignments before deleting a series.

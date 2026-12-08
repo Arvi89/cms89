@@ -2,7 +2,7 @@
 
 `cms89/cms` is a content management system packaged as a Symfony bundle. Editors write pages and posts in a block editor with autosave, revisions and scheduled publishing, and manage media, navigation, themes and comments. AI editors can connect over MCP, and optional plugins add features such as contact forms, events or classifieds.
 
-The CMS owns the whole site: it serves `/`, `/blog`, `/search`, `/login`, `/account` and `/admin`. Install it in a new Symfony app.
+The CMS owns the whole site: it serves `/`, `/blog` (or wherever the Blog page is moved), `/search`, `/login`, `/account` and `/admin`. Install it in a new Symfony app.
 
 CMS89 is free software under the GNU General Public License v3.0 or later. It is developed in the [CMS89 monorepo](https://github.com/getcms89/cms89); this repository is a read-only copy for Composer.
 

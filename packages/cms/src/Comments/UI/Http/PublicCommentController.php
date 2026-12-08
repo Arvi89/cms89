@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cms89\Cms\Comments\UI\Http;
 
+use Cms89\Cms\Blog\Contracts\BlogRoutes;
 use Cms89\Cms\Blog\Contracts\PostMissing;
 use Cms89\Cms\Blog\Contracts\PostPages;
 use Cms89\Cms\Blog\Contracts\PostReferences;
@@ -22,7 +23,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_USER')]
 final class PublicCommentController extends AbstractController
 {
-    #[Route('/blog/{slug}/comments', name: 'blog_comment_submit', methods: ['POST'], requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])]
+    #[Route('/{blog}/{slug}/comments', name: 'blog_comment_submit', methods: ['POST'], requirements: [BlogRoutes::PARAMETER => BlogRoutes::ADDRESS, 'slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'], condition: BlogRoutes::CONDITION, priority: BlogRoutes::PRIORITY)]
     public function submit(
         string $slug,
         Request $request,

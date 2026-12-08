@@ -197,16 +197,9 @@ final class BlogLandingTest extends WebTestCase
         self::assertSelectorTextContains('title', 'Journal');
     }
 
-    public function testTheFeaturePageCannotBeDeletedOrMovedToAnotherSlug(): void
+    public function testTheFeaturePageCannotBeDeleted(): void
     {
-        $pages = self::getContainer()->get(PageEditor::class);
-        $page = $pages->get($this->id);
-        try {
-            $pages->save($this->id, $page->version, 'Blog', 'another-blog-url', $this->document('Introduction'));
-            self::fail('A feature route must retain its managed URL.');
-        } catch (UserFacingError) {
-        }
-        self::assertSame('blog', $pages->get($this->id)->slug);
+        $page = self::getContainer()->get(PageEditor::class)->get($this->id);
         $this->expectException(UserFacingError::class);
         (self::getContainer()->get(DeletePage::class))($this->id, $page->version);
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cms89\Cms\Blog\UI\Http;
 
 use Cms89\Cms\Blog\Application\BlogDiscovery;
+use Cms89\Cms\Blog\Contracts\BlogRoutes;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
@@ -12,7 +13,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class PostSearchController extends AbstractController
 {
-    #[Route('/blog/search/results', name: 'blog_search', methods: ['GET'])]
+    #[Route('/{blog}/search/results', name: 'blog_search', methods: ['GET'], requirements: [BlogRoutes::PARAMETER => BlogRoutes::ADDRESS], condition: BlogRoutes::CONDITION, priority: BlogRoutes::PRIORITY)]
     public function __invoke(
         BlogDiscovery $discovery,
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] PostSearchQuery $query = new PostSearchQuery(),

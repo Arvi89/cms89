@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cms89\Cms\Blog\UI\Http;
 
+use Cms89\Cms\Blog\Contracts\BlogRoutes;
 use Cms89\Cms\Blog\Contracts\TaxonomyCatalog;
 use Cms89\Cms\Blog\UI\Presentation\BlogPostsBlockRenderer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -13,7 +14,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class TaxonomyArchiveController extends AbstractController
 {
-    #[Route('/blog/category/{slug}', name: 'blog_category', methods: ['GET'], requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])]
+    #[Route('/{blog}/category/{slug}', name: 'blog_category', methods: ['GET'], requirements: [BlogRoutes::PARAMETER => BlogRoutes::ADDRESS, 'slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'], condition: BlogRoutes::CONDITION, priority: BlogRoutes::PRIORITY)]
     public function category(
         string $slug,
         TaxonomyCatalog $terms,
@@ -23,7 +24,7 @@ final class TaxonomyArchiveController extends AbstractController
         return $this->archive('category', $slug, $terms, $renderer, $query);
     }
 
-    #[Route('/blog/tag/{slug}', name: 'blog_tag', methods: ['GET'], requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])]
+    #[Route('/{blog}/tag/{slug}', name: 'blog_tag', methods: ['GET'], requirements: [BlogRoutes::PARAMETER => BlogRoutes::ADDRESS, 'slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'], condition: BlogRoutes::CONDITION, priority: BlogRoutes::PRIORITY)]
     public function tag(
         string $slug,
         TaxonomyCatalog $terms,

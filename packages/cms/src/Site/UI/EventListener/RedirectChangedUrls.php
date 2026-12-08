@@ -26,8 +26,10 @@ final readonly class RedirectChangedUrls
             || !$exception instanceof HttpExceptionInterface || Response::HTTP_NOT_FOUND !== $exception->getStatusCode()) {
             return;
         }
+        $path = $request->getPathInfo();
         $pageSlug = $request->attributes->get('pageSlug');
-        $target = ($this->resolve)($request->getPathInfo(), is_string($pageSlug) ? $pageSlug : null);
+        // Blog routes name no page: their page's old address is the first segment, like blog in /blog/my-post.
+        $target = ($this->resolve)($path, is_string($pageSlug) ? $pageSlug : explode('/', $path, 3)[1]);
         if (null === $target) {
             return;
         }
