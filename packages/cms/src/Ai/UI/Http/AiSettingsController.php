@@ -189,7 +189,9 @@ final class AiSettingsController extends AbstractController
     }
 
     /**
-     * Model lists stay in the session for a few minutes, so opening the page never waits on a provider.
+     * Model lists stay in the session, so opening the page never waits on a provider. A list loads
+     * again when the page opens a few minutes after it was loaded, but a model chosen from it can
+     * still be saved: ConfigureAi::choose checks the choice with the provider anyway.
      *
      * @return array<string, array{models: list<string>, status: string}>
      */
@@ -198,11 +200,19 @@ final class AiSettingsController extends AbstractController
         $session = $request->getSession();
         $saved = $session->get(self::MODEL_SESSION, []);
         $revision = $configuration->revision();
-        if (!is_array($saved) || ($saved['revision'] ?? null) !== $revision || ($saved['expires'] ?? 0) <= time()) {
-            $saved = ['revision' => $revision, 'expires' => time() + 300, 'accounts' => []];
+        if (!is_array($saved) || ($saved['revision'] ?? null) !== $revision || !is_array($saved['loaded'] ?? null)) {
+            $saved = ['revision' => $revision, 'accounts' => [], 'loaded' => []];
+        }
+        if ($request->isMethod('GET')) {
+            foreach ($saved['loaded'] as $id => $loaded) {
+                if ($loaded <= time() - 300) {
+                    unset($saved['accounts'][$id]);
+                }
+            }
         }
         if (null !== $refresh) {
             $saved['accounts'][$refresh] = $this->configure->models($refresh, true);
+            $saved['loaded'][$refresh] = time();
             $session->set(self::MODEL_SESSION, $saved);
         }
         $accounts = $saved['accounts'];

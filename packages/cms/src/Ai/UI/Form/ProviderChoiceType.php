@@ -29,6 +29,25 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class ProviderChoiceType extends AbstractType
 {
     private const string NO_PROVIDER = 'Choose a provider to see its models.';
+    /** What the model list says in each state, here and in cms.js. */
+    private const array HELP = [
+        'missing' => 'Save an API key for this provider to load its models.',
+        'denied' => 'This API key could not list models. Check its permissions or save a replacement key.',
+        'ready' => 'Choose from models available to the saved API key.',
+        'empty' => 'This account lists no compatible models.',
+        'refresh' => 'Models for this provider load from its saved API key.',
+        'unavailable' => 'The model list could not be loaded. Use Refresh models to try again.',
+    ];
+    /** What cms.js says while it loads a list. It fills in %provider%, %model% and %help%. */
+    private const array PROGRESS = [
+        'loading' => 'Loading models for %provider%…',
+        'refreshing' => 'Refreshing models for %provider%…',
+        'refreshed' => 'Models refreshed. %help%',
+        'refreshFailed' => 'Models could not be refreshed. Your choices are still here. Try Refresh models again.',
+        'savedAbsent' => 'The saved model %model% is absent from the returned list.',
+        'replace' => 'Models refreshed. Choose a replacement for %model%.',
+        'saved' => '%model% (saved)',
+    ];
 
     public function __construct(private readonly TranslatorInterface $translator)
     {
@@ -77,7 +96,9 @@ final class ProviderChoiceType extends AbstractType
                 'choice_translation_domain' => false,
                 'placeholder' => false,
                 'required' => false,
-                'attr' => ['data-ai-model' => ''],
+                'attr' => ['data-ai-model' => '', 'data-ai-model-messages' => json_encode(
+                    array_map($this->trans(...), self::HELP + self::PROGRESS), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
+                )],
                 'help_attr' => ['data-ai-model-status' => '', 'role' => 'status', 'aria-live' => 'polite'],
                 'invalid_message' => 'Choose a model available to the saved API key.',
             ])
@@ -129,13 +150,9 @@ final class ProviderChoiceType extends AbstractType
     /** @param array{models: list<string>, status: string} $account */
     private static function help(array $account): string
     {
-        return match ($account['status']) {
-            'missing' => 'Save an API key for this provider to load its models.',
-            'denied' => 'This API key could not list models. Check its permissions or save a replacement key.',
-            'ready' => [] === $account['models'] ? 'This account lists no compatible models.' : 'Choose from models available to the saved API key.',
-            'refresh' => 'Models for this provider load from its saved API key.',
-            default => 'The model list could not be loaded. Use Refresh models to try again.',
-        };
+        $state = 'ready' === $account['status'] && [] === $account['models'] ? 'empty' : $account['status'];
+
+        return self::HELP[$state] ?? self::HELP['unavailable'];
     }
 
     private function trans(string $message): string

@@ -154,6 +154,37 @@ final class AiModelPickerTest extends WebTestCase
         self::assertStringNotContainsString('provider diagnostic', (string) $this->browser->getResponse()->getContent());
     }
 
+    public function testThePickerSaysWhatItIsDoingInTheSitesLanguage(): void
+    {
+        $crawler = $this->browser->request('GET', '/admin/ai');
+        $messages = json_decode((string) $crawler->filter('select[data-ai-model]')->attr('data-ai-model-messages'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('Loading models for %provider%…', $messages['loading']);
+        self::assertSame('This account lists no compatible models.', $messages['empty']);
+        $translator = self::getContainer()->get('translator');
+        foreach ($messages as $message) {
+            self::assertNotSame($message, $translator->trans($message, [], 'ai_settings', 'fr'), 'No French for: '.$message);
+        }
+    }
+
+    public function testAModelChosenFromAListThatHasSinceExpiredCanStillBeSaved(): void
+    {
+        $crawler = $this->browser->request('GET', '/admin/ai?provider=mistral&refresh=1');
+        $form = $crawler->selectButton('Save AI settings')->form(['provider_choice[provider]' => 'mistral', 'provider_choice[model]' => 'mistral-large-latest']);
+        // Five minutes pass before the choice is saved.
+        $session = $this->browser->getRequest()->getSession();
+        $lists = $session->get('ai_settings_models');
+        $lists['loaded']['mistral'] -= 301;
+        $session->set('ai_settings_models', $lists);
+        $session->save();
+        // Opening the page again would load the list again.
+        $this->browser->request('GET', '/admin/ai');
+        self::assertSelectorExists('select[data-ai-provider] option[value="mistral"][data-ai-model-state="refresh"]');
+
+        $this->browser->submit($form);
+        self::assertResponseRedirects('/admin/ai', 303);
+        self::assertSame('mistral-large-latest', $this->configuration()->model);
+    }
+
     private function configuration(): AiConfiguration
     {
         return self::getContainer()->get(AiSettings::class)->configuration();

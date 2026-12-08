@@ -10,10 +10,11 @@ document.querySelectorAll('[data-ai-model]').forEach((model) => {
     const provider = form?.querySelector('[data-ai-provider]');
     if (!provider) return;
 
-    const apiKey = form.querySelector('[data-ai-api-key]');
-    const removeKey = form.querySelector('[data-ai-remove-key]');
     const refresh = form.querySelector('[data-ai-model-refresh]');
     const status = form.querySelector('[data-ai-model-status]');
+    // Translated on the server, with %provider%, %model% and %help% to fill in.
+    const messages = JSON.parse(model.dataset.aiModelMessages || '{}');
+    const say = (key, values = {}) => (messages[key] ?? '').replace(/%(\w+)%/g, (match, name) => values[name] ?? match);
     const groups = new Map(Array.from(model.querySelectorAll('optgroup'), (group) => [group.label, group]));
     const selectedModels = new Map([[provider.value, model.value]]);
     const savedSelection = { provider: provider.value, model: model.value };
@@ -26,32 +27,20 @@ document.querySelectorAll('[data-ai-model]').forEach((model) => {
     const filterModels = (announcement = '') => {
         const option = provider.options[provider.selectedIndex];
         const group = groups.get(option?.textContent.trim());
-        const replacing = Boolean(apiKey?.value.trim());
-        const removing = Boolean(removeKey?.checked);
-        const editingKey = replacing || removing;
-        let message = announcement || option?.dataset.aiModelHelp || provider.dataset.aiModelHelp || '';
-        if (replacing && removing) {
-            message = 'Choose either a replacement API key or removal of the saved key.';
-        } else if (replacing) {
-            message = 'Save the new API key before choosing a model.';
-        } else if (removing) {
-            message = 'Save to remove the API key. Clear the checkbox to choose a model.';
-        }
-        showStatus(message);
+        showStatus(announcement || option?.dataset.aiModelHelp || provider.dataset.aiModelHelp || '');
 
-        model.disabled = editingKey;
         for (const visible of model.querySelectorAll('optgroup')) {
-            if (editingKey || visible !== group) visible.remove();
+            if (visible !== group) visible.remove();
         }
-        if (!editingKey && group && group.parentNode !== model) model.append(group);
-        model.value = editingKey ? '' : (selectedModels.get(provider.value) ?? '');
+        if (group && group.parentNode !== model) model.append(group);
+        model.value = selectedModels.get(provider.value) ?? '';
         if (model.selectedIndex === -1) model.value = '';
 
         if (refresh) {
             const url = new URL(refresh.href);
             url.searchParams.set('provider', provider.value);
             refresh.href = url.href;
-            refresh.hidden = editingKey || !provider.value || option?.dataset.aiModelState === 'missing';
+            refresh.hidden = !provider.value || option?.dataset.aiModelState === 'missing';
         }
     };
 
@@ -63,9 +52,6 @@ document.querySelectorAll('[data-ai-model]').forEach((model) => {
     };
     provider.addEventListener('change', resetPicker);
     model.addEventListener('change', () => selectedModels.set(provider.value, model.value));
-    apiKey?.addEventListener('input', resetPicker);
-    apiKey?.addEventListener('change', resetPicker);
-    removeKey?.addEventListener('change', resetPicker);
 
     // Loads the selected provider's models from its saved key: by itself while they are not loaded, or on Refresh models.
     const loadModels = async (manual) => {
@@ -77,7 +63,7 @@ document.querySelectorAll('[data-ai-model]').forEach((model) => {
         const controller = new AbortController();
         activeRefresh = controller;
         refresh.setAttribute('aria-disabled', 'true');
-        showStatus((manual ? 'Refreshing models for ' : 'Loading models for ') + label + '…');
+        showStatus(say(manual ? 'refreshing' : 'loading', { provider: label }));
 
         try {
             const response = await window.fetch(refresh.href, {
@@ -111,27 +97,21 @@ document.querySelectorAll('[data-ai-model]').forEach((model) => {
                 for (const id of visibleModels) {
                     const choice = document.createElement('option');
                     choice.value = id;
-                    choice.textContent = keepSavedSelection && id === previous ? id + ' (saved)' : id;
+                    choice.textContent = keepSavedSelection && id === previous ? say('saved', { model: id }) : id;
                     group.append(choice);
                 }
                 groups.set(label, group);
             }
 
-            const guidance = {
-                ready: ids.length
-                    ? 'Choose from models available to the saved API key.'
-                    : 'This account lists no compatible models.',
-                missing: 'Save an API key for this provider to load its models.',
-                denied: 'The saved API key could not list models. Check its permissions or save a replacement key.',
-            }[account.status];
+            const guidance = say(account.status === 'ready' && !ids.length ? 'empty' : account.status);
             option.dataset.aiModelHelp = guidance;
             option.dataset.aiModelState = account.status;
             let result =
-                manual && account.status === 'ready' && ids.length ? 'Models refreshed. ' + guidance : guidance;
+                manual && account.status === 'ready' && ids.length ? say('refreshed', { help: guidance }) : guidance;
             if (keepSavedSelection && account.status === 'ready') {
-                result += ' The saved model ' + previous + ' is absent from the returned list.';
+                result += ' ' + say('savedAbsent', { model: previous });
             } else if (missingSelection && !keepSavedSelection && ids.length) {
-                result = 'Models refreshed. Choose a replacement for ' + previous + '.';
+                result = say('replace', { model: previous });
             }
             filterModels(result);
         } catch {
@@ -139,13 +119,9 @@ document.querySelectorAll('[data-ai-model]').forEach((model) => {
                 if (!manual) {
                     // No automatic retry: Refresh models stays available.
                     option.dataset.aiModelState = 'unavailable';
-                    option.dataset.aiModelHelp = 'The model list could not be loaded. Use Refresh models to try again.';
+                    option.dataset.aiModelHelp = say('unavailable');
                 }
-                showStatus(
-                    manual
-                        ? 'Models could not be refreshed. Your form edits are still here. Try Refresh models again.'
-                        : option.dataset.aiModelHelp,
-                );
+                showStatus(manual ? say('refreshFailed') : option.dataset.aiModelHelp);
             }
         } finally {
             if (activeRefresh === controller) {

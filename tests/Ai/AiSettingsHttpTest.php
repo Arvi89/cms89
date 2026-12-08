@@ -220,6 +220,13 @@ final class AiSettingsHttpTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.form-errors', 'To remove the saved key, leave the API key field empty.');
         self::assertSame($original, $this->providerKeys->keys['openai']);
+        // Without JavaScript, Remove shows for every provider: one without a key says so and changes nothing.
+        $this->browser->request('GET', '/admin/ai');
+        $revision = $this->ai()->configuration()->revision();
+        $this->browser->submitForm('Remove saved key', ['provider_key[provider]' => 'anthropic']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-errors', 'No API key is saved for this provider.');
+        self::assertSame($revision, $this->ai()->configuration()->revision());
         $this->browser->request('GET', '/admin/ai');
         $this->browser->submitForm('Remove saved key');
         self::assertResponseRedirects('/admin/ai?provider=openai', 303);
