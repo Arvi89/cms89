@@ -74,18 +74,31 @@ final class AiSettingsHttpTest extends WebTestCase
         self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('no-store'));
         self::assertSelectorExists('#workspace-sidebar a.active[href="/admin/ai"]');
         self::assertSelectorTextContains('[data-ai-status]', 'Not set up');
+        self::assertSelectorTextContains('[data-ai-next-step]', 'To start, save an API key');
         self::assertSelectorExists('form[action="/admin/ai/test"] button[disabled]');
+        // Nothing to turn off yet: the first save turns AI on.
+        self::assertSelectorNotExists('input[name="provider_choice[enabled]"]');
+        self::assertSelectorTextContains('[data-ai-model-status]', 'Choose a provider to see its models.');
 
         foreach (['openai' => 'gpt-4o-mini', 'anthropic' => 'claude-haiku-4-5', 'mistral' => 'mistral-small-latest'] as $provider => $model) {
             $key = 'test-secret-'.$provider.'-'.str_repeat('a', 24);
             $this->browser->request('GET', '/admin/ai');
             $this->browser->enableProfiler();
             $this->browser->submitForm('Save key', ['provider_key[provider]' => $provider, 'provider_key[key]' => $key]);
-            self::assertResponseRedirects('/admin/ai', 303);
+            self::assertResponseRedirects('/admin/ai?provider='.$provider, 303);
             self::assertFalse((bool) $this->browser->getProfile(), 'A submitted key must not reach the profiler.');
             self::assertSame($key, $this->providerKeys->keys[$provider]);
 
-            $this->browser->request('GET', '/admin/ai?provider='.$provider.'&refresh=1');
+            // The saved key lists its models straight away: the next step needs no refresh.
+            $this->browser->followRedirect();
+            self::assertSelectorTextContains('.notice[role="status"]', 'API key saved.');
+            self::assertSelectorExists('select[name="provider_key[provider]"] option[value="'.$provider.'"][selected]');
+            self::assertSelectorExists('select[name="provider_choice[model]"] option[value="'.$model.'"]');
+            if ('openai' === $provider) {
+                self::assertSelectorExists('select[name="provider_choice[provider]"] option[value="openai"][selected]');
+                self::assertSelectorTextContains('[data-ai-next-step]', 'Next: choose a model');
+                self::assertSelectorTextContains('[data-ai-model-status]', 'Choose from models available to the saved API key.');
+            }
             $this->browser->submitForm('Save AI settings', ['provider_choice[provider]' => $provider, 'provider_choice[model]' => $model]);
             self::assertResponseRedirects('/admin/ai', 303);
             $configuration = $this->ai()->configuration();
@@ -203,12 +216,20 @@ final class AiSettingsHttpTest extends WebTestCase
         self::assertSame($original, $this->providerKeys->keys['openai']);
 
         $this->browser->request('GET', '/admin/ai');
-        $this->browser->submitForm('Save key', ['provider_key[key]' => $replacement, 'provider_key[remove]' => true]);
+        $this->browser->submitForm('Remove saved key', ['provider_key[key]' => $replacement]);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.form-errors', 'Enter a new API key or choose to remove the saved key.');
+        self::assertSelectorTextContains('.form-errors', 'To remove the saved key, leave the API key field empty.');
+        self::assertSame($original, $this->providerKeys->keys['openai']);
+        // Without JavaScript, Remove shows for every provider: one without a key says so and changes nothing.
         $this->browser->request('GET', '/admin/ai');
-        $this->browser->submitForm('Save key', ['provider_key[remove]' => true]);
-        self::assertResponseRedirects('/admin/ai', 303);
+        $revision = $this->ai()->configuration()->revision();
+        $this->browser->submitForm('Remove saved key', ['provider_key[provider]' => 'anthropic']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-errors', 'No API key is saved for this provider.');
+        self::assertSame($revision, $this->ai()->configuration()->revision());
+        $this->browser->request('GET', '/admin/ai');
+        $this->browser->submitForm('Remove saved key');
+        self::assertResponseRedirects('/admin/ai?provider=openai', 303);
         self::assertArrayNotHasKey('openai', $this->providerKeys->keys);
         $this->browser->followRedirect();
         self::assertSelectorTextContains('[data-ai-status]', 'API key needed');
@@ -251,7 +272,7 @@ final class AiSettingsHttpTest extends WebTestCase
         };
         $this->browser->request('GET', '/admin/ai');
         $this->browser->submitForm('Save key', ['provider_key[key]' => 'test-replacement-key']);
-        self::assertResponseRedirects('/admin/ai', 303);
+        self::assertResponseRedirects('/admin/ai?provider=openai', 303);
         self::assertTrue($readBlocked, 'The key is unreadable while it changes.');
         self::assertSame('test-replacement-key', $ai->key($ai->configuration()));
 

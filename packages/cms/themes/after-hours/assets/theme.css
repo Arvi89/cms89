@@ -16,7 +16,7 @@
 body.theme-after-hours { color:var(--ink); background:var(--paper); font:16px/1.65 var(--after-sans); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
 .theme-after-hours ::selection { color:white; background:var(--green); }
 .theme-after-hours :focus-visible { outline-color:var(--after-link); }
-.after-shell { --after-reading:740px; max-width:1320px; margin-inline:auto; padding-inline:clamp(20px,3vw,44px); }
+.after-shell { --after-reading:740px; --after-post-width:1120px; max-width:1320px; margin-inline:auto; padding-inline:clamp(20px,3vw,44px); }
 .after-header { display:flex; gap:28px; align-items:center; min-height:84px; padding:18px 0; border-bottom:1px solid var(--line); }
 .after-wordmark { min-width:0; color:var(--ink); font:700 22px/1.2 var(--after-sans); letter-spacing:-.03em; text-decoration:none; overflow-wrap:anywhere; }
 .after-wordmark img { display:block; max-width:min(210px,100%); max-height:44px; object-fit:contain; }
@@ -44,7 +44,8 @@ body.theme-after-hours { color:var(--ink); background:var(--paper); font:16px/1.
 /* Breadcrumbs already lead back; a second "Home" link under them only repeats it. */
 .after-main:has(>.public-breadcrumbs) .back-link { display:none; }
 .after-main>.public-breadcrumbs { padding-block:0 18px; font-size:14px; }
-/* On articles the trail lines up with the reading column instead of the page edge. */
+/* Posts read as wide as their cover image; the trail lines up with that column instead of the page edge. */
+.after-main:has(>.after-post) { --after-reading:var(--after-post-width); }
 .after-main:has(>.after-post)>.public-breadcrumbs { --breadcrumb-width:min(100%,var(--after-reading)); }
 .after-main .page-content { color:var(--ink); font:17px/1.75 var(--after-sans); padding:0; white-space:normal; }
 .after-main :is(.article-header,.blog-heading) { margin:0 0 28px; padding:0; border:0; }
@@ -107,7 +108,7 @@ body.theme-after-hours { color:var(--ink); background:var(--paper); font:16px/1.
 .after-post-heading h1 { color:var(--ink); font:700 clamp(36px,4.5vw,54px)/1.12 var(--after-sans); letter-spacing:-.035em; margin:0; text-wrap:balance; }
 .after-kicker { color:var(--muted); font:15px/1.6 var(--after-sans); letter-spacing:0; margin:0 0 18px; }
 .after-post-deck { color:var(--muted); font:20px/1.6 var(--after-sans); max-width:60ch; margin:18px 0 0; }
-.after-post .blog-featured-image { max-width:1120px; margin:0 auto 36px; border:0; border-radius:var(--after-radius-large); overflow:hidden; }
+.after-post .blog-featured-image { max-width:var(--after-post-width); margin:0 auto 36px; border:0; border-radius:var(--after-radius-large); overflow:hidden; }
 .after-post .blog-featured-image img { display:block; width:100%; height:clamp(220px,30vw,420px); max-height:420px; object-fit:cover; }
 .after-post .blog-featured-image figcaption { color:var(--muted); font:14px/1.6 var(--after-sans); padding:10px 0; text-align:left; }
 .after-reading { max-width:var(--after-reading); margin-inline:auto; }

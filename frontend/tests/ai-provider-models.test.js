@@ -6,7 +6,24 @@ import { Window } from 'happy-dom';
 
 const source = readFileSync(new URL('../../packages/cms/public/cms.js', import.meta.url), 'utf8');
 
-function setupPicker(t) {
+// As ProviderChoiceType sends them in data-ai-model-messages.
+const english = {
+    missing: 'Save an API key for this provider to load its models.',
+    denied: 'This API key could not list models. Check its permissions or save a replacement key.',
+    ready: 'Choose from models available to the saved API key.',
+    empty: 'This account lists no compatible models.',
+    refresh: 'Models for this provider load from its saved API key.',
+    unavailable: 'The model list could not be loaded. Use Refresh models to try again.',
+    loading: 'Loading models for %provider%…',
+    refreshing: 'Refreshing models for %provider%…',
+    refreshed: 'Models refreshed. %help%',
+    refreshFailed: 'Models could not be refreshed. Your choices are still here. Try Refresh models again.',
+    savedAbsent: 'The saved model %model% is absent from the returned list.',
+    replace: 'Models refreshed. Choose a replacement for %model%.',
+    saved: '%model% (saved)',
+};
+
+function setupPicker(t, states = {}, messages = english) {
     const window = new Window({ url: 'https://cms.test/admin/plugins/editorial-review' });
     t.after(() => window.close());
     const { document } = window;
@@ -19,9 +36,9 @@ function setupPicker(t) {
         <textarea name="rules">Original rules</textarea>
         <input name="processing" value="request">
         <select data-ai-provider>
-            <option value="openai" data-ai-model-help="Choose from models available to the saved API key.">OpenAI</option>
-            <option value="anthropic" data-ai-model-help="Save an API key for this provider to load its models.">Anthropic</option>
-            <option value="mistral" data-ai-model-help="Choose from models available to the saved API key." selected>Mistral</option>
+            <option value="openai" data-ai-model-help="Choose from models available to the saved API key." data-ai-model-state="${states.openai ?? 'ready'}">OpenAI</option>
+            <option value="anthropic" data-ai-model-help="Save an API key for this provider to load its models." data-ai-model-state="${states.anthropic ?? 'missing'}">Anthropic</option>
+            <option value="mistral" data-ai-model-help="${states.mistral === 'refresh' ? 'Models for this provider load from its saved API key.' : 'Choose from models available to the saved API key.'}" data-ai-model-state="${states.mistral ?? 'ready'}" selected>Mistral</option>
         </select>
         <select data-ai-model name="model">
             <option value="">Choose a model</option>
@@ -33,15 +50,12 @@ function setupPicker(t) {
         </select>
         <p data-ai-model-status></p>
         <a href="/admin/ai?provider=mistral&amp;refresh=1" data-ai-model-refresh>Refresh models</a>
-        <input type="password" data-ai-api-key name="apiKey">
-        <input type="checkbox" data-ai-remove-key name="removeKey">
     </form>`;
     const provider = document.querySelector('[data-ai-provider]');
     const model = document.querySelector('[data-ai-model]');
     const status = document.querySelector('[data-ai-model-status]');
     const refresh = document.querySelector('[data-ai-model-refresh]');
-    const apiKey = document.querySelector('[data-ai-api-key]');
-    const removeKey = document.querySelector('[data-ai-remove-key]');
+    model.dataset.aiModelMessages = JSON.stringify(messages);
     provider.value = 'mistral';
     model.value = 'mistral-large-latest';
     new Function('window', 'document', source)(window, document);
@@ -64,8 +78,6 @@ function setupPicker(t) {
         model,
         status,
         refresh,
-        apiKey,
-        removeKey,
         modelIds,
         change,
         choose,
@@ -98,34 +110,6 @@ test('provider switches preserve selections and refresh the selected provider', 
     assert.equal(model.value, 'mistral-large-latest');
     choose(provider, 'openai');
     assert.equal(model.value, 'gpt-4o-mini');
-});
-
-test('editing a key hides old options without losing the model choice if the edit is undone', (t) => {
-    const { model, status, refresh, apiKey, removeKey, modelIds, change, choose } = setupPicker(t);
-    choose(model, 'mistral-small-latest');
-    choose(apiKey, '   ', 'input');
-    assert.equal(model.disabled, false);
-
-    choose(apiKey, 'replacement-key', 'input');
-    assert.deepEqual(modelIds(), ['']);
-    assert.equal(model.disabled, true);
-    assert.equal(model.value, '');
-    assert.equal(refresh.hidden, true);
-    assert.match(status.textContent, /Save the new API key/);
-
-    removeKey.checked = true;
-    change(removeKey);
-    assert.match(status.textContent, /Choose either/);
-    choose(apiKey, '', 'input');
-    assert.match(status.textContent, /Save to remove the API key/);
-    assert.equal(model.disabled, true);
-
-    removeKey.checked = false;
-    change(removeKey);
-    assert.deepEqual(modelIds(), ['', 'mistral-small-latest', 'mistral-large-latest']);
-    assert.equal(model.disabled, false);
-    assert.equal(refresh.hidden, false);
-    assert.equal(model.value, 'mistral-small-latest');
 });
 
 test('refresh updates the compatible list without replacing fields or a still-compatible selection', async (t) => {
@@ -197,4 +181,97 @@ test('switching providers during a refresh ignores the earlier response', async 
     assert.match(status.textContent, /^Models refreshed/);
     choose(provider, 'mistral');
     assert.deepEqual(modelIds(), ['', 'mistral-small-latest', 'mistral-large-latest']);
+});
+
+test('a provider whose models are not loaded yet loads them by itself', async (t) => {
+    const { provider, model, status, refresh, modelIds, choose, requests, respond } = setupPicker(t, {
+        mistral: 'refresh',
+    });
+
+    assert.equal(requests.length, 1);
+    assert.equal(new URL(requests[0].url).searchParams.get('provider'), 'mistral');
+    assert.match(status.textContent, /^Loading models for Mistral/);
+    await respond(0, {
+        status: 'ready',
+        models: ['mistral-small-latest', 'mistral-medium-latest', 'mistral-large-latest'],
+    });
+
+    assert.deepEqual(modelIds(), ['', 'mistral-small-latest', 'mistral-medium-latest', 'mistral-large-latest']);
+    assert.equal(model.value, 'mistral-large-latest');
+    assert.equal(status.textContent, 'Choose from models available to the saved API key.');
+    assert.equal(provider.options[provider.selectedIndex].dataset.aiModelState, 'ready');
+
+    choose(provider, 'anthropic');
+    assert.equal(refresh.hidden, true, 'Nothing to refresh without a key.');
+    choose(provider, 'openai');
+    choose(provider, 'mistral');
+    assert.equal(requests.length, 1, 'Loaded lists are not fetched again.');
+});
+
+test('a failed automatic load explains itself and leaves retries to Refresh models', async (t) => {
+    const { provider, status, refresh, choose, requests, respond, clickRefresh } = setupPicker(t, {
+        mistral: 'refresh',
+    });
+
+    await respond(0, { status: 'unavailable', models: [] });
+    assert.equal(status.textContent, 'The model list could not be loaded. Use Refresh models to try again.');
+    assert.equal(refresh.hidden, false);
+
+    choose(provider, 'openai');
+    choose(provider, 'mistral');
+    assert.equal(requests.length, 1);
+    assert.match(status.textContent, /could not be loaded/);
+
+    clickRefresh();
+    assert.equal(requests.length, 2);
+    assert.match(status.textContent, /^Refreshing models for Mistral/);
+});
+
+test('the picker says what it is doing in the language the server sends', async (t) => {
+    const french = {
+        ...english,
+        ready: 'Choisissez parmi les modèles disponibles avec la clé API enregistrée.',
+        loading: 'Chargement des modèles de %provider%…',
+        refreshing: 'Actualisation des modèles de %provider%…',
+        refreshed: 'Modèles actualisés. %help%',
+        savedAbsent: 'Le modèle enregistré %model% ne figure pas dans la liste reçue.',
+        saved: '%model% (enregistré)',
+    };
+    const { model, status, respond, clickRefresh } = setupPicker(t, { mistral: 'refresh' }, french);
+
+    assert.equal(status.textContent, 'Chargement des modèles de Mistral…');
+    await respond(0, { status: 'ready', models: ['mistral-large-latest'] });
+    assert.equal(status.textContent, french.ready);
+    clickRefresh();
+    assert.equal(status.textContent, 'Actualisation des modèles de Mistral…');
+    await respond(1, { status: 'ready', models: ['mistral-small-latest'] });
+    assert.equal(
+        status.textContent,
+        'Modèles actualisés. ' +
+            french.ready +
+            ' Le modèle enregistré mistral-large-latest ne figure pas dans la liste reçue.',
+    );
+    assert.equal(model.selectedOptions[0].textContent, 'mistral-large-latest (enregistré)');
+});
+
+test('Remove saved key is offered only for a provider whose key is saved', (t) => {
+    const window = new Window({ url: 'https://cms.test/admin/ai' });
+    t.after(() => window.close());
+    const { document } = window;
+    document.body.innerHTML = `<form data-ai-key-form>
+        <select data-ai-key-provider>
+            <option value="openai">OpenAI</option>
+            <option value="mistral" data-ai-key-saved selected>Mistral</option>
+        </select>
+        <button data-ai-key-remove>Remove saved key</button>
+    </form>`;
+    const provider = document.querySelector('[data-ai-key-provider]');
+    const remove = document.querySelector('[data-ai-key-remove]');
+    provider.value = 'mistral';
+    new Function('window', 'document', source)(window, document);
+
+    assert.equal(remove.hidden, false);
+    provider.value = 'openai';
+    provider.dispatchEvent(new window.Event('change', { bubbles: true }));
+    assert.equal(remove.hidden, true);
 });

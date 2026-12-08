@@ -27,7 +27,6 @@
     let { config } = $props();
     const initial = untrack(() => config);
     const isPost = initial.contentType === 'post';
-    const fixedRoute = !!initial.page.routeKey;
     const contentLabel = isPost ? 'post' : 'page';
     const contentTitle = isPost ? 'Post' : 'Page';
     const media = createMediaClient(initial);
@@ -1079,16 +1078,18 @@
                             placeholder={'your-' + contentLabel + '-title'}
                             maxlength="160"
                             bind:value={slug}
-                            disabled={locked || fixedRoute}
+                            disabled={locked}
                             oninput={() => {
                                 suggestSlug = false;
                                 changed();
                             }}
                         /></div
                     >
-                    {#if fixedRoute}<p class="microcopy"
-                            >This page has a fixed address. You can choose it as your homepage in Homepage & menu.</p
-                        >{:else}<p class="microcopy">Publishing a new URL keeps old links working.</p>{/if}
+                    <p class="microcopy">
+                        {initial.page.routeKey === 'blog.index'
+                            ? 'Posts, categories and tags follow this URL. Publishing a new one keeps old links working.'
+                            : 'Publishing a new URL keeps old links working.'}
+                    </p>
                     <p class="microcopy">Saving keeps changes in your draft. Publishing updates the website.</p>
                 </section>
                 {#if initial.publicationUrl}
