@@ -10,6 +10,7 @@ use Cms89\Cms\Content\Contracts\PageEditor;
 use Cms89\Cms\Identity\Application\ManageUsers;
 use Cms89\Cms\Plugins\Contracts\PluginManager;
 use Cms89\Cms\Shared\Error\UserFacingError;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Cms89\ContactForm\Domain\Submission;
 use Cms89\ContactForm\Domain\SubmissionRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -224,6 +225,10 @@ final class ContactFormTest extends WebTestCase
         $this->browser->request('POST', '/blog/contact', ['contact' => ['name' => 'Reader', 'email' => 'reader@example.test', 'message' => 'Nowhere to go.']]);
         self::assertResponseStatusCodeSame(404);
         self::assertSame(0, $this->submissions()->count());
+        $configuration = self::getContainer()->get(SiteConfiguration::class);
+        $configuration->saveIdentity($configuration->get()->version, ['name' => 'Quartier', 'language' => 'fr']);
+        $this->browser->request('GET', '/blog/a-story');
+        self::assertSelectorTextContains('.contact-form-unavailable', 'Ce formulaire de contact est indisponible pour le moment.');
         // A post may still be called contact.
         $post = $posts->save(bin2hex(random_bytes(16)), 0, 'Contact stories', 'contact', $this->document());
         $posts->publish($post->id, $post->version);
