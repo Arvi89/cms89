@@ -1,6 +1,12 @@
 # Upgrading CMS89
 
-## AI assistants sign in (after 0.1.0)
+## Three included themes (0.2.0)
+
+CMS89 now includes After Hours, Evergreen and Mosaic. Atlas, Editorial and Folio are gone. A site whose live theme was one of those three shows Evergreen after the upgrade, and **Appearance** says so: choose one of the included themes, or an uploaded one, and apply it.
+
+The migrations in step 3 of the next section also add `theme_removals`, which remembers the included themes an administrator removed from Appearance. Nothing else is needed.
+
+## AI assistants sign in (0.2.0)
 
 AI assistants such as Claude now connect at `https://your-site/mcp` by having the editor sign in, instead of copying a token and a local command. Existing token connections keep working, over the same address or locally.
 
