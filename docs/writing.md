@@ -277,8 +277,8 @@ recovery keys are separate. Draft changes to titles, URLs, excerpts, documents,
 and display settings stay private until **Publish / Update live post**.
 
 The public archive is **/blog**, with 10 live posts per page, newest publication
-first. Individual posts use **/blog/{slug}**. Rename the Blog page to move all of
-them (see below). Empty archives have a neutral holding
+first. Individual posts use **/blog/{slug}**. Change the Blog page's URL to move
+all of them (see below). Empty archives have a neutral holding
 state. Public views are server-rendered and do not load the editor bundle.
 Publishing preserves the original publication date; unpublishing removes the post
 from the archive, its URL, and menu destinations. Deleting requires confirmation,

@@ -166,6 +166,18 @@ final class BlogAddressTest extends WebTestCase
         self::assertSelectorTextContains('main', 'How to search.');
     }
 
+    public function testACommentWrittenBeforeTheBlogMovedFollowsIt(): void
+    {
+        $this->login('reader@example.test');
+        $form = $this->browser->request('GET', '/blog/moving-story')->selectButton('Submit comment')->form();
+        $this->moveBlogTo('journal');
+
+        $this->browser->submit($form, ['comment[body]' => 'Written while you moved.']);
+        self::assertResponseRedirects('/journal/moving-story/comments', 308);
+        $this->browser->followRedirect();
+        self::assertResponseRedirects('/journal/moving-story#comments', 303);
+    }
+
     public function testCommentsAndTheEditorUseTheNewAddress(): void
     {
         $this->moveBlogTo('journal');

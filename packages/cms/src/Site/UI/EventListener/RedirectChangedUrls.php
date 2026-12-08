@@ -22,20 +22,21 @@ final readonly class RedirectChangedUrls
     {
         $request = $event->getRequest();
         $exception = $event->getThrowable();
-        if (!$event->isMainRequest() || !in_array($request->getMethod(), ['GET', 'HEAD'], true)
+        if (!$event->isMainRequest() || !in_array($request->getMethod(), ['GET', 'HEAD', 'POST'], true)
             || !$exception instanceof HttpExceptionInterface || Response::HTTP_NOT_FOUND !== $exception->getStatusCode()) {
             return;
         }
-        $path = $request->getPathInfo();
         $pageSlug = $request->attributes->get('pageSlug');
-        // Blog routes name no page: their page's old address is the first segment, like blog in /blog/my-post.
-        $target = ($this->resolve)($path, is_string($pageSlug) ? $pageSlug : explode('/', $path, 3)[1]);
+        $target = ($this->resolve)($request->getPathInfo(), is_string($pageSlug) ? $pageSlug : null);
         if (null === $target) {
             return;
         }
         if (null !== ($query = $request->getQueryString())) {
             $target .= (str_contains($target, '?') ? '&' : '?').$query;
         }
-        $event->setResponse(new RedirectResponse($target, Response::HTTP_MOVED_PERMANENTLY, ['Cache-Control' => 'private, no-store']));
+        // A form sent to an old address, such as a page's contact form opened before the page moved,
+        // follows it with what was written: browsers send a POST again after 308, not after 301.
+        $status = $request->isMethod('POST') ? Response::HTTP_PERMANENTLY_REDIRECT : Response::HTTP_MOVED_PERMANENTLY;
+        $event->setResponse(new RedirectResponse($target, $status, ['Cache-Control' => 'private, no-store']));
     }
 }
