@@ -192,7 +192,7 @@ final class ContactFormTest extends WebTestCase
         self::assertSelectorTextContains('main h1', 'Talk to Arvi');
         self::assertSelectorTextContains('main', 'A page around the form.');
         self::assertSelectorNotExists('.contact-form-section h2');
-        self::assertSelectorExists('form[name="contact"][action="/talk-to-arvi/contact"]');
+        self::assertSelectorExists('form[name="contact"][action="/talk-to-arvi/contact#contact-form"]');
         self::assertSelectorCount(2, '.contact-form-identity input');
         self::assertSelectorCount(1, 'form[name="contact"] textarea');
         $this->browser->request('GET', '/talk-to-arvi/contact');
@@ -346,6 +346,8 @@ final class ContactFormTest extends WebTestCase
         self::assertSelectorTextContains('main h1', 'Contact');
         self::assertSelectorTextContains('main', 'A page around the form.');
         self::assertSelectorTextContains('#contact-form [role="alert"]', 'could not be sent');
+        // Sending again keeps the browser at the form, not the top of the page.
+        self::assertSelectorExists('#contact-form form[action="/contact/contact#contact-form"]');
         self::assertInputValueSame('contact[name]', 'Reader');
         self::assertSelectorTextContains('textarea[name="contact[message]"]', 'Keep my message.');
         self::assertSame(0, $this->submissions()->count());

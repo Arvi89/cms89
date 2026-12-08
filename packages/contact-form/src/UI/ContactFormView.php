@@ -22,7 +22,10 @@ final readonly class ContactFormView
     ) {
     }
 
-    /** The form on the page at $pageSlug. Without a page, as in editor and theme previews, it cannot send. */
+    /**
+     * The form on the page at $pageSlug. Without a page, as in editor and theme previews, it cannot send.
+     * It posts to #contact-form, so a page shown again with what to fix opens at the form.
+     */
     public function form(?string $pageSlug): FormInterface
     {
         $preview = null === $pageSlug || $this->theme->get()->preview;
@@ -33,7 +36,7 @@ final readonly class ContactFormView
         );
 
         return $this->forms->create(ContactType::class, $data, [
-            'method' => 'POST', 'action' => $preview ? '' : $this->urls->generate('contact_form', ['pageSlug' => $pageSlug]),
+            'method' => 'POST', 'action' => $preview ? '' : $this->urls->generate('contact_form', ['pageSlug' => $pageSlug, '_fragment' => 'contact-form']),
             'disabled' => $preview, 'csrf_protection' => !$preview, 'identity_locked' => $signedIn,
         ]);
     }
