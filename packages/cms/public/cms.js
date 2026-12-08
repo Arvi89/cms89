@@ -29,7 +29,7 @@ document.querySelectorAll('[data-ai-model]').forEach((model) => {
         const replacing = Boolean(apiKey?.value.trim());
         const removing = Boolean(removeKey?.checked);
         const editingKey = replacing || removing;
-        let message = announcement || option?.dataset.aiModelHelp || '';
+        let message = announcement || option?.dataset.aiModelHelp || provider.dataset.aiModelHelp || '';
         if (replacing && removing) {
             message = 'Choose either a replacement API key or removal of the saved key.';
         } else if (replacing) {
@@ -51,7 +51,7 @@ document.querySelectorAll('[data-ai-model]').forEach((model) => {
             const url = new URL(refresh.href);
             url.searchParams.set('provider', provider.value);
             refresh.href = url.href;
-            refresh.hidden = editingKey || !provider.value;
+            refresh.hidden = editingKey || !provider.value || option?.dataset.aiModelState === 'missing';
         }
     };
 
@@ -67,89 +67,117 @@ document.querySelectorAll('[data-ai-model]').forEach((model) => {
     apiKey?.addEventListener('change', resetPicker);
     removeKey?.addEventListener('change', resetPicker);
 
-    if (window.fetch)
-        refresh?.addEventListener('click', async (event) => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            event.preventDefault();
-            if (activeRefresh || refresh.hidden) return;
+    // Loads the selected provider's models from its saved key: by itself while they are not loaded, or on Refresh models.
+    const loadModels = async (manual) => {
+        const option = provider.options[provider.selectedIndex];
+        if (!window.fetch || !refresh || activeRefresh || refresh.hidden || !option?.value) return;
 
-            const option = provider.options[provider.selectedIndex];
-            const label = option.textContent.trim();
-            const selectedProvider = provider.value;
-            const controller = new AbortController();
-            activeRefresh = controller;
-            refresh.setAttribute('aria-disabled', 'true');
-            showStatus('Refreshing models for ' + label + '…');
+        const label = option.textContent.trim();
+        const selectedProvider = provider.value;
+        const controller = new AbortController();
+        activeRefresh = controller;
+        refresh.setAttribute('aria-disabled', 'true');
+        showStatus((manual ? 'Refreshing models for ' : 'Loading models for ') + label + '…');
 
-            try {
-                const response = await window.fetch(refresh.href, {
-                    credentials: 'same-origin',
-                    headers: { Accept: 'application/json' },
-                    signal: controller.signal,
-                });
-                if (!response.ok || response.redirected) throw new Error();
-                const account = await response.json();
-                if (controller.signal.aborted) return;
-                if (
-                    !['ready', 'missing', 'denied'].includes(account?.status) ||
-                    !Array.isArray(account.models) ||
-                    account.models.some((id) => typeof id !== 'string' || !id)
-                ) {
-                    throw new Error();
-                }
-
-                const ids = account.status === 'ready' ? account.models : [];
-                const previous = selectedModels.get(selectedProvider);
-                const missingSelection = previous && !ids.includes(previous);
-                const keepSavedSelection =
-                    missingSelection &&
-                    selectedProvider === savedSelection.provider &&
-                    previous === savedSelection.model;
-                if (missingSelection && !keepSavedSelection) selectedModels.delete(selectedProvider);
-
-                groups.delete(label);
-                if (ids.length || keepSavedSelection) {
-                    const group = document.createElement('optgroup');
-                    group.label = label;
-                    const visibleModels = keepSavedSelection ? [...ids, previous] : ids;
-                    for (const id of visibleModels) {
-                        const choice = document.createElement('option');
-                        choice.value = id;
-                        choice.textContent = keepSavedSelection && id === previous ? id + ' (saved)' : id;
-                        group.append(choice);
-                    }
-                    groups.set(label, group);
-                }
-
-                const guidance = {
-                    ready: ids.length
-                        ? 'Choose from models available to the saved API key.'
-                        : 'This account lists no compatible models.',
-                    missing: 'Save an API key for this provider to load its models.',
-                    denied: 'The saved API key could not list models. Check its permissions or save a replacement key.',
-                }[account.status];
-                option.dataset.aiModelHelp = guidance;
-                let result = account.status === 'ready' && ids.length ? 'Models refreshed. ' + guidance : guidance;
-                if (keepSavedSelection && account.status === 'ready') {
-                    result += ' The saved model ' + previous + ' is absent from the returned list.';
-                } else if (missingSelection && !keepSavedSelection && ids.length) {
-                    result = 'Models refreshed. Choose a replacement for ' + previous + '.';
-                }
-                filterModels(result);
-            } catch {
-                if (!controller.signal.aborted) {
-                    showStatus(
-                        'Models could not be refreshed. Your form edits are still here. Try Refresh models again.',
-                    );
-                }
-            } finally {
-                if (activeRefresh === controller) {
-                    activeRefresh = undefined;
-                    refresh.removeAttribute('aria-disabled');
-                }
+        try {
+            const response = await window.fetch(refresh.href, {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+                signal: controller.signal,
+            });
+            if (!response.ok || response.redirected) throw new Error();
+            const account = await response.json();
+            if (controller.signal.aborted) return;
+            if (
+                !['ready', 'missing', 'denied'].includes(account?.status) ||
+                !Array.isArray(account.models) ||
+                account.models.some((id) => typeof id !== 'string' || !id)
+            ) {
+                throw new Error();
             }
-        });
+
+            const ids = account.status === 'ready' ? account.models : [];
+            const previous = selectedModels.get(selectedProvider);
+            const missingSelection = previous && !ids.includes(previous);
+            const keepSavedSelection =
+                missingSelection && selectedProvider === savedSelection.provider && previous === savedSelection.model;
+            if (missingSelection && !keepSavedSelection) selectedModels.delete(selectedProvider);
+
+            groups.delete(label);
+            if (ids.length || keepSavedSelection) {
+                const group = document.createElement('optgroup');
+                group.label = label;
+                const visibleModels = keepSavedSelection ? [...ids, previous] : ids;
+                for (const id of visibleModels) {
+                    const choice = document.createElement('option');
+                    choice.value = id;
+                    choice.textContent = keepSavedSelection && id === previous ? id + ' (saved)' : id;
+                    group.append(choice);
+                }
+                groups.set(label, group);
+            }
+
+            const guidance = {
+                ready: ids.length
+                    ? 'Choose from models available to the saved API key.'
+                    : 'This account lists no compatible models.',
+                missing: 'Save an API key for this provider to load its models.',
+                denied: 'The saved API key could not list models. Check its permissions or save a replacement key.',
+            }[account.status];
+            option.dataset.aiModelHelp = guidance;
+            option.dataset.aiModelState = account.status;
+            let result =
+                manual && account.status === 'ready' && ids.length ? 'Models refreshed. ' + guidance : guidance;
+            if (keepSavedSelection && account.status === 'ready') {
+                result += ' The saved model ' + previous + ' is absent from the returned list.';
+            } else if (missingSelection && !keepSavedSelection && ids.length) {
+                result = 'Models refreshed. Choose a replacement for ' + previous + '.';
+            }
+            filterModels(result);
+        } catch {
+            if (!controller.signal.aborted) {
+                if (!manual) {
+                    // No automatic retry: Refresh models stays available.
+                    option.dataset.aiModelState = 'unavailable';
+                    option.dataset.aiModelHelp = 'The model list could not be loaded. Use Refresh models to try again.';
+                }
+                showStatus(
+                    manual
+                        ? 'Models could not be refreshed. Your form edits are still here. Try Refresh models again.'
+                        : option.dataset.aiModelHelp,
+                );
+            }
+        } finally {
+            if (activeRefresh === controller) {
+                activeRefresh = undefined;
+                refresh.removeAttribute('aria-disabled');
+            }
+        }
+    };
+    const loadIfNeeded = () => {
+        if (provider.options[provider.selectedIndex]?.dataset.aiModelState === 'refresh') loadModels(false);
+    };
+
+    refresh?.addEventListener('click', (event) => {
+        if (!window.fetch || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        loadModels(true);
+    });
+    provider.addEventListener('change', loadIfNeeded);
     filterModels();
+    loadIfNeeded();
+});
+
+// Offer Remove only for a provider whose key is saved.
+document.querySelectorAll('[data-ai-key-form]').forEach((form) => {
+    const provider = form.querySelector('[data-ai-key-provider]');
+    const remove = form.querySelector('[data-ai-key-remove]');
+    if (!provider || !remove) return;
+    const update = () => {
+        remove.hidden = !provider.options[provider.selectedIndex]?.hasAttribute('data-ai-key-saved');
+    };
+    provider.addEventListener('change', update);
+    update();
 });
 
 // Filter the user directory in place.

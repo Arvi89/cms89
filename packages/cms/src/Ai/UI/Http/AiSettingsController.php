@@ -17,6 +17,7 @@ use Cms89\Cms\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\Form\ClickableInterface;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
@@ -53,27 +54,36 @@ final class AiSettingsController extends AbstractController
         #[MapQueryParameter] bool $refresh = false,
     ): Response {
         $configuration = $this->ai->configuration();
-        $refreshProvider = $refresh && $request->isMethod('GET') && isset(AiConfiguration::PROVIDERS[$provider ?? '']) ? $provider : null;
+        $provider = isset(AiConfiguration::PROVIDERS[$provider ?? '']) ? $provider : null;
+        $refreshProvider = $refresh && $request->isMethod('GET') ? $provider : null;
         $accounts = $this->accounts($request, $configuration, $refreshProvider);
         if (null !== $refreshProvider && 'json' === $request->getPreferredFormat()) {
             return $this->json($accounts[$refreshProvider], headers: self::PRIVATE_HEADERS);
         }
 
+        $keys = $savedKeys = [];
+        foreach (AiConfiguration::PROVIDERS as $id => $name) {
+            $savedKeys[$id] = $this->ai->hasKey($id);
+            $keys[$id] = ['name' => $name, 'saved' => $savedKeys[$id]];
+        }
+        // Before AI is set up, both forms start on the provider whose key was just saved, or the first with a key.
+        $firstKey = array_search(true, $savedKeys, true);
+        $suggested = $provider ?? (false === $firstKey ? null : $firstKey);
+
         $action = $this->generateUrl('admin_ai_settings');
         $choiceForm = $this->createForm(ProviderChoiceType::class, [
             'revision' => $configuration->revision(),
-            'provider' => $refreshProvider ?? $configuration->provider,
+            'provider' => $refreshProvider ?? ('' === $configuration->provider ? $suggested ?? '' : $configuration->provider),
             'model' => null === $refreshProvider || $refreshProvider === $configuration->provider ? $configuration->model : '',
-            // A first choice turns AI on; later, the saved switch shows.
-            'enabled' => '' === $configuration->provider || $configuration->enabled,
+            'enabled' => $configuration->enabled,
         ], [
             'action' => $action, 'csrf_token_id' => 'ai-provider-choice', 'account_models' => $accounts,
             'saved_provider' => $configuration->provider, 'saved_model' => $configuration->model,
         ])->handleRequest($request);
         $keyForm = $this->createForm(ProviderKeyType::class, [
             'revision' => $configuration->revision(),
-            'provider' => $refreshProvider ?? ('' === $configuration->provider ? array_key_first(AiConfiguration::PROVIDERS) : $configuration->provider),
-        ], ['action' => $action, 'csrf_token_id' => 'ai-provider-key'])->handleRequest($request);
+            'provider' => $provider ?? ('' === $configuration->provider ? $suggested ?? array_key_first(AiConfiguration::PROVIDERS) : $configuration->provider),
+        ], ['action' => $action, 'csrf_token_id' => 'ai-provider-key', 'saved_keys' => $savedKeys])->handleRequest($request);
 
         $status = Response::HTTP_OK;
         foreach ([$choiceForm, $keyForm] as $form) {
@@ -85,9 +95,14 @@ final class AiSettingsController extends AbstractController
                 break;
             }
             try {
-                $this->addFlash('success', $this->translations->trans($this->save($form, $form === $choiceForm), domain: 'ai_settings'));
+                if ($form === $choiceForm) {
+                    $this->choose($form);
 
-                return $this->redirectToRoute('admin_ai_settings', status: Response::HTTP_SEE_OTHER);
+                    return $this->redirectToRoute('admin_ai_settings', status: Response::HTTP_SEE_OTHER);
+                }
+                $saved = $this->changeKey($request, $form);
+
+                return $this->redirectToRoute('admin_ai_settings', ['provider' => $saved], Response::HTTP_SEE_OTHER);
             } catch (AiSettingsChanged) {
                 $status = Response::HTTP_CONFLICT;
                 $form->addError(new FormError($this->translations->trans('AI settings changed. Reload this page and try again.', domain: 'ai_settings')));
@@ -95,11 +110,6 @@ final class AiSettingsController extends AbstractController
                 $form->addError(new FormError($this->translations->trans($error->getMessage(), domain: 'ai_settings')));
             }
             break;
-        }
-
-        $keys = [];
-        foreach (AiConfiguration::PROVIDERS as $id => $name) {
-            $keys[$id] = ['name' => $name, 'saved' => $this->ai->hasKey($id)];
         }
 
         return $this->render('@ai/settings.html.twig', [
@@ -135,31 +145,47 @@ final class AiSettingsController extends AbstractController
         return $this->redirectToRoute('admin_ai_settings', status: Response::HTTP_SEE_OTHER);
     }
 
+    /** @param FormInterface<array<string, mixed>> $form */
+    private function choose(FormInterface $form): void
+    {
+        /** @var array{revision: string, provider: string, model?: string, enabled?: bool} $data */
+        $data = $form->getData();
+        $this->configure->choose($data['revision'], $data['provider'], (string) ($data['model'] ?? ''), (bool) ($data['enabled'] ?? false));
+        $this->addFlash('success', $this->translations->trans('AI settings saved.', domain: 'ai_settings'));
+    }
+
     /**
+     * Saves or removes a key. A saved key lists its models straight away, so the next step is ready.
+     *
      * @param FormInterface<array<string, mixed>> $form
      *
-     * @return string the confirmation to show
+     * @return string the provider whose key changed
      */
-    private function save(FormInterface $form, bool $choice): string
+    private function changeKey(Request $request, FormInterface $form): string
     {
-        /** @var array{revision: string, provider: string, model?: string, enabled?: bool, key?: string, remove?: bool} $data */
+        /** @var array{revision: string, provider: string, key?: string} $data */
         $data = $form->getData();
-        if ($choice) {
-            $this->configure->choose($data['revision'], $data['provider'], (string) ($data['model'] ?? ''), (bool) ($data['enabled'] ?? false));
-
-            return 'AI settings saved.';
-        }
-        if ($data['remove'] ?? false) {
+        $provider = $data['provider'];
+        $remove = $form->get('remove');
+        if ($remove instanceof ClickableInterface && $remove->isClicked()) {
             if ('' !== trim($data['key'] ?? '')) {
-                throw new UserFacingError('Enter a new API key or choose to remove the saved key.');
+                throw new UserFacingError('To remove the saved key, leave the API key field empty.');
             }
-            $this->configure->removeKey($data['revision'], $data['provider']);
+            $this->configure->removeKey($data['revision'], $provider);
+            $this->addFlash('success', $this->translations->trans('API key removed.', domain: 'ai_settings'));
 
-            return 'API key removed.';
+            return $provider;
         }
-        $this->configure->saveKey($data['revision'], $data['provider'], $data['key'] ?? '');
+        $this->configure->saveKey($data['revision'], $provider, $data['key'] ?? '');
+        $account = $this->accounts($request, $this->ai->configuration(), $provider)[$provider];
+        $parameters = ['%provider%' => AiConfiguration::PROVIDERS[$provider]];
+        if ('denied' === $account['status']) {
+            $this->addFlash('error', $this->translations->trans('API key saved, but %provider% refused it. Check the key and save it again.', $parameters, 'ai_settings'));
+        } else {
+            $this->addFlash('success', $this->translations->trans('API key saved.', domain: 'ai_settings'));
+        }
 
-        return 'API key saved.';
+        return $provider;
     }
 
     /**

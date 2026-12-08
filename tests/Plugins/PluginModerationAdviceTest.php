@@ -231,11 +231,14 @@ final class PluginModerationAdviceTest extends WebTestCase
         $path = '/admin/ai';
         $this->browser->request('GET', $path.'?provider='.$provider.'&refresh=1');
         self::assertResponseIsSuccessful();
-        $this->browser->submitForm('Save AI settings', [
-            'provider_choice[provider]' => $provider,
-            'provider_choice[model]' => $model,
-            'provider_choice[enabled]' => $enabled,
-        ]);
+        $values = ['provider_choice[provider]' => $provider, 'provider_choice[model]' => $model];
+        // A site that is not set up yet has no switch: its first save turns AI on.
+        if ($this->browser->getCrawler()->filter('input[name="provider_choice[enabled]"]')->count() > 0) {
+            $values['provider_choice[enabled]'] = $enabled;
+        } else {
+            self::assertTrue($enabled, 'Turn AI off only once it is set up.');
+        }
+        $this->browser->submitForm('Save AI settings', $values);
         self::assertResponseRedirects($path, 303);
     }
 

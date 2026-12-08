@@ -2,7 +2,8 @@
 {% trans_default_domain 'ai_settings' %}
 {% block title %}{{ 'AI settings'|trans }} · CMS89{% endblock %}
 {% block body %}
-    <article class="plugin-workspace">
+    {% set any_key = keys|filter(key => key.saved)|length > 0 %}
+    <article class="plugin-workspace ai-settings">
         <header class="page-heading settings-heading">
             <div>
                 <h1>{{ 'AI settings'|trans }}</h1>
@@ -13,17 +14,35 @@
         {% if status == 'key-needed' %}
             <p class="form-alert" role="alert">{{ 'No %provider% API key is saved, so AI features can’t run. Add one under API keys.'|trans({'%provider%': configuration.providerName}) }}</p>
         {% elseif status == 'not-set' %}
-            <p class="notice" role="status">{{ 'Save an API key, then choose its provider and model.'|trans }}</p>
+            <p class="ai-settings-next" data-ai-next-step>{{ (any_key ? 'Next: choose a model and save AI settings.' : 'To start, save an API key from OpenAI, Anthropic or Mistral.')|trans }}</p>
         {% endif %}
         <div class="plugin-workspace-grid">
+            <section class="panel" aria-labelledby="ai-keys-title">
+                <h2 id="ai-keys-title">{{ 'API keys'|trans }}</h2>
+                <ul class="plugin-records">
+                    {% for id, key in keys %}
+                        <li data-ai-key-status="{{ id }}"><strong class="plugin-record-title">{{ key.name }}</strong><span class="status-badge{{ key.saved ? '' : ' status-badge-muted' }}">{{ (key.saved ? 'Key saved' : 'No key saved')|trans }}</span></li>
+                    {% endfor %}
+                </ul>
+                {{ form_start(key_form, {attr: {class: 'ai-key-form', 'data-ai-key-form': ''}}) }}
+                    {{ form_errors(key_form) }}
+                    {{ form_row(key_form.provider) }}
+                    {{ form_row(key_form.key) }}
+                    {{ form_widget(key_form.revision) }}
+                    <div class="form-actions">
+                        <button class="button" type="submit">{{ 'Save key'|trans }}</button>
+                        {{ form_widget(key_form.remove) }}
+                    </div>
+                {{ form_end(key_form) }}
+                <p class="microcopy">{{ 'Keys are encrypted on the server, outside the database and backups. They are never shown again.'|trans }}</p>
+            </section>
             <section class="panel" aria-labelledby="ai-choice-title">
                 <h2 id="ai-choice-title">{{ 'Provider and model'|trans }}</h2>
                 {{ form_start(choice_form) }}
                     {{ form_errors(choice_form) }}
-                    {{ form_row(choice_form.enabled, {help: 'Turn off to stop every AI feature without losing the keys.'|trans}) }}
                     {{ form_row(choice_form.provider) }}
                     {{ form_row(choice_form.model) }}
-                    <a class="text-link js-only" href="{{ path('admin_ai_settings', {provider: choice_form.provider.vars.value, refresh: 1}) }}" data-ai-model-refresh aria-controls="{{ choice_form.model.vars.id }}" hidden>{{ 'Refresh models'|trans }}</a>
+                    <a class="text-link js-only" href="{{ path('admin_ai_settings', {provider: choice_form.provider.vars.value ?: null, refresh: 1}) }}" data-ai-model-refresh aria-controls="{{ choice_form.model.vars.id }}" hidden>{{ 'Refresh models'|trans }}</a>
                     <noscript>
                         <ul>
                             {% for id, key in keys %}
@@ -31,30 +50,19 @@
                             {% endfor %}
                         </ul>
                     </noscript>
+                    {% if status == 'not-set' %}
+                        {# The first save turns AI on; the switch shows from then on. #}
+                        {% do choice_form.enabled.setRendered() %}
+                    {% else %}
+                        {{ form_row(choice_form.enabled, {help: 'Turn off to stop every AI feature without losing the keys.'|trans}) }}
+                    {% endif %}
                     {{ form_widget(choice_form.revision) }}
                     <div class="form-actions"><button class="button" type="submit">{{ 'Save AI settings'|trans }}</button></div>
                 {{ form_end(choice_form) }}
             </section>
-            <section class="panel" aria-labelledby="ai-keys-title">
-                <h2 id="ai-keys-title">{{ 'API keys'|trans }}</h2>
-                <ul class="plugin-records">
-                    {% for id, key in keys %}
-                        <li data-ai-key-status="{{ id }}"><strong class="plugin-record-title">{{ key.name }}</strong><span class="status-badge">{{ (key.saved ? 'Key saved' : 'No key saved')|trans }}</span></li>
-                    {% endfor %}
-                </ul>
-                {{ form_start(key_form) }}
-                    {{ form_errors(key_form) }}
-                    {{ form_row(key_form.provider) }}
-                    {{ form_row(key_form.key) }}
-                    {{ form_row(key_form.remove) }}
-                    {{ form_widget(key_form.revision) }}
-                    <div class="form-actions"><button class="button button-secondary" type="submit">{{ 'Save key'|trans }}</button></div>
-                {{ form_end(key_form) }}
-                <p class="microcopy">{{ 'Keys are encrypted on the server, outside the database and backups. They are never shown again.'|trans }}</p>
-            </section>
             <section class="panel" aria-labelledby="ai-test-title">
                 <h2 id="ai-test-title">{{ 'Test the connection'|trans }}</h2>
-                <p class="muted">{{ 'Send a short sample to the saved provider and model. The provider may charge for it.'|trans }}</p>
+                <p class="muted">{{ (configuration.ready ? 'Send a short sample to the saved provider and model. The provider may charge for it.' : 'Available once a provider, model and API key are saved.')|trans }}</p>
                 {{ form_start(test_form) }}
                     <button class="button button-secondary" type="submit"{% if not configuration.ready %} disabled{% endif %}>{{ 'Test connection'|trans }}</button>
                 {{ form_end(test_form) }}
