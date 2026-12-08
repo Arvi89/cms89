@@ -17,6 +17,8 @@ final readonly class BlogEditorBlockProvider implements EditorBlockProvider
             'name' => 'blog.posts', 'label' => 'Blog posts', 'glyph' => '▦',
             'description' => 'A live list or grid of published posts',
             'keywords' => 'blog posts feed query grid cards articles list', 'maxInstances' => 10,
+            // A post that listed posts would list itself.
+            'pagesOnly' => true,
             'help' => 'One feed can show pagination. Turn it off on the others to show a fixed selection.',
             'defaults' => PostFeedSettings::normalize([]),
             'fields' => [

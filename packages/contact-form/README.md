@@ -7,7 +7,8 @@ editor to insert its block. Write the heading and introduction you want in the p
 around it; the plugin settings only hold the button label and the confirmation
 message. Messages are sent to /{page}/contact, and the visitor returns to the page:
 with a confirmation, or with the message kept and what to fix shown in the form.
-Outside a page, for example in a post, the block shows that the form is unavailable.
+The block belongs on pages: the post editor does not offer it, and a post that has it
+anyway shows that the form is unavailable.
 Messages are saved in the administrator-only inbox. No SMTP provider is needed and no messages are
 emailed. Signed-in users see their account username and email prefilled and locked;
 submitted replacements for those fields are ignored on the server. Guests supply

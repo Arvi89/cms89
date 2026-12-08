@@ -207,7 +207,13 @@ final class ContactFormTest extends WebTestCase
         } catch (UserFacingError) {
         }
 
-        // A post has no page to send from and come back to.
+        // A post has no page to send from and come back to: the post editor leaves the block out,
+        // and a post that has it anyway says the form is unavailable.
+        $this->login();
+        $crawler = $this->browser->request('GET', '/admin/editor/posts/new');
+        $config = json_decode($crawler->filter('[data-editor-config]')->attr('data-editor-config'), true, flags: JSON_THROW_ON_ERROR);
+        $block = array_find($config['customBlocks'], static fn (array $block): bool => 'contact.form' === $block['name']);
+        self::assertTrue($block['pagesOnly']);
         $posts = self::getContainer()->get(PostEditor::class);
         $post = $posts->save(bin2hex(random_bytes(16)), 0, 'A story', 'a-story', $this->document());
         $posts->publish($post->id, $post->version);

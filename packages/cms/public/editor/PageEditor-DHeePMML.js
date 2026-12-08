@@ -1,10 +1,10 @@
-import { p as Vt, i as m, a as ba, s as E, b as vs, c as u, d as Ct, e as Lt, f as v, g as Mt, t as Xt, h as za, j as Qt } from "./disclose-version-BQ6Debvq.js";
-import { b as Je, a as ga, o as qa } from "./index-client-2DgZMeJ-.js";
-import { r as fs, t as gs, d as Pt, p as At, u as $t, a as ea, g as e, s, c as _, b as r, e as x, f as S, h as R, i as Et, j as h, k as J, l as We, o as L, m as ft, n as pa, q as wt, v as ps, w as ca } from "./main-IVPdAmjg.js";
-import { k as Or, M as Na } from "./MediaLibrary-DML-5DQs.js";
-import { e as It, i as Bt } from "./each-BfSiQ5Kz.js";
-import { p as Te } from "./props-mjSq8h2Z.js";
-import { R as bs, s as jr, P as hs, G as ms } from "./GalleryDialog-CKZiOyAA.js";
+import { p as Vt, i as m, a as ba, s as E, b as vs, c as u, d as Ct, e as Lt, f as v, g as Mt, t as Xt, h as za, j as Qt } from "./disclose-version-BMZYSuY-.js";
+import { b as Je, a as ga, o as qa } from "./index-client-Cbd547lU.js";
+import { r as fs, t as gs, d as Pt, p as At, u as $t, a as ea, g as e, s, c as _, b as r, e as x, f as S, h as R, i as Et, j as h, k as J, l as We, o as L, m as ft, n as pa, q as wt, v as ps, w as ca } from "./main-B7yW1gji.js";
+import { k as Or, M as Na } from "./MediaLibrary-Bp20kJM6.js";
+import { e as It, i as Bt } from "./each-Bh2aegwl.js";
+import { p as Te } from "./props-DbLBuqfY.js";
+import { R as bs, s as jr, P as hs, G as ms } from "./GalleryDialog-CC5BgH94.js";
 import { i as Fa, a as ys } from "./image-policy-dzrPpgfP.js";
 function Mr(l, t, c, a, d) {
   var o = () => {
@@ -1399,7 +1399,7 @@ function da(l) {
 function va(l) {
   return Array.isArray(l) ? [...new Set(l.filter((t) => typeof t == "string" && /^[a-f0-9]{32}$/.test(t)))] : [];
 }
-const fa = { name: "blog.posts", maxInstances: 10, defaultsForDocument({ document: l }) {
+const fa = { name: "blog.posts", maxInstances: 10, pagesOnly: !0, defaultsForDocument({ document: l }) {
   let t = !1;
   return l.descendants((c) => {
     c.type.name === "dynamicBlock" && c.attrs.name === "blog.posts" && (t = !0);
@@ -1434,7 +1434,7 @@ function co(l = []) {
 }
 function uo(l = {}) {
   const t = co(l.taxonomyTerms || []);
-  return (Array.isArray(l.customBlocks) ? l.customBlocks : [t]).filter((a) => l.contentType !== "post" || a.name !== "blog.posts").map((a) => {
+  return (Array.isArray(l.customBlocks) ? l.customBlocks : [t]).filter((a) => l.contentType !== "post" || !a.pagesOnly).map((a) => {
     if (a.name === "blog.posts") {
       const d = new Map(t.fields.map((o) => [o.key, o]));
       for (const o of a.fields || []) d.set(o.key, o);
