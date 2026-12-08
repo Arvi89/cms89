@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Plugins;
 
 use App\Tests\Support\TestDatabase;
+use Cms89\Cms\Blog\Contracts\PostEditor;
 use Cms89\Cms\Content\Contracts\PageEditor;
 use Cms89\Cms\Identity\Application\ManageUsers;
 use Cms89\Cms\Plugins\Contracts\PluginManager;
-use Cms89\Cms\Site\Contracts\SiteConfiguration;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use Cms89\ContactForm\Domain\Submission;
 use Cms89\ContactForm\Domain\SubmissionRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -35,9 +36,20 @@ final class ContactFormTest extends WebTestCase
         return self::getContainer()->get(PluginManager::class);
     }
 
+    /** Enables the plugin and publishes a Contact page at /contact holding the form. */
     private function enable(): void
     {
         $this->plugins()->enable('contact-form', $this->plugins()->get('contact-form')->version);
+        $this->page('Contact', 'contact');
+    }
+
+    private function page(string $title, string $slug): string
+    {
+        $pages = self::getContainer()->get(PageEditor::class);
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, $title, $slug, $this->document());
+        $pages->publish($page->id, $page->version);
+
+        return $page->id;
     }
 
     private function submissions(): SubmissionRepository
@@ -54,7 +66,7 @@ final class ContactFormTest extends WebTestCase
 
     private function send(string $message = 'A question about your work.', string $name = 'A reader'): void
     {
-        $this->browser->request('GET', '/forms/contact');
+        $this->browser->request('GET', '/contact');
         $this->browser->submitForm('Send message', [
             'contact[name]' => $name, 'contact[email]' => 'reader@example.test', 'contact[message]' => $message,
         ]);
@@ -70,9 +82,7 @@ final class ContactFormTest extends WebTestCase
 
     public function testDisabledByDefaultAndPrivateAdministrationRequiresAnAdministrator(): void
     {
-        $this->browser->request('GET', '/forms/contact');
-        self::assertResponseStatusCodeSame(404);
-        $this->browser->request('POST', '/forms/contact', ['contact' => ['name' => 'Reader', 'email' => 'reader@example.test', 'message' => 'Do not save.']]);
+        $this->browser->request('POST', '/contact/contact', ['contact' => ['name' => 'Reader', 'email' => 'reader@example.test', 'message' => 'Do not save.']]);
         self::assertResponseStatusCodeSame(404);
         self::assertSame(0, $this->submissions()->count());
         $this->browser->request('GET', '/admin/plugins/contact-form/inbox');
@@ -142,12 +152,11 @@ final class ContactFormTest extends WebTestCase
     {
         $this->enable();
         $this->send("<script>alert(1)</script>\nSecond line.", 'Public <reader>');
-        self::assertResponseRedirects('/forms/contact', 303);
+        self::assertResponseRedirects('/contact#contact-form', 303);
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('[role="status"]', 'saved for the site administrator');
+        self::assertSelectorTextContains('#contact-form [role="status"]', 'saved for the site administrator');
         self::assertSelectorCount(1, 'h1');
-        self::assertSelectorTextContains('h1', 'Say hello');
-        self::assertSelectorNotExists('.contact-form-section h2');
+        self::assertSelectorTextContains('h1', 'Contact');
         self::assertSame(1, $this->submissions()->count());
         $submission = $this->submissions()->latest(0, 20)[0];
         self::assertSame('reader@example.test', $submission->getEmail());
@@ -169,61 +178,64 @@ final class ContactFormTest extends WebTestCase
         self::assertResponseRedirects('/admin/plugins/contact-form/inbox/'.$id, 303);
         self::assertNotNull($this->submissions()->find($id)->getReadAt());
         $this->browser->restart();
-        $this->browser->request('GET', '/forms/contact');
+        $this->browser->request('GET', '/contact');
         self::assertSelectorTextNotContains('body', 'reader@example.test');
         self::assertSelectorTextNotContains('body', 'Second line.');
     }
 
-    public function testStandaloneIntroductionAndSiteEmailStaySeparateFromTheReusableForm(): void
+    public function testThePageAroundTheFormHoldsItsTextAndOnlyPagesCanSend(): void
     {
         $this->enable();
-        $plugin = $this->plugins()->get('contact-form');
-        $this->plugins()->configure('contact-form', $plugin->version, [
-            ...$plugin->settings, 'heading' => 'Talk to Arvi', 'introduction' => 'A question about <software>?',
-        ]);
-        $this->browser->request('GET', '/forms/contact');
+        $this->page('Talk to Arvi', 'talk-to-arvi');
+        $this->browser->request('GET', '/talk-to-arvi');
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('.contact-page-email');
-
-        $site = self::getContainer()->get(SiteConfiguration::class);
-        $settings = $site->get();
-        $site->saveIdentity($settings->version, [...$settings->identity, 'contactEmail' => 'hello@example.test', 'socialLinks' => [['label' => 'Our <profile>', 'url' => 'https://example.test/profile']]]);
-        $this->browser->request('GET', '/forms/contact');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorCount(1, 'main h1');
-        self::assertSelectorTextContains('.article-header h1', 'Talk to Arvi');
-        self::assertSelectorTextContains('.article-header .contact-page-introduction', 'A question about <software>?');
-        self::assertSelectorTextContains('.contact-page-email a[href="mailto:hello@example.test"]', 'hello@example.test');
-        self::assertSelectorTextContains('.contact-page-social a[href="https://example.test/profile"][rel="me noopener"]', 'Our <profile>');
-        self::assertSelectorCount(1, '.contact-page-social .site-social-link');
-        self::assertSelectorNotExists('.contact-page-social profile');
-        self::assertSelectorNotExists('.contact-form-section .contact-form-introduction, .article-header software');
+        self::assertSelectorTextContains('main h1', 'Talk to Arvi');
+        self::assertSelectorTextContains('main', 'A page around the form.');
+        self::assertSelectorNotExists('.contact-form-section h2');
+        self::assertSelectorExists('form[name="contact"][action="/talk-to-arvi/contact"]');
         self::assertSelectorCount(2, '.contact-form-identity input');
         self::assertSelectorCount(1, 'form[name="contact"] textarea');
+        $this->browser->request('GET', '/talk-to-arvi/contact');
+        self::assertResponseRedirects('/talk-to-arvi#contact-form', 302);
+        $this->browser->request('GET', '/forms/contact');
+        self::assertResponseStatusCodeSame(404);
 
-        $pages = self::getContainer()->get(PageEditor::class);
-        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Contact in a page', 'contact-layout', $this->document());
-        $pages->publish($page->id, $page->version);
-        $this->browser->request('GET', '/contact-layout');
+        $plugin = $this->plugins()->get('contact-form');
+        try {
+            $this->plugins()->configure('contact-form', $plugin->version, [...$plugin->settings, 'heading' => 'Say hello']);
+            self::fail('The form has no heading of its own.');
+        } catch (UserFacingError) {
+        }
+
+        // A post has no page to send from and come back to.
+        $posts = self::getContainer()->get(PostEditor::class);
+        $post = $posts->save(bin2hex(random_bytes(16)), 0, 'A story', 'a-story', $this->document());
+        $posts->publish($post->id, $post->version);
+        $this->browser->request('GET', '/blog/a-story');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.contact-form-section h2', 'Talk to Arvi');
-        self::assertSelectorTextContains('.contact-form-introduction', 'A question about <software>?');
-        self::assertSelectorNotExists('.contact-page-introduction, .contact-page-email, .contact-page-social, .contact-form-introduction software');
+        self::assertSelectorExists('.contact-form-unavailable');
+        self::assertSelectorNotExists('form[name="contact"]');
+        $this->browser->request('POST', '/blog/contact', ['contact' => ['name' => 'Reader', 'email' => 'reader@example.test', 'message' => 'Nowhere to go.']]);
+        self::assertResponseStatusCodeSame(404);
         self::assertSame(0, $this->submissions()->count());
+        // A post may still be called contact.
+        $post = $posts->save(bin2hex(random_bytes(16)), 0, 'Contact stories', 'contact', $this->document());
+        $posts->publish($post->id, $post->version);
+        $this->browser->request('GET', '/blog/contact');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Contact stories');
     }
 
     public function testEmbeddedSubmissionsNotifyAdministratorsUntilExplicitlyMarkedRead(): void
     {
         $this->enable();
-        $pages = self::getContainer()->get(PageEditor::class);
-        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Get in touch', 'notify-contact', $this->document());
-        $pages->publish($page->id, $page->version);
+        $this->page('Get in touch', 'notify-contact');
         $this->browser->request('GET', '/notify-contact');
         $this->browser->submitForm('Send message', [
             'contact[name]' => 'A visitor', 'contact[email]' => 'visitor@example.test',
             'contact[message]' => 'Please get back to me about this private question.',
         ]);
-        self::assertResponseRedirects('/forms/contact', 303);
+        self::assertResponseRedirects('/notify-contact#contact-form', 303);
         $id = $this->submissions()->latest(0, 1)[0]->getId();
 
         $this->login();
@@ -262,30 +274,25 @@ final class ContactFormTest extends WebTestCase
         self::assertSelectorTextNotContains('body', 'visitor@example.test');
     }
 
-    public function testSignedInDetailsArePrefilledAndLockedAcrossStandaloneAndEmbeddedForms(): void
+    public function testSignedInDetailsArePrefilledAndLocked(): void
     {
         $this->enable();
-        $pages = self::getContainer()->get(PageEditor::class);
-        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Contact us', 'contact-account', $this->document());
-        $pages->publish($page->id, $page->version);
         $this->login('contact-user@example.test');
-        foreach (['/forms/contact', '/contact-account'] as $url) {
-            $this->browser->request('GET', $url);
-            self::assertResponseIsSuccessful();
-            self::assertInputValueSame('contact[name]', 'contact-reader');
-            self::assertSelectorTextContains('label[for="contact_name"]', 'Username');
-            self::assertInputValueSame('contact[email]', 'contact-user@example.test');
-            self::assertSelectorExists('input[name="contact[name]"][disabled]');
-            self::assertSelectorExists('input[name="contact[email]"][disabled]');
-            self::assertSelectorNotExists('textarea[name="contact[message]"][disabled]');
-            self::assertSelectorExists('input[name="contact[_token]"]');
-            self::assertSelectorTextContains('.contact-form', 'Your signed-in username is used');
-            self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('private'));
-            self::assertFalse($this->browser->getResponse()->headers->hasCacheControlDirective('public'));
-            self::assertNull($this->browser->getResponse()->headers->getCacheControlDirective('s-maxage'));
-        }
+        $this->browser->request('GET', '/contact');
+        self::assertResponseIsSuccessful();
+        self::assertInputValueSame('contact[name]', 'contact-reader');
+        self::assertSelectorTextContains('label[for="contact_name"]', 'Username');
+        self::assertInputValueSame('contact[email]', 'contact-user@example.test');
+        self::assertSelectorExists('input[name="contact[name]"][disabled]');
+        self::assertSelectorExists('input[name="contact[email]"][disabled]');
+        self::assertSelectorNotExists('textarea[name="contact[message]"][disabled]');
+        self::assertSelectorExists('input[name="contact[_token]"]');
+        self::assertSelectorTextContains('.contact-form', 'Your signed-in username is used');
+        self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('private'));
+        self::assertFalse($this->browser->getResponse()->headers->hasCacheControlDirective('public'));
+        self::assertNull($this->browser->getResponse()->headers->getCacheControlDirective('s-maxage'));
         $this->browser->restart();
-        $this->browser->request('GET', '/contact-account');
+        $this->browser->request('GET', '/contact');
         self::assertResponseIsSuccessful();
         self::assertInputValueSame('contact[name]', '');
         self::assertInputValueSame('contact[email]', '');
@@ -297,9 +304,9 @@ final class ContactFormTest extends WebTestCase
     {
         $this->enable();
         $this->login('contact-user@example.test');
-        $crawler = $this->browser->request('GET', '/forms/contact');
+        $crawler = $this->browser->request('GET', '/contact');
         $token = $crawler->filter('input[name="contact[_token]"]')->attr('value');
-        $this->browser->request('POST', '/forms/contact', ['contact' => [
+        $this->browser->request('POST', '/contact/contact', ['contact' => [
             'name' => 'Someone else', 'email' => 'not an email', 'message' => '', '_token' => $token,
         ]]);
         self::assertResponseStatusCodeSame(422);
@@ -310,18 +317,18 @@ final class ContactFormTest extends WebTestCase
         self::assertSame(0, $this->submissions()->count());
 
         $token = $this->browser->getCrawler()->filter('input[name="contact[_token]"]')->attr('value');
-        $this->browser->request('POST', '/forms/contact', ['contact' => [
+        $this->browser->request('POST', '/contact/contact', ['contact' => [
             'name' => 'Someone else', 'email' => 'impostor@example.test',
             'message' => 'Account details must be authoritative.', '_token' => $token,
         ]]);
-        self::assertResponseRedirects('/forms/contact', 303);
+        self::assertResponseRedirects('/contact#contact-form', 303);
         $submission = $this->submissions()->latest(0, 20)[0];
         self::assertSame('contact-reader', $submission->getName());
         self::assertSame('contact-user@example.test', $submission->getEmail());
 
-        $this->browser->request('GET', '/forms/contact');
+        $this->browser->request('GET', '/contact');
         $this->browser->submitForm('Send message', ['contact[message]' => 'Disabled fields are not submitted by browsers.']);
-        self::assertResponseRedirects('/forms/contact', 303);
+        self::assertResponseRedirects('/contact#contact-form', 303);
         self::assertSame(2, $this->submissions()->count());
         foreach ($this->submissions()->latest(0, 20) as $submission) {
             self::assertSame('contact-reader', $submission->getName());
@@ -329,29 +336,32 @@ final class ContactFormTest extends WebTestCase
         }
     }
 
-    public function testInvalidCsrfAndInvalidInputKeepWritingWithoutSavingAndTheHoneypotIsDiscarded(): void
+    public function testInvalidCsrfAndInvalidInputKeepWritingOnThePageWithoutSavingAndTheHoneypotIsDiscarded(): void
     {
         $this->enable();
-        $this->browser->request('POST', '/forms/contact', ['contact' => [
+        $this->browser->request('POST', '/contact/contact', ['contact' => [
             'name' => 'Reader', 'email' => 'reader@example.test', 'message' => 'Keep my message.', '_token' => 'invalid',
         ]]);
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main h1', 'Contact');
+        self::assertSelectorTextContains('main', 'A page around the form.');
+        self::assertSelectorTextContains('#contact-form [role="alert"]', 'could not be sent');
         self::assertInputValueSame('contact[name]', 'Reader');
         self::assertSelectorTextContains('textarea[name="contact[message]"]', 'Keep my message.');
         self::assertSame(0, $this->submissions()->count());
-        $crawler = $this->browser->request('GET', '/forms/contact');
+        $crawler = $this->browser->request('GET', '/contact');
         $token = $crawler->filter('input[name="contact[_token]"]')->attr('value');
-        $this->browser->request('POST', '/forms/contact', ['contact' => [
+        $this->browser->request('POST', '/contact/contact', ['contact' => [
             'name' => 'Reader', 'email' => 'invalid email', 'message' => 'Keep this too.', '_token' => $token,
         ]]);
         self::assertResponseStatusCodeSame(422);
         self::assertSame(0, $this->submissions()->count());
-        $this->browser->request('GET', '/forms/contact');
+        $this->browser->request('GET', '/contact');
         $this->browser->submitForm('Send message', [
             'contact[name]' => 'Reader', 'contact[email]' => 'reader@example.test', 'contact[message]' => 'Bot message.',
             'contact[website]' => 'https://spam.example.test',
         ]);
-        self::assertResponseRedirects('/forms/contact', 303);
+        self::assertResponseRedirects('/contact#contact-form', 303);
         self::assertSame(0, $this->submissions()->count());
     }
 
@@ -360,7 +370,7 @@ final class ContactFormTest extends WebTestCase
         $this->enable();
         for ($number = 1; $number <= 5; ++$number) {
             $this->send('Message '.$number);
-            self::assertResponseRedirects('/forms/contact', 303);
+            self::assertResponseRedirects('/contact#contact-form', 303);
         }
         $this->send('Keep the sixth message.');
         self::assertResponseStatusCodeSame(429);
@@ -371,29 +381,28 @@ final class ContactFormTest extends WebTestCase
 
     public function testDisablePreservesSettingsSubmissionsAndEditablePageContentThenReenableRestoresTheForm(): void
     {
-        $this->enable();
+        $this->plugins()->enable('contact-form', $this->plugins()->get('contact-form')->version);
+        $id = $this->page('Get in touch', 'contact');
         $plugin = $this->plugins()->get('contact-form');
-        $this->plugins()->configure('contact-form', $plugin->version, [...$plugin->settings, 'heading' => 'Ask Arvi']);
-        $this->send();
-        self::assertResponseRedirects('/forms/contact', 303);
-        $pages = self::getContainer()->get(PageEditor::class);
-        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Get in touch', 'contact', $this->document());
-        $pages->publish($page->id, $page->version);
+        $this->plugins()->configure('contact-form', $plugin->version, [...$plugin->settings, 'buttonLabel' => 'Ask Arvi']);
         $this->browser->request('GET', '/contact');
-        self::assertSelectorExists('form[name="contact"]');
-        self::assertSelectorTextContains('.contact-form-section h2', 'Ask Arvi');
+        self::assertSelectorTextContains('form[name="contact"] button', 'Ask Arvi');
+        $this->browser->submitForm('Ask Arvi', [
+            'contact[name]' => 'A reader', 'contact[email]' => 'reader@example.test', 'contact[message]' => 'A question.',
+        ]);
+        self::assertResponseRedirects('/contact#contact-form', 303);
         $this->plugins()->disable('contact-form', $this->plugins()->get('contact-form')->version);
-        $this->browser->request('GET', '/forms/contact');
+        $this->browser->request('POST', '/contact/contact', ['contact' => ['name' => 'Reader', 'email' => 'reader@example.test', 'message' => 'Do not save.']]);
         self::assertResponseStatusCodeSame(404);
         $this->browser->request('GET', '/contact');
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('form[name="contact"]');
         self::assertSelectorTextContains('body', 'A page around the form.');
         $pages = self::getContainer()->get(PageEditor::class);
-        $stored = $pages->get($page->id);
+        $stored = $pages->get($id);
         $resaved = $pages->save($stored->id, $stored->version, 'Still editable', $stored->slug, $stored->document);
         self::assertSame($stored->document, $resaved->document);
-        self::assertSame('Ask Arvi', $this->plugins()->settings('contact-form')['heading']);
+        self::assertSame('Ask Arvi', $this->plugins()->settings('contact-form')['buttonLabel']);
         self::assertSame(1, $this->submissions()->count());
         $this->login();
         $this->browser->request('GET', '/admin/plugins/contact-form/inbox');
@@ -402,37 +411,28 @@ final class ContactFormTest extends WebTestCase
         $this->plugins()->enable('contact-form', $this->plugins()->get('contact-form')->version);
         $this->browser->request('GET', '/contact');
         self::assertSelectorExists('form[name="contact"]');
-        self::assertSelectorTextContains('.contact-form-section h2', 'Ask Arvi');
+        self::assertSelectorTextContains('form[name="contact"] button', 'Ask Arvi');
     }
 
-    public function testThemePreviewsKeepStandaloneAndEmbeddedContactFormsInert(): void
+    public function testThemePreviewsKeepContactFormsInert(): void
     {
         $this->enable();
         $this->login();
-        $this->browser->request('GET', '/forms/contact?theme_preview=mosaic');
+        $this->browser->request('GET', '/contact?theme_preview=mosaic');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('body[data-theme-preview="mosaic"]');
-        self::assertSelectorExists('form[name="contact"] input[name="contact[name]"][disabled]');
-        self::assertSelectorTextContains('.contact-form-section', 'Messages cannot be sent here.');
-        self::assertSelectorNotExists('input[name="contact[_token]"]');
-
-        $this->browser->request('POST', '/forms/contact?theme_preview=mosaic', ['contact' => [
-            'name' => 'Preview reader', 'email' => 'preview@example.test', 'message' => 'Do not save this preview.',
-        ]]);
-        self::assertResponseStatusCodeSame(405);
-        self::assertSame(0, $this->submissions()->count());
-
-        $pages = self::getContainer()->get(PageEditor::class);
-        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Contact preview', 'contact-preview', $this->document());
-        $pages->publish($page->id, $page->version);
-        $this->browser->request('GET', '/contact-preview?theme_preview=mosaic');
-        self::assertResponseIsSuccessful();
         self::assertSelectorExists('form[name="contact"] textarea[disabled]');
         self::assertSelectorTextContains('.contact-form-section', 'Messages cannot be sent here.');
         self::assertSelectorNotExists('input[name="contact[_token]"]');
 
+        $this->browser->request('POST', '/contact/contact?theme_preview=mosaic', ['contact' => [
+            'name' => 'Preview reader', 'email' => 'preview@example.test', 'message' => 'Do not save this preview.',
+        ]]);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame(0, $this->submissions()->count());
+
         $this->browser->restart();
-        $this->browser->request('GET', '/forms/contact?theme_preview=mosaic');
+        $this->browser->request('GET', '/contact?theme_preview=mosaic');
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('body[data-theme-preview]');
         self::assertSelectorNotExists('form[name="contact"] input[disabled]');
@@ -444,18 +444,19 @@ final class ContactFormTest extends WebTestCase
         $this->enable();
         $this->login();
         $crawler = $this->browser->request('GET', '/admin/plugins/contact-form');
+        self::assertSelectorNotExists('input[name="contact_settings[heading]"], textarea[name="contact_settings[introduction]"]');
         $old = $crawler->selectButton('Save settings')->form();
         $plugin = $this->plugins()->get('contact-form');
-        $this->plugins()->configure('contact-form', $plugin->version, [...$plugin->settings, 'heading' => 'Latest heading']);
-        $this->browser->submit($old, ['contact_settings[heading]' => 'Stale heading']);
+        $this->plugins()->configure('contact-form', $plugin->version, [...$plugin->settings, 'buttonLabel' => 'Latest label']);
+        $this->browser->submit($old, ['contact_settings[buttonLabel]' => 'Stale label']);
         self::assertResponseStatusCodeSame(409);
-        self::assertSame('Latest heading', $this->plugins()->settings('contact-form')['heading']);
+        self::assertSame('Latest label', $this->plugins()->settings('contact-form')['buttonLabel']);
         $this->browser->request('POST', '/admin/plugins/contact-form', ['contact_settings' => [
             ...$this->plugins()->settings('contact-form'), 'version' => (string) $this->plugins()->get('contact-form')->version,
             '_token' => 'invalid',
         ]]);
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('Latest heading', $this->plugins()->settings('contact-form')['heading']);
+        self::assertSame('Latest label', $this->plugins()->settings('contact-form')['buttonLabel']);
         $crawler = $this->browser->request('GET', '/admin/editor/new');
         $config = json_decode($crawler->filter('[data-editor-config]')->attr('data-editor-config'), true, flags: JSON_THROW_ON_ERROR);
         $this->browser->jsonRequest('POST', '/admin/editor/preview', [

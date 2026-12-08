@@ -22,9 +22,10 @@ final readonly class ContactFormView
     ) {
     }
 
-    public function form(bool $preview = false): FormInterface
+    /** The form on the page at $pageSlug. Without a page, as in editor and theme previews, it cannot send. */
+    public function form(?string $pageSlug): FormInterface
     {
-        $preview = $preview || $this->theme->get()->preview;
+        $preview = null === $pageSlug || $this->theme->get()->preview;
         $signedIn = null !== $this->identity->id();
         $data = new ContactInput(
             name: $signedIn ? $this->identity->username() ?? '' : '',
@@ -32,7 +33,7 @@ final readonly class ContactFormView
         );
 
         return $this->forms->create(ContactType::class, $data, [
-            'method' => 'POST', 'action' => $this->urls->generate('contact_form'),
+            'method' => 'POST', 'action' => $preview ? '' : $this->urls->generate('contact_form', ['pageSlug' => $pageSlug]),
             'disabled' => $preview, 'csrf_protection' => !$preview, 'identity_locked' => $signedIn,
         ]);
     }

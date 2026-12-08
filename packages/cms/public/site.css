@@ -1623,35 +1623,10 @@ textarea {
     font-size: 0.9em;
     opacity: 0.7;
 }
-.contact-page-social {
-    margin-top: 24px;
-}
-.contact-page-social > p {
-    color: var(--muted);
-    font:
-        500 0.8rem/1.6 system-ui,
-        sans-serif;
-    margin: 0 0 10px;
-}
 .site-social-links {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-}
-.contact-page-social .site-social-link {
-    min-height: 44px;
-    padding: 8px 12px;
-    border: 1px solid var(--line);
-    border-radius: var(--theme-radius, 4px);
-    font:
-        500 0.85rem/1.5 system-ui,
-        sans-serif;
-    text-decoration: none;
-    color: var(--ink);
-}
-.contact-page-social .site-social-link:hover {
-    border-color: var(--green);
-    color: var(--green);
 }
 @media (pointer: coarse) {
     .site-contact-links a {

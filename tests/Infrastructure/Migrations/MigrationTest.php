@@ -101,6 +101,14 @@ final class MigrationTest extends KernelTestCase
         self::assertSame([], $this->pluginSettings('ai-moderation'));
     }
 
+    public function testContactFormUpgradeDropsTheOldContactPageText(): void
+    {
+        $this->migrate('Cms89\\ContactForm\\Migrations\\Version20261206120000');
+        $this->pluginState('contact-form', ['heading' => 'Say hello', 'introduction' => 'Write to me.', 'buttonLabel' => 'Send']);
+        $this->migrate();
+        self::assertSame(['buttonLabel' => 'Send'], $this->pluginSettings('contact-form'));
+    }
+
     /** @param array<string, mixed> $settings */
     private function pluginState(string $id, array $settings): void
     {
