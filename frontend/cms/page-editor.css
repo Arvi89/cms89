@@ -241,11 +241,16 @@
     border-radius: 5px;
     min-width: 0;
 }
+/* The address prefix (/blog/) stays on one line; the slug scrolls instead. */
 .document-slug > span {
+    flex: none;
     color: #8c9b7d;
     padding-left: 12px;
+    font-size: 0.75rem;
+    white-space: nowrap;
 }
 .document-slug input {
+    flex: 1;
     border: 0;
     min-width: 0;
     padding: 9px 8px;
