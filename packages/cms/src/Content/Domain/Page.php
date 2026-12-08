@@ -201,7 +201,11 @@ final class Page
         $this->status = PageStatus::Draft;
         $this->publishedAt = null;
         $this->publishedUpdatedAt = null;
-        $this->publishedTitle = $this->publishedSlug = $this->publishedContent = null;
+        $this->publishedTitle = $this->publishedContent = null;
+        // A feature page keeps its live address: what lives under it, like the blog's posts, stays online.
+        if (null === $this->routeKey) {
+            $this->publishedSlug = null;
+        }
         $this->publishedDocument = null;
         $this->publishedSeo = [];
         $this->publishedSidebar = [];

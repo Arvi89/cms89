@@ -321,10 +321,12 @@ The page’s address is the blog’s address. Change its URL, for example to
 **journal**, and publish: the archive moves to /journal, and posts, categories,
 tags, series and search follow (/journal/{slug}, /journal/category/{slug}, and so
 on). Old links redirect to the new address, and another page can take the old one.
-The page cannot be deleted accidentally.
+The blog cannot move to an address another part of the site starts with, such as
+/search. The page cannot be deleted accidentally.
 You can unpublish it: its address becomes unavailable, its menu targets disappear,
 and if it was the homepage, the site address shows a short welcome instead. Individual
-published posts remain available. Hiding the title/date or publishing an empty
+published posts remain available at the same address; a new URL saved meanwhile takes
+effect when you publish the page again. Hiding the title/date or publishing an empty
 introduction is supported. All document blocks keep their position on paginated archive pages.
 
 Content owns a nullable, immutable routeKey on feature pages and exposes only

@@ -13,6 +13,7 @@ use Cms89\Cms\Content\Domain\Document;
 use Cms89\Cms\Content\Domain\Page;
 use Cms89\Cms\Content\Domain\PageRepository;
 use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Shared\Error\UserFacingError;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -118,6 +119,51 @@ final class BlogAddressTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Who writes here.');
         $this->browser->request('GET', '/blog/moving-story');
         self::assertResponseRedirects('/journal/moving-story', 301);
+    }
+
+    public function testAnUnpublishedBlogKeepsItsAddressUntilItIsPublishedAgain(): void
+    {
+        $pages = self::getContainer()->get(PageEditor::class);
+        $page = $pages->unpublish($this->blogId, $pages->get($this->blogId)->version);
+        // Saving a new URL is a draft change: the posts that stay online keep their address.
+        $page = $pages->save($this->blogId, $page->version, 'Journal', 'journal', $this->document('Notes.', true));
+        $this->browser->request('GET', '/blog/moving-story');
+        self::assertResponseIsSuccessful();
+        $this->browser->request('GET', '/blog/tag/notes');
+        self::assertResponseIsSuccessful();
+        $this->browser->request('GET', '/journal/moving-story');
+        self::assertResponseStatusCodeSame(404);
+        try {
+            $pages->save(bin2hex(random_bytes(16)), 0, 'Another blog', 'blog', $this->document('Not here.'));
+            self::fail('The posts still use /blog.');
+        } catch (UserFacingError) {
+        }
+
+        $pages->publish($this->blogId, $page->version);
+        $this->browser->request('GET', '/journal/moving-story');
+        self::assertResponseIsSuccessful();
+        $this->browser->request('GET', '/blog/moving-story');
+        self::assertResponseRedirects('/journal/moving-story', 301);
+    }
+
+    public function testTheBlogCannotMoveUnderAnotherPartOfTheSite(): void
+    {
+        $pages = self::getContainer()->get(PageEditor::class);
+        // /search/results and /oauth/token are fixed routes: they would hide posts called results or token.
+        foreach (['search', 'oauth'] as $slug) {
+            try {
+                $pages->save($this->blogId, $pages->get($this->blogId)->version, 'Blog', $slug, $this->document('Notes.', true));
+                self::fail('/'.$slug.' belongs to another part of the site.');
+            } catch (UserFacingError $error) {
+                self::assertSame('Another part of the site already uses /'.$slug.'. Choose another URL for the blog.', $error->getMessage());
+            }
+        }
+        self::assertSame('blog', $pages->get($this->blogId)->slug);
+        // Other pages are not affected: their own address has nothing below it.
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Search tips', 'search', $this->document('How to search.'));
+        $pages->publish($page->id, $page->version);
+        $this->browser->request('GET', '/search');
+        self::assertSelectorTextContains('main', 'How to search.');
     }
 
     public function testCommentsAndTheEditorUseTheNewAddress(): void
