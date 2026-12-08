@@ -70,7 +70,7 @@ final class PublicContactController extends AbstractController
             }
         }
         // Show the page again, with the visitor's message and what to fix in place of its form.
-        $view = $pages->present($mount, $mount->page->title, $block->view($form));
+        $view = $pages->presentPage($mount, $block->view($form));
 
         return $this->render($view->template, $view->parameters, new Response(status: $status, headers: $headers));
     }

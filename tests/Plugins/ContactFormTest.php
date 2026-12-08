@@ -38,10 +38,11 @@ final class ContactFormTest extends WebTestCase
     }
 
     /** Enables the plugin and publishes a Contact page at /contact holding the form. */
-    private function enable(): void
+    private function enable(): string
     {
         $this->plugins()->enable('contact-form', $this->plugins()->get('contact-form')->version);
-        $this->page('Contact', 'contact');
+
+        return $this->page('Contact', 'contact');
     }
 
     private function page(string $title, string $slug): string
@@ -349,12 +350,20 @@ final class ContactFormTest extends WebTestCase
 
     public function testInvalidCsrfAndInvalidInputKeepWritingOnThePageWithoutSavingAndTheHoneypotIsDiscarded(): void
     {
-        $this->enable();
+        $id = $this->enable();
+        $pages = self::getContainer()->get(PageEditor::class);
+        $page = $pages->save($id, $pages->get($id)->version, 'Contact', 'contact', $this->document(), seo: ['title' => 'Write to us']);
+        $pages->publish($id, $page->version);
         $this->browser->request('POST', '/contact/contact', ['contact' => [
             'name' => 'Reader', 'email' => 'reader@example.test', 'message' => 'Keep my message.', '_token' => 'invalid',
         ]]);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('main h1', 'Contact');
+        // The page itself is shown again, with its own title, address and breadcrumbs.
+        self::assertSelectorTextContains('title', 'Write to us');
+        self::assertSelectorExists('link[rel="canonical"][href="http://localhost/contact"]');
+        self::assertSelectorTextContains('nav[aria-label="Breadcrumb"] [aria-current="page"]', 'Contact');
+        self::assertSelectorNotExists('nav[aria-label="Breadcrumb"] a[href="/contact"]');
         self::assertSelectorTextContains('main', 'A page around the form.');
         self::assertSelectorTextContains('#contact-form [role="alert"]', 'could not be sent');
         // Sending again keeps the browser at the form, not the top of the page.
@@ -376,6 +385,23 @@ final class ContactFormTest extends WebTestCase
         ]);
         self::assertResponseRedirects('/contact#contact-form', 303);
         self::assertSame(0, $this->submissions()->count());
+    }
+
+    public function testAMessageWrittenBeforeThePageMovedIsSentToItsNewAddress(): void
+    {
+        $id = $this->enable();
+        $form = $this->browser->request('GET', '/contact')->selectButton('Send message')->form();
+        $pages = self::getContainer()->get(PageEditor::class);
+        $page = $pages->save($id, $pages->get($id)->version, 'Write to me', 'write-to-me', $this->document());
+        $pages->publish($id, $page->version);
+
+        $this->browser->submit($form, [
+            'contact[name]' => 'Reader', 'contact[email]' => 'reader@example.test', 'contact[message]' => 'Written while you moved.',
+        ]);
+        self::assertResponseRedirects('/write-to-me/contact', 308);
+        $this->browser->followRedirect();
+        self::assertResponseRedirects('/write-to-me#contact-form', 303);
+        self::assertSame('Written while you moved.', $this->submissions()->latest(0, 1)[0]->getMessage());
     }
 
     public function testTheSixthSubmissionIsRateLimitedAndRetainsItsText(): void

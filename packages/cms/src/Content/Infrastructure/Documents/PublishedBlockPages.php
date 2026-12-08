@@ -101,6 +101,15 @@ final readonly class PublishedBlockPages implements BlockPages
         ]);
     }
 
+    public function presentPage(BlockPage $mount, BlockPresentation $block): PagePresentation
+    {
+        // The address differs from the page's, so the menu is told which page this is.
+        $this->requests->getMainRequest()?->attributes->set('_cms89_block_page_url', $mount->url);
+        $view = $this->presentations->present($mount->page, $this->site->homepageId() === $mount->page->id);
+
+        return new PagePresentation($view->template, $view->parameters + ['embedded' => ['name' => $mount->block, 'view' => $block]]);
+    }
+
     private function settings(array $node, string $block): ?array
     {
         if ('dynamicBlock' === ($node['type'] ?? null) && $block === ($node['attrs']['name'] ?? null)) {

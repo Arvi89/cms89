@@ -5,7 +5,7 @@
 {% set breadcrumb_label = embedded_title ?? page.title %}
 {% block title %}{{ embedded_title ?? (page.seo.title|default('') ?: page.title) }}{{ page_number|default(1) > 1 ? ' · Page ' ~ page_number : '' }} · {{ site_identity().name }}{% endblock %}
 {% block page_meta %}
-    {% if embedded is defined %}
+    {% if embedded_title is defined %}
         {{ search.meta({noIndex: page.seo.noIndex|default(false)}, embedded_title, '', embedded_canonical) }}
     {% else %}
         {% set page_params = page_number|default(1) > 1 ? {page:page_number} : {} %}

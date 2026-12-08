@@ -7,6 +7,7 @@ editor to insert its block. Write the heading and introduction you want in the p
 around it; the plugin settings only hold the button label and the confirmation
 message. Messages are sent to /{page}/contact, and the visitor returns to the page:
 with a confirmation, or with the message kept and what to fix shown in the form.
+A message written before the page moved to a new URL follows it there.
 The block belongs on pages: the post editor does not offer it, and a post that has it
 anyway shows that the form is unavailable.
 Messages are saved in the administrator-only inbox. No SMTP provider is needed and no messages are
