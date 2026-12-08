@@ -7,6 +7,7 @@ namespace Cms89\Cms\Content\Application\Editing;
 use Cms89\Cms\Content\Application\PageVersion;
 use Cms89\Cms\Content\Contracts\DocumentFormat;
 use Cms89\Cms\Content\Contracts\EditorPage;
+use Cms89\Cms\Content\Contracts\PageAddressPolicy;
 use Cms89\Cms\Content\Contracts\PageEditor;
 use Cms89\Cms\Content\Contracts\PageMissing;
 use Cms89\Cms\Content\Contracts\PageSidebarPolicy;
@@ -25,6 +26,7 @@ final readonly class ContentPageEditor implements PageEditor
         private PageRepository $pages,
         private DocumentFormat $documents,
         private ?PageSidebarPolicy $sidebars = null,
+        private ?PageAddressPolicy $addresses = null,
     ) {
     }
 
@@ -78,6 +80,9 @@ final readonly class ContentPageEditor implements PageEditor
         $existing = $this->pages->findBySlug($slug);
         if (null !== $existing && $existing->getId() !== $id) {
             throw new DuplicateSlug();
+        }
+        if (null !== $page && null !== ($routeKey = $page->getRouteKey()) && $slug !== $page->getSlug()) {
+            $this->addresses?->check($slug, $routeKey);
         }
         if (null === $page) {
             $page = new Page($title, $slug, '', $id, $document);

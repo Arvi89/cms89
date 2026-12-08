@@ -48,6 +48,9 @@ final class UrlRedirectsTest extends WebTestCase
         $this->redirect('/original', '/latest');
         $this->redirect('/second', '/latest');
         $this->redirect('/original?page=2&utm_source=letter', '/latest?page=2&utm_source=letter');
+        // Nothing lives below an ordinary page, unlike the blog: a missing address below its old one stays missing.
+        $this->browser->request('GET', '/original/team');
+        self::assertResponseStatusCodeSame(404);
         $this->browser->request('HEAD', '/original');
         self::assertResponseRedirects('/latest', 301);
         $this->browser->request('POST', '/original');

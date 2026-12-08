@@ -24,7 +24,6 @@ final class PageType extends AbstractType
             ])
             ->add('slug', TextType::class, [
                 'help' => 'Example: about-us. This becomes the public URL.',
-                'disabled' => $options['fixed_route'],
                 'constraints' => [
                     new Assert\NotBlank(),
                     new Assert\Length(max: 160),
@@ -49,8 +48,7 @@ final class PageType extends AbstractType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => PageInput::class, 'version' => null, 'fixed_route' => false]);
+        $resolver->setDefaults(['data_class' => PageInput::class, 'version' => null]);
         $resolver->setAllowedTypes('version', ['null', 'int']);
-        $resolver->setAllowedTypes('fixed_route', 'bool');
     }
 }

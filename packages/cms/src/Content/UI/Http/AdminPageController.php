@@ -94,7 +94,7 @@ final class AdminPageController extends AbstractController
             throw $this->createNotFoundException();
         }
         $input = new PageInput($page->getTitle(), $page->getSlug(), $page->getContent(), $page->isShowTitle(), $page->isShowDate());
-        $form = $this->createForm(PageType::class, $input, ['version' => $page->getVersion(), 'fixed_route' => null !== $page->getRouteKey()]);
+        $form = $this->createForm(PageType::class, $input, ['version' => $page->getVersion()]);
         $status = $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK;
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {

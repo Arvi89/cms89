@@ -21,7 +21,8 @@ final readonly class DoctrinePageLibrary implements PageLibrary
 
     public function feature(string $routeKey): ?array
     {
-        return $this->db->fetchAssociative('SELECT id, status FROM content_pages WHERE route_key = ?', [$routeKey]) ?: null;
+        // The live address, which a feature page keeps while unpublished; the draft's until it is first published.
+        return $this->db->fetchAssociative('SELECT id, status, COALESCE(published_slug, slug) AS slug FROM content_pages WHERE route_key = ?', [$routeKey]) ?: null;
     }
 
     public function list(string $search, string $status, int $page): array

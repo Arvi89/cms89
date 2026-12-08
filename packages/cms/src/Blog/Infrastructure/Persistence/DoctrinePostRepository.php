@@ -15,6 +15,7 @@ use Cms89\Cms\Blog\Domain\PostStatus;
 use Cms89\Cms\Blog\Domain\PostTaxonomyReference;
 use Cms89\Cms\Blog\Domain\TaxonomyTerm;
 use Cms89\Cms\Blog\Infrastructure\Media\PostMediaReferences;
+use Cms89\Cms\Blog\Infrastructure\Routing\BlogAddress;
 use Cms89\Cms\History\Contracts\RevisionRecorder;
 use Cms89\Cms\Identity\Contracts\CurrentIdentity;
 use Cms89\Cms\Site\Contracts\PublishedUrlHistory;
@@ -36,6 +37,7 @@ final readonly class DoctrinePostRepository implements PostRepository
         private ?CurrentIdentity $identity = null,
         private ?PublishedUrlHistory $urls = null,
         private ?EventDispatcherInterface $events = null,
+        private ?BlogAddress $address = null,
     ) {
     }
 
@@ -111,7 +113,7 @@ final readonly class DoctrinePostRepository implements PostRepository
                 $this->em->flush();
                 if ($previous !== $current) {
                     foreach (array_unique(array_filter([$previous, $current], static fn (?string $value): bool => null !== $value)) as $slug) {
-                        $this->urls?->remember('/blog/'.$slug, 'blog', $post->getId());
+                        $this->urls?->remember('/'.($this->address?->current() ?? BlogAddress::DEFAULT).'/'.$slug, 'blog', $post->getId());
                     }
                 }
                 $this->references->replace($post);

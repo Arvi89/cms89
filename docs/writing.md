@@ -277,7 +277,8 @@ recovery keys are separate. Draft changes to titles, URLs, excerpts, documents,
 and display settings stay private until **Publish / Update live post**.
 
 The public archive is **/blog**, with 10 live posts per page, newest publication
-first. Individual posts use **/blog/{slug}**. Empty archives have a neutral holding
+first. Individual posts use **/blog/{slug}**. Change the Blog page's URL to move
+all of them (see below). Empty archives have a neutral holding
 state. Public views are server-rendered and do not load the editor bundle.
 Publishing preserves the original publication date; unpublishing removes the post
 from the archive, its URL, and menu destinations. Deleting requires confirmation,
@@ -285,8 +286,8 @@ CSRF protection, and the current version. Stale changes return 409.
 
 In **Homepage & menu**, add the **Blog** destination to your menu, or choose a specific
 post. The blog is not inserted into the menu automatically. Existing homepage and
-page menu choices stay intact. The root page slug **blog** is now reserved for the
-archive; post slugs have their own namespace below it.
+page menu choices stay intact. Post slugs have their own namespace below the
+Blog page's address.
 
 Media shares the site library and optional collections. **Used in this post** filters
 the picker to saved post usages; the Media manager links usages back to pages or
@@ -316,10 +317,16 @@ new destination choices offer the actual page once. While no homepage is chosen
 at all, / already shows the published blog page once it has a published post,
 with the same pagination, and /blog keeps its own address.
 
-The page’s /blog address is fixed, and the page cannot be deleted accidentally.
-You can unpublish it: /blog becomes unavailable, its menu targets disappear,
+The page’s address is the blog’s address. Change its URL, for example to
+**journal**, and publish: the archive moves to /journal, and posts, categories,
+tags, series and search follow (/journal/{slug}, /journal/category/{slug}, and so
+on). Old links redirect to the new address, and another page can take the old one.
+The blog cannot move to an address another part of the site starts with, such as
+/search. The page cannot be deleted accidentally.
+You can unpublish it: its address becomes unavailable, its menu targets disappear,
 and if it was the homepage, the site address shows a short welcome instead. Individual
-published posts remain available. Hiding the title/date or publishing an empty
+published posts remain available at the same address; a new URL saved meanwhile takes
+effect when you publish the page again. Hiding the title/date or publishing an empty
 introduction is supported. All document blocks keep their position on paginated archive pages.
 
 Content owns a nullable, immutable routeKey on feature pages and exposes only

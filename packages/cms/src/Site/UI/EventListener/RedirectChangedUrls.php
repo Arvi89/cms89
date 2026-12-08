@@ -22,7 +22,7 @@ final readonly class RedirectChangedUrls
     {
         $request = $event->getRequest();
         $exception = $event->getThrowable();
-        if (!$event->isMainRequest() || !in_array($request->getMethod(), ['GET', 'HEAD'], true)
+        if (!$event->isMainRequest() || !in_array($request->getMethod(), ['GET', 'HEAD', 'POST'], true)
             || !$exception instanceof HttpExceptionInterface || Response::HTTP_NOT_FOUND !== $exception->getStatusCode()) {
             return;
         }
@@ -34,6 +34,9 @@ final readonly class RedirectChangedUrls
         if (null !== ($query = $request->getQueryString())) {
             $target .= (str_contains($target, '?') ? '&' : '?').$query;
         }
-        $event->setResponse(new RedirectResponse($target, Response::HTTP_MOVED_PERMANENTLY, ['Cache-Control' => 'private, no-store']));
+        // A form sent to an old address, such as a page's contact form opened before the page moved,
+        // follows it with what was written: browsers send a POST again after 308, not after 301.
+        $status = $request->isMethod('POST') ? Response::HTTP_PERMANENTLY_REDIRECT : Response::HTTP_MOVED_PERMANENTLY;
+        $event->setResponse(new RedirectResponse($target, $status, ['Cache-Control' => 'private, no-store']));
     }
 }

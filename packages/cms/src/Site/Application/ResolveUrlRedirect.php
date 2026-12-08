@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cms89\Cms\Site\Application;
 
+use Cms89\Cms\Site\Contracts\PagesWithSubAddresses;
 use Cms89\Cms\Site\Domain\SiteSettingsRepository;
 use Cms89\Cms\Site\Domain\UrlHistoryRepository;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -15,16 +16,21 @@ final readonly class ResolveUrlRedirect
         private NavigationTargets $targets,
         private SiteSettingsRepository $settings,
         private UrlGeneratorInterface $urls,
+        private ?PagesWithSubAddresses $subAddresses = null,
     ) {
     }
 
+    /** @param ?string $pageSlug The page a matched route names, as in /{pageSlug}/contact */
     public function __invoke(string $path, ?string $pageSlug = null): ?string
     {
         $entry = $this->history->find($path);
         $suffix = '';
-        if (null === $entry && null !== $pageSlug && str_starts_with($path, '/'.$pageSlug.'/')) {
+        // Without a route naming it, the first segment is the page only if addresses live below it, like the blog's.
+        $named = null !== $pageSlug;
+        $pageSlug ??= explode('/', $path, 3)[1] ?? '';
+        if (null === $entry && '' !== $pageSlug && str_starts_with($path, '/'.$pageSlug.'/')) {
             $entry = $this->history->find('/'.$pageSlug);
-            if ('page' !== $entry?->targetType) {
+            if ('page' !== $entry?->targetType || (!$named && true !== $this->subAddresses?->has($entry->targetId))) {
                 return null;
             }
             $suffix = substr($path, strlen($pageSlug) + 1);

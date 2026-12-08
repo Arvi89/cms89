@@ -75,10 +75,7 @@ final class Page
         if (strlen($slug) > 160 || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug)) {
             throw new UserFacingError('Use up to 160 lowercase letters, numbers, and single hyphens for the slug.');
         }
-        if (null !== $this->routeKey && isset($this->slug) && $slug !== $this->slug) {
-            throw new UserFacingError('This page has a fixed address managed by its feature.');
-        }
-        if (in_array($slug, ['admin', 'login', 'logout', 'account', 'register', 'verify-email', 'forgot-password', 'reset-password'], true) || ('blog' === $slug && null === $this->routeKey)) {
+        if (in_array($slug, ['admin', 'login', 'logout', 'account', 'register', 'verify-email', 'forgot-password', 'reset-password'], true)) {
             throw new UserFacingError('This slug is reserved.');
         }
         $this->title = $title;
@@ -204,7 +201,11 @@ final class Page
         $this->status = PageStatus::Draft;
         $this->publishedAt = null;
         $this->publishedUpdatedAt = null;
-        $this->publishedTitle = $this->publishedSlug = $this->publishedContent = null;
+        $this->publishedTitle = $this->publishedContent = null;
+        // A feature page keeps its live address: what lives under it, like the blog's posts, stays online.
+        if (null === $this->routeKey) {
+            $this->publishedSlug = null;
+        }
         $this->publishedDocument = null;
         $this->publishedSeo = [];
         $this->publishedSidebar = [];

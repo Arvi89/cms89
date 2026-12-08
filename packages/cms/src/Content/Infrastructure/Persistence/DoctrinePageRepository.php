@@ -79,7 +79,7 @@ final readonly class DoctrinePageRepository implements PageRepository
                 $current = PageStatus::Published === $page->getStatus() ? $page->getPublishedSlug() : null;
                 $this->em->persist($page);
                 $this->em->flush();
-                if ($previous !== $current && null === $page->getRouteKey()) {
+                if ($previous !== $current) {
                     foreach (array_unique(array_filter([$previous, $current], static fn (?string $value): bool => null !== $value)) as $slug) {
                         $this->urls?->remember('/'.$slug, 'page', $page->getId());
                     }
