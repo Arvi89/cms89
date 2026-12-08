@@ -108,6 +108,10 @@ final readonly class ConfigureAi
             } catch (\RuntimeException) {
                 throw new UserFacingError('The saved API key could not be read. Check the server secret storage before changing this key.');
             }
+            if (null === $key && null === $previous) {
+                // cms.js offers Remove only for a saved key; without JavaScript, the button shows for every provider.
+                throw new UserFacingError('No API key is saved for this provider.');
+            }
             try {
                 null === $key ? $this->keys->remove($provider) : $this->keys->set($provider, $key);
                 $settings->keysChanged();
