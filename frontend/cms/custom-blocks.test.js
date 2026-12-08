@@ -36,17 +36,30 @@ test('the server catalog controls availability, including an explicitly empty ca
     assert.equal(disabled.commands.command(insertDynamicBlock('contact.form')), false);
 });
 
-test('posts accept installed plugin blocks while excluding recursive blog feeds', (t) => {
+test('posts accept installed plugin blocks but not the ones that belong only on pages', (t) => {
+    const calendar = {
+        name: 'events.calendar',
+        plugin: 'events',
+        label: 'Calendar',
+        defaults: {},
+        fields: [],
+        maxInstances: 1,
+    };
+    const contactOnPages = { ...contact, pagesOnly: true };
     const definitions = createCustomBlocks({
         contentType: 'post',
-        customBlocks: [{ name: 'blog.posts', label: 'Posts' }, contact],
+        customBlocks: [{ name: 'blog.posts', label: 'Posts', pagesOnly: true }, contactOnPages, calendar],
     });
     assert.deepEqual(
         definitions.map((block) => block.name),
-        ['contact.form'],
+        ['events.calendar'],
     );
-    const editor = session(t, { contentType: 'post', customBlocks: [contact] });
-    assert.equal(editor.commands.command(insertDynamicBlock('contact.form')), true);
+    assert.deepEqual(createCustomBlocks({ contentType: 'post' }), []);
+    const editor = session(t, { contentType: 'post', customBlocks: [contactOnPages, calendar] });
+    assert.equal(canInsertDynamicBlock(editor, 'contact.form'), false);
+    assert.equal(editor.commands.command(insertDynamicBlock('events.calendar')), true);
+    const page = session(t, { customBlocks: [contactOnPages] });
+    assert.equal(page.commands.command(insertDynamicBlock('contact.form')), true);
 });
 
 test('registered blog metadata retains taxonomy selectors and pagination behavior', (t) => {

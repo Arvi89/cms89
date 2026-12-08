@@ -175,9 +175,6 @@ body.theme-after-hours { color:var(--ink); background:var(--paper); font:16px/1.
 }
 
 .after-footer-line .site-contact-links { margin:0; padding:0; justify-content:flex-end; font:inherit; }
-.after-shell .contact-page-social>p { color:var(--muted); font:14px/1.6 var(--after-sans); }
-.after-shell .contact-page-social .site-social-link { color:var(--ink); font:500 15px/1.5 var(--after-sans); border-radius:var(--after-pill); }
-.after-shell .contact-page-social .site-social-link:hover { color:var(--after-link); border-color:var(--after-link); }
 
 .post-series a { border-radius:var(--after-radius); }
 .post-series a:hover { border-color: var(--after-link); }

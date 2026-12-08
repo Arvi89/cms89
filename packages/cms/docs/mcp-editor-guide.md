@@ -90,7 +90,8 @@ the draft at the intended position, then validate the entire result.
 get_editor_context lists only currently enabled dynamic block names, settings,
 choices and defaults. A block is:
 {"type":"dynamicBlock","attrs":{"name":"blog.posts","settings":{}}}
-Use the returned settings definitions; do not invent names or options. For
+Use the returned settings definitions; do not invent names or options. Blocks
+with `pagesOnly` belong only in pages, never in posts. For
 `blog.posts`, `categoryTabs` enables in-page category navigation when `showPagination`
 is true and `categoryId` is null. `allCategoriesLabel` can supply a custom label. Unknown
 blocks already present in a document may belong to a disabled plugin; preserve

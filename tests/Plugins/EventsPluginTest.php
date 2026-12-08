@@ -250,11 +250,18 @@ final class EventsPluginTest extends WebTestCase
             $plugins->enable($name, $plugins->get($name)->version);
         }
         self::getContainer()->get(ManageUsers::class)->create('unlinked-events@example.test', 'test-password-123', 'user');
+        $this->browser->request('GET', '/features/events/propose');
+        self::assertSelectorTextNotContains('main', 'Contact the site team');
+        $editor = self::getContainer()->get(PageEditor::class);
+        $contact = $editor->save(bin2hex(random_bytes(16)), 0, 'Contact', 'contact', ['version' => 1, 'type' => 'doc', 'content' => [
+            ['type' => 'dynamicBlock', 'attrs' => ['name' => 'contact.form', 'settings' => []]],
+        ]]);
+        $editor->publish($contact->id, $contact->version);
         $this->browser->request('GET', '/features/events');
         self::assertSelectorExists('a.events-submit[href="/features/events/propose"]');
         $this->browser->clickLink('Propose an event');
         self::assertSelectorExists('a[href="/login?_target_path=/account/events/new"]');
-        self::assertSelectorExists('a[href="/forms/contact"]');
+        self::assertSelectorExists('a[href="/contact"]');
 
         $this->login('unlinked-events@example.test');
         $this->browser->request('GET', '/account/events/new');

@@ -4,8 +4,9 @@ import { createBlogPostsBlock } from './blog-blocks.js';
 export function createCustomBlocks(config = {}) {
     const blog = createBlogPostsBlock(config.taxonomyTerms || []);
     const catalog = Array.isArray(config.customBlocks) ? config.customBlocks : [blog];
+    // Some blocks, like a blog feed or a contact form, belong only on pages.
     return catalog
-        .filter((block) => config.contentType !== 'post' || block.name !== 'blog.posts')
+        .filter((block) => config.contentType !== 'post' || !block.pagesOnly)
         .map((block) => {
             if (block.name === 'blog.posts') {
                 const fields = new Map(blog.fields.map((field) => [field.key, field]));

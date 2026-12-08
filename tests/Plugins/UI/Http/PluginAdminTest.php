@@ -159,10 +159,10 @@ final class PluginAdminTest extends WebTestCase
         self::assertSelectorExists('.sidebar-subitems a[href="'.$settings.'"]');
         $this->browser->click($crawler->filter('[data-plugin-id="contact-form"] a[href="'.$settings.'"]')->link());
         self::assertResponseIsSuccessful();
-        $this->browser->submitForm('Save settings', ['contact_settings[heading]' => 'Write to the workshop']);
+        $this->browser->submitForm('Save settings', ['contact_settings[buttonLabel]' => 'Write to the workshop']);
         self::assertResponseRedirects($settings, 303);
         $crawler = $this->browser->followRedirect();
-        self::assertInputValueSame('contact_settings[heading]', 'Write to the workshop');
+        self::assertInputValueSame('contact_settings[buttonLabel]', 'Write to the workshop');
         $crawler = $this->browser->click($crawler->selectLink('Inbox')->link());
         self::assertResponseIsSuccessful();
         $crawler = $this->browser->click($crawler->filter('.settings-tabs')->selectLink('Settings')->link());
@@ -171,8 +171,7 @@ final class PluginAdminTest extends WebTestCase
         self::assertSelectorTextContains('.filters [aria-current="page"]', 'Disabled 1');
         $this->browser->submit($crawler->filter('[data-plugin-id="contact-form"] form')->form());
         self::assertResponseRedirects($list, 303);
-        $this->browser->request('GET', '/forms/contact');
-        self::assertSelectorTextContains('h1', 'Write to the workshop');
+        self::assertSame('Write to the workshop', self::getContainer()->get(PluginManager::class)->settings('contact-form')['buttonLabel']);
     }
 
     public function testInvalidFilterReturnsBadRequest(): void

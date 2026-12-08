@@ -49,8 +49,10 @@ When you open built-in settings from Plugins, the Plugins breadcrumb returns you
 to the same search and status filter. You can save settings, visit the Contact
 form inbox, and return to the plugin you were setting up.
 
-Enable **Contact form**, configure its shared text, then type **/contact** in the
-editor to insert its block. Its standalone form is at **/forms/contact**; messages
+Enable **Contact form**, then create a page, such as Contact, and type **/contact**
+in the editor to insert its block. Write the heading and introduction in the page
+itself; the plugin settings hold the button label and confirmation message. Visitors
+return to the page after sending. Messages
 are saved in an administrator-only inbox without requiring SMTP. Signed-in users'
 username and email are prefilled from their account and cannot be changed in the form
 or replaced through a forged submission. Guests enter their own details.

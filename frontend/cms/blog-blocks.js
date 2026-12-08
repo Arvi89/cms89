@@ -2,6 +2,7 @@
 const blogPostsBlock = {
     name: 'blog.posts',
     maxInstances: 10,
+    pagesOnly: true,
     defaultsForDocument({ document }) {
         let present = false;
         document.descendants((node) => {

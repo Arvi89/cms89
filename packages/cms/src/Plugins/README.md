@@ -9,14 +9,14 @@ while disabled, so saved documents and plugin data remain readable.
 ## User workflow
 
 1. Open **Extensions → Plugins** and enable **Contact form**.
-2. Open **Settings** to configure its shared form text.
-3. Type **/contact** in a page or post and insert **Contact form**, then publish
-   the document normally. Editor Preview forms cannot submit messages.
+2. Open **Settings** to change the button label or the confirmation message.
+3. Create a page, such as Contact, type **/contact** in it and insert **Contact
+   form**, then publish the page normally. Editor Preview forms cannot submit messages.
 4. Read received messages in the administrator-only **Inbox**.
 
-The standalone form is at **/forms/contact**. The **/contact** address remains
-available for a normal editable page containing the block. Submissions are saved
-in the private inbox; the plugin does not send email or require SMTP.
+The form only exists as a block: the page around it holds its heading and
+introduction, and visitors come back to that page after sending. Submissions are
+saved in the private inbox; the plugin does not send email or require SMTP.
 
 Disabling removes the block from insertion menus and stops its public form.
 Existing blocks stay stored, with an unavailable notice in the editor. The rest
@@ -94,7 +94,8 @@ imports its config/routes.php, which imports controllers with attribute routes.
 
 Keep owned Doctrine mappings and migrations in the bundle; Contact form registers
 XML mappings and its own migration namespace. Namespace routes, tables and assets.
-Prefer endpoints such as /forms/contact over claiming editable page slugs.
+Put public forms in blocks, with routes below the page that holds them (such as
+/{pageSlug}/contact), rather than claiming page slugs of their own.
 
 Bundled plugins use the same layers as the core modules, and Deptrac checks them
 (`deptrac.yaml`, the Plugin* layers):
