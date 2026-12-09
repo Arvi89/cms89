@@ -22,12 +22,9 @@ final class ProtectionType extends AbstractType
             'required' => false,
             // A field left from a protection switched off since the page was shown is ignored, not an error.
             'allow_extra_fields' => true,
-            // The group has no place of its own to show errors: pass those of hidden fields, such as a CAPTCHA
-            // token's, to the form, whose errors every template shows.
-            'error_bubbling' => true,
             // After the form's own fields, wherever a template renders the rest of the form.
             'priority' => -1000,
-            // Protections translate their labels into the site's language themselves.
+            // Protections translate their labels into the form's language themselves.
             'translation_domain' => false,
         ]);
     }

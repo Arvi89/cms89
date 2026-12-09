@@ -43,7 +43,7 @@ final class PublicFormExtension extends AbstractTypeExtension
         $resolver->setAllowedValues(PublicForm::OPTION, static fn (mixed $purpose): bool => null === $purpose || PublicForm::isPurpose($purpose));
         $resolver->setInfo(PublicForm::OPTION, 'What this form does, such as "contact", when anyone can send it. Adds the protection group and its checks.');
         $resolver->setDefault(PublicForm::LANGUAGE_OPTION, null);
-        $resolver->setAllowedValues(PublicForm::LANGUAGE_OPTION, static fn (mixed $language): bool => null === $language || (is_string($language) && '' !== $language));
+        $resolver->setAllowedValues(PublicForm::LANGUAGE_OPTION, static fn (mixed $language): bool => null === $language || PublicForm::isLanguage($language));
         $resolver->setInfo(PublicForm::LANGUAGE_OPTION, 'The language protections use for their labels and messages, when the form is not in the site\'s language.');
     }
 
@@ -90,8 +90,8 @@ final class PublicFormExtension extends AbstractTypeExtension
 
     private function language(): string
     {
-        $language = $this->site->get()['language'] ?? 'en';
+        $language = $this->site->get()['language'] ?? null;
 
-        return is_string($language) && '' !== $language ? $language : 'en';
+        return PublicForm::isLanguage($language) ? $language : 'en';
     }
 }

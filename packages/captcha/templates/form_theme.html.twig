@@ -19,7 +19,7 @@
                 required: 'Complete security verification before sending. What you wrote has been kept.'|trans({}, 'captcha', language),
                 blocked: 'Security verification could not load. Allow Cloudflare verification and retry. What you wrote has been kept.'|trans({}, 'captcha', language),
             } -%}
-            <div class="captcha-widget" data-captcha-widget data-site-key="{{ captcha_site_key }}" data-action="{{ captcha_action }}"{% if language %} data-language="{{ language }}"{% endif %} data-messages="{{ messages|json_encode }}"></div>
+            <div class="captcha-widget" data-captcha-widget data-site-key="{{ captcha_site_key }}" data-action="{{ captcha_action }}"{% if captcha_widget_language %} data-language="{{ captcha_widget_language }}"{% endif %} data-messages="{{ messages|json_encode }}"></div>
             <p class="captcha-status" data-captcha-status role="status" aria-live="polite">{{ 'Loading security verification…'|trans({}, 'captcha', language) }}</p>
             <button class="button button-secondary button-small captcha-retry" type="button" data-captcha-retry hidden>{{ 'Retry verification'|trans({}, 'captcha', language) }}</button>
             <noscript><p class="captcha-status">{{ 'JavaScript is required for security verification. Turn it on before sending the form.'|trans({}, 'captcha', language) }}</p></noscript>

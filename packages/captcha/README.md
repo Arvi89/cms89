@@ -48,11 +48,12 @@ Cloudflare's result must contain boolean success, an explicitly allowed hostname
 and the form's own action: its `public_form` purpose, such as `comment`,
 `contact` or `register`, or `captcha_test` for the settings test. A token solved
 on one form is refused by every other. Tokens are single use and expire after
-five minutes. Verification runs before a form's own rate limits, so each network
-can send 30 tokens to Cloudflare every 10 minutes (the
-`cms89_captcha_verification` rate limiter); after that, forms are refused
-without a request until the window moves on. A missing token is refused without
-a request and does not count.
+five minutes. Verification runs before a form's own rate limits, so a network
+whose tokens Cloudflare refuses 30 times in 10 minutes (the
+`cms89_captcha_verification` rate limiter) gets its forms refused without a
+request until the window moves on. A network is an IPv4 address or an IPv6
+/64. Checks that pass never count, so a busy shared network is not held back,
+and a missing token is refused without a request and does not count either.
 No client-side checkbox alone is trusted. The public module handles blocked
 scripts, error/expiry callbacks, explicit retry, and browser back/forward-cache
 restoration without retaining a spent token.

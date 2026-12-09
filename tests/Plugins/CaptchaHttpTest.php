@@ -39,7 +39,8 @@ final class CaptchaHttpTest extends WebTestCase
     {
         $this->browser = self::createClient();
         $this->browser->disableReboot();
-        $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8::'.bin2hex(random_bytes(2)));
+        // A network of its own for each test: failed verifications are counted per IPv6 /64.
+        $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8:'.bin2hex(random_bytes(2)).':'.bin2hex(random_bytes(2)).'::1');
         TestDatabase::reset(self::getContainer()->get(EntityManagerInterface::class));
         $this->secret = new CaptchaMemorySecret();
         $this->reply = ['success' => true, 'hostname' => 'example.test', 'action' => 'comment'];
@@ -432,7 +433,7 @@ final class CaptchaHttpTest extends WebTestCase
         self::assertSame(30, $this->http->getRequestsCount());
         $this->browser->submit($form, ['account_email[email]' => 'reader@example.test', 'account_email[protection][captcha]' => 'junk-31']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.form-alert', 'Too many verification attempts from your network');
+        self::assertSelectorTextContains('.form-alert', 'Too many failed verifications from your network');
         self::assertSame(30, $this->http->getRequestsCount(), 'The 31st attempt never reaches Cloudflare.');
     }
 

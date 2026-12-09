@@ -15,4 +15,4 @@ Complete the security verification before sending the form.: Terminez la vérifi
 Security verification is temporarily unavailable. Nothing was sent. Please try again in a moment.: La vérification de sécurité est momentanément indisponible. Rien n’a été envoyé. Réessayez dans un instant.
 Security verification failed or expired. Please complete it again. Nothing was sent.: La vérification de sécurité a échoué ou expiré. Recommencez-la. Rien n’a été envoyé.
 Security verification could not be matched to this form. Please reload the page and try again. Nothing was sent.: La vérification de sécurité ne correspond pas à ce formulaire. Rechargez la page et réessayez. Rien n’a été envoyé.
-Too many verification attempts from your network. Please wait a few minutes and try again. Nothing was sent.: Trop de tentatives de vérification depuis votre réseau. Patientez quelques minutes et réessayez. Rien n’a été envoyé.
+Too many failed verifications from your network. Please wait a few minutes and try again. Nothing was sent.: Trop de vérifications échouées depuis votre réseau. Patientez quelques minutes et réessayez. Rien n’a été envoyé.

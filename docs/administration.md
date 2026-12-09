@@ -298,7 +298,8 @@ While enabled, it checks every public form: comments, account sign-up,
 password reset and verification email requests, contact forms and classified
 replies. Sign-in is never checked, so nobody is locked out. Missing or expired
 verification and provider outages reject the submission and keep its text for
-retry. Each network can try verification 30 times every 10 minutes. Browser challenges contact Cloudflare; server verification sends only
+retry. A network whose verification fails 30 times in 10 minutes waits before
+trying again; checks that pass don't count. Browser challenges contact Cloudflare; server verification sends only
 the token and secret, not form or account data.
 Use [Cloudflare's setup guide](https://developers.cloudflare.com/turnstile/get-started/)
 for keys and hostnames. Public widget scripts load only on protected forms;

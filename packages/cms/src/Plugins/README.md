@@ -358,7 +358,7 @@ To guard every public form, implement
 
 The optional CAPTCHA package is the working example. It passes the form's
 purpose as the Turnstile action, so a token solved on one form is refused by
-every other, limits verification requests per network, and keeps what visitors
+every other, limits failed verifications per network, and keeps what visitors
 wrote when verification fails.
 
 A PluginProvider may also implement PluginActivationCheck. Its enableProblem

@@ -60,19 +60,28 @@ final class CaptchaTest extends KernelTestCase
         ?CaptchaSecret $secret = null,
         string $environment = 'test',
         int $attempts = 100,
+        ?RequestStack $requests = null,
     ): TurnstileProtection {
         $plugins = $this->createStub(PluginManager::class);
         $plugins->method('isEnabled')->willReturn($enabled);
         $plugins->method('settings')->willReturn($this->settings($settings));
         $secret ??= $this->secret();
         $limiter = new RateLimiterFactory(['id' => 'captcha', 'policy' => 'fixed_window', 'limit' => $attempts, 'interval' => '10 minutes'], new InMemoryStorage());
-        $requests = new RequestStack();
-        $requests->push(Request::create('/forgot-password', 'POST', server: ['REMOTE_ADDR' => '203.0.113.7']));
+        $requests ??= $this->requestFrom('203.0.113.7');
 
         return new TurnstileProtection(
             $plugins, new CaptchaPlugin($secret, $environment), $secret, new VerifyTurnstile($http, $environment),
             self::getContainer()->get(TranslatorInterface::class), $limiter, $requests,
         );
+    }
+
+    private function requestFrom(string $ip, ?RequestStack $requests = null): RequestStack
+    {
+        $requests ??= new RequestStack();
+        $requests->pop();
+        $requests->push(Request::create('/forgot-password', 'POST', server: ['REMOTE_ADDR' => $ip]));
+
+        return $requests;
     }
 
     public function testSettingsNormalizeHostnamesAndActivationRequiresAReadableSecret(): void
@@ -137,7 +146,10 @@ final class CaptchaTest extends KernelTestCase
         self::assertSame(self::SITE, $view->vars['captcha_site_key']);
         self::assertSame('register', $view->vars['captcha_action']);
         self::assertSame('fr', $view->vars['captcha_language']);
+        self::assertSame('fr', $view->vars['captcha_widget_language']);
         self::assertFalse($view->vars['captcha_unavailable']);
+        $view = $this->group($this->protection(new MockHttpClient()), new PublicForm('register', 'pt_BR'))->createView()->children['captcha'];
+        self::assertSame('pt-br', $view->vars['captcha_widget_language'], 'Turnstile writes languages with a hyphen.');
     }
 
     public function testInvalidAndExpiredTokensAreRefusedAndTheWidgetComesBackEmpty(): void
@@ -223,8 +235,35 @@ final class CaptchaTest extends KernelTestCase
         self::assertStringContainsString('Terminez la vérification', (string) $verify(''));
         self::assertStringContainsString('a échoué ou expiré', (string) $verify('junk-1'));
         self::assertStringContainsString('a échoué ou expiré', (string) $verify('junk-2'));
-        self::assertSame('Trop de tentatives de vérification depuis votre réseau. Patientez quelques minutes et réessayez. Rien n’a été envoyé.', $verify('junk-3'));
+        self::assertSame('Trop de vérifications échouées depuis votre réseau. Patientez quelques minutes et réessayez. Rien n’a été envoyé.', $verify('junk-3'));
         self::assertSame(2, $http->getRequestsCount(), 'Refused attempts never reach Cloudflare.');
+    }
+
+    public function testOnlyFailedVerificationsCountAndIPv6IsCountedPerNetwork(): void
+    {
+        $http = new MockHttpClient(fn (string $method, string $url, array $options) => new MockResponse(
+            str_contains($options['body'], 'response=passes') ? '{"success":true,"hostname":"example.test","action":"contact"}' : '{"success":false}',
+        ));
+        $requests = $this->requestFrom('2001:db8:1:2::10');
+        $protection = $this->protection($http, attempts: 2, requests: $requests);
+        $form = new PublicForm('contact', 'en');
+        $verify = function (string $token) use ($protection, $form): ?string {
+            $group = $this->group($protection, $form);
+            $group->submit(['captcha' => $token]);
+
+            return $protection->verify($group, $form);
+        };
+        foreach ([1, 2, 3] as $visitor) {
+            self::assertNull($verify('passes'), 'A busy shared network whose visitors pass is never held back.');
+        }
+        self::assertStringContainsString('failed or expired', (string) $verify('junk-1'));
+        $this->requestFrom('2001:db8:1:2::99', $requests);
+        self::assertStringContainsString('failed or expired', (string) $verify('junk-2'));
+        $this->requestFrom('2001:db8:1:2:ffff:ffff:ffff:1', $requests);
+        self::assertStringContainsString('Too many failed verifications', (string) $verify('junk-3'), 'Every address of an IPv6 /64 shares one count.');
+        $this->requestFrom('2001:db8:1:3::10', $requests);
+        self::assertStringContainsString('failed or expired', (string) $verify('junk-4'), 'Another /64 is another network.');
+        self::assertSame(6, $http->getRequestsCount());
     }
 
     public function testEnabledPluginWithMissingSecretFailsClosedWithoutCallingTheProvider(): void

@@ -23,17 +23,27 @@ final readonly class PublicForm
     /**
      * @param string $purpose  what the form does, such as `contact` or `register`: lowercase letters, digits and
      *                         underscores, 32 at most. Protections may pass it on, as a CAPTCHA's action for example.
-     * @param string $language the site's public language, for the labels and messages visitors see
+     * @param string $language the form's language, for the labels and messages visitors see: the site's, unless
+     *                         the form sets the `public_form_language` option, as Classifieds does with its board's
      */
     public function __construct(public string $purpose, public string $language)
     {
         if (!self::isPurpose($purpose)) {
             throw new \InvalidArgumentException('A public form purpose uses lowercase letters, digits and underscores, 32 at most.');
         }
+        if (!self::isLanguage($language)) {
+            throw new \InvalidArgumentException('A public form language is a language code, such as "fr" or "pt_BR".');
+        }
     }
 
     public static function isPurpose(mixed $purpose): bool
     {
         return is_string($purpose) && 1 === preg_match('/^[a-z][a-z0-9_]{0,31}$/D', $purpose);
+    }
+
+    /** A language code that the translator and verification widgets accept, such as "fr", "pt_BR" or "pt-br". */
+    public static function isLanguage(mixed $language): bool
+    {
+        return is_string($language) && 1 === preg_match('/^[a-z]{2,3}(?:[-_][a-zA-Z]{2,4})?$/D', $language);
     }
 }

@@ -156,6 +156,14 @@ final class ClassifiedsPluginTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $this->browser->request('GET', '/classifieds/'.$id.'/contact');
         self::assertSelectorExists('.form-trap input[name="classifieds_contact[protection][reference]"]');
+        // Refused replies, such as a filled hidden field, never use the five-reply quota.
+        for ($refused = 1; $refused <= 6; ++$refused) {
+            $this->browser->submitForm('Send reply', [
+                'classifieds_contact[email]' => 'visitor@example.test', 'classifieds_contact[message]' => 'Is it still available?',
+                'classifieds_contact[protection][reference]' => 'https://spam.example.test',
+            ]);
+            self::assertResponseStatusCodeSame(422);
+        }
         $this->browser->submitForm('Send reply', ['classifieds_contact[email]' => 'visitor@example.test', 'classifieds_contact[message]' => 'Is it still available?']);
         self::assertResponseStatusCodeSame(503);
 

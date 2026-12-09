@@ -96,8 +96,21 @@ final class PublicFormExtensionTest extends KernelTestCase
         $guard = new RecordingProtection('guard');
         $this->contactForm($this->factory([$guard], 'en'), ['public_form' => 'contact', 'public_form_language' => 'fr']);
         self::assertSame(['build contact fr'], $guard->calls);
+        foreach (['fr', 'pt_BR', 'pt-br', 'ast'] as $language) {
+            self::assertTrue(PublicForm::isLanguage($language), $language);
+        }
+        foreach (['', 'fr FR', 'FR', 'french', 'fr_', '<b>', null] as $language) {
+            self::assertFalse(PublicForm::isLanguage($language), (string) $language);
+        }
         $this->expectException(InvalidOptionsException::class);
-        $this->contactForm($this->factory([$guard]), ['public_form' => 'contact', 'public_form_language' => '']);
+        $this->contactForm($this->factory([$guard]), ['public_form' => 'contact', 'public_form_language' => 'fr FR']);
+    }
+
+    public function testAMalformedSiteLanguageFallsBackToEnglish(): void
+    {
+        $guard = new RecordingProtection('guard');
+        $this->contactForm($this->factory([$guard], 'fr FR'));
+        self::assertSame(['build contact en'], $guard->calls);
     }
 
     public function testErrorsOfAProtectionsHiddenFieldsAreShownWithTheFormsOwn(): void
@@ -105,7 +118,7 @@ final class PublicFormExtensionTest extends KernelTestCase
         $form = $this->contactForm($this->factory([new HiddenFieldProtection()]));
         $form->submit(['name' => 'Reader', 'message' => 'Hello', 'protection' => ['token' => 'far too long']]);
         self::assertFalse($form->isValid());
-        self::assertCount(1, $form->getErrors(), 'Templates show the form\'s own errors; nothing shows the group\'s.');
+        self::assertCount(1, $form->getErrors(), 'The group passes its fields\' errors to the form, whose errors every template shows.');
         self::assertCount(0, $form->get(PublicForm::GROUP)->getErrors());
     }
 
