@@ -33,7 +33,6 @@ final class PublicCommentController extends AbstractController
         SubmitComment $submit,
         CurrentIdentity $identity,
         CommentSubmissionProtection $protection,
-        CommentFormExtensions $extensions,
     ): Response {
         $post = $posts->published($slug) ?? throw $this->createNotFoundException();
         $authorId = $identity->id() ?? throw $this->createAccessDeniedException();
@@ -46,19 +45,11 @@ final class PublicCommentController extends AbstractController
             try {
                 $comment = $protection->submit(
                     $authorId, $post->id, $data->body, $request->getClientIp(),
-                    function () use ($extensions, $form, $submit, $post, $authorId, $identity, $data) {
-                        if (!$extensions->validate($form)) {
-                            return null;
-                        }
-
-                        return $submit($post->id, $authorId, $identity->username() ?? throw $this->createAccessDeniedException(), $data->body);
-                    },
+                    fn () => $submit($post->id, $authorId, $identity->username() ?? throw $this->createAccessDeniedException(), $data->body),
                 );
-                if (null !== $comment) {
-                    $this->addFlash('comment_success', 'approved' === $comment->status ? 'Your comment was submitted.' : 'Your comment was submitted and is waiting for administrator approval.');
+                $this->addFlash('comment_success', 'approved' === $comment->status ? 'Your comment was submitted.' : 'Your comment was submitted and is waiting for administrator approval.');
 
-                    return $this->redirectToRoute('blog_post', ['slug' => $slug, '_fragment' => 'comments'], Response::HTTP_SEE_OTHER);
-                }
+                return $this->redirectToRoute('blog_post', ['slug' => $slug, '_fragment' => 'comments'], Response::HTTP_SEE_OTHER);
             } catch (CommentSubmissionRejected $error) {
                 $form->addError(new FormError($error->getMessage()));
                 $status = Response::HTTP_TOO_MANY_REQUESTS;

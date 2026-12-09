@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Cms89\Cms\Comments\UI\Form;
 
-use Cms89\Cms\Comments\UI\Http\CommentFormExtensions;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -14,10 +13,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 /** @extends AbstractType<CommentInput> */
 final class CommentType extends AbstractType
 {
-    public function __construct(private readonly CommentFormExtensions $extensions)
-    {
-    }
-
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
@@ -36,12 +31,14 @@ final class CommentType extends AbstractType
                     : 'Plain text, up to 5,000 characters. Comments appear immediately and may be moderated.',
                 'attr' => ['maxlength' => 5000, 'rows' => 5, 'placeholder' => 'Add to the conversation…'],
             ]);
-        $this->extensions->buildForm($builder);
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => CommentInput::class, 'csrf_token_id' => 'blog_comment', 'identity_locked' => false, 'require_approval' => true]);
+        $resolver->setDefaults([
+            'data_class' => CommentInput::class, 'csrf_token_id' => 'blog_comment', 'identity_locked' => false, 'require_approval' => true,
+            'public_form' => 'comment',
+        ]);
         $resolver->setAllowedTypes('identity_locked', 'bool');
         $resolver->setAllowedTypes('require_approval', 'bool');
     }

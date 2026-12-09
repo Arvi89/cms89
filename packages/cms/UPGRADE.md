@@ -1,5 +1,19 @@
 # Upgrading CMS89
 
+## One protection for every public form (0.3.0)
+
+Comments, account sign-up, password reset and verification email requests, and the contact and classifieds forms now share one protection. Each gets a hidden anti-spam field, and the CAPTCHA plugin, when enabled, checks all of them instead of comments only. Sign-in is never checked.
+
+1. Update every cms89 package together: plugins move to plugin API 4, and a plugin built for API 3 is listed but cannot be enabled until it is updated. Plugin authors can follow [Upgrading from plugin API 3](src/Plugins/README.md#upgrading-from-plugin-api-3).
+2. A theme or site template that renders one of these forms field by field must also render its protection group, above the submit button:
+
+   ```twig
+   {{ form_row(form.protection) }}
+   ```
+
+   Templates that call `form_rest()`, render the whole form with `form_widget()`, or end it with a plain `form_end()` already include it. The contact form's hidden field is now `contact[protection][reference]` instead of `contact[website]`.
+3. Run `php bin/console assets:install` and clear the cache.
+
 ## Three included themes (0.2.0)
 
 CMS89 now includes After Hours, Evergreen and Mosaic. Atlas, Editorial and Folio are gone. A site whose live theme was one of those three shows Evergreen after the upgrade, and **Appearance** says so: choose one of the included themes, or an uploaded one, and apply it.

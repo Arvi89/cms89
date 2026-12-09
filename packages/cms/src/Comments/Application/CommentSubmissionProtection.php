@@ -26,10 +26,9 @@ final readonly class CommentSubmissionProtection
     }
 
     /**
-     * The callback runs only after every core check, so plugins do not spend
-     * remote verification or AI calls on comments already rejected here.
+     * The callback saves the comment. It runs only after every core check passed.
      *
-     * @param callable(): ?CommentView $submit
+     * @param callable(): CommentView $submit
      */
     public function submit(
         string $authorId,
@@ -37,9 +36,9 @@ final readonly class CommentSubmissionProtection
         string $body,
         ?string $clientIp,
         callable $submit,
-    ): ?CommentView {
+    ): CommentView {
         // Serialize the duplicate/cooldown query and save across requests. A
-        // concurrent request fails immediately instead of waiting on CAPTCHA/AI.
+        // concurrent request fails immediately instead of waiting.
         $lock = $this->locks->createLock('blog.comment.submit.'.$authorId, 120);
         if (!$lock->acquire()) {
             throw new CommentSubmissionRejected('busy', 1);
@@ -71,7 +70,7 @@ final readonly class CommentSubmissionProtection
                     }
                 }
             }
-            // Cooldown follows a saved comment, not an unsuccessful CAPTCHA.
+            // Cooldown follows a saved comment, not a refused one.
             if ($settings->cooldownSeconds > 0 && null !== ($last = $this->comments->lastSubmittedAt($authorId))) {
                 $wait = $last->getTimestamp() + $settings->cooldownSeconds - time();
                 if ($wait > 0 && (null === $rejection || $wait > $rejection->retrySeconds)) {

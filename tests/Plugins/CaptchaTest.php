@@ -7,19 +7,23 @@ namespace App\Tests\Plugins;
 use Cms89\Captcha\Application\CaptchaSecret;
 use Cms89\Captcha\Application\VerifyTurnstile;
 use Cms89\Captcha\CaptchaPlugin;
-use Cms89\Captcha\UI\Form\CommentCaptcha;
-use Cms89\Captcha\UI\Form\TurnstileType;
+use Cms89\Captcha\UI\Form\TurnstileProtection;
+use Cms89\Cms\Forms\Contracts\PublicForm;
+use Cms89\Cms\Forms\UI\ProtectionType;
 use Cms89\Cms\Plugins\Contracts\PluginManager;
 use Cms89\Cms\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Form\Extension\Core\Type\FormType;
-use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\Forms;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Symfony\Component\Validator\Validation;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class CaptchaTest extends KernelTestCase
 {
@@ -39,24 +43,36 @@ final class CaptchaTest extends KernelTestCase
         return array_replace(['siteKey' => self::SITE, 'hostnames' => ['example.test'], 'secretConfigured' => true], $replace);
     }
 
-    private function form(CommentCaptcha $extension): FormInterface
+    /** The protection group of a public form, as the CMS builds it. */
+    private function group(TurnstileProtection $protection, PublicForm $form): FormInterface
     {
-        $factory = Forms::createFormFactoryBuilder()->addType(new TurnstileType())
-            ->addExtension(new ValidatorExtension(Validation::createValidator()))->getFormFactory();
-        $builder = $factory->createNamedBuilder('comment', FormType::class)->add('body', TextareaType::class);
-        $extension->buildForm($builder);
+        $factory = Forms::createFormFactoryBuilder()->addExtension(new ValidatorExtension(Validation::createValidator()))->getFormFactory();
+        $group = $factory->createNamedBuilder(PublicForm::GROUP, ProtectionType::class);
+        $protection->buildForm($group, $form);
 
-        return $builder->getForm();
+        return $group->getForm();
     }
 
-    private function extension(MockHttpClient $http, bool $enabled = true, array $settings = [], ?CaptchaSecret $secret = null): CommentCaptcha
-    {
+    private function protection(
+        MockHttpClient $http,
+        bool $enabled = true,
+        array $settings = [],
+        ?CaptchaSecret $secret = null,
+        string $environment = 'test',
+        int $attempts = 100,
+    ): TurnstileProtection {
         $plugins = $this->createStub(PluginManager::class);
         $plugins->method('isEnabled')->willReturn($enabled);
         $plugins->method('settings')->willReturn($this->settings($settings));
         $secret ??= $this->secret();
+        $limiter = new RateLimiterFactory(['id' => 'captcha', 'policy' => 'fixed_window', 'limit' => $attempts, 'interval' => '10 minutes'], new InMemoryStorage());
+        $requests = new RequestStack();
+        $requests->push(Request::create('/forgot-password', 'POST', server: ['REMOTE_ADDR' => '203.0.113.7']));
 
-        return new CommentCaptcha($plugins, new CaptchaPlugin($secret, 'test'), $secret, new VerifyTurnstile($http, 'test'));
+        return new TurnstileProtection(
+            $plugins, new CaptchaPlugin($secret, $environment), $secret, new VerifyTurnstile($http, $environment),
+            self::getContainer()->get(TranslatorInterface::class), $limiter, $requests,
+        );
     }
 
     public function testSettingsNormalizeHostnamesAndActivationRequiresAReadableSecret(): void
@@ -109,49 +125,117 @@ final class CaptchaTest extends KernelTestCase
             parse_str($options['body'], $body);
             self::assertSame(['secret' => self::SECRET, 'response' => 'valid-token'], $body);
 
-            return new MockResponse(json_encode(['success' => true, 'hostname' => 'EXAMPLE.TEST', 'action' => 'blog_comment']));
+            return new MockResponse(json_encode(['success' => true, 'hostname' => 'EXAMPLE.TEST', 'action' => 'contact']));
         });
-        (new VerifyTurnstile($http, 'test'))->verify('valid-token', self::SITE, ['example.test'], self::SECRET);
+        (new VerifyTurnstile($http, 'test'))->verify('valid-token', 'contact', self::SITE, ['example.test'], self::SECRET);
         self::assertSame(1, $http->getRequestsCount());
     }
 
-    public function testInvalidAndExpiredTokensCannotSaveACommentAndKeepItsText(): void
+    public function testEachPublicFormShowsTheWidgetWithItsPurposeAsActionAndTheSiteLanguage(): void
     {
-        $http = new MockHttpClient(new MockResponse('{"success":false,"error-codes":["timeout-or-duplicate"]}'));
-        $extension = $this->extension($http);
-        $form = $this->form($extension);
-        $form->submit(['body' => 'Keep my carefully written comment.', 'captcha' => 'spent-token']);
-        self::assertTrue($form->isValid());
-        $extension->validate($form);
-        self::assertFalse($form->isValid());
-        self::assertSame('Keep my carefully written comment.', $form->get('body')->getData());
-        self::assertStringContainsString('failed or expired', (string) $form->getErrors(true));
-        self::assertSame('', $form->createView()->children['captcha']->vars['value'], 'A re-render never reuses a spent token.');
+        $view = $this->group($this->protection(new MockHttpClient()), new PublicForm('register', 'fr'))->createView()->children['captcha'];
+        self::assertSame(self::SITE, $view->vars['captcha_site_key']);
+        self::assertSame('register', $view->vars['captcha_action']);
+        self::assertSame('fr', $view->vars['captcha_language']);
+        self::assertFalse($view->vars['captcha_unavailable']);
     }
 
-    public function testDisabledPluginDoesNotCreateAWidgetOrMakeProviderRequests(): void
+    public function testInvalidAndExpiredTokensAreRefusedAndTheWidgetComesBackEmpty(): void
+    {
+        $http = new MockHttpClient(new MockResponse('{"success":false,"error-codes":["timeout-or-duplicate"]}'));
+        $protection = $this->protection($http);
+        $form = new PublicForm('comment', 'en');
+        $group = $this->group($protection, $form);
+        $group->submit(['captcha' => 'spent-token']);
+        self::assertStringContainsString('failed or expired', (string) $protection->verify($group, $form));
+        self::assertSame('', $group->createView()->children['captcha']->vars['value'], 'A re-render never reuses a spent token.');
+    }
+
+    public function testRefusalsAreInTheSiteLanguage(): void
+    {
+        $http = new MockHttpClient(new MockResponse('{"success":false}'));
+        $protection = $this->protection($http);
+        $form = new PublicForm('contact', 'fr');
+        $group = $this->group($protection, $form);
+        $group->submit(['captcha' => 'spent-token']);
+        self::assertSame('La vérification de sécurité a échoué ou expiré. Recommencez-la. Rien n’a été envoyé.', $protection->verify($group, $form));
+        $group = $this->group($protection, $form);
+        $group->submit(['captcha' => '']);
+        self::assertSame('Terminez la vérification de sécurité avant d’envoyer le formulaire.', $protection->verify($group, $form));
+    }
+
+    public function testATokenSolvedForAnotherFormIsRefused(): void
+    {
+        $http = new MockHttpClient(new MockResponse(json_encode(['success' => true, 'hostname' => 'example.test', 'action' => 'comment'])));
+        $protection = $this->protection($http);
+        $form = new PublicForm('register', 'en');
+        $group = $this->group($protection, $form);
+        $group->submit(['captcha' => 'token-from-a-comment-form']);
+        self::assertStringContainsString('could not be matched to this form', (string) $protection->verify($group, $form));
+    }
+
+    public function testDisabledPluginAddsNoWidgetAndMakesNoProviderRequest(): void
     {
         $http = new MockHttpClient();
-        $extension = $this->extension($http, false);
-        $form = $this->form($extension);
-        self::assertFalse($form->has('captcha'));
-        $form->submit(['body' => 'Normal comment', 'captcha' => 'token-from-before-disable']);
-        $extension->validate($form);
-        self::assertTrue($form->isValid());
+        $protection = $this->protection($http, false);
+        $form = new PublicForm('comment', 'en');
+        $group = $this->group($protection, $form);
+        self::assertFalse($group->has('captcha'));
+        $group->submit(['captcha' => 'token-from-before-disable']);
+        self::assertTrue($group->isValid(), 'A token left from before the plugin was disabled is ignored.');
+        self::assertNull($protection->verify($group, $form));
         self::assertSame(0, $http->getRequestsCount());
+    }
+
+    public function testAFormBuiltBeforeThePluginWasSwitchedOnIsRefusedRatherThanLetThrough(): void
+    {
+        $http = new MockHttpClient();
+        $form = new PublicForm('register', 'en');
+        $group = $this->group($this->protection($http, false), $form);
+        $group->submit([]);
+        self::assertStringContainsString('temporarily unavailable', (string) $this->protection($http)->verify($group, $form));
+        self::assertSame(0, $http->getRequestsCount());
+    }
+
+    public function testAnUnusableSetupSaysVerificationIsUnavailableInsteadOfAskingForAChallenge(): void
+    {
+        $http = new MockHttpClient();
+        $protection = $this->protection($http, settings: ['siteKey' => CaptchaPlugin::TEST_SITE_KEYS[0]], environment: 'prod');
+        $form = new PublicForm('contact', 'en');
+        $group = $this->group($protection, $form);
+        self::assertTrue($group->createView()->children['captcha']->vars['captcha_unavailable']);
+        $group->submit(['captcha' => '']);
+        self::assertStringContainsString('temporarily unavailable', (string) $protection->verify($group, $form));
+        self::assertSame(0, $http->getRequestsCount());
+    }
+
+    public function testVerificationAttemptsAreLimitedPerNetworkButAMissingTokenUsesNone(): void
+    {
+        $http = new MockHttpClient(fn () => new MockResponse('{"success":false}'));
+        $protection = $this->protection($http, attempts: 2);
+        $form = new PublicForm('password_reset', 'fr');
+        $verify = function (string $token) use ($protection, $form): ?string {
+            $group = $this->group($protection, $form);
+            $group->submit(['captcha' => $token]);
+
+            return $protection->verify($group, $form);
+        };
+        self::assertStringContainsString('Terminez la vérification', (string) $verify(''));
+        self::assertStringContainsString('a échoué ou expiré', (string) $verify('junk-1'));
+        self::assertStringContainsString('a échoué ou expiré', (string) $verify('junk-2'));
+        self::assertSame('Trop de tentatives de vérification depuis votre réseau. Patientez quelques minutes et réessayez. Rien n’a été envoyé.', $verify('junk-3'));
+        self::assertSame(2, $http->getRequestsCount(), 'Refused attempts never reach Cloudflare.');
     }
 
     public function testEnabledPluginWithMissingSecretFailsClosedWithoutCallingTheProvider(): void
     {
         $http = new MockHttpClient();
-        $extension = $this->extension($http, secret: $this->secret(null));
-        $form = $this->form($extension);
-        self::assertTrue($form->createView()->children['captcha']->vars['captcha_unavailable']);
-        $form->submit(['body' => 'Still here', 'captcha' => 'token']);
-        $extension->validate($form);
-        self::assertFalse($form->isValid());
-        self::assertSame('Still here', $form->get('body')->getData());
-        self::assertStringContainsString('temporarily unavailable', (string) $form->getErrors(true));
+        $protection = $this->protection($http, secret: $this->secret(null));
+        $form = new PublicForm('comment', 'en');
+        $group = $this->group($protection, $form);
+        self::assertTrue($group->createView()->children['captcha']->vars['captcha_unavailable']);
+        $group->submit(['captcha' => 'token']);
+        self::assertStringContainsString('temporarily unavailable', (string) $protection->verify($group, $form));
         self::assertSame(0, $http->getRequestsCount());
     }
 
@@ -161,7 +245,7 @@ final class CaptchaTest extends KernelTestCase
         $verify = new VerifyTurnstile($http, 'test');
         foreach (['', str_repeat('x', 2049)] as $token) {
             try {
-                $verify->verify($token, self::SITE, ['example.test'], self::SECRET);
+                $verify->verify($token, 'comment', self::SITE, ['example.test'], self::SECRET);
                 self::fail('An empty or oversized token must be rejected.');
             } catch (UserFacingError $error) {
                 self::assertStringContainsString('Complete', $error->getMessage());
@@ -173,14 +257,14 @@ final class CaptchaTest extends KernelTestCase
     public function testProviderFailuresAndWrongContextAreRejectedWithoutLeakingProviderDetails(): void
     {
         foreach ([
-            ['success' => 'true', 'hostname' => 'example.test', 'action' => 'blog_comment'],
-            ['success' => true, 'hostname' => 'other.test', 'action' => 'blog_comment'],
+            ['success' => 'true', 'hostname' => 'example.test', 'action' => 'comment'],
+            ['success' => true, 'hostname' => 'other.test', 'action' => 'comment'],
             ['success' => true, 'hostname' => 'example.test', 'action' => 'contact'],
             ['success' => true, 'hostname' => 'example.test'],
         ] as $response) {
             $verify = new VerifyTurnstile(new MockHttpClient(new MockResponse(json_encode($response))), 'test');
             try {
-                $verify->verify('token', self::SITE, ['example.test'], self::SECRET);
+                $verify->verify('token', 'comment', self::SITE, ['example.test'], self::SECRET);
                 self::fail('Only a boolean success for the expected action and hostname is accepted.');
             } catch (UserFacingError $error) {
                 self::assertStringNotContainsString(self::SECRET, $error->getMessage());
@@ -192,7 +276,7 @@ final class CaptchaTest extends KernelTestCase
             new MockResponse('', ['error' => 'private network detail']),
         ] as $response) {
             try {
-                (new VerifyTurnstile(new MockHttpClient($response), 'test'))->verify('token', self::SITE, ['example.test'], self::SECRET);
+                (new VerifyTurnstile(new MockHttpClient($response), 'test'))->verify('token', 'comment', self::SITE, ['example.test'], self::SECRET);
                 self::fail('Unavailable verification must fail closed.');
             } catch (UserFacingError $error) {
                 self::assertStringContainsString('temporarily unavailable', $error->getMessage());
@@ -205,11 +289,11 @@ final class CaptchaTest extends KernelTestCase
     {
         $response = '{"success":true,"hostname":"example.com"}';
         (new VerifyTurnstile(new MockHttpClient(new MockResponse($response)), 'test'))
-            ->verify('XXXX.DUMMY.TOKEN.XXXX', CaptchaPlugin::TEST_SITE_KEYS[0], ['localhost'], CaptchaPlugin::TEST_SECRETS[0]);
+            ->verify('XXXX.DUMMY.TOKEN.XXXX', 'comment', CaptchaPlugin::TEST_SITE_KEYS[0], ['localhost'], CaptchaPlugin::TEST_SECRETS[0]);
         foreach (['prod', 'staging'] as $environment) {
             $http = new MockHttpClient();
             try {
-                (new VerifyTurnstile($http, $environment))->verify('token', CaptchaPlugin::TEST_SITE_KEYS[0], ['localhost'], CaptchaPlugin::TEST_SECRETS[0]);
+                (new VerifyTurnstile($http, $environment))->verify('token', 'comment', CaptchaPlugin::TEST_SITE_KEYS[0], ['localhost'], CaptchaPlugin::TEST_SECRETS[0]);
                 self::fail('Dummy keys are never accepted outside local environments.');
             } catch (UserFacingError) {
                 self::assertSame(0, $http->getRequestsCount());
@@ -217,10 +301,10 @@ final class CaptchaTest extends KernelTestCase
         }
         try {
             (new VerifyTurnstile(new MockHttpClient(new MockResponse($response)), 'test'))
-                ->verify('token', CaptchaPlugin::TEST_SITE_KEYS[0], ['localhost'], self::SECRET);
+                ->verify('token', 'comment', CaptchaPlugin::TEST_SITE_KEYS[0], ['localhost'], self::SECRET);
             self::fail('A site key alone cannot bypass action or hostname validation.');
         } catch (UserFacingError $error) {
-            self::assertStringContainsString('matched to this site', $error->getMessage());
+            self::assertStringContainsString('matched to this form', $error->getMessage());
         }
     }
 }

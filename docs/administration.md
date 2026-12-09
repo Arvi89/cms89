@@ -280,22 +280,26 @@ pagination. Submissions use Symfony Form/CSRF and built-in comment protection.
 Administrators configure it in **Comments → Comment settings**. Defaults are a
 10-second gap after a saved comment, 5 attempts per minute and 30 per hour per
 account, 60 per minute and 300 per hour per shared network, and a 10-minute window
-for identical text from the same account on the same post. Failed verification
-and repeated attempts count toward quotas; failed CAPTCHA does not start the
+for identical text from the same account on the same post. Repeated attempts
+count toward quotas. A submission refused by the hidden anti-spam field or by
+CAPTCHA is turned away before them, so it neither counts nor starts the
 saved-comment gap. Rejected submissions preserve text and return HTTP429 with
-the actual retry delay. Core limits run before persistence, CAPTCHA requests
-and AI moderation, including when plugins are disabled.
+the actual retry delay. Core limits run before persistence and AI moderation,
+including when plugins are disabled.
 
 Install the included **CAPTCHA** plugin through Composer (already installed in
 this checkout), then open **Plugins → CAPTCHA → Settings**. Save a Cloudflare
 Turnstile site key, allowed hostnames and secret. The secret is encrypted in a
 Symfony vault under var/plugin-secrets, never stored in plugin settings or sent
 to the browser. **Test saved configuration** verifies the saved widget without
-creating a comment or AI check. Enable the plugin from Plugins after setup;
+sending any form. Enable the plugin from Plugins after setup;
 incomplete settings cannot be enabled. Disabling keeps settings and secrets.
-While enabled, missing/expired verification or provider outages reject the
-submission and keep its text for retry. Browser challenges contact Cloudflare;
-server verification sends only the token and secret, not comment or account data.
+While enabled, it checks every public form: comments, account sign-up,
+password reset and verification email requests, contact forms and classified
+replies. Sign-in is never checked, so nobody is locked out. Missing or expired
+verification and provider outages reject the submission and keep its text for
+retry. Each network can try verification 30 times every 10 minutes. Browser challenges contact Cloudflare; server verification sends only
+the token and secret, not form or account data.
 Use [Cloudflare's setup guide](https://developers.cloudflare.com/turnstile/get-started/)
 for keys and hostnames. Public widget scripts load only on protected forms;
 the admin test page loads one only when explicitly opened.
