@@ -266,6 +266,29 @@ final class CaptchaTest extends KernelTestCase
         self::assertSame(6, $http->getRequestsCount());
     }
 
+    public function testACloudflareOutageIsNotCountedAsFailedVerifications(): void
+    {
+        $outage = true;
+        $http = new MockHttpClient(static function () use (&$outage): MockResponse {
+            return $outage ? new MockResponse('unavailable', ['http_code' => 503]) : new MockResponse('{"success":false}');
+        });
+        $protection = $this->protection($http, attempts: 1);
+        $form = new PublicForm('contact', 'en');
+        $verify = function (string $token) use ($protection, $form): ?string {
+            $group = $this->group($protection, $form);
+            $group->submit(['captcha' => $token]);
+
+            return $protection->verify($group, $form);
+        };
+        foreach ([1, 2, 3] as $attempt) {
+            self::assertStringContainsString('temporarily unavailable', (string) $verify('solved-'.$attempt));
+        }
+        $outage = false;
+        self::assertStringContainsString('failed or expired', (string) $verify('junk-1'), 'The outage used none of the network\'s failures.');
+        self::assertStringContainsString('Too many failed verifications', (string) $verify('junk-2'));
+        self::assertSame(4, $http->getRequestsCount());
+    }
+
     public function testEnabledPluginWithMissingSecretFailsClosedWithoutCallingTheProvider(): void
     {
         $http = new MockHttpClient();

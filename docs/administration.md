@@ -279,7 +279,8 @@ Only approved comments contribute to the public count and its 20-comment
 pagination. Submissions use Symfony Form/CSRF and built-in comment protection.
 Administrators configure it in **Comments → Comment settings**. Defaults are a
 10-second gap after a saved comment, 5 attempts per minute and 30 per hour per
-account, 60 per minute and 300 per hour per shared network, and a 10-minute window
+account, 60 per minute and 300 per hour per shared network (an IPv4 address or
+an IPv6 /64), and a 10-minute window
 for identical text from the same account on the same post. Repeated attempts
 count toward quotas. A submission refused by the hidden anti-spam field or by
 CAPTCHA is turned away before them, so it neither counts nor starts the

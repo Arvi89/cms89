@@ -11,6 +11,7 @@ use Cms89\Cms\Blog\Contracts\PostReferences;
 use Cms89\Cms\Comments\Application\CommentSubmissionProtection;
 use Cms89\Cms\Comments\Application\CommentSubmissionRejected;
 use Cms89\Cms\Comments\Application\SubmitComment;
+use Cms89\Cms\Forms\Contracts\ClientNetwork;
 use Cms89\Cms\Identity\Contracts\CurrentIdentity;
 use Cms89\Cms\Shared\Error\UserFacingError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -44,7 +45,7 @@ final class PublicCommentController extends AbstractController
             $data = $form->getData();
             try {
                 $comment = $protection->submit(
-                    $authorId, $post->id, $data->body, $request->getClientIp(),
+                    $authorId, $post->id, $data->body, ClientNetwork::of($request),
                     fn () => $submit($post->id, $authorId, $identity->username() ?? throw $this->createAccessDeniedException(), $data->body),
                 );
                 $this->addFlash('comment_success', 'approved' === $comment->status ? 'Your comment was submitted.' : 'Your comment was submitted and is waiting for administrator approval.');
