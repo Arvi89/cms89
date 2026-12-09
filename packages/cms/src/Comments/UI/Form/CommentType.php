@@ -38,6 +38,8 @@ final class CommentType extends AbstractType
         $resolver->setDefaults([
             'data_class' => CommentInput::class, 'csrf_token_id' => 'blog_comment', 'identity_locked' => false, 'require_approval' => true,
             'public_form' => 'comment',
+            // Labels, help texts and the placeholder are in the site's language: the pages showing this form run #[InSiteLanguage].
+            'translation_domain' => 'site_comments',
         ]);
         $resolver->setAllowedTypes('identity_locked', 'bool');
         $resolver->setAllowedTypes('require_approval', 'bool');

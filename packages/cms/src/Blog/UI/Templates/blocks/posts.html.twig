@@ -1,10 +1,11 @@
 {% import '@cms/_icons.html.twig' as ui %}
 {% import '@blog/blocks/_image_sources.html.twig' as images %}
 {% set category_tabs = category_tabs|default([]) %}
+{% set site_locale = site_language() %}
 {% set interactive_categories = category_tabs and not category_tabs_preview|default(false) %}
-<section class="blog-feed" data-layout="{{ settings.layout }}" data-columns="{{ settings.columns }}" data-page="{{ archive.page }}" aria-label="Blog posts"{% if interactive_categories %} tabindex="-1" data-feed-navigation{% endif %}>
+<section class="blog-feed" data-layout="{{ settings.layout }}" data-columns="{{ settings.columns }}" data-page="{{ archive.page }}" aria-label="{{ 'Blog posts'|trans({}, 'site_blog', site_locale) }}"{% if interactive_categories %} tabindex="-1" data-feed-navigation{% endif %}>
     {% if category_tabs %}
-        <nav class="blog-category-tabs" aria-label="Categories" {% if interactive_categories %}data-feed-tabs{% endif %}>
+        <nav class="blog-category-tabs" aria-label="{{ 'Categories'|trans({}, 'site_blog', site_locale) }}" {% if interactive_categories %}data-feed-tabs{% endif %}>
             {% for tab in category_tabs %}
                 {% if interactive_categories %}
                     <a href="{{ tab.url }}"{% if tab.current %} aria-current="true"{% endif %}>{{ tab.label }}</a>
@@ -15,7 +16,7 @@
         </nav>
     {% endif %}
     {% if archive.items is empty %}
-        <div class="blog-empty"><span class="empty-icon">{{ ui.icon('blog', 28) }}</span><h2>Good things take a little time.</h2><p>New stories will appear here when they are published.</p>{% if is_granted('ROLE_EDITOR') %}<a class="button button-secondary" href="{{ path('admin_post_editor_new') }}">Write the first post {{ ui.icon('arrow', 16) }}</a>{% endif %}</div>
+        <div class="blog-empty"><span class="empty-icon">{{ ui.icon('blog', 28) }}</span><h2>{{ 'Good things take a little time.'|trans({}, 'site_blog', site_locale) }}</h2><p>{{ 'New stories will appear here when they are published.'|trans({}, 'site_blog', site_locale) }}</p>{% if is_granted('ROLE_EDITOR') %}<a class="button button-secondary" href="{{ path('admin_post_editor_new') }}">Write the first post {{ ui.icon('arrow', 16) }}</a>{% endif %}</div>
     {% else %}
         <div class="blog-posts">
         {% for post in archive.items %}
@@ -34,21 +35,21 @@
                 </a>
                 {% endif %}
             {% endset %}
-            {% set date %}{% if settings.showDate and post.showDate %}<p class="blog-date"><time datetime="{{ post.publishedAt|date('c') }}">{{ post.publishedAt|date('F j, Y') }}</time></p>{% endif %}{% endset %}
+            {% set date %}{% if settings.showDate and post.showDate %}<p class="blog-date"><time datetime="{{ post.publishedAt|date('c') }}">{{ post.publishedAt|site_date }}</time></p>{% endif %}{% endset %}
             {% set heading %}<h2><a href="{{ path('blog_post', {slug: post.slug}) }}">{{ post.title }}</a></h2>{% endset %}
             {% set excerpt %}{% if settings.showExcerpt and post.excerpt %}<p class="blog-excerpt">{{ post.excerpt|length > 180 ? post.excerpt|slice(0, 179) ~ '…' : post.excerpt }}</p>{% endif %}{% endset %}
-            {% set read_more %}<a class="text-link" href="{{ path('blog_post', {slug: post.slug}) }}" aria-label="Read {{ post.title }}">Read story {{ ui.icon('arrow', 16) }}</a>{% endset %}
+            {% set read_more %}<a class="text-link" href="{{ path('blog_post', {slug: post.slug}) }}" aria-label="{{ 'Read %title%'|trans({'%title%': post.title}, 'site_blog', site_locale) }}">{{ 'Read story'|trans({}, 'site_blog', site_locale) }} {{ ui.icon('arrow', 16) }}</a>{% endset %}
             {% set copy %}<div class="blog-card-copy">{{ date }}{{ heading }}{{ excerpt }}{{ read_more }}</div>{% endset %}
             {% set fallback %}<article class="blog-card">{{ image }}{{ copy }}</article>{% endset %}
             {% set metadata = post_metadata[post.id]|default({}) %}
             {% set feed = settings|merge({page:archive.page,index:loop.index0,isFirst:loop.first}) %}
-            {{ theme_render('post-card', {post:{title:post.title,url:path('blog_post',{slug:post.slug}),excerpt:post.excerpt,publishedAt:post.publishedAt|date('c'),publishedDate:post.publishedAt|date('F j, Y'),showDate:settings.showDate and post.showDate,image:image_data,categories:metadata.categories|default([]),tags:metadata.tags|default([]),readingMinutes:metadata.readingMinutes|default(null)},feed:feed}, {image:image,date:date,title:heading,excerpt:excerpt,readMore:read_more,content:copy}, fallback) }}
+            {{ theme_render('post-card', {post:{title:post.title,url:path('blog_post',{slug:post.slug}),excerpt:post.excerpt,publishedAt:post.publishedAt|date('c'),publishedDate:post.publishedAt|site_date,showDate:settings.showDate and post.showDate,image:image_data,categories:metadata.categories|default([]),tags:metadata.tags|default([]),readingMinutes:metadata.readingMinutes|default(null)},feed:feed}, {image:image,date:date,title:heading,excerpt:excerpt,readMore:read_more,content:copy}, fallback) }}
         {% endfor %}
         </div>
     {% endif %}
-    {% if settings.showPagination and total_pages > 1 %}<nav class="blog-pagination" aria-label="Blog pages"{% if interactive_categories %} data-feed-pagination{% endif %}>
-        {% if previous_url %}<a class="button button-secondary" rel="prev" href="{{ previous_url }}">{{ ui.icon('back', 16) }} Newer posts</a>{% endif %}
-        <span>Page {{ archive.page }} of {{ total_pages }}</span>
-        {% if next_url %}<a class="button button-secondary" rel="next" href="{{ next_url }}">Older posts {{ ui.icon('arrow', 16) }}</a>{% endif %}
+    {% if settings.showPagination and total_pages > 1 %}<nav class="blog-pagination" aria-label="{{ 'Blog pages'|trans({}, 'site_blog', site_locale) }}"{% if interactive_categories %} data-feed-pagination{% endif %}>
+        {% if previous_url %}<a class="button button-secondary" rel="prev" href="{{ previous_url }}">{{ ui.icon('back', 16) }} {{ 'Newer posts'|trans({}, 'site_blog', site_locale) }}</a>{% endif %}
+        <span>{{ 'Page %page% of %pages%'|trans({'%page%': archive.page, '%pages%': total_pages}, 'site_blog', site_locale) }}</span>
+        {% if next_url %}<a class="button button-secondary" rel="next" href="{{ next_url }}">{{ 'Older posts'|trans({}, 'site_blog', site_locale) }} {{ ui.icon('arrow', 16) }}</a>{% endif %}
     </nav>{% endif %}
 </section>

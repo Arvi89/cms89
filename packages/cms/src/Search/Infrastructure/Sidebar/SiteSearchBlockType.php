@@ -5,12 +5,20 @@ declare(strict_types=1);
 namespace Cms89\Cms\Search\Infrastructure\Sidebar;
 
 use Cms89\Cms\Shared\Error\UserFacingError;
+use Cms89\Cms\Site\Contracts\SiteIdentityProvider;
 use Cms89\Cms\Themes\Contracts\SidebarBlockType;
+use Cms89\Cms\Themes\Contracts\SidebarLanguageDefaults;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[AutoconfigureTag('app.sidebar_block_type')]
-final readonly class SiteSearchBlockType implements SidebarBlockType
+final readonly class SiteSearchBlockType implements SidebarBlockType, SidebarLanguageDefaults
 {
+    public function __construct(#[Autowire(lazy: true)] private ?SiteIdentityProvider $site = null, private ?TranslatorInterface $translator = null)
+    {
+    }
+
     public function name(): string
     {
         return 'site.search';
@@ -31,7 +39,12 @@ final readonly class SiteSearchBlockType implements SidebarBlockType
 
     public function defaults(): array
     {
-        return ['title' => 'Search the site', 'placeholder' => 'Search pages and posts…'];
+        return $this->defaultsIn($this->site?->language() ?? 'en');
+    }
+
+    public function defaultsIn(string $language): array
+    {
+        return ['title' => $this->say('Search the site', $language), 'placeholder' => $this->say('Search pages and posts…', $language)];
     }
 
     public function normalize(array $settings): array
@@ -54,5 +67,10 @@ final readonly class SiteSearchBlockType implements SidebarBlockType
     public function imageIds(array $settings): array
     {
         return [];
+    }
+
+    private function say(string $text, string $language): string
+    {
+        return $this->translator?->trans($text, domain: 'site_search', locale: $language) ?? $text;
     }
 }

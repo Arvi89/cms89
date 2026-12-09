@@ -34,7 +34,7 @@ final readonly class MemberAccounts implements InvitedAccountRegistration
         ?string $returnPath = null,
         ?string $username = null,
     ): void {
-        if (!$this->settings->get()->registrationEnabled) {
+        if (!$this->settings->isOpen()) {
             throw new UserFacingError('Public registration is not enabled.');
         }
         $this->registerMember($email, $name, $password, $returnPath, $username, false);

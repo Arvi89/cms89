@@ -1,8 +1,10 @@
 {% macro toc(items) %}
-{% if items %}<nav class="post-toc" aria-label="On this page"><details open><summary>On this page</summary><ol>{% for item in items %}<li{% if item.level > 2 %} class="toc-subheading"{% endif %}><a href="#{{ item.anchor }}">{{ item.title }}</a></li>{% endfor %}</ol></details></nav>{% endif %}
+{% set site_locale = site_language() %}
+{% if items %}<nav class="post-toc" aria-label="{{ 'On this page'|trans({}, 'site_blog', site_locale) }}"><details open><summary>{{ 'On this page'|trans({}, 'site_blog', site_locale) }}</summary><ol>{% for item in items %}<li{% if item.level > 2 %} class="toc-subheading"{% endif %}><a href="#{{ item.anchor }}">{{ item.title }}</a></li>{% endfor %}</ol></details></nav>{% endif %}
 {% endmacro %}
 {% macro series(series) %}
-{% if series %}<nav class="post-series" aria-label="Post series"><div class="post-series-heading"><span>Series</span><a href="{{ series.url }}">{{ series.title }}</a>{% if series.position %}<small>Part {{ series.position }} of {{ series.total }}</small>{% endif %}</div>
-{% if series.previous or series.next %}<div class="post-series-steps">{% if series.previous %}<a rel="prev" href="{{ series.previous.url }}"><small>← Previous part</small><strong>{{ series.previous.title }}</strong></a>{% endif %}{% if series.next %}<a class="series-next" rel="next" href="{{ series.next.url }}"><small>Next part →</small><strong>{{ series.next.title }}</strong></a>{% endif %}</div>{% endif %}
+{% set site_locale = site_language() %}
+{% if series %}<nav class="post-series" aria-label="{{ 'Post series'|trans({}, 'site_blog', site_locale) }}"><div class="post-series-heading"><span>{{ 'Series'|trans({}, 'site_blog', site_locale) }}</span><a href="{{ series.url }}">{{ series.title }}</a>{% if series.position %}<small>{{ 'Part %position% of %total%'|trans({'%position%': series.position, '%total%': series.total}, 'site_blog', site_locale) }}</small>{% endif %}</div>
+{% if series.previous or series.next %}<div class="post-series-steps">{% if series.previous %}<a rel="prev" href="{{ series.previous.url }}"><small>{{ '← Previous part'|trans({}, 'site_blog', site_locale) }}</small><strong>{{ series.previous.title }}</strong></a>{% endif %}{% if series.next %}<a class="series-next" rel="next" href="{{ series.next.url }}"><small>{{ 'Next part →'|trans({}, 'site_blog', site_locale) }}</small><strong>{{ series.next.title }}</strong></a>{% endif %}</div>{% endif %}
 </nav>{% endif %}
 {% endmacro %}

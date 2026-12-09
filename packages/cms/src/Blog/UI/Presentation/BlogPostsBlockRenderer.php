@@ -10,10 +10,12 @@ use Cms89\Cms\Blog\Contracts\TaxonomyCatalog;
 use Cms89\Cms\Content\Contracts\BlockPresentation;
 use Cms89\Cms\Content\Contracts\DocumentFormat;
 use Cms89\Cms\Content\Contracts\DynamicBlockRenderer;
+use Cms89\Cms\Site\Contracts\SiteIdentityProvider;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[AutoconfigureTag('app.document_block_renderer')]
 final readonly class BlogPostsBlockRenderer implements DynamicBlockRenderer
@@ -24,6 +26,8 @@ final readonly class BlogPostsBlockRenderer implements DynamicBlockRenderer
         private TaxonomyCatalog $taxonomy,
         private DocumentFormat $documents,
         private RequestStack $requests,
+        private SiteIdentityProvider $site,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -70,7 +74,7 @@ final readonly class BlogPostsBlockRenderer implements DynamicBlockRenderer
                 }
             }
             if ([] !== $tabs) {
-                array_unshift($tabs, ['label' => '' !== $settings['allCategoriesLabel'] ? $settings['allCategoriesLabel'] : 'All categories', 'url' => $url(), 'current' => null === $active]);
+                array_unshift($tabs, ['label' => '' !== $settings['allCategoriesLabel'] ? $settings['allCategoriesLabel'] : $this->translator->trans('All categories', domain: 'site_blog', locale: $this->site->language()), 'url' => $url(), 'current' => null === $active]);
             }
         }
 

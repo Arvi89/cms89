@@ -1,0 +1,35 @@
+# Pages and the content written in the editor, as visitors see them. The keys are the English text, so an English site needs no file.
+Published: Publié le
+Draft preview: Aperçu du brouillon
+'This saved version is read-only. The link expires %date%.': 'Cette version enregistrée est en lecture seule. Le lien expire le %date%.'
+Open signup form: Ouvrir le formulaire d’inscription
+Video: Vidéo
+Content table: Tableau
+Completed task: Tâche terminée
+Incomplete task: Tâche à faire
+'%tone% callout': 'Encadré : %tone%'
+Info: Info
+Tip: Astuce
+Warning: Attention
+Success: Réussite
+
+# Files
+PDF document: Document PDF
+'%units%.%tenths% MB': '%units%,%tenths% Mo'
+'%size% KB': '%size% Ko'
+
+# Galleries and the image viewer
+Image gallery: Galerie d’images
+'Open %alt%': 'Agrandir l’image : %alt%'
+'Open image %index%': 'Agrandir l’image %index%'
+Image viewer: Visionneuse d’images
+Close ×: Fermer ×
+Close image viewer: Fermer la visionneuse
+← Previous: ← Précédente
+Previous image: Image précédente
+Next →: Suivante →
+Next image: Image suivante
+'Image %index% of %total%': 'Image %index% sur %total%'
+Image slideshow: Diaporama
+Previous slide: Diapositive précédente
+Next slide: Diapositive suivante

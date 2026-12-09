@@ -16,6 +16,6 @@ final readonly class Registration
     #[AsTwigFunction('registration_enabled')]
     public function enabled(): bool
     {
-        return $this->settings->get()->registrationEnabled;
+        return $this->settings->isOpen();
     }
 }

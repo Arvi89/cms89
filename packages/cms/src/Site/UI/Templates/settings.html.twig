@@ -2,7 +2,7 @@
 {% block title %}Site settings · CMS89{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{{ asset('bundles/cms89cms/editor/editor.css') }}"><link rel="stylesheet" href="{{ asset('bundles/cms89cms/site-settings.css') }}">{% endblock %}
 {% block body %}
-<div class="page-heading"><div><h1>Site settings</h1><p class="muted">Set your site's identity once. Every theme uses these values in its own design.</p></div><a class="button button-secondary" href="{{ path('cms89_home') }}" target="_blank" rel="noopener">View website ↗</a></div>
+<div class="page-heading"><div><h1>Site settings</h1><p class="muted">Set your site's identity once, and choose who can join. Every theme uses these values in its own design.</p></div><a class="button button-secondary" href="{{ path('cms89_home') }}" target="_blank" rel="noopener">View website ↗</a></div>
 {{ form_start(form, {attr:{class:'site-settings-form', 'data-admin-unsaved': form.vars.submitted ? 'true' : 'false'}}) }}
 {{ form_errors(form) }}
 {% if conflict %}<div class="form-alert" role="alert">Your entries are still shown below. <a href="{{ path('admin_site_settings') }}" target="_blank" rel="noopener">Open the current settings in a new tab</a> before saving again.</div>{% endif %}
@@ -18,6 +18,9 @@
 {% endfor %}
 </div><noscript><p class="microcopy">Enable JavaScript to choose images or edit social links. You can still update the text settings.</p></noscript></section>
 <section class="site-settings-card"><h2>Contact and social links</h2><p class="muted">Add LinkedIn, Instagram, X, or any other profile with a label and its full web address. The included themes show these links in their footer. Your list and its order stay the same when you switch themes.</p>{{ form_row(form.contactEmail) }}{{ form_widget(form.socialLinks) }}{{ form_errors(form.socialLinks) }}<div data-site-links-field="{{ form.socialLinks.vars.id }}"></div></section>
+<section class="site-settings-card"><h2>Visitor accounts</h2><p class="muted">Choose whether visitors can join your site. Staff accounts are added in <a href="{{ path('admin_users') }}">Users</a>.</p>
+{% if mail_delivery_disabled %}<p class="form-alert" role="status">Email delivery is disabled in this environment. Configure MAILER_DSN, MAILER_FROM, and DEFAULT_URI before opening registration to visitors. Development messages can be inspected in Symfony’s profiler.</p>{% endif %}
+{{ form_row(form.registrationOpen) }}</section>
 <div class="site-settings-save"><button class="button" type="submit">Save site settings</button><p class="microcopy">Changes apply to your website immediately. Navigation, content and theme settings keep their own choices.</p></div>
 {{ form_end(form) }}
 <script type="module" src="{{ asset('bundles/cms89cms/editor/editor.js') }}"></script>

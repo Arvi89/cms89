@@ -97,6 +97,32 @@ final readonly class ThemeSidebarConfiguration
         return $this->collectMediaIds($variations, false);
     }
 
+    /**
+     * Saved variations once the site has switched language: ready-made text copied into them moves
+     * to the new language, and text someone wrote stays as written.
+     *
+     * @param array<array-key, mixed> $stored
+     *
+     * @return array<array-key, mixed>
+     */
+    public function switchLanguage(Theme $theme, array $stored, string $from, string $to): array
+    {
+        $areas = array_keys(self::policies($theme));
+        foreach ($stored as $id => $variation) {
+            if (!is_array($variation) || !is_string($variation['area'] ?? null) || !is_array($variation['blocks'] ?? null)) {
+                continue;
+            }
+            foreach ($areas as $area) {
+                if (in_array($variation['area'], [$area, ...($theme->areas[$area]['aliases'] ?? [])], true)) {
+                    $stored[$id]['blocks'] = $this->areas->switchBlocksLanguage($theme, $area, $variation['blocks'], $from, $to);
+                    break;
+                }
+            }
+        }
+
+        return $stored;
+    }
+
     /** @return list<string> File IDs and gallery:<id> references */
     public function mediaReferenceIds(array $variations): array
     {

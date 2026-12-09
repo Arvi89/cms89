@@ -32,7 +32,7 @@ final class PublicFormExtensionTest extends KernelTestCase
     private function factory(array $protections, string $language = 'en'): FormFactoryInterface
     {
         $site = $this->createStub(SiteIdentityProvider::class);
-        $site->method('get')->willReturn(['language' => $language]);
+        $site->method('language')->willReturn($language);
 
         return Forms::createFormFactoryBuilder()
             ->addExtension(new ValidatorExtension(Validation::createValidator()))

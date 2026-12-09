@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace Cms89\Cms\Themes\Application;
 
+use Cms89\Cms\Shared\Error\UserFacingError;
+use Cms89\Cms\Site\Contracts\Event\SiteLanguageChanged;
 use Cms89\Cms\Themes\Contracts\Theme;
 use Cms89\Cms\Themes\Contracts\ThemeCatalog;
 use Cms89\Cms\Themes\Contracts\ThemeConflict;
 use Cms89\Cms\Themes\Contracts\ThemeDesign;
 use Cms89\Cms\Themes\Contracts\ThemeInvalid;
+use Cms89\Cms\Themes\Contracts\ThemeMissing;
 use Cms89\Cms\Themes\Contracts\ThemeState;
 use Cms89\Cms\Themes\Domain\RemovedThemes;
 use Cms89\Cms\Themes\Domain\ThemeSettings;
 use Cms89\Cms\Themes\Domain\ThemeSettingsRepository;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Lock\LockFactory;
 
 #[AsAlias(ThemeManager::class)]
@@ -263,6 +267,87 @@ final readonly class ManageThemes implements ThemeManager
 
             return $this->state();
         });
+    }
+
+    /**
+     * Ready-made widget text nobody rewrote, the themes' and the block types', follows the site into its new language, in
+     * every saved draft, variation and live sidebar. Runs inside the site settings save, so a
+     * failure here keeps the site in its old language.
+     */
+    #[AsEventListener]
+    public function followSiteLanguage(SiteLanguageChanged $change): void
+    {
+        try {
+            $this->locked(function () use ($change): void {
+                $entity = $this->settings->get();
+                if (null === $entity) {
+                    return;
+                }
+                $areas = $this->areaConfiguration();
+                $sidebars = $this->sidebarConfiguration();
+                $changed = false;
+                foreach ($entity->getAreasById() as $id => $stored) {
+                    $theme = $this->installed($id);
+                    if (null !== $theme && is_array($stored)) {
+                        $translated = $this->orUnchanged(fn (): array => $areas->switchLanguage($theme, $stored, $change->from, $change->to), $stored);
+                        if ($translated !== $stored) {
+                            $entity->saveAreas($theme->id, $translated);
+                            $changed = true;
+                        }
+                    }
+                }
+                foreach ($entity->getVariationsById() as $id => $stored) {
+                    $theme = $this->installed($id);
+                    if (null !== $theme && is_array($stored)) {
+                        $translated = $this->orUnchanged(fn (): array => $sidebars->switchLanguage($theme, $stored, $change->from, $change->to), $stored);
+                        if ($translated !== $stored) {
+                            $entity->saveVariations($theme->id, $translated);
+                            $changed = true;
+                        }
+                    }
+                }
+                $live = $this->installed($entity->getActiveId());
+                if (null !== $live) {
+                    $liveAreas = $this->orUnchanged(fn (): array => $areas->switchLanguage($live, $entity->getActiveAreas(), $change->from, $change->to), $entity->getActiveAreas());
+                    $liveVariations = $this->orUnchanged(fn (): array => $sidebars->switchLanguage($live, $entity->getActiveVariations(), $change->from, $change->to), $entity->getActiveVariations());
+                    if ($liveAreas !== $entity->getActiveAreas() || $liveVariations !== $entity->getActiveVariations()) {
+                        $entity->publishSidebars($liveAreas, $liveVariations, $entity->getActiveSidebarAssignments());
+                        $changed = true;
+                    }
+                }
+                if ($changed) {
+                    $this->settings->save($entity);
+                }
+            });
+        } catch (ThemeConflict $conflict) {
+            // The site settings screen shows this message and keeps the old language.
+            throw new UserFacingError($conflict->getMessage());
+        }
+    }
+
+    private function installed(mixed $id): ?Theme
+    {
+        try {
+            return is_string($id) ? $this->catalog->get($id) : null;
+        } catch (ThemeMissing|ThemeInvalid) {
+            return null;
+        }
+    }
+
+    /**
+     * @param callable(): array<array-key, mixed> $translate
+     * @param array<array-key, mixed>             $stored
+     *
+     * @return array<array-key, mixed>
+     */
+    private function orUnchanged(callable $translate, array $stored): array
+    {
+        try {
+            return $translate();
+        } catch (ThemeInvalid) {
+            // A theme whose declarations no longer validate keeps its saved text.
+            return $stored;
+        }
     }
 
     private function assignmentConfiguration(): ThemeSidebarAssignments

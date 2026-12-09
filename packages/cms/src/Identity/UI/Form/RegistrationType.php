@@ -43,6 +43,7 @@ final class RegistrationType extends AbstractType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefault('public_form', 'register');
+        // Labels and help texts are in the site's language: the page runs #[InSiteLanguage].
+        $resolver->setDefaults(['public_form' => 'register', 'translation_domain' => 'site_member']);
     }
 }

@@ -1,7 +1,7 @@
 {% macro group(terms, type) %}
     {% set items = terms|filter(term => term.type == type) %}
     {% if items %}
-        {% set label = type == 'category' ? 'Categories' : 'Tags' %}
+        {% set label = (type == 'category' ? 'Categories' : 'Tags')|trans({}, 'site_blog', site_language()) %}
         <section class="post-topic-group" data-topic-type="{{ type }}" aria-label="{{ label }}">
             <h2 class="post-topic-heading">{{ label }}</h2>
             <ul class="post-topic-links">
@@ -11,5 +11,5 @@
     {% endif %}
 {% endmacro %}
 {% macro topics(categories, tags) %}
-    {% if categories|trim or tags|trim %}<nav class="post-topics" aria-label="Post topics">{{ categories }}{{ tags }}</nav>{% endif %}
+    {% if categories|trim or tags|trim %}<nav class="post-topics" aria-label="{{ 'Post topics'|trans({}, 'site_blog', site_language()) }}">{{ categories }}{{ tags }}</nav>{% endif %}
 {% endmacro %}

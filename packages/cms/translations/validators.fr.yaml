@@ -1,0 +1,3 @@
+# Validation messages of the account forms, which run in the site's language. Symfony translates its own.
+The passwords must match.: Les mots de passe ne correspondent pas.
+Start your username with a letter or number, and use only letters, numbers, underscores or hyphens.: Commencez votre nom d’utilisateur par une lettre ou un chiffre, et utilisez uniquement des lettres, des chiffres, des tirets bas ou des traits d’union.

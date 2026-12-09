@@ -276,6 +276,17 @@ A plugin can link to its member tools from **Your account** by implementing
 member can use. As with all route integrations, omit the links when disabled
 and check authorization again on the destination.
 
+To have a member page speak the language chosen in **Site settings**, as the
+CMS's sign-in and account pages do, mark its controller or action with
+`#[Cms89\Cms\Site\Contracts\InSiteLanguage]`. While it runs, form labels and help
+texts (through the form's `translation_domain`), validation messages and `|trans`
+without a locale all use that language. Pages with a language of their own, such
+as a Classifieds board, keep passing their language explicitly. The CMS's own
+public pages (blog, pages, search and comments) run the same way. Write the dates
+of public templates with `|site_date`, or `|site_date(time = true)` to add the
+hour, so they read "December 9, 2026" or "9 décembre 2026" as the site's
+language wants.
+
 ## Presentation and verification
 
 Provide semantic markup and scoped default styles using theme tokens such as

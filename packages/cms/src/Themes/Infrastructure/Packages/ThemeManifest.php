@@ -79,6 +79,7 @@ final class ThemeManifest
         $pageSidebar = ThemeSidebarConfiguration::definition($data['pageSidebar'] ?? null, $areas);
         $pageSidebar ??= [] === $sidebars ? null : reset($sidebars);
         $defaults = ThemeDesign::normalizeDefaults($data['defaults'] ?? [], $settings);
+        $translations = $this->translations($directory, $files);
         $hash = hash_init('sha256');
         foreach ($files as $file) {
             $digest = hash_file('sha256', $directory.'/'.$file);
@@ -88,6 +89,42 @@ final class ThemeManifest
             hash_update($hash, $file."\0".$digest."\0");
         }
 
-        return new Theme($data['id'], $data['name'], $data['version'], $data['description'], $data['author'], $bundled, substr(hash_final($hash), 0, 24), $directory, $templates, $styles, $defaults, $settings, $areas, $pageSidebar, $sidebars, $bundledVersion);
+        return new Theme($data['id'], $data['name'], $data['version'], $data['description'], $data['author'], $bundled, substr(hash_final($hash), 0, 24), $directory, $templates, $styles, $defaults, $settings, $areas, $pageSidebar, $sidebars, $bundledVersion, $translations);
+    }
+
+    /**
+     * Each translations/<language>.json maps the English text of the theme's templates to that language. English has no file.
+     *
+     * @param list<string> $files
+     *
+     * @return array<string, array<string, string>>
+     */
+    private function translations(string $directory, array $files): array
+    {
+        $translations = [];
+        foreach ($files as $file) {
+            if (!str_starts_with($file, 'translations/')) {
+                continue;
+            }
+            if (1 !== preg_match('~^translations/([a-z]{2})\.json$~D', $file, $match)) {
+                throw new ThemeInvalid('Name theme translation files after a two-letter language code, such as translations/fr.json.');
+            }
+            if ('en' === $match[1]) {
+                // The templates and theme.json already hold the English text: a second English wording would not follow the site's language.
+                throw new ThemeInvalid('Write the theme’s English text in its templates and theme.json; translations/ holds the other languages, such as translations/fr.json.');
+            }
+            try {
+                $messages = json_decode(file_get_contents($directory.'/'.$file), true, 2, JSON_THROW_ON_ERROR);
+            } catch (\JsonException) {
+                throw new ThemeInvalid($file.' must contain a JSON object of English text and its translation.');
+            }
+            if (!is_array($messages) || ([] !== $messages && array_is_list($messages)) || count($messages) > 500
+                || array_any($messages, static fn (mixed $text, int|string $source): bool => !is_string($text) || '' === (string) $source || mb_strlen((string) $source) > 500 || mb_strlen($text) > 500)) {
+                throw new ThemeInvalid($file.' must contain at most 500 short texts, each with its translation.');
+            }
+            $translations[$match[1]] = array_combine(array_map(strval(...), array_keys($messages)), array_values($messages));
+        }
+
+        return $translations;
     }
 }

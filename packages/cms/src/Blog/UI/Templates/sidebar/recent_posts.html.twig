@@ -3,7 +3,7 @@
     {% if posts %}<ul class="sidebar-posts">
         {% for post in posts %}<li>
             <a href="{{ path('blog_post', {slug:post.slug}) }}">{{ post.title }}</a>
-            {% if post.showDate %}<time class="sidebar-post-date" datetime="{{ post.publishedAt|date('c') }}">{{ post.publishedAt|date('F j, Y') }}</time>{% endif %}
+            {% if post.showDate %}<time class="sidebar-post-date" datetime="{{ post.publishedAt|date('c') }}">{{ post.publishedAt|site_date }}</time>{% endif %}
         </li>{% endfor %}
-    </ul>{% else %}<p class="sidebar-empty">No posts published yet.</p>{% endif %}
+    </ul>{% else %}<p class="sidebar-empty">{{ 'No posts published yet.'|trans({}, 'site_blog', site_language()) }}</p>{% endif %}
 </section>

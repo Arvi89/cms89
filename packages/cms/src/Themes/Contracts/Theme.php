@@ -28,6 +28,8 @@ final readonly class Theme
         public array $sidebars = [],
         /** The version included with CMS89 that this uploaded copy replaces, or null when nothing is replaced. */
         public ?string $bundledVersion = null,
+        /** @var array<string, array<string, string>> The theme's own words in other languages, by language code then English text. */
+        public array $translations = [],
     ) {
         if (null === $pageSidebar && [] !== $sidebars) {
             $area = array_key_first($sidebars);

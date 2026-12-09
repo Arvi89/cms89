@@ -54,7 +54,7 @@ final class SandboxedThemeRendering implements ThemeRendering
             $key = $theme->directory.':'.$theme->fingerprint;
             $runtime = $this->sandboxes[$key] ??= $this->factory->create($theme, function (string $name): string {
                 return null === $this->areas ? '' : ($this->areas)()->render($name, $this->contexts[array_key_last($this->contexts)] ?? []);
-            });
+            }, fn (): string => $this->siteIdentity?->language() ?? 'en');
             $context = [
                 ...$data,
                 'site' => $data['site'] ?? $this->siteIdentity?->get() ?? [...SiteIdentity::defaults(), 'homeUrl' => $this->assets->homeUrl()],

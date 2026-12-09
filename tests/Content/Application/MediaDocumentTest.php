@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Application;
 
+use App\Tests\Support\PublicTemplates;
 use Cms89\Cms\Content\Application\DynamicBlocks;
 use Cms89\Cms\Content\Domain\Document;
 use Cms89\Cms\Content\Domain\Page;
@@ -81,6 +82,7 @@ final class MediaDocumentTest extends KernelTestCase
         $loader->addPath(dirname(__DIR__, 3).'/packages/cms/templates', 'cms');
         $loader->addPath(dirname(__DIR__, 3).'/packages/cms/src/Content/UI/Templates', 'content');
         $twig = new Environment($loader, ['autoescape' => 'html']);
+        PublicTemplates::register($twig);
         $twig->addFunction(new TwigFunction('document_block', static fn (): string => ''));
         $twig->addFunction(new TwigFunction('video_embed_url', $blocks->videoEmbedUrl(...)));
         $twig->addFunction(new TwigFunction('composer_embed', $blocks->embed(...)));

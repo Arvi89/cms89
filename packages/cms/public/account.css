@@ -1,0 +1,292 @@
+/* Visitor account pages: sign in, create an account, password and verification emails, My account
+   and My comments. They render inside the site's theme, so colors, type, buttons and fields come from
+   the theme's tokens (--ink, --muted, --line, --white, --sage, --danger and the --control-* values).
+   Selectors sit in :where() so a theme can restyle any of this with an ordinary rule. */
+:where(.account-panel, .account-page) {
+    box-sizing: border-box;
+    margin: clamp(24px, 5vw, 56px) auto clamp(40px, 7vw, 80px);
+    color: var(--ink);
+}
+:where(.account-panel) {
+    width: min(100%, 480px);
+    padding: clamp(24px, 4vw, 40px);
+    border: 1px solid var(--line);
+    border-radius: var(--account-radius, var(--control-radius, 12px));
+    background: var(--white);
+}
+:where(.account-page) {
+    width: min(100%, 820px);
+}
+:where(.account-panel, .account-page) h1 {
+    margin: 0 0 8px;
+    font-size: clamp(1.9rem, 4vw, 2.5rem);
+}
+:where(.account-page) h2 {
+    margin: 0 0 6px;
+    font-size: clamp(1.15rem, 2.2vw, 1.4rem);
+}
+:where(.account-panel) > h1 + :where(form, .form-alert) {
+    margin-top: 24px;
+}
+:where(.account-intro) {
+    margin: 0 0 24px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+:where(.account-panel, .account-page) :where(.form-alert) {
+    margin: 0 0 20px;
+}
+:where(.account-panel, .account-page) :where(.form-alert) :where(.form-errors) {
+    margin: 0;
+    padding-left: 18px;
+    color: inherit;
+}
+
+/* Fields */
+:where(.account-form) :where(.form-field, .account-field) {
+    margin: 0 0 18px;
+}
+:where(.account-form) label {
+    display: block;
+    margin: 0 0 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+:where(.account-form) :where(.help-text) {
+    margin: 6px 0 0;
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+:where(.account-form) :where(.form-errors) {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    color: var(--danger);
+    font-size: 0.84rem;
+}
+:where(.account-label-row) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin: 0 0 6px;
+}
+:where(.account-label-row) label {
+    margin: 0;
+}
+:where(.account-password) {
+    position: relative;
+}
+:where(.account-password):has(button:not([hidden])) input {
+    padding-inline-end: 76px;
+}
+:where(.account-password) button {
+    position: absolute;
+    inset: 4px 4px 4px auto;
+    min-width: 60px;
+    margin: 0;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: var(--control-radius, 6px);
+    color: var(--ink);
+    background: transparent;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+:where(.account-password) button:hover {
+    background: var(--sage);
+}
+/* A checkbox with its label and help text aligned beside it. */
+:where(.account-check) {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 4px 0 0;
+}
+:where(.account-check) input {
+    flex-shrink: 0;
+    margin: 3px 0 0;
+}
+:where(.account-form) :where(.account-check) label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    margin: 0;
+    cursor: pointer;
+}
+:where(.account-form) :where(.account-check) :where(.help-text) {
+    margin: 2px 0 0;
+}
+
+/* Actions and links */
+:where(.account-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    margin-top: 26px;
+}
+:where(.account-actions) :where(.button) {
+    flex: 1 1 auto;
+}
+:where(.account-panel) :where(.account-actions) :where(.button):only-child {
+    width: 100%;
+}
+:where(.account-links) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 20px;
+    margin: 24px 0 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-size: 0.88rem;
+}
+:where(.account-panel, .account-page)
+    :where(.account-links, .account-label-row, .account-actions, .account-heading)
+    a:not(.button) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 4px;
+}
+:where(.account-label-row) a:not(.button) {
+    font-size: 0.84rem;
+}
+
+/* My account and My comments */
+:where(.account-heading) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px 24px;
+    margin-bottom: 28px;
+}
+:where(.account-heading) > div {
+    min-width: 0;
+}
+:where(.account-heading) :where(.account-intro) {
+    margin: 0;
+}
+:where(.account-heading) :where(.eyebrow) {
+    margin-bottom: 8px;
+    color: var(--muted);
+}
+:where(.account-shortcuts) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 12px;
+    margin: 12px 0 32px;
+    padding: 0;
+    list-style: none;
+}
+:where(.account-shortcuts) a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--account-radius, var(--control-radius, 12px));
+    color: var(--ink);
+    background: var(--white);
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+:where(.account-shortcuts) a:hover {
+    border-color: var(--muted);
+    background: var(--sage);
+}
+:where(.account-page) :where(.account-panel) {
+    width: auto;
+    margin: 0;
+}
+:where(.account-comments) {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+:where(.account-comment) {
+    padding: 20px 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--account-radius, var(--control-radius, 12px));
+    background: var(--white);
+}
+:where(.account-comment) h2 {
+    margin: 8px 0 6px;
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+}
+:where(.account-comment) h2 a {
+    color: inherit;
+}
+:where(.account-comment) :where(.comment-body) {
+    margin: 0 0 8px;
+}
+:where(.account-comment-meta) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    color: var(--muted);
+    font-size: 0.84rem;
+}
+:where(.account-status) {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+:where(.account-status[data-status='approved']) {
+    border-color: color-mix(in srgb, var(--green) 55%, var(--line));
+}
+:where(.account-empty) {
+    padding: 32px 22px;
+    border: 1px dashed var(--line);
+    border-radius: var(--account-radius, var(--control-radius, 12px));
+    text-align: center;
+}
+:where(.account-empty) :where(.button) {
+    margin-top: 6px;
+}
+:where(.account-pagination) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 24px;
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+:where(.account-pagination) a {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+@media (max-width: 520px) {
+    :where(.account-panel) {
+        border-inline: 0;
+        border-radius: 0;
+        padding-inline: 4px;
+        background: transparent;
+        border-block: 0;
+    }
+    :where(.account-actions) :where(.button) {
+        width: 100%;
+    }
+}

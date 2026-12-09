@@ -11,6 +11,7 @@ use Cms89\Cms\Identity\Application\PasswordHasher;
 use Cms89\Cms\Identity\Application\PasswordVerifier;
 use Cms89\Cms\Identity\Application\RegistrationSettings;
 use Cms89\Cms\Identity\Application\UserConflict;
+use Cms89\Cms\Identity\Contracts\RegistrationConflict;
 use Cms89\Cms\Identity\Infrastructure\Persistence\DoctrineAccountSettingsRepository;
 use Cms89\Cms\Identity\Infrastructure\Persistence\DoctrineAccountTokenRepository;
 use Cms89\Cms\Identity\Infrastructure\Persistence\DoctrineUserRepository;
@@ -64,17 +65,17 @@ final class MemberAccountsTest extends KernelTestCase
 
     public function testRegistrationDefaultsToClosedAndSettingsRejectStaleChanges(): void
     {
-        self::assertFalse($this->settings->get()->registrationEnabled);
+        self::assertFalse($this->settings->isOpen());
         try {
             $this->accounts->register('reader@example.test', 'Reader', 'reader-password-123');
             self::fail('Closed registration must reject account creation.');
         } catch (UserFacingError) {
             self::assertNull($this->users->findByEmail('reader@example.test'));
         }
-        $this->settings->configure(true, 0);
-        self::assertTrue($this->settings->get()->registrationEnabled);
-        $this->expectException(UserConflict::class);
-        $this->settings->configure(false, 0);
+        $this->settings->choose(true, 0);
+        self::assertTrue($this->settings->isOpen());
+        $this->expectException(RegistrationConflict::class);
+        $this->settings->choose(false, 0);
     }
 
     public function testRegistrationCreatesOnlyUnverifiedReadersAndHashesSingleUseVerificationTokens(): void
@@ -254,7 +255,7 @@ final class MemberAccountsTest extends KernelTestCase
 
     private function register(): void
     {
-        $this->settings->configure(true, $this->settings->get()->version);
+        $this->settings->choose(true, $this->settings->version());
         $this->accounts->register(' READER@example.test ', 'Reader', 'reader-password-123', '/blog/example#comments', ' READER ');
     }
 }

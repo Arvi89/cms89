@@ -33,10 +33,14 @@ body.theme-after-hours { color:var(--ink); background:var(--paper); font:16px/1.
 .after-search { display:inline-grid; place-items:center; width:44px; height:44px; color:#d9dce1; margin-left:auto; flex-shrink:0; border-radius:var(--after-pill); }
 .after-navigation+.after-search { margin-left:0; }
 .after-search:hover { color:var(--ink); background:var(--after-surface); }
-.after-account { display:flex; align-items:center; flex-wrap:wrap; gap:10px; font-size:14px; }
-.after-shell .after-account :is(a,button) { color:var(--muted); font:500 14px/1.5 var(--after-sans); min-height:44px; }
-.after-shell .after-account .button { padding:9px 16px; border:1px solid var(--line); border-radius:var(--after-pill); background:transparent; color:var(--ink); }
-.after-account a { text-decoration:none; }
+/* Account links read like menu items; Join and Workspace stay outlined. Every item is a centered
+   44px row so the plain link and the outlined button share one text line. */
+.after-account { display:flex; align-items:center; flex-shrink:0; gap:4px; }
+.after-account form { display:flex; }
+.after-shell .after-account :is(a,button) { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:9px 14px; color:#d9dce1; font:500 15px/1.5 var(--after-sans); white-space:nowrap; border-radius:var(--after-pill); text-decoration:none; }
+.after-shell .after-account :is(a,button):hover { color:var(--ink); background:var(--after-surface); }
+.after-shell .after-account :is(.button,.site-signout) { padding-inline:18px; color:var(--ink); background:transparent; border:1px solid #3a404a; }
+.after-shell .after-account :is(.button,.site-signout):hover { background:var(--after-surface); border-color:var(--muted); }
 .after-menu-toggle { display:none; color:var(--ink); background:transparent; border:0; width:44px; height:44px; padding:10px; border-radius:var(--after-pill); }
 .after-main { min-width:0; padding-block:32px 56px; }
 .after-main :is(.back-link,.text-link) { font:500 14px/1.6 var(--after-sans); }
@@ -162,7 +166,9 @@ body.theme-after-hours { color:var(--ink); background:var(--paper); font:16px/1.
     .after-navigation a[aria-current=page] { color:var(--after-link); }
     .after-navigation .site-submenu { position:static; min-width:0; width:auto; max-width:100%; box-shadow:none; margin-bottom:10px; border:0; padding:0 0 0 12px; background:transparent; }
     .after-navigation :is(.site-menu-item>a,.site-menu-disclosure>summary) { min-height:44px; justify-content:space-between; }
-    .after-account { flex-basis:100%; justify-content:flex-start; padding-top:12px; margin-top:12px; border-top:1px solid var(--line); }
+    .after-account { flex-basis:100%; justify-content:flex-start; gap:12px; padding-top:12px; margin-top:12px; border-top:1px solid var(--line); }
+    .after-shell .after-account a:not(.button) { padding-inline:0; font-size:16px; }
+    .after-shell .after-account a:not(.button):hover { background:transparent; }
     .after-main { padding-block:24px 40px; }
     .after-main .page-content { font-size:17px; line-height:1.7; }
     .after-reading .post-main>.page-content { font-size:17px; }

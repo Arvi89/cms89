@@ -8,8 +8,10 @@ use App\Tests\Support\TestNetwork;
 use Cms89\Cms\Blog\Contracts\PostEditor;
 use Cms89\Cms\Comments\Application\SubmitComment;
 use Cms89\Cms\Identity\Application\ManageUsers;
-use Cms89\Cms\Identity\Application\RegistrationSettings;
+use Cms89\Cms\Identity\Contracts\VisitorRegistration;
 use Cms89\Cms\Identity\Domain\UserRepository;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
+use Cms89\Cms\Themes\Application\ThemeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -55,23 +57,51 @@ final class MemberAccountTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testRegistrationIsClosedUntilAnAdministratorEnablesIt(): void
+    public function testRegistrationIsClosedUntilAnAdministratorOpensItInSiteSettings(): void
     {
         $this->browser->request('GET', '/register');
         self::assertResponseStatusCodeSame(403);
+        self::assertSelectorNotExists('header a[href="/register"]');
         $this->signIn('editor');
-        $this->browser->request('GET', '/admin/settings/accounts');
+        $this->browser->request('GET', '/admin/site/settings');
         self::assertResponseStatusCodeSame(403);
         $this->browser->restart();
         $this->signIn('admin');
-        $this->browser->request('GET', '/admin/settings/accounts');
+        $this->browser->request('GET', '/admin/site/settings');
+        self::assertSelectorTextContains('body', 'Visitor accounts');
         self::assertSelectorTextContains('body', 'Email delivery is disabled');
-        $this->browser->submitForm('Save registration settings', ['account_settings[registrationEnabled]' => true]);
-        self::assertResponseRedirects();
+        self::assertSelectorNotExists('a[href="/admin/settings/accounts"]');
+        $this->browser->submitForm('Save site settings', ['site_identity[registrationOpen]' => true]);
+        self::assertResponseRedirects('/admin/site/settings', 303);
+        $this->browser->request('GET', '/admin/settings/accounts');
+        self::assertResponseStatusCodeSame(404);
         $this->browser->restart();
         $this->browser->request('GET', '/register');
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('select[name*="role"]');
+        self::assertSelectorExists('header a[href="/login"]');
+        self::assertSelectorExists('header a.button[href="/register"]');
+    }
+
+    public function testSignInSignUpAndAccountPagesRenderInsideTheActiveTheme(): void
+    {
+        $this->enableRegistration();
+        $themes = self::getContainer()->get(ThemeManager::class);
+        $themes->activate('after-hours', $themes->state()->version);
+        foreach (['/login', '/register', '/forgot-password', '/verify-email/resend', '/reset-password?token=unknown'] as $url) {
+            $this->browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertSelectorExists('body.public-layout[data-theme="after-hours"] .after-main .account-panel form.account-form', $url);
+            self::assertSelectorExists('link[href*="account.css"]', $url);
+            self::assertSelectorNotExists('link[href*="/cms.css"]', $url);
+        }
+        $this->signIn('reader');
+        foreach (['/account', '/account/comments'] as $url) {
+            $this->browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertSelectorExists('body[data-theme="after-hours"] .after-main .account-page', $url);
+            self::assertSelectorNotExists('link[href*="/cms.css"]', $url);
+        }
     }
 
     public function testRegistrationVerificationAndSafeReturnToCommentPage(): void
@@ -251,20 +281,92 @@ final class MemberAccountTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('private'));
         self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('no-store'));
-        self::assertSelectorCount(20, '.member-comment');
+        self::assertSelectorCount(20, '.account-comment');
         self::assertSelectorTextContains('body', 'Awaiting moderation');
         self::assertSelectorTextContains('body', 'Published title');
         self::assertSelectorTextNotContains('body', 'Secret working title');
         self::assertSelectorTextNotContains('body', 'Someone else private comment');
         self::assertSelectorExists('a[href="/account/comments?page=2"]');
         $this->browser->request('GET', '/account/comments?page=2');
-        self::assertSelectorCount(1, '.member-comment');
+        self::assertSelectorCount(1, '.account-comment');
         $this->browser->request('GET', '/account/comments?page=3');
         self::assertResponseStatusCodeSame(404);
         $this->browser->request('GET', '/account/comments?page=0');
         self::assertResponseStatusCodeSame(404);
         $this->browser->request('GET', '/blog/history-story');
         self::assertSelectorExists('input[name="comment[authorName]"][value="existing-reader"][disabled]');
+    }
+
+    public function testAccountPagesSpeakTheSiteLanguageWhileTheWorkspaceKeepsItsOwn(): void
+    {
+        $configuration = self::getContainer()->get(SiteConfiguration::class);
+        $configuration->saveIdentity($configuration->get()->version, ['name' => 'Quartier', 'language' => 'fr']);
+        $this->enableRegistration();
+
+        $this->browser->request('GET', '/register');
+        self::assertSelectorTextContains('label[for="registration_username"]', 'Nom d’utilisateur');
+        self::assertSelectorTextContains('#registration_username_help', 'Votre nom public unique');
+        self::assertSelectorTextContains('label[for="registration_displayName"]', 'Nom affiché');
+        self::assertSelectorTextContains('label[for="registration_plainPassword_first"]', 'Mot de passe');
+        self::assertSelectorTextContains('label[for="registration_plainPassword_second"]', 'Confirmez le mot de passe');
+        // Symfony's validation messages, the form's own and the account rules' all read in French.
+        $this->browser->submitForm('Créer mon compte', [
+            'registration[username]' => '-reader', 'registration[displayName]' => '', 'registration[email]' => 'new@example.test',
+            'registration[plainPassword][first]' => 'new-reader-password-123', 'registration[plainPassword][second]' => 'another-password-123',
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.account-form', 'Commencez votre nom d’utilisateur par une lettre ou un chiffre');
+        self::assertSelectorTextContains('.account-form', 'Cette valeur ne doit pas être vide.');
+        self::assertSelectorTextContains('.account-form', 'Les mots de passe ne correspondent pas.');
+        $this->browser->submitForm('Créer mon compte', [
+            'registration[username]' => 'existing-reader', 'registration[displayName]' => 'New reader', 'registration[email]' => 'new@example.test',
+            'registration[plainPassword][first]' => 'new-reader-password-123', 'registration[plainPassword][second]' => 'new-reader-password-123',
+        ]);
+        self::assertSelectorTextContains('.form-alert', 'Ce nom d’utilisateur est déjà pris.');
+        $this->browser->request('GET', '/reset-password?token=unknown');
+        self::assertSelectorTextContains('label[for="reset_password_plainPassword_first"]', 'Nouveau mot de passe');
+
+        $posts = self::getContainer()->get(PostEditor::class);
+        $document = ['version' => 1, 'type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Texte.']]]]];
+        $post = $posts->save(bin2hex(random_bytes(16)), 0, 'Un article', 'un-article', $document);
+        $post = $posts->publish($post->id, $post->version);
+        $reader = self::getContainer()->get(UserRepository::class)->findByEmail('reader@example.test');
+        $submit = self::getContainer()->get(SubmitComment::class);
+        for ($i = 0; $i < 21; ++$i) {
+            $submit($post->id, $reader->getId(), 'Reader', 'Mon commentaire '.$i);
+        }
+        $this->browser->request('GET', '/login');
+        $this->browser->submitForm('Se connecter', ['_username' => 'reader@example.test', '_password' => 'reader-password-123']);
+        $this->browser->request('GET', '/account/comments');
+        self::assertSelectorTextContains('title', 'Mes commentaires · Quartier');
+        self::assertSelectorTextContains('.account-heading .eyebrow', 'Votre compte');
+        self::assertSelectorTextContains('.account-heading h1', 'Mes commentaires');
+        self::assertSelectorTextContains('.account-heading a', 'Paramètres du compte');
+        self::assertSelectorTextContains('.account-status', 'En attente de modération');
+        self::assertSelectorTextContains('.account-comment .help-text', 'Publié en tant que existing-reader');
+        self::assertSelectorTextContains('.account-pagination', 'Page 1 sur 2');
+        self::assertSelectorTextContains('.account-pagination a', 'Suivant');
+
+        $this->browser->request('GET', '/account');
+        self::assertSelectorTextContains('label[for="profile_currentPassword"]', 'Mot de passe actuel');
+        $this->browser->submitForm('Enregistrer le profil', [
+            'profile[displayName]' => 'Lectrice', 'profile[currentPassword]' => 'wrong-password',
+            'profile[plainPassword][first]' => 'updated-password-123', 'profile[plainPassword][second]' => 'updated-password-123',
+        ]);
+        self::assertSelectorTextContains('.form-alert', 'Le mot de passe actuel est incorrect.');
+        $this->browser->submitForm('Enregistrer le profil', [
+            'profile[displayName]' => 'Lectrice', 'profile[currentPassword]' => '',
+            'profile[plainPassword][first]' => '', 'profile[plainPassword][second]' => '',
+        ]);
+        self::assertResponseRedirects('/login', 303);
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('.notice', 'Votre compte a été mis à jour.');
+
+        // The workspace is not part of the public site: it stays in English.
+        $this->browser->submitForm('Se connecter', ['_username' => 'admin@example.test', '_password' => 'admin-password-123']);
+        $this->browser->request('GET', '/admin/site/settings');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('label[for="site_identity_registrationOpen"]', 'Let visitors create an account');
     }
 
     private function signIn(string $account, ?string $password = null): void
@@ -275,6 +377,6 @@ final class MemberAccountTest extends WebTestCase
 
     private function enableRegistration(): void
     {
-        self::getContainer()->get(RegistrationSettings::class)->configure(true, 0);
+        self::getContainer()->get(VisitorRegistration::class)->choose(true, 0);
     }
 }

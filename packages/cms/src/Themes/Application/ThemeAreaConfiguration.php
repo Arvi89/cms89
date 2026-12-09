@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Cms89\Cms\Themes\Application;
 
 use Cms89\Cms\Shared\Error\UserFacingError;
+use Cms89\Cms\Site\Contracts\SiteIdentityProvider;
+use Cms89\Cms\Themes\Contracts\SidebarLanguageDefaults;
 use Cms89\Cms\Themes\Contracts\SidebarMediaReferences;
 use Cms89\Cms\Themes\Contracts\Theme;
 use Cms89\Cms\Themes\Contracts\ThemeInvalid;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /** Normalizes module-owned blocks without coupling Themes to their content or queries. */
 final readonly class ThemeAreaConfiguration
@@ -15,7 +18,7 @@ final readonly class ThemeAreaConfiguration
     private const MAX_BYTES = 500_000;
     private const MAX_BLOCKS = 40;
 
-    public function __construct(private RegisteredSidebarBlockTypes $types)
+    public function __construct(private RegisteredSidebarBlockTypes $types, #[Autowire(lazy: true)] private ?SiteIdentityProvider $site = null)
     {
     }
 
@@ -98,13 +101,13 @@ final readonly class ThemeAreaConfiguration
     /** Validate a complete submission, applying defaults to omitted areas. */
     public function submit(Theme $theme, array $stored): array
     {
-        return $this->normalize(self::definitions($theme->areas), $stored, true);
+        return $this->normalize($this->inSiteLanguage($theme, $stored), $stored, true);
     }
 
     /** Validate an area patch while preserving other saved arrangements. */
     public function submitChanges(Theme $theme, array $stored, array $changes): array
     {
-        $areas = self::definitions($theme->areas);
+        $areas = $this->inSiteLanguage($theme, $stored);
         self::checkSubmittedKeys($areas, $changes);
         $merged = $this->normalize($areas, $stored, false);
         foreach ($areas as $name => $area) {
@@ -122,7 +125,45 @@ final readonly class ThemeAreaConfiguration
     /** Obsolete module blocks are omitted; an explicitly empty area stays empty. */
     public function resolve(Theme $theme, array $stored = []): array
     {
-        return $this->normalize(self::definitions($theme->areas), $stored, false);
+        return $this->normalize($this->inSiteLanguage($theme, $stored), $stored, false);
+    }
+
+    /**
+     * Saved areas once the site has switched language: ready-made text that nobody rewrote, the
+     * theme's or a block type's, moves to the new language, and text someone wrote stays as written.
+     *
+     * @param array<array-key, mixed> $stored
+     *
+     * @return array<array-key, mixed>
+     */
+    public function switchLanguage(Theme $theme, array $stored, string $from, string $to): array
+    {
+        foreach (self::definitions($theme->areas) as $name => $area) {
+            foreach ([$name, ...($area['aliases'] ?? [])] as $key) {
+                if (array_key_exists($key, $stored)) {
+                    if (is_array($stored[$key])) {
+                        $stored[$key] = $this->blocksIn($area['defaults'], $stored[$key], $theme->translations, $from, $to);
+                    }
+                    break;
+                }
+            }
+        }
+
+        return $stored;
+    }
+
+    /**
+     * The same, for blocks saved outside the theme's areas, such as a sidebar variation copied from one.
+     *
+     * @param array<array-key, mixed> $blocks
+     *
+     * @return array<array-key, mixed>
+     */
+    public function switchBlocksLanguage(Theme $theme, string $area, array $blocks, string $from, string $to): array
+    {
+        $definition = self::definitions($theme->areas)[$area] ?? null;
+
+        return null === $definition ? $blocks : $this->blocksIn($definition['defaults'], $blocks, $theme->translations, $from, $to);
     }
 
     /** @return list<string> */
@@ -227,6 +268,117 @@ final readonly class ThemeAreaConfiguration
         self::checkSize($result);
 
         return $result;
+    }
+
+    /**
+     * The theme's areas, with the ready-made blocks of areas nobody has saved yet in the site's language.
+     * Saved blocks keep their text: it follows the site's language through switchLanguage().
+     *
+     * @param array<array-key, mixed> $stored
+     *
+     * @return array<string, array{label: string, description: string, allowedBlocks: list<string>, maxBlocks: int, defaults: list<mixed>, aliases?: list<string>}>
+     */
+    private function inSiteLanguage(Theme $theme, array $stored): array
+    {
+        $areas = self::definitions($theme->areas);
+        $language = null;
+        foreach ($areas as $name => $area) {
+            foreach ([$name, ...($area['aliases'] ?? [])] as $key) {
+                if (array_key_exists($key, $stored)) {
+                    continue 2;
+                }
+            }
+            $language ??= $this->site?->language() ?? 'en';
+            $areas[$name]['defaults'] = $this->blocksIn($area['defaults'], $area['defaults'], $theme->translations, 'en', $language);
+        }
+
+        return $areas;
+    }
+
+    /**
+     * Moves ready-made text from one language to another: the theme's own, in blocks that came from
+     * its ready-made ones (same ID and type), and the block type's own, in any block of a type that
+     * offers its text in each language. Text is matched by value, wherever it sits in the settings,
+     * so moving paragraphs around does not stop it from following the language. Anything else is
+     * text someone wrote, and stays.
+     *
+     * @param list<mixed>                          $defaults     the area's ready-made blocks, as the theme wrote them
+     * @param array<array-key, mixed>              $blocks
+     * @param array<string, array<string, string>> $translations
+     *
+     * @return array<array-key, mixed>
+     */
+    private function blocksIn(array $defaults, array $blocks, array $translations, string $from, string $to): array
+    {
+        if ($from === $to) {
+            return $blocks;
+        }
+        $ready = [];
+        foreach ($defaults as $default) {
+            if (is_array($default) && is_string($default['id'] ?? null) && is_string($default['type'] ?? null) && is_array($default['settings'] ?? null)) {
+                $ready[$default['id']] = $default;
+            }
+        }
+        $typeWords = [];
+        foreach ($blocks as $index => $block) {
+            if (!is_array($block) || !is_string($block['id'] ?? null) || !is_string($block['type'] ?? null) || !is_array($block['settings'] ?? null)) {
+                continue;
+            }
+            $words = [];
+            if (($ready[$block['id']]['type'] ?? null) === $block['type']) {
+                array_walk_recursive($ready[$block['id']]['settings'], static function (mixed $text) use (&$words, $translations, $from, $to): void {
+                    if (is_string($text) && (isset($translations[$from][$text]) || isset($translations[$to][$text]))) {
+                        $words[$translations[$from][$text] ?? $text] = $translations[$to][$text] ?? $text;
+                    }
+                });
+            }
+            // The theme's wording comes first: it is what the theme's own blocks showed.
+            $words += $typeWords[$block['type']] ??= $this->typeWords($block['type'], $from, $to);
+            $settings = $block['settings'];
+            $changed = false;
+            array_walk_recursive($settings, static function (mixed &$value) use ($words, &$changed): void {
+                if (is_string($value) && isset($words[$value]) && $words[$value] !== $value) {
+                    $value = $words[$value];
+                    $changed = true;
+                }
+            });
+            if (!$changed) {
+                continue;
+            }
+            try {
+                $blocks[$index]['settings'] = $this->types->get($block['type'])->normalize($settings);
+            } catch (UserFacingError) {
+                // A translation that does not fit the block's limits leaves the text as it was.
+            }
+        }
+
+        return $blocks;
+    }
+
+    /**
+     * The block type's ready-made text in one language, mapped to the same text in the other.
+     *
+     * @return array<string, string>
+     */
+    private function typeWords(string $name, string $from, string $to): array
+    {
+        try {
+            $type = $this->types->get($name);
+        } catch (UserFacingError) {
+            return [];
+        }
+        if (!$type instanceof SidebarLanguageDefaults) {
+            return [];
+        }
+        $before = $type->defaultsIn($from);
+        $words = [];
+        foreach ($type->defaultsIn($to) as $key => $text) {
+            if (is_string($text) && is_string($before[$key] ?? null) && '' !== $before[$key]) {
+                $words[$before[$key]] = $text;
+            }
+        }
+
+        return $words;
     }
 
     private static function checkSubmittedKeys(array $areas, array $submitted): void

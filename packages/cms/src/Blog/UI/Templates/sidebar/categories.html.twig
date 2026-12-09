@@ -1,6 +1,7 @@
+{% set site_locale = site_language() %}
 <section class="sidebar-widget sidebar-categories">
     {% if settings.title %}<h3 class="sidebar-widget-title">{{ settings.title }}</h3>{% endif %}
     {% if categories %}<ul>
-        {% for category in categories %}<li><a href="{{ path('blog_category', {slug:category.slug}) }}"><span>{{ category.name }}</span>{% if settings.showCounts %}<span class="sidebar-count" aria-label="{{ category.count }} {{ category.count == 1 ? 'post' : 'posts' }}">{{ category.count }}</span>{% endif %}</a></li>{% endfor %}
-    </ul>{% else %}<p class="sidebar-empty">Categories appear when posts are published.</p>{% endif %}
+        {% for category in categories %}<li><a href="{{ path('blog_category', {slug:category.slug}) }}"><span>{{ category.name }}</span>{% if settings.showCounts %}<span class="sidebar-count" aria-label="{{ '%count% post|%count% posts'|trans({'%count%': category.count}, 'site_blog', site_locale) }}">{{ category.count }}</span>{% endif %}</a></li>{% endfor %}
+    </ul>{% else %}<p class="sidebar-empty">{{ 'Categories appear when posts are published.'|trans({}, 'site_blog', site_locale) }}</p>{% endif %}
 </section>

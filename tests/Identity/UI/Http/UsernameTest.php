@@ -7,7 +7,7 @@ namespace App\Tests\Identity\UI\Http;
 use App\Tests\Support\TestDatabase;
 use App\Tests\Support\TestNetwork;
 use Cms89\Cms\Identity\Application\ManageUsers;
-use Cms89\Cms\Identity\Application\RegistrationSettings;
+use Cms89\Cms\Identity\Contracts\VisitorRegistration;
 use Cms89\Cms\Identity\Domain\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -30,7 +30,7 @@ final class UsernameTest extends WebTestCase
 
     public function testRegistrationRequiresAnAvailableUsernameAndSavesItInLowercase(): void
     {
-        self::getContainer()->get(RegistrationSettings::class)->configure(true, 0);
+        self::getContainer()->get(VisitorRegistration::class)->choose(true, 0);
         $this->browser->request('GET', '/register');
         self::assertSelectorExists('input[name="registration[username]"][autocomplete="nickname"]');
         self::assertSelectorExists('input[type="email"][name="registration[email]"][autocomplete="username"]');

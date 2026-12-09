@@ -8,6 +8,7 @@ use Cms89\Cms\Content\Contracts\HomepageFallback;
 use Cms89\Cms\Content\Contracts\PageMissing;
 use Cms89\Cms\Content\Contracts\PagePresentations;
 use Cms89\Cms\Content\Contracts\PublishedPages;
+use Cms89\Cms\Site\Contracts\InSiteLanguage;
 use Cms89\Cms\Site\Contracts\SiteNavigation;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
@@ -15,6 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 
+#[InSiteLanguage]
 final class PublicPageController extends AbstractController
 {
     /** @param iterable<HomepageFallback> $fallbacks */

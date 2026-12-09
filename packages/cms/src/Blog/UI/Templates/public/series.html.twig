@@ -1,10 +1,11 @@
 {% extends '@cms/public_base.html.twig' %}
 {% import '@cms/_icons.html.twig' as ui %}
+{% set site_locale = site_language() %}
 {% block title %}{{ series.title }} · {{ site_identity().name }}{% endblock %}
 {% block body %}
-{% set back %}<a class="back-link" href="{{ path('blog_index') }}">{{ ui.icon('back',16) }} All posts</a>{% endset %}
-{% set header %}<header class="blog-heading"><p class="eyebrow">Post series · {{ posts|length }} {{ posts|length == 1 ? 'part' : 'parts' }}</p><h1>{{ series.title }}</h1>{% if series.description %}<p>{{ series.description }}</p>{% endif %}</header>{% endset %}
-{% set content %}<ol class="series-post-list">{% for post in posts %}<li><span class="series-part-number">{{ '%02d'|format(loop.index) }}</span><div><h2><a href="{{ path('blog_post',{slug:post.slug}) }}">{{ post.title }}</a></h2>{% if post.excerpt %}<p>{{ post.excerpt }}</p>{% endif %}{% if post.showDate %}<time datetime="{{ post.publishedAt|date('c') }}">{{ post.publishedAt|date('F j, Y') }}</time>{% endif %}</div></li>{% endfor %}</ol>{% endset %}
+{% set back %}<a class="back-link" href="{{ path('blog_index') }}">{{ ui.icon('back',16) }} {{ 'All posts'|trans({}, 'site_blog', site_locale) }}</a>{% endset %}
+{% set header %}<header class="blog-heading"><p class="eyebrow">{{ 'Post series · %count% part|Post series · %count% parts'|trans({'%count%': posts|length}, 'site_blog', site_locale) }}</p><h1>{{ series.title }}</h1>{% if series.description %}<p>{{ series.description }}</p>{% endif %}</header>{% endset %}
+{% set content %}<ol class="series-post-list">{% for post in posts %}<li><span class="series-part-number">{{ '%02d'|format(loop.index) }}</span><div><h2><a href="{{ path('blog_post',{slug:post.slug}) }}">{{ post.title }}</a></h2>{% if post.excerpt %}<p>{{ post.excerpt }}</p>{% endif %}{% if post.showDate %}<time datetime="{{ post.publishedAt|date('c') }}">{{ post.publishedAt|site_date }}</time>{% endif %}</div></li>{% endfor %}</ol>{% endset %}
 {% set fallback %}<section class="blog-archive">{{ back }}{{ header }}{{ content }}</section>{% endset %}
 {{ theme_render('archive',{archive:{title:series.title,kind:'series',page:1,showTitle:true,showDate:false},urls:{home:path('cms89_home'),blog:path('blog_index')}},{backLink:back,header:header,content:content},fallback) }}
 {% endblock %}

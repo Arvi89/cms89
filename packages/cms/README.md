@@ -79,7 +79,6 @@ CMS89 is free software under the GNU General Public License v3.0 or later. It is
                    enable_csrf: true
        access_control:
            - { path: '^/mcp(?:/|$)', roles: ROLE_EDITOR }
-           - { path: '^/admin/settings/accounts(?:/|$)', roles: ROLE_ADMIN }
            - { path: '^/account(?:/|$)', roles: ROLE_USER }
            - { path: '^/admin/comments(?:/|$)', roles: ROLE_ADMIN }
            - { path: '^/admin/users(?:/|$)', roles: ROLE_ADMIN }
