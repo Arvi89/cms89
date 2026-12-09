@@ -412,6 +412,30 @@ final class ContactFormTest extends WebTestCase
         self::assertSame('Written while you moved.', $this->submissions()->latest(0, 1)[0]->getMessage());
     }
 
+    public function testAFrenchSiteShowsTheButtonWhatToFixAndTheThanksInFrench(): void
+    {
+        $this->enable();
+        $configuration = self::getContainer()->get(SiteConfiguration::class);
+        $configuration->saveIdentity($configuration->get()->version, ['name' => 'Quartier', 'language' => 'fr']);
+        $this->browser->request('GET', '/contact');
+        $this->browser->submitForm('Envoyer le message', [
+            'contact[name]' => 'Lectrice', 'contact[email]' => 'pas une adresse', 'contact[message]' => 'Bonjour.',
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        // Symfony's own validation messages follow the site's language too.
+        self::assertSelectorTextContains('#contact-form', 'Cette valeur n\'est pas une adresse e-mail valide.');
+        $this->browser->submitForm('Envoyer le message', ['contact[email]' => 'lectrice@example.test']);
+        self::assertResponseRedirects('/contact#contact-form', 303);
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('#contact-form', 'Merci pour votre message.');
+
+        // A button label the administrator wrote stays as written.
+        $plugin = $this->plugins()->get('contact-form');
+        $this->plugins()->configure('contact-form', $plugin->version, [...$plugin->settings, 'buttonLabel' => 'Écrivez-nous']);
+        $this->browser->request('GET', '/contact');
+        self::assertSelectorTextContains('form[name="contact"] button[type="submit"]', 'Écrivez-nous');
+    }
+
     public function testTheSixthSubmissionIsRateLimitedAndRetainsItsText(): void
     {
         $this->enable();

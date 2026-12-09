@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Blog\UI;
 
+use App\Tests\Support\PublicTemplates;
 use Cms89\Cms\Blog\Application\PostFeedSettings;
 use Cms89\Cms\Blog\Application\PublishedPost;
 use Cms89\Cms\Blog\Application\PublishedPosts;
@@ -120,6 +121,7 @@ final class PostCardFeedContextTest extends KernelTestCase
         $loader->addPath(dirname(__DIR__, 3).'/packages/cms/templates', 'cms');
         $loader->addPath(dirname(__DIR__, 3).'/packages/cms/src/Blog/UI/Templates', 'blog');
         $twig = new Environment($loader, ['autoescape' => 'html', 'strict_variables' => true]);
+        PublicTemplates::register($twig);
         $twig->addFunction(new TwigFunction('is_granted', static fn (): bool => false));
         $twig->addFunction(new TwigFunction('path', static fn (string $route, array $parameters = []): string => match ($route) {
             'blog_post' => '/blog/'.$parameters['slug'],

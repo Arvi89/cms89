@@ -298,7 +298,7 @@ Regular **Users** sign in to the public homepage when sign-in began from a prote
 admin URL. Signing in from a post’s comment section returns to that public post. They can sign out from the public header and cannot
 enter the workspace, edit posts/pages, or browse unpublished media. Staff retain
 their workspace sign-in flow. Administrators can create accounts, or enable verified public registration in
-**Registration**. Categories, tags and RSS are available for the blog.
+**Site settings**. Categories, tags and RSS are available for the blog.
 
 ## Editable Blog page and homepage
 

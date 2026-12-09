@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Rendering;
 
+use Cms89\Cms\Site\Contracts\SiteIdentity;
+use Cms89\Cms\Site\Contracts\SiteIdentityProvider;
 use Cms89\Cms\Themes\Application\ThemeManager;
 use Cms89\Cms\Themes\Contracts\CurrentTheme;
 use Cms89\Cms\Themes\Contracts\Theme;
@@ -67,6 +69,19 @@ final class ThemeRenderingTest extends KernelTestCase
         self::assertStringContainsString('#235448', $html);
         self::assertStringNotContainsString('<script>', $html);
         self::assertSame('fallback', $renderer->render('unknown', [], [], 'fallback'));
+    }
+
+    public function testThemesWriteTheirOwnWordsInTheSiteLanguageAndFallBackToEnglish(): void
+    {
+        $theme = $this->theme(['templates/post-card.html.twig' => '<a aria-label="{{ \'Read %title%\'|trans({\'%title%\': post.title}) }}">{{ \'Read more\'|trans }}</a> {{ \'%minutes% min read\'|trans({\'%minutes%\': 4}) }}|{{ post.subtitle|trans }}|{{ \'By %author% in %topic%\'|trans({\'%author%\': slots.author, \'%topic%\': post.topic}) }}'], ['post-card' => 'templates/post-card.html.twig'], translations: [
+            'fr' => ['Read %title%' => 'Lire « %title% »', 'Read more' => 'Lire la suite', 'By %author% in %topic%' => 'Par %author% dans %topic%'],
+        ]);
+        (new ValidatedThemeTemplates($this->factory))->validate($theme);
+        // An unset setting translates to nothing. A slot keeps its HTML in a parameter, and other values are still escaped.
+        $data = ['post' => ['title' => '<b>Été</b>', 'subtitle' => null, 'topic' => '<i>Fêtes</i>']];
+        $author = ['author' => '<a href="/authors/ana">Ana</a>'];
+        self::assertSame('<a aria-label="Lire « &lt;b&gt;Été&lt;/b&gt; »">Lire la suite</a> 4 min read||Par <a href="/authors/ana">Ana</a> dans &lt;i&gt;Fêtes&lt;/i&gt;', $this->renderer(new ThemeView($theme, ThemeDesign::defaults()), 'fr')->render('post-card', $data, $author, 'fallback'));
+        self::assertSame('<a aria-label="Read &lt;b&gt;Été&lt;/b&gt;">Read more</a> 4 min read||By <a href="/authors/ana">Ana</a> in &lt;i&gt;Fêtes&lt;/i&gt;', $this->renderer(new ThemeView($theme, ThemeDesign::defaults()), 'en')->render('post-card', $data, $author, 'fallback'));
     }
 
     public function testRecordTemplateCanComposeDirectoryFragments(): void
@@ -239,7 +254,7 @@ final class ThemeRenderingTest extends KernelTestCase
         self::assertNotNull($preview->get()->error);
     }
 
-    private function theme(array $files, array $slots, string $id = 'test-theme'): Theme
+    private function theme(array $files, array $slots, string $id = 'test-theme', array $translations = []): Theme
     {
         foreach ($files as $name => $source) {
             $path = $this->directory.'/package/'.$name;
@@ -247,14 +262,20 @@ final class ThemeRenderingTest extends KernelTestCase
             file_put_contents($path, $source);
         }
 
-        return new Theme($id, 'Test theme', '1.0.0', 'A test theme', 'CMS89', true, substr(hash('sha256', serialize($files)), 0, 24), $this->directory.'/package', $slots, ['assets/theme.css'], ThemeDesign::defaults());
+        return new Theme($id, 'Test theme', '1.0.0', 'A test theme', 'CMS89', true, substr(hash('sha256', serialize($files)), 0, 24), $this->directory.'/package', $slots, ['assets/theme.css'], ThemeDesign::defaults(), translations: $translations);
     }
 
-    private function renderer(ThemeView $view): SandboxedThemeRendering
+    private function renderer(ThemeView $view, ?string $language = null): SandboxedThemeRendering
     {
         $current = $this->createStub(CurrentTheme::class);
         $current->method('get')->willReturn($view);
+        $site = null;
+        if (null !== $language) {
+            $site = $this->createStub(SiteIdentityProvider::class);
+            $site->method('get')->willReturn([...SiteIdentity::defaults(), 'language' => $language, 'homeUrl' => '/']);
+            $site->method('language')->willReturn($language);
+        }
 
-        return new SandboxedThemeRendering($current, $this->factory, $this->assets, new NullLogger());
+        return new SandboxedThemeRendering($current, $this->factory, $this->assets, new NullLogger(), siteIdentity: $site);
     }
 }

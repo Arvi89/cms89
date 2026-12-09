@@ -1,0 +1,16 @@
+# Dates on public pages (the site_date filter). The keys are the English text, so an English site needs no file.
+'%month% %day%, %year%': '%day% %month% %year%'
+'%month% 1, %year%': '1er %month% %year%'
+'%date%, %time%': '%date% à %time%'
+January: janvier
+February: février
+March: mars
+April: avril
+May: mai
+June: juin
+July: juillet
+August: août
+September: septembre
+October: octobre
+November: novembre
+December: décembre

@@ -6,6 +6,7 @@ namespace Cms89\Cms\Comments\UI\Http;
 
 use Cms89\Cms\Comments\Application\CommentQueries;
 use Cms89\Cms\Identity\Contracts\CurrentIdentity;
+use Cms89\Cms\Site\Contracts\InSiteLanguage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
@@ -13,6 +14,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted('ROLE_USER')]
+#[InSiteLanguage]
 final class MemberCommentController extends AbstractController
 {
     #[Route('/account/comments', name: 'member_comments', methods: ['GET'], priority: 20)]

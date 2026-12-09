@@ -90,7 +90,7 @@ final class PublicFormExtension extends AbstractTypeExtension
 
     private function language(): string
     {
-        $language = $this->site->get()['language'] ?? null;
+        $language = $this->site->language();
 
         return PublicForm::isLanguage($language) ? $language : 'en';
     }

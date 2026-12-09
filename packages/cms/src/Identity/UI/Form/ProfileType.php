@@ -10,6 +10,7 @@ use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final class ProfileType extends AbstractType
@@ -34,5 +35,11 @@ final class ProfileType extends AbstractType
                 'second_options' => ['label' => 'Confirm password'],
             ])
             ->add('version', HiddenType::class, ['constraints' => [new Assert\NotBlank(), new Assert\Regex('/^[1-9][0-9]{0,9}$/D')]]);
+    }
+
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        // Labels and help texts are in the site's language: the page runs #[InSiteLanguage].
+        $resolver->setDefault('translation_domain', 'site_member');
     }
 }

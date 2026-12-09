@@ -10,6 +10,7 @@ use Cms89\Cms\Publishing\Application\PublicationSources;
 use Cms89\Cms\Publishing\UI\PreviewLinks;
 use Cms89\Cms\Publishing\UI\PreviewMedia;
 use Cms89\Cms\Shared\Error\UserFacingError;
+use Cms89\Cms\Site\Contracts\InSiteLanguage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -17,6 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Attribute\Route;
 
+#[InSiteLanguage]
 final class DraftPreviewController extends AbstractController
 {
     private const HEADERS = ['Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex, nofollow, noarchive', 'Referrer-Policy' => 'no-referrer', 'X-Content-Type-Options' => 'nosniff'];

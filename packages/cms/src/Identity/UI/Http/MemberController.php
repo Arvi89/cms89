@@ -15,6 +15,7 @@ use Cms89\Cms\Identity\UI\Form\RegistrationType;
 use Cms89\Cms\Identity\UI\Form\ResetPasswordType;
 use Cms89\Cms\Identity\UI\MemberNavigation;
 use Cms89\Cms\Shared\Error\UserFacingError;
+use Cms89\Cms\Site\Contracts\InSiteLanguage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -25,9 +26,15 @@ use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
+#[InSiteLanguage]
 final class MemberController extends AbstractController
 {
+    public function __construct(private readonly TranslatorInterface $translator)
+    {
+    }
+
     #[Route('/register', name: 'member_register', methods: ['GET', 'POST'], priority: 20)]
     public function register(
         Request $request,
@@ -35,7 +42,7 @@ final class MemberController extends AbstractController
         RegistrationSettings $settings,
         #[Target('account_registration.limiter')] RateLimiterFactoryInterface $limiter,
     ): Response {
-        if (!$settings->get()->registrationEnabled) {
+        if (!$settings->isOpen()) {
             return $this->render('@identity/member/message.html.twig', ['heading' => 'Registration is closed', 'message' => 'New accounts are currently created by the site administrators.'], new Response(status: 403, headers: ['Cache-Control' => 'no-store']));
         }
         if (null !== $this->getUser()) {
@@ -47,7 +54,7 @@ final class MemberController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
             if (!$limiter->create($request->getClientIp() ?? 'unknown')->consume()->isAccepted()) {
-                $form->addError(new FormError('Too many attempts. Please wait a while before trying again.'));
+                $form->addError($this->refusal('Too many attempts. Please wait a while before trying again.'));
                 $status = 429;
             } else {
                 try {
@@ -55,7 +62,7 @@ final class MemberController extends AbstractController
 
                     return $this->render('@identity/member/message.html.twig', ['heading' => 'Check your email', 'message' => 'If this address can be registered, a verification link will arrive shortly. Verify your address before signing in.'], new Response(headers: ['Cache-Control' => 'no-store']));
                 } catch (UserFacingError $error) {
-                    $form->addError(new FormError($error->getMessage()));
+                    $form->addError($this->refusal($error->getMessage()));
                 }
             }
         }
@@ -71,7 +78,7 @@ final class MemberController extends AbstractController
     ): Response {
         try {
             $accounts->verify($query->token);
-            $this->addFlash('success', 'Your email is verified. You can now sign in.');
+            $this->addFlash('success', $this->translator->trans('Your email is verified. You can now sign in.', domain: 'site_member'));
             $return = LocalReturnPath::validate($query->_target_path, $request->getBaseUrl());
 
             return $this->redirectToRoute('cms89_login', null === $return ? [] : ['_target_path' => $return]);
@@ -113,11 +120,11 @@ final class MemberController extends AbstractController
             $data = $form->getData();
             try {
                 $accounts->resetPassword($data['token'], $data['plainPassword']);
-                $this->addFlash('success', 'Your password was changed. Sign in with your new password.');
+                $this->addFlash('success', $this->translator->trans('Your password was changed. Sign in with your new password.', domain: 'site_member'));
 
                 return $this->redirectToRoute('cms89_login');
             } catch (UserFacingError $error) {
-                $form->addError(new FormError($error->getMessage()));
+                $form->addError($this->refusal($error->getMessage()));
             }
         }
 
@@ -144,14 +151,14 @@ final class MemberController extends AbstractController
                 $response = $security->logout(false) ?? new Response();
                 $response->setStatusCode(303);
                 $response->headers->set('Location', $this->generateUrl('cms89_login'));
-                $this->addFlash('success', 'Your account was updated. Sign in again with your current details.');
+                $this->addFlash('success', $this->translator->trans('Your account was updated. Sign in again with your current details.', domain: 'site_member'));
 
                 return $response;
             } catch (UserConflict $error) {
-                $form->addError(new FormError($error->getMessage()));
+                $form->addError($this->refusal($error->getMessage()));
                 $status = 409;
             } catch (UserFacingError $error) {
-                $form->addError(new FormError($error->getMessage()));
+                $form->addError($this->refusal($error->getMessage()));
             }
         }
 
@@ -172,7 +179,7 @@ final class MemberController extends AbstractController
             $data = $form->getData();
             $key = hash('sha256', strtolower(trim($data['email']))).'|'.($request->getClientIp() ?? 'unknown');
             if (!$ipLimiter->create($request->getClientIp() ?? 'unknown')->consume()->isAccepted() || !$limiter->create($key)->consume()->isAccepted()) {
-                $form->addError(new FormError('Too many attempts. Please wait a while before trying again.'));
+                $form->addError($this->refusal('Too many attempts. Please wait a while before trying again.'));
                 $status = 429;
             } else {
                 if ($reset) {
@@ -186,5 +193,11 @@ final class MemberController extends AbstractController
         }
 
         return $this->render('@identity/member/form.html.twig', ['heading' => $reset ? 'Forgot your password?' : 'Request a verification link', 'description' => 'Enter the address you used for your account.', 'form' => $form, 'button' => $reset ? 'Send reset link' : 'Send verification link'], new Response(status: $status, headers: ['Cache-Control' => 'no-store']));
+    }
+
+    /** A message from the account rules, in the site's language. */
+    private function refusal(string $message): FormError
+    {
+        return new FormError($this->translator->trans($message, domain: 'site_member'));
     }
 }

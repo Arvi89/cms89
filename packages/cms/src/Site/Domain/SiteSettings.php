@@ -37,6 +37,14 @@ final class SiteSettings
         return SiteIdentity::normalize($this->identity);
     }
 
+    /** The public website's language, read without rebuilding the whole identity. */
+    public function getLanguage(): string
+    {
+        $language = $this->identity['language'] ?? null;
+
+        return is_string($language) ? $language : SiteIdentity::defaults()['language'];
+    }
+
     public function getId(): string
     {
         return $this->id;

@@ -6,12 +6,14 @@ namespace Cms89\Cms\Search\UI\Http;
 
 use Cms89\Cms\Search\Application\RegisteredSiteSearch;
 use Cms89\Cms\Search\Contracts\SearchPage;
+use Cms89\Cms\Site\Contracts\InSiteLanguage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
+#[InSiteLanguage]
 final class SearchController extends AbstractController
 {
     #[Route('/search/results', name: 'site_search', methods: ['GET'])]

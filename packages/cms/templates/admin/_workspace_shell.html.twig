@@ -38,7 +38,6 @@
     {% set groups = groups|merge([{id: 'administration-navigation', label: 'Administration', items: [
         {label: 'Comments', route: 'admin_comments', prefixes: ['admin_comment_'], icon: 'comments'},
         {label: 'Users', route: 'admin_users', prefixes: ['admin_user_'], icon: 'users'},
-        {label: 'Registration', route: 'admin_account_settings', prefixes: [], icon: 'shield'},
         {label: 'Backups', route: 'admin_backups', prefixes: ['admin_backup_'], icon: 'archive'},
     ]}]) %}
 {% endif %}

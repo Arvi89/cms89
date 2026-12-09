@@ -496,6 +496,39 @@ final class ThemePackagesTest extends KernelTestCase
         yield 'compression bomb' => ['assets/repeated.css', str_repeat('a', 200000)];
     }
 
+    public function testAnUploadedThemeKeepsItsTranslationsByLanguage(): void
+    {
+        $theme = $this->manager->install($this->zip($this->package('translated-theme') + [
+            'translations/fr.json' => '{"Read more": "Lire la suite", "Read %title%": "Lire « %title% »"}',
+            'translations/de.json' => '{}',
+        ]));
+        self::assertSame(['de' => [], 'fr' => ['Read more' => 'Lire la suite', 'Read %title%' => 'Lire « %title% »']], $theme->translations);
+    }
+
+    #[DataProvider('invalidTranslations')]
+    public function testMalformedTranslationFilesAreRejectedBeforeInstallation(string $path, string $content): void
+    {
+        $this->expectException(ThemeInvalid::class);
+        try {
+            $this->manager->install($this->zip($this->package('mistranslated-theme') + [$path => $content]));
+        } finally {
+            self::assertDirectoryDoesNotExist($this->paths->installed.'/mistranslated-theme');
+        }
+    }
+
+    public static function invalidTranslations(): iterable
+    {
+        yield 'not a language code' => ['translations/french.json', '{}'];
+        yield 'English, which the templates already hold' => ['translations/en.json', '{"Read more": "Continue reading"}'];
+        yield 'YAML instead of JSON' => ['translations/fr.yaml', 'Read more: Lire la suite'];
+        yield 'invalid JSON' => ['translations/fr.json', '{"Read more": '];
+        yield 'a list' => ['translations/fr.json', '["Lire la suite"]'];
+        yield 'nested texts' => ['translations/fr.json', '{"Read more": {"short": "Lire"}}'];
+        yield 'a number' => ['translations/fr.json', '{"Read more": 3}'];
+        yield 'too long' => ['translations/fr.json', json_encode(['Read more' => str_repeat('a', 501)])];
+        yield 'too many' => ['translations/fr.json', json_encode(array_fill_keys(array_map(static fn (int $index): string => 'Text '.$index, range(1, 501)), 'Texte'))];
+    }
+
     public function testSymbolicLinksAreRejectedWithoutFollowingOrExtractingThem(): void
     {
         $path = $this->zip($this->package('symlink-theme') + ['assets/link.css' => '/etc/passwd']);

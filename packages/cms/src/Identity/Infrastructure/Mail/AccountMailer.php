@@ -6,6 +6,7 @@ namespace Cms89\Cms\Identity\Infrastructure\Mail;
 
 use Cms89\Cms\Identity\Application\AccountMessages;
 use Cms89\Cms\Identity\Application\LocalReturnPath;
+use Cms89\Cms\Site\Contracts\SiteIdentityProvider;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -13,7 +14,9 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
+/** Account emails, written in the site's language and signed with its name. */
 #[AsAlias(AccountMessages::class)]
 final readonly class AccountMailer implements AccountMessages
 {
@@ -21,6 +24,8 @@ final readonly class AccountMailer implements AccountMessages
         private MailerInterface $mailer,
         private UrlGeneratorInterface $urls,
         private LoggerInterface $logger,
+        private SiteIdentityProvider $site,
+        private TranslatorInterface $translator,
         #[Autowire('%env(MAILER_FROM)%')] private string $sender,
         #[Autowire('%env(DEFAULT_URI)%')] private string $baseUri,
     ) {
@@ -33,13 +38,13 @@ final readonly class AccountMailer implements AccountMessages
             $parameters['_target_path'] = $returnPath;
         }
         $url = $this->url('member_verify', $parameters);
-        $this->send((new Email())->from($this->sender)->to($email)->subject('Verify your CMS89 account')->text('Hello '.$name.",\n\nVerify your email address to finish creating your account:\n\n".$url."\n\nThis link expires in 24 hours and can be used once. If you did not request an account, ignore this message.\n"));
+        $this->send($email, 'Verify your %site% account', $name, 'Verify your email address to finish creating your account:', $url, 'This link expires in 24 hours and can be used once. If you did not request an account, ignore this message.');
     }
 
     public function passwordReset(string $email, string $name, string $token): void
     {
         $url = $this->url('member_reset_password', ['token' => $token]);
-        $this->send((new Email())->from($this->sender)->to($email)->subject('Reset your CMS89 password')->text('Hello '.$name.",\n\nChoose a new password using this link:\n\n".$url."\n\nThis link expires in one hour and can be used once. If you did not request it, ignore this message. Your password has not changed.\n"));
+        $this->send($email, 'Reset your %site% password', $name, 'Choose a new password using this link:', $url, 'This link expires in one hour and can be used once. If you did not request it, ignore this message. Your password has not changed.');
     }
 
     private function url(string $route, array $parameters): string
@@ -53,8 +58,13 @@ final readonly class AccountMailer implements AccountMessages
         return $origin.$this->urls->generate($route, $parameters, UrlGeneratorInterface::ABSOLUTE_PATH);
     }
 
-    private function send(Email $message): void
+    private function send(string $recipient, string $subject, string $name, string $instruction, string $url, string $notice): void
     {
+        $site = $this->site->get();
+        $say = fn (string $text, array $parameters = []): string => $this->translator->trans($text, $parameters, 'site_member', $site['language']);
+        $message = (new Email())->from($this->sender)->to($recipient)
+            ->subject($say($subject, ['%site%' => $site['name']]))
+            ->text($say('Hello %name%,', ['%name%' => $name])."\n\n".$say($instruction)."\n\n".$url."\n\n".$say($notice)."\n");
         try {
             $this->mailer->send($message);
         } catch (TransportExceptionInterface $error) {

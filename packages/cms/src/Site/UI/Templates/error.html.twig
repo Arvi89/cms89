@@ -1,5 +1,5 @@
 {% extends '@cms/public_base.html.twig' %}
-{% set error_locale = site_identity().language %}
+{% set error_locale = site_language() %}
 {% set messages = {
     403: {kicker: 'Private page', heading: 'You can’t open this page.', text: 'It’s only available to some accounts.'},
     404: {kicker: 'Page not found', heading: 'This page isn’t here.', text: 'It may have moved, or the address may be mistyped.'},

@@ -1,0 +1,45 @@
+# Blog pages, post lists and blog sidebar widgets. The keys are the English text, so an English site needs no file.
+All posts: Tous les articles
+Blog page: Page du blog
+Blog pages: Pages du blog
+Blog posts: Articles
+'Page %page%': 'Page %page%'
+'Page %page% of %pages%': 'Page %page% sur %pages%'
+Newer posts: Articles plus récents
+Older posts: Articles plus anciens
+Good things take a little time.: Les belles choses prennent un peu de temps.
+New stories will appear here when they are published.: Les nouveaux articles apparaîtront ici dès leur publication.
+'Read %title%': 'Lire « %title% »'
+Read story: Lire l’article
+All categories: Toutes les catégories
+Categories: Catégories
+Recent posts: Articles récents
+Tags: Mots-clés
+Category: Catégorie
+Tag: Mot-clé
+Post topics: Thèmes de l’article
+'Posts about %term%.': 'Articles sur %term%.'
+Explore related stories.: Découvrez les articles sur ce sujet.
+'%count% post|%count% posts': '%count% article|%count% articles'
+Categories appear when posts are published.: Les catégories apparaîtront dès la publication des articles.
+No posts published yet.: Aucun article publié pour l’instant.
+
+# Reading a post
+On this page: Sur cette page
+Post series: Série d’articles
+Series: Série
+'Part %position% of %total%': 'Partie %position% sur %total%'
+← Previous part: ← Partie précédente
+Next part →: Partie suivante →
+'Post series · %count% part|Post series · %count% parts': 'Série · %count% partie|Série · %count% parties'
+
+# Searching posts
+Search posts: Rechercher des articles
+'Search: %query%': 'Recherche : %query%'
+Search published stories.: Recherchez parmi les articles publiés.
+Search published posts: Rechercher dans les articles publiés
+Search posts…: Rechercher un article…
+Search blog posts: Rechercher dans les articles
+Find a story by its title or content.: Retrouvez un article par son titre ou son contenu.
+'No posts matched “%query%”. Try another word or phrase.': 'Aucun article ne correspond à « %query% ». Essayez un autre mot ou une autre expression.'
+'%count% result for “%query%”|%count% results for “%query%”': '%count% résultat pour « %query% »|%count% résultats pour « %query% »'

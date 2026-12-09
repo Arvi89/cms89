@@ -12,7 +12,7 @@ use Cms89\Cms\Comments\Application\CommentQueries;
 use Cms89\Cms\Comments\Application\ManageCommentSettings;
 use Cms89\Cms\Content\Contracts\PageEditor;
 use Cms89\Cms\Identity\Application\ManageUsers;
-use Cms89\Cms\Identity\Application\RegistrationSettings;
+use Cms89\Cms\Identity\Contracts\VisitorRegistration;
 use Cms89\Cms\Identity\Domain\UserRepository;
 use Cms89\Cms\Plugins\Contracts\PluginManager;
 use Cms89\Cms\Site\Contracts\SiteConfiguration;
@@ -369,7 +369,7 @@ final class CaptchaHttpTest extends WebTestCase
     public function testAccountFormsAskForVerificationWithTheirOwnActionButSignInNeverDoes(): void
     {
         $this->configure();
-        self::getContainer()->get(RegistrationSettings::class)->configure(true, 0);
+        self::getContainer()->get(VisitorRegistration::class)->choose(true, 0);
         $accounts = self::getContainer()->get(UserRepository::class);
         $crawler = $this->browser->request('GET', '/register');
         self::assertSelectorExists('[data-captcha-widget][data-action="register"]');
@@ -389,7 +389,7 @@ final class CaptchaHttpTest extends WebTestCase
         self::assertNotNull($accounts->findByEmail('new@example.test'));
 
         foreach (['/forgot-password' => 'password_reset', '/verify-email/resend' => 'verification_email'] as $url => $action) {
-            $form = $this->browser->request('GET', $url)->filter('form.member-form')->form();
+            $form = $this->browser->request('GET', $url)->filter('form.account-form')->form();
             self::assertSelectorExists('[data-captcha-widget][data-action="'.$action.'"]');
             $this->browser->submit($form, ['account_email[email]' => 'reader@example.test']);
             self::assertResponseStatusCodeSame(422);
@@ -410,7 +410,7 @@ final class CaptchaHttpTest extends WebTestCase
     public function testTheHiddenFieldIsCheckedBeforeAnyProviderRequest(): void
     {
         $this->configure();
-        $form = $this->browser->request('GET', '/forgot-password')->filter('form.member-form')->form();
+        $form = $this->browser->request('GET', '/forgot-password')->filter('form.account-form')->form();
         $this->browser->submit($form, [
             'account_email[email]' => 'reader@example.test',
             'account_email[protection][reference]' => 'https://spam.example.test',
@@ -425,7 +425,7 @@ final class CaptchaHttpTest extends WebTestCase
     {
         $this->configure();
         $this->reply = ['success' => false];
-        $form = $this->browser->request('GET', '/forgot-password')->filter('form.member-form')->form();
+        $form = $this->browser->request('GET', '/forgot-password')->filter('form.account-form')->form();
         for ($attempt = 1; $attempt <= 30; ++$attempt) {
             $this->browser->submit($form, ['account_email[email]' => 'reader@example.test', 'account_email[protection][captcha]' => 'junk-'.$attempt]);
             self::assertResponseStatusCodeSame(422);
@@ -447,7 +447,7 @@ final class CaptchaHttpTest extends WebTestCase
         self::assertSelectorTextContains('.captcha-label', 'Vérification de sécurité');
         $messages = json_decode((string) $crawler->filter('[data-captcha-widget]')->attr('data-messages'), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame('Vérification terminée. Vous pouvez envoyer le formulaire.', $messages['complete']);
-        $this->browser->submit($crawler->filter('form.member-form')->form(), ['account_email[email]' => 'reader@example.test']);
+        $this->browser->submit($crawler->filter('form.account-form')->form(), ['account_email[email]' => 'reader@example.test']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.form-alert', 'Terminez la vérification de sécurité avant d’envoyer le formulaire.');
         self::assertSame(0, $this->http->getRequestsCount());

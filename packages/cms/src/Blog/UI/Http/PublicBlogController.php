@@ -9,6 +9,7 @@ use Cms89\Cms\Blog\Contracts\PostMissing;
 use Cms89\Cms\Blog\UI\Presentation\BlogPagePresentationProvider;
 use Cms89\Cms\Content\Contracts\PageMissing;
 use Cms89\Cms\Content\Contracts\PublishedPages;
+use Cms89\Cms\Site\Contracts\InSiteLanguage;
 use Cms89\Cms\Site\Contracts\SiteNavigation;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,6 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 
+#[InSiteLanguage]
 final class PublicBlogController extends AbstractController
 {
     #[Route('/{blog}', name: 'blog_index', methods: ['GET'], requirements: [BlogRoutes::PARAMETER => BlogRoutes::ADDRESS], condition: BlogRoutes::CONDITION, priority: BlogRoutes::PRIORITY)]

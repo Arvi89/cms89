@@ -28,7 +28,8 @@ final class ThemeFiles
         }
         if ('theme.json' === $path || in_array(strtolower($path), ['readme.md', 'readme.txt', 'license.md', 'license.txt'], true)
             || (str_starts_with($path, 'templates/') || str_starts_with($path, 'parts/')) && str_ends_with($path, '.html.twig')
-            || str_starts_with($path, 'assets/') && str_ends_with(strtolower($path), '.css')) {
+            || str_starts_with($path, 'assets/') && str_ends_with(strtolower($path), '.css')
+            || str_starts_with($path, 'translations/') && str_ends_with($path, '.json')) {
             if (str_contains($content, "\0") || !mb_check_encoding($content, 'UTF-8')) {
                 throw new ThemeInvalid('Theme text files must contain valid UTF-8 text.');
             }
@@ -50,7 +51,7 @@ final class ThemeFiles
             return;
         }
 
-        throw new ThemeInvalid('Unsupported theme file '.$path.'. Use Twig templates, CSS, raster images and WOFF2 fonts.');
+        throw new ThemeInvalid('Unsupported theme file '.$path.'. Use Twig templates, CSS, JSON translations, raster images and WOFF2 fonts.');
     }
 
     /** @return list<string> */

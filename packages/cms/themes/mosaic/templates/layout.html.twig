@@ -7,14 +7,14 @@
 {% set has_navigation = navigation_rail|trim is not empty %}
 <div class="mosaic-shell mosaic-site" data-mosaic-layout="{{ has_navigation and has_rail ? 'both' : (has_navigation ? 'navigation' : (has_rail ? 'discovery' : 'full')) }}" data-mosaic-footer="{{ settings.footerLayout }}">
     <header class="mosaic-masthead">
-        <div class="mosaic-topline">{% if site.tagline|trim %}<p>{{ site.tagline }}</p>{% endif %}<div class="mosaic-account"><a class="mosaic-search" href="{{ site.homeUrl }}search/results"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>Search</a>{{ slots.account }}</div></div>
+        <div class="mosaic-topline">{% if site.tagline|trim %}<p>{{ site.tagline }}</p>{% endif %}<div class="mosaic-account"><a class="mosaic-search" href="{{ site.homeUrl }}search/results"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>{{ 'Search'|trans }}</a>{{ slots.account }}</div></div>
         <div class="mosaic-brandline"><a class="mosaic-wordmark" href="{{ site.homeUrl }}">{% if site.logo|default(null) %}<img class="theme-brand-logo" src="{{ site.logo.src }}" alt="{{ site.logo.alt ?: site.name }}">{% else %}{{ site.name }}{% endif %}</a><span class="mosaic-stamp" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
-        {% if slots.navigation|trim %}<nav class="mosaic-navigation" aria-label="{{ site.navigationLabel|default('Main navigation') }}" data-site-navigation>{{ slots.navigation }}</nav>{% endif %}
+        {% if slots.navigation|trim %}<nav class="mosaic-navigation" aria-label="{{ site.navigationLabel|default('Main navigation'|trans) }}" data-site-navigation>{{ slots.navigation }}</nav>{% endif %}
     </header>
     <main id="main" class="mosaic-main{{ has_navigation ? ' has-navigation' : '' }}{{ has_rail ? ' has-discovery' : '' }}">
         <div class="mosaic-main-column">{{ slots.content }}</div>
-        {% if has_navigation %}<aside class="mosaic-sidebar mosaic-navigation-rail" aria-label="Navigation rail">{{ navigation_rail }}</aside>{% endif %}
-        {% if has_rail %}<aside class="mosaic-sidebar mosaic-discovery" aria-label="Discovery rail">{{ rail }}</aside>{% endif %}
+        {% if has_navigation %}<aside class="mosaic-sidebar mosaic-navigation-rail" aria-label="{{ 'Navigation rail'|trans }}">{{ navigation_rail }}</aside>{% endif %}
+        {% if has_rail %}<aside class="mosaic-sidebar mosaic-discovery" aria-label="{{ 'Discovery rail'|trans }}">{{ rail }}</aside>{% endif %}
     </main>
     <div class="mosaic-footer">
         {% if settings.showFooter %}
@@ -22,7 +22,7 @@
             {% set explore %}{{ theme_area('footerExplore') }}{% endset %}
             {% set note %}{{ theme_area('footerNote') }}{% endset %}
             {% if about|trim or explore|trim or note|trim %}
-                <section class="mosaic-footer-regions" data-mosaic-columns="{{ (about|trim ? 1 : 0) + (explore|trim ? 1 : 0) + (note|trim ? 1 : 0) }}" aria-label="Around the site">
+                <section class="mosaic-footer-regions" data-mosaic-columns="{{ (about|trim ? 1 : 0) + (explore|trim ? 1 : 0) + (note|trim ? 1 : 0) }}" aria-label="{{ 'Around the site'|trans }}">
                     {% if about|trim %}<div class="mosaic-footer-column">{{ about }}</div>{% endif %}
                     {% if explore|trim %}<div class="mosaic-footer-column">{{ explore }}</div>{% endif %}
                     {% if note|trim %}<div class="mosaic-footer-column">{{ note }}</div>{% endif %}

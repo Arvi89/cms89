@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cms89\Cms\Identity\UI\Http;
 
 use Cms89\Cms\Identity\Application\LocalReturnPath;
+use Cms89\Cms\Site\Contracts\InSiteLanguage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -14,6 +15,7 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 final class SecurityController extends AbstractController
 {
+    #[InSiteLanguage]
     #[Route('/login', name: 'cms89_login', methods: ['GET', 'POST'])]
     public function login(AuthenticationUtils $authentication, Request $request): Response
     {

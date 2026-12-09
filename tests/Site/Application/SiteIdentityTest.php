@@ -105,8 +105,10 @@ final class SiteIdentityTest extends KernelTestCase
         $this->site->saveIdentity(0, ['name' => 'A publication', 'logo' => ['src' => '/media/images/'.str_repeat('a', 64).'.png', 'alt' => 'A logo']]);
         $urls = $this->createStub(UrlGeneratorInterface::class);
         $urls->method('generate')->willReturnCallback(static fn (string $name, array $params = []): string => 'cms89_home' === $name ? '/sub/' : '/sub/media/images/'.$params['id']);
-        $public = (new PublicSiteIdentity($this->site, $urls))->get();
+        $identity = new PublicSiteIdentity($this->site, $urls, new DoctrineSiteSettingsRepository($this->em));
+        $public = $identity->get();
         self::assertSame('/sub/', $public['homeUrl']);
+        self::assertSame('en', $identity->language());
         self::assertSame('/sub/media/images/'.str_repeat('a', 64).'.png', $public['logo']['src']);
         self::assertSame('A publication', $public['name']);
         self::assertSame('/media/images/'.str_repeat('a', 64).'.png', $this->site->get()->identity['logo']['src']);

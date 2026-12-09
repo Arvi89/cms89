@@ -1,6 +1,6 @@
 {% extends '@cms/public_base.html.twig' %}
 {% set sidebar_content_kind = 'archive' %}
-{% set search_locale = site_identity().language %}
+{% set search_locale = site_language() %}
 {% set search_label = 'Search the site'|trans({}, 'site_search', search_locale) %}
 {% set breadcrumb_label = search_label %}
 {% import '@cms/_seo.html.twig' as seo %}
@@ -28,7 +28,7 @@
         <ol class="site-search-results" start="{{ (archive.page - 1) * archive.perPage + 1 }}">
             {% for item in archive.items %}
             <li class="site-search-result" data-search-type="{{ item.type }}">
-                <div class="site-search-result-meta"><span>{{ search_types[item.type]|trans({}, 'site_search', search_locale) }}</span>{% if item.showDate %}<time datetime="{{ item.publishedAt|date('c') }}">{{ item.publishedAt|date(search_locale == 'fr' ? 'd/m/Y' : 'F j, Y') }}</time>{% endif %}</div>
+                <div class="site-search-result-meta"><span>{{ search_types[item.type]|trans({}, 'site_search', search_locale) }}</span>{% if item.showDate %}<time datetime="{{ item.publishedAt|date('c') }}">{{ item.publishedAt|site_date }}</time>{% endif %}</div>
                 <h2><a href="{{ item.url }}">{{ item.title }}</a></h2>
                 {% if item.excerpt %}<p>{{ item.excerpt }}</p>{% endif %}
             </li>

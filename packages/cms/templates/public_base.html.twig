@@ -41,7 +41,7 @@
         <a href="{{ path('cms89_home') }}" data-theme-preview-navigation data-exit-theme-preview>Exit preview</a>
     </aside>
 {% elseif shared_preview|default(false) %}
-    <aside class="theme-preview-banner" aria-label="Draft preview"><strong>Draft preview</strong><span>This saved version is read-only. The link expires {{ preview_expires|date('M j, Y, H:i T') }}.</span></aside>
+    {% set draft_preview_label = 'Draft preview'|trans({}, 'site_content', public_locale) %}<aside class="theme-preview-banner" aria-label="{{ draft_preview_label }}"><strong>{{ draft_preview_label }}</strong><span>{{ 'This saved version is read-only. The link expires %date%.'|trans({'%date%': preview_expires|site_date(time = true) ~ ' ' ~ preview_expires|date('T')}, 'site_content', public_locale) }}</span></aside>
 {% endif %}
 {% set theme_brand %}<a class="brand" href="{{ path('cms89_home') }}">{% if identity.logo %}<img class="site-brand-logo" src="{{ path('content_image',{id:identity.logo.src|split('/')|last}) }}" alt="{{ identity.logo.alt }}">{% else %}<span class="brand-mark">{{ identity.name == 'CMS89' ? '89' : identity.name|slice(0,2)|upper }}</span>{% endif %}<span>{{ identity.name }}</span></a>{% endset %}
 {% set theme_navigation %}{% if public_menu %}{{ navigation.items(public_menu, locale: public_locale) }}{% endif %}{% endset %}
@@ -58,7 +58,7 @@
     {% if homepage_fallback|default(false) and is_granted('ROLE_ADMIN') and not theme.preview and not (force_public_layout|default(false)) %}<p class="notice site-homepage-notice">{{ icons.icon('eye',18) }}<span>No homepage is chosen yet, so visitors see your latest posts here. <a href="{{ path('admin_site_navigation') }}">Set your homepage</a></span></p>{% endif %}
     {% block body %}{% endblock %}
 {% endset %}
-{% set theme_contact %}{% if identity.contactEmail or identity.socialLinks %}<nav class="site-contact-links" aria-label="{{ 'Contact and social links'|trans({}, 'site_navigation', public_locale) }}">{% if identity.contactEmail %}<a href="mailto:{{ identity.contactEmail }}">Email</a>{% endif %}{{ social.links(identity.socialLinks) }}</nav>{% endif %}{% endset %}
+{% set theme_contact %}{% if identity.contactEmail or identity.socialLinks %}<nav class="site-contact-links" aria-label="{{ 'Contact and social links'|trans({}, 'site_navigation', public_locale) }}">{% if identity.contactEmail %}<a href="mailto:{{ identity.contactEmail }}">{{ 'Email'|trans({}, 'site_navigation', public_locale) }}</a>{% endif %}{{ social.links(identity.socialLinks) }}</nav>{% endif %}{% endset %}
 {# A quiet way in for the site's own people, kept separate so themes with their own footer can still show it. #}
 {% set theme_account_link %}{% if is_granted('ROLE_EDITOR') %}<a href="{{ path('admin_home') }}"{% if theme.preview %} data-theme-preview-navigation{% endif %}>{{ 'Workspace'|trans({}, 'site_navigation', public_locale) }} {{ icons.icon('arrow',14) }}</a>{% elseif not app.user %}<a href="{{ path('cms89_login') }}">{{ 'Sign in'|trans({}, 'site_navigation', public_locale) }} {{ icons.icon('arrow',14) }}</a>{% endif %}{% endset %}
 {% set theme_footer %}{{ theme_contact }}<footer class="site-footer"><a class="brand-word" href="{{ path('cms89_home') }}">{{ identity.name }}<span class="status-dot"></span></a>{% if theme_site.tagline|trim %}<span>{{ theme_site.tagline }}</span>{% endif %}{{ theme_account_link }}</footer>{% endset %}

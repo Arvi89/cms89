@@ -95,8 +95,7 @@
 }
 
 /* Public pages */
-.public-layout,
-.auth-layout {
+.public-layout {
     background: #fbfaf7;
 }
 .site-header {

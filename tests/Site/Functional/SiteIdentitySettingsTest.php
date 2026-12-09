@@ -8,6 +8,7 @@ use App\Tests\Support\TestDatabase;
 use Cms89\Cms\Content\Contracts\PageEditor;
 use Cms89\Cms\Identity\Application\CreateAdministrator;
 use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Identity\Contracts\VisitorRegistration;
 use Cms89\Cms\Media\Contracts\MediaLibrary;
 use Cms89\Cms\Site\Contracts\SiteConfiguration;
 use Cms89\Cms\Themes\Application\ThemeManager;
@@ -100,6 +101,44 @@ final class SiteIdentitySettingsTest extends WebTestCase
         $this->browser->restart();
         $this->browser->request('GET', $src);
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testRegistrationChoiceSavesWithSiteSettingsAndAStaleScreenSavesNothing(): void
+    {
+        $crawler = $this->browser->request('GET', '/admin/site/settings');
+        self::assertSelectorExists('input[type="checkbox"][name="site_identity[registrationOpen]"]:not([checked])');
+        $form = $crawler->selectButton('Save site settings')->form();
+        $registration = self::getContainer()->get(VisitorRegistration::class);
+        $registration->choose(true, $registration->version());
+        $form['site_identity[name]'] = 'Renamed in a stale tab';
+        $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSelectorTextContains('.form-errors', 'Registration was changed in another tab');
+        self::assertTrue(self::getContainer()->get(VisitorRegistration::class)->isOpen());
+        self::assertNotSame('Renamed in a stale tab', self::getContainer()->get(SiteConfiguration::class)->get()->identity['name']);
+
+        $this->browser->request('GET', '/admin/site/settings');
+        self::assertSelectorExists('input[name="site_identity[registrationOpen]"][checked]');
+        $this->browser->submitForm('Save site settings', ['site_identity[name]' => 'Renamed', 'site_identity[registrationOpen]' => false]);
+        self::assertResponseRedirects('/admin/site/settings', 303);
+        self::assertFalse(self::getContainer()->get(VisitorRegistration::class)->isOpen());
+        self::assertSame('Renamed', self::getContainer()->get(SiteConfiguration::class)->get()->identity['name']);
+    }
+
+    public function testARegistrationChoiceIsUndoneWhenTheSiteSettingsCannotBeSaved(): void
+    {
+        $crawler = $this->browser->request('GET', '/admin/site/settings');
+        $form = $crawler->selectButton('Save site settings')->form();
+        $settings = self::getContainer()->get(SiteConfiguration::class);
+        $settings->saveIdentity($settings->get()->version, ['name' => 'Renamed in another tab']);
+        $form['site_identity[name]'] = 'Renamed in a stale tab';
+        $form['site_identity[registrationOpen]']->tick();
+        $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSelectorTextContains('.form-errors', 'Site settings changed in another tab');
+        // The registration choice is saved first, so only one transaction keeps it from going live alone.
+        self::assertFalse(self::getContainer()->get(VisitorRegistration::class)->isOpen());
+        self::assertSame('Renamed in another tab', self::getContainer()->get(SiteConfiguration::class)->get()->identity['name']);
     }
 
     public function testSocialProfilesKeepTheirOrderAcrossThemesEvenWhenOptionalFooterRegionsAreHidden(): void

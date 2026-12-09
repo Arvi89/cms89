@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Themes\Application;
 
+use Cms89\Cms\Site\Contracts\Event\SiteLanguageChanged;
+use Cms89\Cms\Site\Contracts\SiteIdentityProvider;
 use Cms89\Cms\Themes\Application\ManageThemes;
 use Cms89\Cms\Themes\Application\RegisteredSidebarBlockTypes;
 use Cms89\Cms\Themes\Application\ThemeAreaConfiguration;
 use Cms89\Cms\Themes\Application\ThemePackages;
+use Cms89\Cms\Themes\Application\ThemeSidebarConfiguration;
 use Cms89\Cms\Themes\Application\ThemeTemplateValidator;
 use Cms89\Cms\Themes\Contracts\SidebarBlockType;
+use Cms89\Cms\Themes\Contracts\SidebarLanguageDefaults;
 use Cms89\Cms\Themes\Contracts\Theme;
 use Cms89\Cms\Themes\Contracts\ThemeCatalog;
 use Cms89\Cms\Themes\Contracts\ThemeConflict;
@@ -72,6 +76,93 @@ final class ThemeAreasTest extends KernelTestCase
         self::assertCount(1, $resolved['sidebar']);
         self::assertSame('Kept', $resolved['sidebar'][0]['settings']['title']);
         self::assertSame([], $this->configuration->resolve($theme, ['sidebar' => [$obsolete]])['sidebar']);
+    }
+
+    public function testThemeTextNobodyRewroteFollowsTheSiteLanguageAndWrittenTextStays(): void
+    {
+        $language = 'fr';
+        $site = $this->createStub(SiteIdentityProvider::class);
+        $site->method('language')->willReturnCallback(static function () use (&$language): string {
+            return $language;
+        });
+        $configuration = new ThemeAreaConfiguration(new RegisteredSidebarBlockTypes([new AreaTestBlockType()]), $site);
+        $theme = $this->theme(areas: [
+            'sidebar' => ['label' => 'Sidebar', 'allowedBlocks' => ['test.widget'], 'maxBlocks' => 3, 'defaults' => [
+                $this->placement('1', ['title' => 'About this site', 'lines' => ['Good stories', 'Come by']]),
+                $this->placement('2', ['title' => 'Elsewhere']),
+            ]],
+        ], translations: [
+            'fr' => ['About this site' => 'À propos du site', 'Good stories' => 'De belles histoires', 'Come by' => 'Passez nous voir', 'Elsewhere' => str_repeat('Ailleurs ', 10)],
+        ]);
+        $title = static fn (array $areas, int $index = 0): string => $areas['sidebar'][$index]['settings']['title'];
+
+        // An area nobody saved shows the theme's ready-made blocks in the site's language.
+        $defaults = $configuration->resolve($theme);
+        self::assertSame('À propos du site', $title($defaults));
+        self::assertSame(['De belles histoires', 'Passez nous voir'], $defaults['sidebar'][0]['settings']['lines']);
+        self::assertSame('Elsewhere', $title($defaults, 1), 'A translation too long for the block keeps the theme text.');
+        self::assertSame('About this site', $title($this->configuration->resolve($theme)), 'Without a site, theme text stays in English.');
+
+        // Saved text shows as saved, even when it is the theme's wording in another language.
+        $language = 'en';
+        self::assertSame('À propos du site', $title($configuration->resolve($theme, ['sidebar' => [$this->placement('1', ['title' => 'À propos du site'])]])));
+
+        // When the site switches language, the theme's text moves with it wherever it now sits; written text stays.
+        $saved = $configuration->submit($theme, ['sidebar' => [
+            $this->placement('1', ['title' => 'About this site', 'lines' => ['A line of mine', 'Good stories']]),
+            $this->placement('3', ['title' => 'About this site']),
+        ]]);
+        $french = $configuration->switchLanguage($theme, $saved, 'en', 'fr');
+        self::assertSame('À propos du site', $title($french));
+        self::assertSame(['A line of mine', 'De belles histoires'], $french['sidebar'][0]['settings']['lines']);
+        self::assertSame('About this site', $title($french, 1), 'Only blocks that came from the theme follow the language.');
+        self::assertSame($saved, $configuration->switchLanguage($theme, $french, 'fr', 'en'));
+        $mine = ['sidebar' => [$this->placement('1', ['title' => 'Qui sommes-nous'])]];
+        self::assertSame($mine, $configuration->switchLanguage($theme, $mine, 'en', 'fr'), 'Rewritten text stays as written.');
+        $variation = ['id' => str_repeat('a', 32), 'name' => 'Articles', 'area' => 'sidebar', 'blocks' => [$this->placement('1', ['title' => 'About this site'])]];
+        self::assertSame('À propos du site', $title(['sidebar' => (new ThemeSidebarConfiguration($configuration))->switchLanguage($theme, [$variation['id'] => $variation], 'en', 'fr')[$variation['id']]['blocks']]), 'Sidebar variations copy the theme blocks and their language.');
+    }
+
+    public function testABlockTypesOwnReadyMadeTextFollowsTheSiteLanguageInAnyBlockOfThatType(): void
+    {
+        $configuration = new ThemeAreaConfiguration(new RegisteredSidebarBlockTypes([new AreaTestBlockType(), new AreaLanguageTestBlockType()]));
+        $latest = static fn (string $digit, string $title): array => ['id' => str_repeat($digit, 32), 'type' => 'test.latest', 'settings' => ['title' => $title]];
+        $theme = $this->theme(areas: [
+            'sidebar' => ['label' => 'Sidebar', 'allowedBlocks' => ['test.widget', 'test.latest'], 'maxBlocks' => 4, 'defaults' => [$latest('1', 'Latest')]],
+        ], translations: ['fr' => ['Latest' => 'Les plus récents']]);
+        $saved = ['sidebar' => [$latest('1', 'Latest'), $latest('2', 'Latest'), $latest('3', 'My latest'), $this->placement('4', ['title' => 'Latest'])]];
+
+        $french = $configuration->switchLanguage($theme, $saved, 'en', 'fr');
+        self::assertSame(
+            ['Les plus récents', 'Derniers', 'My latest', 'Latest'],
+            array_column(array_column($french['sidebar'], 'settings'), 'title'),
+            'The theme wording wins in its own blocks, an added block follows its type, and written text or another type stays.',
+        );
+        self::assertSame($saved, $configuration->switchLanguage($theme, $french, 'fr', 'en'));
+    }
+
+    public function testSwitchingTheSiteLanguageRewritesSavedThemeTextInDraftsVariationsAndTheLiveSidebar(): void
+    {
+        $catalog = $this->createStub(ThemeCatalog::class);
+        $catalog->method('get')->willReturn($this->theme(translations: ['fr' => ['About this site' => 'À propos du site']]));
+        $manager = new ManageThemes(new DoctrineThemeSettingsRepository($this->em, $this->configuration), $catalog, $this->createStub(ThemePackages::class), $this->createStub(ThemeTemplateValidator::class), new LockFactory(new InMemoryStore()), $this->configuration);
+        $live = $manager->activate('evergreen', 0);
+        $draft = $manager->saveAreas('evergreen', ['sidebar' => [$this->placement('1', ['title' => 'About this site']), $this->placement('2', ['title' => 'Mine'])]], $live->version);
+        $variation = str_repeat('a', 32);
+        $saved = $manager->saveVariation('evergreen', $variation, 'Articles', [$this->placement('1', ['title' => 'About this site'])], $draft->version, 'sidebar');
+        self::assertSame('About this site', $saved->activeAreas['sidebar'][0]['settings']['title']);
+
+        $manager->followSiteLanguage(new SiteLanguageChanged('en', 'fr'));
+        $state = $manager->state();
+        self::assertSame($saved->version + 1, $state->version);
+        self::assertSame('À propos du site', $state->activeAreas['sidebar'][0]['settings']['title']);
+        self::assertSame(['À propos du site', 'Mine'], array_column(array_column($state->areasById['evergreen']['sidebar'], 'settings'), 'title'));
+        self::assertSame('À propos du site', $state->variationsById['evergreen'][$variation]['blocks'][0]['settings']['title']);
+
+        $manager->followSiteLanguage(new SiteLanguageChanged('fr', 'en'));
+        self::assertSame('About this site', $manager->state()->activeAreas['sidebar'][0]['settings']['title']);
+        $manager->followSiteLanguage(new SiteLanguageChanged('fr', 'en'));
+        self::assertSame($state->version + 1, $manager->state()->version, 'Nothing left to rewrite saves nothing.');
     }
 
     public function testStrictSubmissionsRejectUnknownAreasTypesDuplicateIdsLimitsAndSettings(): void
@@ -301,16 +392,58 @@ final class ThemeAreasTest extends KernelTestCase
         }
     }
 
-    private function theme(string $id = 'evergreen', ?array $areas = null): Theme
+    private function theme(string $id = 'evergreen', ?array $areas = null, array $translations = []): Theme
     {
         return new Theme($id, ucfirst($id), '1.0.0', '', '', true, 'test', '', [], [], ThemeDesign::defaults(), null, $areas ?? [
             'sidebar' => ['label' => 'Sidebar', 'allowedBlocks' => ['test.widget'], 'maxBlocks' => 3, 'defaults' => [$this->placement('1', ['title' => 'About this site'])]],
-        ]);
+        ], [] === $translations ? null : ['area' => 'sidebar', 'allowNone' => true, 'allowVariations' => true], translations: $translations);
     }
 
     private function placement(string $digit, array $settings = []): array
     {
         return ['id' => str_repeat($digit, 32), 'type' => 'test.widget', 'settings' => $settings];
+    }
+}
+
+final class AreaLanguageTestBlockType implements SidebarBlockType, SidebarLanguageDefaults
+{
+    public function name(): string
+    {
+        return 'test.latest';
+    }
+
+    public function label(): string
+    {
+        return 'Latest';
+    }
+
+    public function fields(): array
+    {
+        return ['title' => ['type' => 'text', 'label' => 'Title']];
+    }
+
+    public function defaults(): array
+    {
+        return $this->defaultsIn('en');
+    }
+
+    public function defaultsIn(string $language): array
+    {
+        return ['title' => 'fr' === $language ? 'Derniers' : 'Latest'];
+    }
+
+    public function normalize(array $settings): array
+    {
+        if ([] !== array_diff(array_keys($settings), ['title']) || !is_string($settings['title'] ?? '')) {
+            throw new ThemeInvalid('Invalid test block settings.');
+        }
+
+        return ['title' => trim($settings['title'] ?? $this->defaults()['title'])];
+    }
+
+    public function imageIds(array $settings): array
+    {
+        return [];
     }
 }
 
@@ -338,11 +471,12 @@ final class AreaTestBlockType implements SidebarBlockType
 
     public function normalize(array $settings): array
     {
-        if ([] !== array_diff(array_keys($settings), ['title', 'image']) || !is_string($settings['title'] ?? '') || !is_string($settings['image'] ?? '')) {
+        if ([] !== array_diff(array_keys($settings), ['title', 'image', 'lines']) || !is_string($settings['title'] ?? '') || !is_string($settings['image'] ?? '')
+            || mb_strlen(trim($settings['title'] ?? '')) > 80 || !array_is_list($settings['lines'] ?? []) || [] !== array_filter($settings['lines'] ?? [], static fn (mixed $line): bool => !is_string($line))) {
             throw new ThemeInvalid('Invalid test block settings.');
         }
 
-        return ['title' => trim($settings['title'] ?? ''), 'image' => $settings['image'] ?? ''];
+        return ['title' => trim($settings['title'] ?? ''), 'image' => $settings['image'] ?? ''] + (isset($settings['lines']) ? ['lines' => $settings['lines']] : []);
     }
 
     public function imageIds(array $settings): array

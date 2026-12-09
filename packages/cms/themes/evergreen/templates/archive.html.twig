@@ -7,6 +7,6 @@
     {{ slots.header }}
     <div class="theme-content-grid">
         <div class="theme-content-main">{{ slots.content }}</div>
-        {% if sidebar %}<aside class="theme-content-sidebar" aria-label="Main sidebar">{{ sidebar_content }}</aside>{% endif %}
+        {% if sidebar %}<aside class="theme-content-sidebar" aria-label="{{ 'Main sidebar'|trans }}">{{ sidebar_content }}</aside>{% endif %}
     </div>
 </section>

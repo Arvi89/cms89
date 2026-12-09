@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Content\Application;
 
+use App\Tests\Support\PublicTemplates;
 use Cms89\Cms\Content\Domain\Document;
 use Cms89\Cms\Media\Contracts\ExternalEmbed;
 use Cms89\Cms\Shared\Error\UserFacingError;
@@ -209,6 +210,7 @@ final class ComposerDocumentTest extends KernelTestCase
         $loader = new FilesystemLoader(dirname(__DIR__, 3).'/packages/cms/templates');
         $loader->addPath(dirname(__DIR__, 3).'/packages/cms/templates', 'cms');
         $twig = new Environment($loader, ['autoescape' => 'html', 'strict_variables' => true]);
+        PublicTemplates::register($twig);
         $twig->addFunction(new TwigFunction('document_context', static fn (array $document, array $context): array => $context));
         $twig->addFunction(new TwigFunction('document_gallery', static fn (array $attributes): array => $attributes));
         $twig->addFunction(new TwigFunction('composer_embed', static function (string $url): array {

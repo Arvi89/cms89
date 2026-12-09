@@ -1,5 +1,22 @@
 # Upgrading CMS89
 
+## Registration in Site settings, account pages in your theme (0.3.0)
+
+The **Registration** screen is gone from **Administration**. Opening or closing sign-ups is now the **Visitor accounts** card in **Site settings**, saved with the rest of the site settings. The choice itself is kept as it was.
+
+Sign in, Create an account, the password-reset and verification-email screens, **My account** and **My comments** now render inside the active theme instead of the workspace design, so a dark theme stays dark. A theme that styled them through `.member-area`, `.member-form` or `.sign-in-card` should move to the classes listed in [Account pages](themes/README.md#account-pages). These pages also follow the site's language now, form fields and error messages included, so a French site no longer shows them partly in English.
+
+1. In `config/packages/security.yaml`, delete the `access_control` line for `^/admin/settings/accounts`. The `^/admin/site` rule already protects Site settings.
+2. Run `php bin/console assets:install` and clear the cache.
+
+## The public site in its own language (0.3.0)
+
+A site set to French in **Site settings** now shows French wherever visitors look: blog pages and post lists, pages, search, the comment section and its form, the contact form, dates, the image viewer, the account emails, the words the included themes write themselves and their ready-made sidebar and footer blocks. All of it lives in translation files, one per area, under `translations/`. English sites read as before, except that account emails now name the site instead of CMS89.
+
+1. A theme you made keeps its own words in English until you translate them: pass them through `|trans` and add a `translations/fr.json`, as described in [Translations](themes/README.md#translations). The same file translates the text of the blocks in its theme.json areas.
+2. A class of yours that implements `SiteIdentityProvider` adds `language(): string`, returning the site's language without building the whole identity.
+3. Run `php bin/console assets:install` and clear the cache.
+
 ## One protection for every public form (0.3.0)
 
 Comments, account sign-up, password reset and verification email requests, and the contact and classifieds forms now share one protection. Each gets a hidden anti-spam field, and the CAPTCHA plugin, when enabled, checks all of them instead of comments only. Sign-in is never checked.

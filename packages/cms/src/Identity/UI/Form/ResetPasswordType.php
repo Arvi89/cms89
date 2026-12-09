@@ -9,6 +9,7 @@ use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final class ResetPasswordType extends AbstractType
@@ -24,5 +25,11 @@ final class ResetPasswordType extends AbstractType
                 'second_options' => ['label' => 'Confirm password'],
                 'constraints' => [new Assert\NotBlank()],
             ]);
+    }
+
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        // Labels and help texts are in the site's language: the page runs #[InSiteLanguage].
+        $resolver->setDefault('translation_domain', 'site_member');
     }
 }

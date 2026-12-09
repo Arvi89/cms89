@@ -1,0 +1,40 @@
+# The comment section under posts. The keys are the English text, so an English site needs no file.
+Join the conversation: Participer à la discussion
+Comments: Commentaires
+Your comments awaiting approval: Vos commentaires en attente de validation
+Only you can see these comments. They will appear publicly after approval.: Vous seul voyez ces commentaires. Ils seront publiés après validation.
+Awaiting approval: En attente de validation
+'Showing your %count% most recent pending comments on this post.': 'Voici vos %count% derniers commentaires en attente sur cet article.'
+View all your comments: Voir tous vos commentaires
+No published comments yet.: Aucun commentaire publié pour l’instant.
+Comment pages: Pages de commentaires
+← Earlier comments: ← Commentaires précédents
+'Page %page% of %pages%': 'Page %page% sur %pages%'
+More comments →: Commentaires suivants →
+Leave a comment: Laisser un commentaire
+Your comment could not be submitted.: Votre commentaire n’a pas pu être envoyé.
+Submit comment: Envoyer le commentaire
+Have something to add?: Vous avez quelque chose à ajouter ?
+Sign in to comment: Se connecter pour commenter
+
+# The form
+Commenting as: Vous commentez en tant que
+Your unique account username is shown with your comment. Change it in My account. Your email stays private.: Votre nom d’utilisateur s’affiche avec votre commentaire. Vous pouvez le modifier dans Mon espace. Votre adresse e-mail reste privée.
+Your comment: Votre commentaire
+Plain text, up to 5,000 characters. Comments appear after administrator approval.: Texte simple, 5 000 caractères maximum. Les commentaires sont publiés après validation par un administrateur.
+Plain text, up to 5,000 characters. Comments appear immediately and may be moderated.: Texte simple, 5 000 caractères maximum. Les commentaires sont publiés immédiatement et peuvent être modérés.
+Add to the conversation…: Ajoutez votre contribution…
+
+# Confirmations and refusals
+Your comment was submitted.: Votre commentaire a été envoyé.
+Your comment was submitted and is waiting for administrator approval.: Votre commentaire a été envoyé et attend la validation d’un administrateur.
+'This comment has already been received. You do not need to send it again. Repeating it is blocked for %wait%.': 'Ce commentaire a déjà été reçu, inutile de le renvoyer. Il ne pourra pas être répété pendant %wait%.'
+'Too many comments have been submitted from this network. Please try again in %wait%.': 'Trop de commentaires ont été envoyés depuis ce réseau. Réessayez dans %wait%.'
+'Another comment from your account is still being submitted. Please try again in %wait%.': 'Un autre commentaire de votre compte est en cours d’envoi. Réessayez dans %wait%.'
+'You are commenting too quickly. Please try again in %wait%.': 'Vous commentez trop vite. Réessayez dans %wait%.'
+'%count% hour|%count% hours': '%count% heure|%count% heures'
+'%count% minute|%count% minutes': '%count% minute|%count% minutes'
+'%count% second|%count% seconds': '%count% seconde|%count% secondes'
+Use a public name between 1 and 80 characters.: Utilisez un nom public de 1 à 80 caractères.
+Use a comment between 1 and 5,000 characters.: Écrivez un commentaire de 1 à 5 000 caractères.
+Invalid comment identity.: Ce commentaire est introuvable.

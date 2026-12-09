@@ -6,11 +6,13 @@ namespace Cms89\Cms\Blog\UI\Http;
 
 use Cms89\Cms\Blog\Application\BlogDiscovery;
 use Cms89\Cms\Blog\Contracts\BlogRoutes;
+use Cms89\Cms\Site\Contracts\InSiteLanguage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 
+#[InSiteLanguage]
 final class PostSearchController extends AbstractController
 {
     #[Route('/{blog}/search/results', name: 'blog_search', methods: ['GET'], requirements: [BlogRoutes::PARAMETER => BlogRoutes::ADDRESS], condition: BlogRoutes::CONDITION, priority: BlogRoutes::PRIORITY)]

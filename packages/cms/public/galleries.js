@@ -2,6 +2,30 @@
     let lightbox;
     let active;
     let previousOverflow = '';
+    // The page writes each gallery's words in the site's language; these are the English ones.
+    const englishLabels = {
+        viewer: 'Image viewer',
+        close: 'Close ×',
+        closeLabel: 'Close image viewer',
+        previous: '← Previous',
+        previousImage: 'Previous image',
+        next: 'Next →',
+        nextImage: 'Next image',
+        position: 'Image %index% of %total%',
+        slideshow: 'Image slideshow',
+        previousSlide: 'Previous slide',
+        nextSlide: 'Next slide',
+    };
+    function labelsOf(gallery) {
+        try {
+            return { ...englishLabels, ...JSON.parse(gallery.dataset.galleryLabels || '{}') };
+        } catch {
+            return englishLabels;
+        }
+    }
+    function position(labels, index, total) {
+        return labels.position.replace('%index%', String(index)).replace('%total%', String(total));
+    }
     function button(text, label, action) {
         const element = document.createElement('button');
         element.type = 'button';
@@ -28,15 +52,15 @@
             link,
         };
     }
-    function createLightbox() {
+    function createLightbox(labels) {
         const dialog = document.createElement('dialog');
         dialog.className = 'gallery-lightbox';
-        dialog.setAttribute('aria-label', 'Image viewer');
+        dialog.setAttribute('aria-label', labels.viewer);
         const header = document.createElement('div');
         header.className = 'gallery-lightbox-header';
         const title = document.createElement('strong');
         title.setAttribute('aria-live', 'polite');
-        const close = button('Close ×', 'Close image viewer', () => dialog.close());
+        const close = button(labels.close, labels.closeLabel, () => dialog.close());
         const image = document.createElement('img');
         image.className = 'gallery-lightbox-image';
         image.decoding = 'async';
@@ -44,8 +68,8 @@
         caption.className = 'gallery-lightbox-caption';
         const controls = document.createElement('div');
         controls.className = 'gallery-controls';
-        const previous = button('← Previous', 'Previous image', () => showLightbox(active.index - 1));
-        const next = button('Next →', 'Next image', () => showLightbox(active.index + 1));
+        const previous = button(labels.previous, labels.previousImage, () => showLightbox(active.index - 1));
+        const next = button(labels.next, labels.nextImage, () => showLightbox(active.index + 1));
         header.append(title, close);
         controls.append(previous, next);
         dialog.append(header, image, caption, controls);
@@ -84,7 +108,7 @@
             if (trigger?.isConnected) trigger.focus();
         });
         document.body.append(dialog);
-        return { dialog, title, close, image, caption, previous, next };
+        return { dialog, title, close, image, caption, previous, next, labels };
     }
     function showLightbox(index) {
         if (!active || !lightbox) return;
@@ -94,12 +118,12 @@
         lightbox.image.alt = data.alt;
         lightbox.caption.textContent = data.caption;
         lightbox.caption.hidden = !data.caption;
-        lightbox.title.textContent = 'Image ' + (active.index + 1) + ' of ' + active.images.length;
+        lightbox.title.textContent = position(lightbox.labels, active.index + 1, active.images.length);
         lightbox.previous.disabled = active.images.length < 2;
         lightbox.next.disabled = active.images.length < 2;
     }
-    function openLightbox(images, index, trigger) {
-        lightbox ||= createLightbox();
+    function openLightbox(images, index, trigger, labels) {
+        lightbox ||= createLightbox(labels);
         active = { images, index, trigger };
         previousOverflow = document.documentElement.style.overflow;
         showLightbox(index);
@@ -113,6 +137,7 @@
         const items = Array.from(gallery.querySelectorAll('.gallery-items>.gallery-item'));
         if (!items.length) continue;
         const images = items.map(imageData);
+        const labels = labelsOf(gallery);
         if (
             gallery.dataset.galleryLightbox !== 'false' &&
             typeof HTMLDialogElement !== 'undefined' &&
@@ -123,7 +148,7 @@
                 data.link.addEventListener('click', (event) => {
                     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                     event.preventDefault();
-                    openLightbox(images, index, data.link);
+                    openLightbox(images, index, data.link, labels);
                 }),
             );
         }
@@ -131,7 +156,7 @@
         gallery.classList.add('is-gallery-slideshow');
         gallery.setAttribute('role', 'region');
         gallery.setAttribute('aria-roledescription', 'carousel');
-        gallery.setAttribute('aria-label', 'Image slideshow');
+        gallery.setAttribute('aria-label', labels.slideshow);
         let current = 0;
         const controls = document.createElement('div');
         controls.className = 'gallery-controls';
@@ -144,11 +169,11 @@
             items.forEach((item, position) => {
                 item.hidden = position !== current;
             });
-            count.textContent = 'Image ' + (current + 1) + ' of ' + items.length;
+            count.textContent = position(labels, current + 1, items.length);
             if (focusInSlide) items[current].querySelector('a')?.focus({ preventScroll: true });
         }
-        const previous = button('←', 'Previous slide', () => show(current - 1));
-        const next = button('→', 'Next slide', () => show(current + 1));
+        const previous = button('←', labels.previousSlide, () => show(current - 1));
+        const next = button('→', labels.nextSlide, () => show(current + 1));
         controls.append(previous, count, next);
         gallery.append(controls);
         show(0);

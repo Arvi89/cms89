@@ -114,7 +114,7 @@ final class PublicThemeTest extends WebTestCase
         self::assertSelectorExists('meta[property="og:type"][content="article"]');
     }
 
-    public function testPostEditorPreviewUsesTheActivePostTemplateAndAuthenticationLayoutStaysCore(): void
+    public function testPostEditorPreviewUsesTheActivePostTemplateAndSignInUsesTheThemeLayout(): void
     {
         $theme = $this->installTheme();
         $manager = self::getContainer()->get(ThemeManager::class);
@@ -122,8 +122,8 @@ final class PublicThemeTest extends WebTestCase
         (self::getContainer()->get(CreateAdministrator::class))('admin@example.test', 'test-password-123');
         $this->browser->request('GET', '/login');
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('body[data-theme]');
-        self::assertSelectorExists('link[href*="cms.css"]');
+        self::assertSelectorExists('body[data-theme="'.$theme.'"] .account-panel form.account-form');
+        self::assertSelectorNotExists('link[href*="/cms.css"]');
         $this->browser->submitForm('Sign in', ['_username' => 'admin@example.test', '_password' => 'test-password-123']);
         $crawler = $this->browser->request('GET', '/admin/editor/posts/new');
         $config = json_decode($crawler->filter('[data-editor-config]')->attr('data-editor-config'), true, flags: JSON_THROW_ON_ERROR);

@@ -252,7 +252,7 @@ to prevent overlapping admins from removing each other's final access.
 
 Existing account roles and activation state are preserved during upgrade.
 Administrators can create accounts with an initial password, and optionally open
-verified registration in **Registration**. Password reset is available;
+verified registration in **Site settings**. Password reset is available;
 invitation emails and finer permissions remain future features. The default lock store is local to this single-host app;
 configure a shared Symfony Lock store before deploying multiple application hosts.
 
@@ -337,8 +337,8 @@ existing accounts a unique, email-free handle. Choose a preferred username in
 **My account**. Changing it follows the existing profile-save behavior: current
 sessions and remembered logins are invalidated, so sign in again afterward.
 
-Administrators can open public registration in **Registration**. It starts
-closed. Public signups always receive the User role and must verify their email
+Administrators can open public registration in **Site settings → Visitor accounts**.
+It starts closed. Public signups always receive the User role and must verify their email
 before signing in or commenting. Existing accounts remain verified on upgrade.
 The public account area supports usernames, names, password changes and a private,
 paginated **My comments** history with moderation status.
@@ -443,9 +443,20 @@ the shared rich editor and saved patterns. Preview first, then publish sidebar
 changes directly from the workspace; unrelated design and footer drafts remain
 private. Use **Apply saved design** for broader changes to the live theme.
 
+The blocks a theme puts in place, and the text a new block starts with, are in
+the site's public language. When you switch the language in **Site settings**,
+ready-made text still worded as it came, whether the theme placed the block or
+you added it, moves to the new language, in drafts, variations and live sidebars
+alike; text you wrote yourself stays as you wrote it, even if it happens to be in
+the other language.
+
 PHP modules register types through SidebarBlockType and SidebarBlockRenderer,
-without coupling theme packages to module internals. See themes/README.md and
-themes/theme.schema.json for the manifest and extension contracts.
+without coupling theme packages to module internals. A type's `defaults()`
+should return its ready-made text in the site's language; `SiteIdentityProvider::language()`
+gives it cheaply. A type that also implements `SidebarLanguageDefaults` gives that
+text in any language through `defaultsIn()`, so its blocks follow a later switch.
+See themes/README.md
+and themes/theme.schema.json for the manifest and extension contracts.
 
 ## Explore different designs
 
@@ -528,6 +539,13 @@ without changing navigation or theme settings; switching themes retains it.
 A page/post sharing image, or a post's featured image, takes precedence over the
 site fallback. Selected site images become public until their last live use is
 removed. The admin product name remains CMS89.
+
+The same screen sets the **Public website language**, English or French. Every
+page visitors see follows it: navigation, blog pages, post lists, search, the
+comment section and its form, account pages and emails, dates and the included
+themes' own words. The workspace stays in English. The wording lives in
+translation files under packages/cms/translations (and translations/ in each
+theme), so changing the language changes the whole public site at once.
 
 **Search the site** is available as a navigation destination and a theme-area
 block. It searches published page/post snapshots together; filters narrow results

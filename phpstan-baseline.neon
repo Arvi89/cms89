@@ -2599,12 +2599,6 @@ parameters:
 			path: packages/cms/src/Identity/UI/Form/AccountEmailType.php
 
 		-
-			message: '#^Class Cms89\\Cms\\Identity\\UI\\Form\\AccountSettingsType extends generic class Symfony\\Component\\Form\\AbstractType but does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: packages/cms/src/Identity/UI/Form/AccountSettingsType.php
-
-		-
 			message: '#^Class Cms89\\Cms\\Identity\\UI\\Form\\ProfileType extends generic class Symfony\\Component\\Form\\AbstractType but does not specify its types\: TData$#'
 			identifier: missingType.generics
 			count: 1

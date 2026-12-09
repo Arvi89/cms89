@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Window } from 'happy-dom';
 const source = readFileSync(new URL('../../packages/cms/public/galleries.js', import.meta.url), 'utf8');
-function session(t, layout = 'grid', lightbox = true) {
+function session(t, layout = 'grid', lightbox = true, labels = null) {
     const window = new Window({ url: 'https://cms.test/gallery' });
     const document = window.document;
     window.HTMLDialogElement.prototype.showModal = function () {
@@ -18,7 +18,9 @@ function session(t, layout = 'grid', lightbox = true) {
         layout +
         '" data-gallery-lightbox="' +
         lightbox +
-        '"><div class="gallery-items">' +
+        '"' +
+        (labels ? " data-gallery-labels='" + JSON.stringify(labels) + "'" : '') +
+        '><div class="gallery-items">' +
         ['First', 'Second', 'Third']
             .map(
                 (name, index) =>
@@ -90,4 +92,27 @@ test('grid links keep their ordinary behavior when lightbox is disabled or a mod
     gallery.querySelector('a').dispatchEvent(modified);
     assert.equal(modified.defaultPrevented, false);
     assert.equal(document.querySelector('.gallery-lightbox'), null);
+});
+test('galleries use the words the page gives them, in the site language', (t) => {
+    const labels = {
+        viewer: 'Visionneuse d’images',
+        closeLabel: 'Fermer la visionneuse',
+        position: 'Image %index% sur %total%',
+        slideshow: 'Diaporama',
+        nextSlide: 'Diapositive suivante',
+    };
+    const slideshow = session(t, 'slideshow', true, labels);
+    assert.equal(slideshow.gallery.getAttribute('aria-label'), 'Diaporama');
+    slideshow.gallery.querySelector('[aria-label="Diapositive suivante"]').click();
+    assert.equal(slideshow.gallery.querySelector('[aria-live]').textContent, 'Image 2 sur 3');
+    assert.ok(
+        slideshow.gallery.querySelector('[aria-label="Previous slide"]'),
+        'Words the page leaves out stay in English.',
+    );
+    const grid = session(t, 'grid', true, labels);
+    grid.gallery.querySelector('a').click();
+    const dialog = grid.document.querySelector('.gallery-lightbox');
+    assert.equal(dialog.getAttribute('aria-label'), 'Visionneuse d’images');
+    assert.ok(dialog.querySelector('[aria-label="Fermer la visionneuse"]'));
+    assert.equal(dialog.querySelector('strong').textContent, 'Image 1 sur 3');
 });

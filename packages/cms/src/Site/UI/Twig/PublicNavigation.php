@@ -55,6 +55,13 @@ final readonly class PublicNavigation
         return $this->identityProvider->get();
     }
 
+    /** The public website's language, 'en' or 'fr', without building the whole identity: for text inside loops and macros. */
+    #[AsTwigFunction('site_language')]
+    public function language(): string
+    {
+        return $this->identityProvider->language();
+    }
+
     private function markActive(array $items, string $current, array $locations): array
     {
         foreach ($items as &$item) {

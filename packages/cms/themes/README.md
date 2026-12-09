@@ -23,7 +23,7 @@ Preview is Admin-only, request-local and
 private/no-store; forms and embedded scripts are disabled.
 
 Switching themes preserves content, menus, design preferences and sidebar arrangements for each theme.
-The administration, login and account screens retain their independent layout.
+The administration screens keep their own layout; sign-in, sign-up and the visitor account pages use the theme (see [Account pages](#account-pages)).
 Only administrators can install/customize/apply/remove themes. Removing an
 uploaded theme deletes its files; removing an included theme only hides it from
 Appearance (it comes back with every CMS89 update otherwise), and **Add back**
@@ -71,6 +71,7 @@ my-theme/
   assets/theme.css
   assets/logo.png
   assets/heading.woff2
+  translations/fr.json
   README.md
 ~~~
 
@@ -209,7 +210,7 @@ images before reading their properties. A theme chooses how to present these val
 the provided brand/footer fragments already include the chosen logo/contact links.
 Site settings apply directly; changing themes retains the identity.
  publishedAt dates are ISO8601 strings;
-publishedDate is formatted for display. Category/tag data are lists of
+publishedDate is formatted for display in the site's language. Category/tag data are lists of
 {name,slug,url}. The legacy post.topicsPosition data field remains the constant
 after-content for compatibility and does not control layout.
 
@@ -228,7 +229,7 @@ expose drafts or change filtering, ordering or pagination.
 ~~~twig
 {% set category = post.categories|default([])|first %}
 {% if category %}<a href="{{ category.url }}">{{ category.name }}</a>{% endif %}
-{% if post.readingMinutes|default(null) %}<span>{{ post.readingMinutes }} min read</span>{% endif %}
+{% if post.readingMinutes|default(null) %}<span>{{ '%minutes% min read'|trans({'%minutes%': post.readingMinutes}) }}</span>{% endif %}
 ~~~
 
 feed.cardLayout is theme (inherit the design) or equal (keep cards equal for this
@@ -318,6 +319,52 @@ CSS relative URLs work beside stylesheets. Packages live outside the web root.
 Fingerprinted URLs serve approved assets with correct MIME/no-sniff and immutable
 caching; templates/manifests are not downloadable.
 
+## Translations
+
+A site speaks English or French, chosen in **Site settings**. Everything the core
+renders, fragments included, already follows that choice. For the words a theme
+writes itself, write them in English and pass them through the trans filter:
+
+~~~twig
+<a href="{{ site.homeUrl }}search/results">{{ 'Search'|trans }}</a>
+<a href="{{ post.url }}" aria-label="{{ 'Read %title%'|trans({'%title%': post.title}) }}">{{ 'Read more'|trans }}</a>
+~~~
+
+Then add one file per language other than English under translations/, named
+after its two-letter code, that maps the English text to its translation:
+
+~~~json
+{
+    "Search": "Rechercher",
+    "Read %title%": "Lire « %title% »",
+    "Read more": "Lire la suite"
+}
+~~~
+
+Text without a translation in the site's language stays in English, so an
+English site needs no file, and translations/en.json is refused. Placeholders
+such as %title% are replaced by the values you pass, and the result is escaped
+like any other text; a slot passed as a value keeps its HTML. A file holds at
+most 500 texts of up to 500 characters each.
+
+A text setting whose default you wrote in theme.json can follow the language the
+same way: print it through the filter and give its default an entry.
+
+~~~twig
+{% if settings.sidebarHeading|trim %}<h2>{{ settings.sidebarHeading|trans }}</h2>{% endif %}
+~~~
+
+Until the administrator types their own heading, it shows your default in the
+site's language; their own text has no entry, so it shows as typed.
+
+The same files translate the ready-made blocks in your theme.json areas: a
+title, placeholder or paragraph that has an entry is put in place in the site's
+language. When an administrator later switches the site's language, every saved
+block that came from your theme (same ID and type) has the text still worded as
+you wrote it, in the old language, moved to the new one, wherever it now sits in
+the block. Text the administrator wrote stays exactly as written. A translation
+longer than the block allows is not used.
+
 ## Validation, packaging and deployment
 
 ~~~sh
@@ -346,8 +393,9 @@ Removing an inactive uploaded theme clears that theme's preferences; content
 remains. Bump package versions when publishing changed templates/settings.
 
 ZIP limits:5MiB compressed,16MiB expanded,100files,2MiB/file,64KiB/template.
-Supported files: UTF8 manifest/Twig/CSS/README/license text, real PNG/JPEG/WebP/
-AVIF images (up to10000px/side), WOFF2. Paths must be portable relative ASCII.
+Supported files: UTF8 manifest/Twig/CSS/README/license text, JSON translations
+under translations/, real PNG/JPEG/WebP/AVIF images (up to10000px/side), WOFF2.
+Paths must be portable relative ASCII.
 Traversal, hidden paths, symlinks, special/encrypted files, case collisions,
 excessive compression and unsupported PHP/JS/SVG/HTML files are rejected.
 
@@ -650,6 +698,20 @@ Shared controls follow the local theme palette through `--control-bg`,
 Set these tokens on the theme shell or a region with a distinct palette, rather
 than resetting every input. Declare the region's `color-scheme` when it changes
 between light and dark so native popups and date controls match too.
+
+## Account pages
+
+Sign in, Create an account, the password-reset and verification-email screens,
+**My account** and **My comments** render inside the layout's content slot. Their
+core styles read the theme's palette: `--ink`, `--muted`, `--line`, `--white` for
+card surfaces, `--sage` for hover, `--danger` for field errors, the `--control-*`
+tokens above, and `--account-radius` for card corners (it falls back to
+`--control-radius`). A dark theme needs nothing else.
+
+To restyle them, target `.account-panel` (the single card on sign-in and similar
+screens), `.account-page` (My account and My comments), `.account-form`,
+`.account-actions`, `.account-links`, `.account-shortcuts` and `.account-comment`.
+The core rules sit in `:where()`, so any ordinary theme selector wins.
 
 ## File and video document blocks
 
