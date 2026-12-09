@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Identity\UI\Http;
 
+use App\Tests\Support\TestNetwork;
 use Cms89\Cms\Blog\Contracts\PostEditor;
 use Cms89\Cms\Comments\Application\SubmitComment;
 use Cms89\Cms\Identity\Application\ManageUsers;
@@ -31,7 +32,7 @@ final class MemberAccountTest extends WebTestCase
         $this->previousUrl = $_SERVER['DATABASE_URL'] ?? null;
         $_SERVER['DATABASE_URL'] = $_ENV['DATABASE_URL'] = 'sqlite:///'.$database;
         $this->browser = self::createClient();
-        $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8::'.bin2hex(random_bytes(2)));
+        $this->browser->setServerParameter('REMOTE_ADDR', TestNetwork::address());
         $em = self::getContainer()->get(EntityManagerInterface::class);
         self::assertSame($database, $em->getConnection()->getParams()['path']);
         (new SchemaTool($em))->createSchema($em->getMetadataFactory()->getAllMetadata());
@@ -211,6 +212,22 @@ final class MemberAccountTest extends WebTestCase
             self::assertResponseStatusCodeSame($attempt < 3 ? 200 : 429);
         }
         self::assertEmailCount(0);
+    }
+
+    public function testResetRequestsForOneAddressAreLimitedAcrossAnIpv6Slash64(): void
+    {
+        $network = TestNetwork::prefix();
+        for ($attempt = 1; $attempt <= 4; ++$attempt) {
+            // A new source address for every request, all in one /64.
+            $this->browser->setServerParameter('REMOTE_ADDR', $network.$attempt);
+            $this->browser->request('GET', '/forgot-password');
+            $this->browser->submitForm('Send reset link', ['account_email[email]' => 'missing@example.test']);
+            self::assertResponseStatusCodeSame($attempt <= 3 ? 200 : 429);
+        }
+        $this->browser->setServerParameter('REMOTE_ADDR', TestNetwork::address());
+        $this->browser->request('GET', '/forgot-password');
+        $this->browser->submitForm('Send reset link', ['account_email[email]' => 'missing@example.test']);
+        self::assertResponseStatusCodeSame(200);
     }
 
     public function testCommentHistoryIsPrivatePaginatedAndUsesPublishedPostTitles(): void

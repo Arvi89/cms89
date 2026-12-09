@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Identity\UI\Http;
 
 use App\Tests\Support\TestDatabase;
+use App\Tests\Support\TestNetwork;
 use Cms89\Cms\Identity\Application\ManageUsers;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -21,7 +22,7 @@ final class RememberMeTest extends WebTestCase
     {
         $this->browser = self::createClient();
         $this->browser->setServerParameter('HTTPS', 'on');
-        $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8::'.bin2hex(random_bytes(2)));
+        $this->browser->setServerParameter('REMOTE_ADDR', TestNetwork::address());
         TestDatabase::reset(self::getContainer()->get(EntityManagerInterface::class));
         $users = self::getContainer()->get(ManageUsers::class);
         $users->create('admin@example.test', 'test-password-123', 'admin');

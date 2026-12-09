@@ -28,13 +28,15 @@ final readonly class CommentSubmissionProtection
     /**
      * The callback saves the comment. It runs only after every core check passed.
      *
+     * @param string                  $network the sender's network, from ClientNetwork::of(), so that one IPv6 host
+     *                                         cannot get a new network quota from each address in its /64
      * @param callable(): CommentView $submit
      */
     public function submit(
         string $authorId,
         string $postId,
         string $body,
-        ?string $clientIp,
+        string $network,
         callable $submit,
     ): CommentView {
         // Serialize the duplicate/cooldown query and save across requests. A
@@ -46,15 +48,14 @@ final readonly class CommentSubmissionProtection
         try {
             $settings = $this->settings->get();
             $rejection = null;
+            // The limiter state keeps its key, so the network is stored only as a keyed hash.
+            $networkKey = hash_hmac('sha256', $network, $this->secret);
             $quotas = [
                 ['account.minute', $authorId, $settings->minuteLimit, '1 minute', 'account'],
                 ['account.hour', $authorId, $settings->hourlyLimit, '1 hour', 'account'],
+                ['network.minute', $networkKey, $settings->ipMinuteLimit, '1 minute', 'network'],
+                ['network.hour', $networkKey, $settings->ipHourlyLimit, '1 hour', 'network'],
             ];
-            if (null !== $clientIp && '' !== $clientIp) {
-                $network = hash_hmac('sha256', $clientIp, $this->secret);
-                $quotas[] = ['network.minute', $network, $settings->ipMinuteLimit, '1 minute', 'network'];
-                $quotas[] = ['network.hour', $network, $settings->ipHourlyLimit, '1 hour', 'network'];
-            }
             foreach ($quotas as [$name, $key, $limit, $interval, $reason]) {
                 // A changed quota starts a new policy window; approval-only
                 // setting changes do not reset any comment rate budget.
