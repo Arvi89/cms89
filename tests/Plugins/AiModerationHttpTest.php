@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugins;
 
 use App\Tests\Support\ConfiguresAi;
+use App\Tests\Support\TestNetwork;
 use App\Tests\Support\UsesIsolatedAiDatabase;
 use Cms89\AiModeration\Application\AssessmentResult;
 use Cms89\AiModeration\Application\CommentClassifier;
@@ -34,7 +35,7 @@ final class AiModerationHttpTest extends WebTestCase
         $this->useIsolatedAiDatabase();
         $this->browser = self::createClient();
         $this->browser->disableReboot();
-        $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8::'.bin2hex(random_bytes(2)));
+        $this->browser->setServerParameter('REMOTE_ADDR', TestNetwork::address());
         $this->createIsolatedAiSchema(self::getContainer()->get(EntityManagerInterface::class));
         $this->useAiFixtures();
         $classifier = $this->createStub(CommentClassifier::class);

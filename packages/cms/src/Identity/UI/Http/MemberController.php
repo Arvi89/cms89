@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cms89\Cms\Identity\UI\Http;
 
+use Cms89\Cms\Forms\Contracts\ClientNetwork;
 use Cms89\Cms\Identity\Application\LocalReturnPath;
 use Cms89\Cms\Identity\Application\MemberAccounts;
 use Cms89\Cms\Identity\Application\RegistrationSettings;
@@ -53,7 +54,7 @@ final class MemberController extends AbstractController
         $status = $form->isSubmitted() ? 422 : 200;
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
-            if (!$limiter->create($request->getClientIp() ?? 'unknown')->consume()->isAccepted()) {
+            if (!$limiter->create(ClientNetwork::of($request))->consume()->isAccepted()) {
                 $form->addError($this->refusal('Too many attempts. Please wait a while before trying again.'));
                 $status = 429;
             } else {
@@ -177,8 +178,9 @@ final class MemberController extends AbstractController
         $status = $form->isSubmitted() ? 422 : 200;
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
-            $key = hash('sha256', strtolower(trim($data['email']))).'|'.($request->getClientIp() ?? 'unknown');
-            if (!$ipLimiter->create($request->getClientIp() ?? 'unknown')->consume()->isAccepted() || !$limiter->create($key)->consume()->isAccepted()) {
+            $network = ClientNetwork::of($request);
+            $key = hash('sha256', strtolower(trim($data['email']))).'|'.$network;
+            if (!$ipLimiter->create($network)->consume()->isAccepted() || !$limiter->create($key)->consume()->isAccepted()) {
                 $form->addError($this->refusal('Too many attempts. Please wait a while before trying again.'));
                 $status = 429;
             } else {

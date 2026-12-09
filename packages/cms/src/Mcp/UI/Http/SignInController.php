@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cms89\Cms\Mcp\UI\Http;
 
+use Cms89\Cms\Forms\Contracts\ClientNetwork;
 use Cms89\Cms\Identity\Contracts\CurrentIdentity;
 use Cms89\Cms\Identity\Contracts\IntegrationAccounts;
 use Cms89\Cms\Mcp\Application\SignIn;
@@ -71,8 +72,8 @@ final class SignInController extends AbstractController
         #[Target('mcp_client_registration.limiter')] RateLimiterFactoryInterface $limiter,
         #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] ClientRegistration $registration,
     ): JsonResponse {
-        if (!$limiter->create($request->getClientIp() ?? 'unknown')->consume()->isAccepted()) {
-            return new JsonResponse(['error' => 'invalid_client_metadata', 'error_description' => 'Too many apps registered from this address. Try again later.'], 429, self::NO_STORE);
+        if (!$limiter->create(ClientNetwork::of($request))->consume()->isAccepted()) {
+            return new JsonResponse(['error' => 'invalid_client_metadata', 'error_description' => 'Too many apps registered from this network. Try again later.'], 429, self::NO_STORE);
         }
         try {
             $client = $signIn->register($registration->clientName, $registration->redirectUris);

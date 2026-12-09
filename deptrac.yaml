@@ -314,7 +314,7 @@ deptrac:
         McpDomain: [SharedErrors]
         McpApplication: [McpContracts, McpDomain, IdentityContracts, ContentContracts, BlogContracts, Symfony, SymfonyValidatorString, SharedErrors]
         McpInfrastructure: [McpDomain, McpApplication, IdentityContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, SharedErrors]
-        McpUI: [McpApplication, McpDomain, SiteContracts, ContentContracts, BlogContracts, MediaContracts, ThemesContracts, PatternsContracts, PublishingContracts, IdentityContracts, Symfony, SymfonyValidatorString, McpSdk, SharedErrors]
+        McpUI: [McpApplication, McpDomain, FormsContracts, SiteContracts, ContentContracts, BlogContracts, MediaContracts, ThemesContracts, PatternsContracts, PublishingContracts, IdentityContracts, Symfony, SymfonyValidatorString, McpSdk, SharedErrors]
         BackupsContracts: [Symfony, SymfonyValidatorString, SharedErrors]
         BackupsApplication: [BackupsContracts, Symfony, SymfonyValidatorString, PsrLog, SharedErrors]
         BackupsInfrastructure: [BackupsContracts, BackupsApplication, Symfony, SymfonyValidatorString, Doctrine, DoctrineCollections, SharedErrors]
@@ -357,7 +357,7 @@ deptrac:
         IdentityDomain: [SharedErrors]
         IdentityApplication: [IdentityContracts, IdentityDomain, Symfony, SymfonyValidatorString, SharedErrors]
         IdentityInfrastructure: [IdentityContracts, IdentityDomain, IdentityApplication, SiteContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, PsrLog, SharedErrors]
-        IdentityUI: [IdentityApplication, IdentityContracts, SiteContracts, Symfony, SymfonyValidatorString, Twig, SharedErrors]
+        IdentityUI: [IdentityApplication, IdentityContracts, FormsContracts, SiteContracts, Symfony, SymfonyValidatorString, Twig, SharedErrors]
         MediaContracts: [SharedErrors]
         MediaDomain: [MediaContracts, SharedErrors]
         MediaApplication: [MediaContracts, MediaDomain, Symfony, SymfonyValidatorString, SharedErrors]
@@ -379,8 +379,9 @@ deptrac:
         CommentsDomain: [SharedErrors]
         CommentsApplication: [CommentsDomain, CommentsContracts, BlogContracts, IdentityContracts, Symfony, SymfonyValidatorString, SharedErrors]
         CommentsInfrastructure: [CommentsDomain, CommentsApplication, CommentsContracts, AdminContracts, BlogContracts, IdentityContracts, Doctrine, DoctrineCollections, Symfony, SymfonyValidatorString, PsrLog, SharedErrors]
-        CommentsUI: [SharedHttp, Twig, CommentsApplication, CommentsContracts, BlogContracts, IdentityContracts, SiteContracts, Symfony, SymfonyValidatorString, SharedErrors]
+        CommentsUI: [SharedHttp, Twig, CommentsApplication, CommentsContracts, BlogContracts, FormsContracts, IdentityContracts, SiteContracts, Symfony, SymfonyValidatorString, SharedErrors]
         # Public forms: protections build Symfony Form fields, and the CMS adds them to every form marked public.
+        # ClientNetwork keys per-visitor rate limits, for public forms and other anonymous requests alike.
         FormsContracts: [Symfony, SharedErrors]
         FormsUI: [FormsContracts, SiteContracts, Symfony, SharedErrors]
 

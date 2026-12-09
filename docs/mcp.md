@@ -63,8 +63,8 @@ CMS89 follows the MCP authorization specification (OAuth 2.1):
 - Apps register at `/oauth/register` (dynamic client registration, RFC 7591) as
   public clients. Redirect URIs must use HTTPS, a loopback address over HTTP
   (any port matches, RFC 8252), or the app's own URL scheme. Registrations are
-  rate-limited per address, and ones nobody signed in through are removed after
-  a day.
+  rate-limited per network (an IPv4 address or an IPv6 /64), and ones nobody
+  signed in through are removed after a day.
 - `/oauth/authorize` requires PKCE with S256 and shows the editor the app's name
   and where it returns, since the name is chosen by the app. Problems found
   before the editor chooses Allow or Cancel are shown on the page: the site

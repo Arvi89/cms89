@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Editor\Functional;
 
 use App\Tests\Support\TestDatabase;
+use App\Tests\Support\TestNetwork;
 use Cms89\Cms\Blog\Contracts\PostEditor;
 use Cms89\Cms\Content\Application\ImageLibrary;
 use Cms89\Cms\Identity\Application\CreateAdministrator;
@@ -25,7 +26,7 @@ final class MediaTypesTest extends WebTestCase
     protected function setUp(): void
     {
         $this->browser = self::createClient();
-        $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8::'.bin2hex(random_bytes(2)));
+        $this->browser->setServerParameter('REMOTE_ADDR', TestNetwork::address());
         TestDatabase::reset(self::getContainer()->get(EntityManagerInterface::class));
         (self::getContainer()->get(CreateAdministrator::class))('admin@example.test', 'test-password-123');
         $this->browser->request('GET', '/login');

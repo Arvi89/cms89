@@ -367,6 +367,19 @@ To guard every public form, implement
   run before the forms' own limits, such as the comment rate limits and
   duplicate check, so they also see submissions those would refuse.
 
+Key a per-visitor rate limiter, in a protection or a plugin's own controller, by
+`Cms89\Cms\Forms\Contracts\ClientNetwork`, not by the client's IP address:
+
+~~~php
+$limit = $limiter->create(ClientNetwork::of($request))->consume();
+~~~
+
+It returns the IPv4 address Symfony resolves behind trusted proxies, or its
+IPv6 /64, since one IPv6 host usually holds a whole /64 and could otherwise get
+a fresh quota from each address in it. `ClientNetwork::ofAddress($ip)` does the
+same for an address you already have. Requests without a usable address share
+the `ClientNetwork::UNKNOWN` key.
+
 The optional CAPTCHA package is the working example. It passes the form's
 purpose as the Turnstile action, so a token solved on one form is refused by
 every other, limits failed verifications per network, and keeps what visitors

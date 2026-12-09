@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Ai;
 
 use App\Tests\Support\ConfiguresAi;
+use App\Tests\Support\TestNetwork;
 use App\Tests\Support\UsesIsolatedAiDatabase;
 use Cms89\Cms\Ai\Application\ConnectionTest;
 use Cms89\Cms\Ai\Contracts\AiSettings;
@@ -30,7 +31,7 @@ final class AiSettingsHttpTest extends WebTestCase
         $this->useIsolatedAiDatabase();
         $this->browser = self::createClient();
         $this->browser->disableReboot();
-        $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8::'.bin2hex(random_bytes(2)));
+        $this->browser->setServerParameter('REMOTE_ADDR', TestNetwork::address());
         $this->createIsolatedAiSchema(self::getContainer()->get(EntityManagerInterface::class));
         $this->useAiFixtures();
         $connection = $this->createStub(ConnectionTest::class);

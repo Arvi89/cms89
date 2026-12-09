@@ -21,6 +21,8 @@ A site set to French in **Site settings** now shows French wherever visitors loo
 
 Comments, account sign-up, password reset and verification email requests, and the contact and classifieds forms now share one protection. Each gets a hidden anti-spam field, and the CAPTCHA plugin, when enabled, checks all of them instead of comments only. Sign-in is never checked.
 
+Rate limits that counted each IP address, on these forms, directory ownership invitations and AI app registrations, now count each network: an IPv4 address, or an IPv6 /64, which one IPv6 host can send from in full. Nothing needs changing; counts kept before the upgrade expire with their window.
+
 1. Update every cms89 package together: plugins move to plugin API 4, and a plugin built for API 3 is listed but cannot be enabled until it is updated. Plugin authors can follow [Upgrading from plugin API 3](src/Plugins/README.md#upgrading-from-plugin-api-3).
 2. A theme or site template that renders one of these forms field by field must also render its protection group, above the submit button:
 

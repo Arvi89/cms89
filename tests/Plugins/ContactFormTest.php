@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugins;
 
 use App\Tests\Support\TestDatabase;
+use App\Tests\Support\TestNetwork;
 use Cms89\Cms\Blog\Contracts\PostEditor;
 use Cms89\Cms\Content\Contracts\PageEditor;
 use Cms89\Cms\Identity\Application\ManageUsers;
@@ -24,7 +25,7 @@ final class ContactFormTest extends WebTestCase
     protected function setUp(): void
     {
         $this->browser = self::createClient();
-        $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8::'.bin2hex(random_bytes(2)));
+        $this->browser->setServerParameter('REMOTE_ADDR', TestNetwork::address());
         TestDatabase::reset(self::getContainer()->get(EntityManagerInterface::class));
         $users = self::getContainer()->get(ManageUsers::class);
         $users->create('contact-admin@example.test', 'test-password-123', 'admin');
@@ -436,18 +437,26 @@ final class ContactFormTest extends WebTestCase
         self::assertSelectorTextContains('form[name="contact"] button[type="submit"]', 'Écrivez-nous');
     }
 
-    public function testTheSixthSubmissionIsRateLimitedAndRetainsItsText(): void
+    public function testTheSixthSubmissionFromOneNetworkIsRateLimitedAndRetainsItsText(): void
     {
         $this->enable();
+        $network = TestNetwork::prefix();
         for ($number = 1; $number <= 5; ++$number) {
+            // A new source address for every message, all in one IPv6 /64.
+            $this->browser->setServerParameter('REMOTE_ADDR', $network.$number);
             $this->send('Message '.$number);
             self::assertResponseRedirects('/contact#contact-form', 303);
         }
+        $this->browser->setServerParameter('REMOTE_ADDR', $network.'6');
         $this->send('Keep the sixth message.');
         self::assertResponseStatusCodeSame(429);
         self::assertResponseHasHeader('Retry-After');
         self::assertSelectorTextContains('textarea[name="contact[message]"]', 'Keep the sixth message.');
         self::assertSame(5, $this->submissions()->count());
+        $this->browser->setServerParameter('REMOTE_ADDR', TestNetwork::address());
+        $this->send('A message from another network.');
+        self::assertResponseRedirects('/contact#contact-form', 303);
+        self::assertSame(6, $this->submissions()->count());
     }
 
     public function testDisablePreservesSettingsSubmissionsAndEditablePageContentThenReenableRestoresTheForm(): void

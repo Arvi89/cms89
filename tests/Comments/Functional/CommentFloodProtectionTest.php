@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Comments\Functional;
 
 use App\Tests\Support\TestDatabase;
+use App\Tests\Support\TestNetwork;
 use Cms89\Cms\Blog\Contracts\PostEditor;
 use Cms89\Cms\Comments\Application\CommentQueries;
 use Cms89\Cms\Comments\Application\ManageCommentSettings;
@@ -21,7 +22,7 @@ final class CommentFloodProtectionTest extends WebTestCase
     protected function setUp(): void
     {
         $this->browser = self::createClient();
-        $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8::'.bin2hex(random_bytes(2)));
+        $this->browser->setServerParameter('REMOTE_ADDR', TestNetwork::address());
         TestDatabase::reset(self::getContainer()->get(EntityManagerInterface::class));
         $users = self::getContainer()->get(ManageUsers::class);
         $users->create('reader-flood@example.test', 'test-password-123', 'user', 'A reader', 'flood-reader');
@@ -103,5 +104,28 @@ final class CommentFloodProtectionTest extends WebTestCase
         self::assertSelectorTextContains('#comments [role="alert"]', 'this network');
         self::assertSelectorTextContains('textarea[name="comment[body]"]', 'Another account cannot bypass');
         self::assertSame(10, self::getContainer()->get(CommentQueries::class)->counts()['all']);
+    }
+
+    public function testNetworkQuotaCoversAWholeIpv6Slash64(): void
+    {
+        $this->configure(['cooldownSeconds' => 0, 'minuteLimit' => 10, 'hourlyLimit' => 10, 'ipMinuteLimit' => 10, 'ipHourlyLimit' => 10, 'duplicateWindowSeconds' => 0]);
+        $network = TestNetwork::prefix();
+        $this->login();
+        for ($index = 0; $index < 10; ++$index) {
+            // A new source address for every comment, all in one /64.
+            $this->browser->setServerParameter('REMOTE_ADDR', $network.dechex($index + 1));
+            $this->submit('Rotating response '.$index);
+            self::assertResponseRedirects('/blog/flood-story#comments', 303);
+        }
+        $this->browser->restart();
+        $this->login('other');
+        $this->browser->setServerParameter('REMOTE_ADDR', $network.'abcd:ef01:2345');
+        $this->submit('Another address in the same network.');
+        self::assertResponseStatusCodeSame(429);
+        self::assertSelectorTextContains('#comments [role="alert"]', 'this network');
+        $this->browser->setServerParameter('REMOTE_ADDR', TestNetwork::address());
+        $this->submit('Another network entirely.');
+        self::assertResponseRedirects('/blog/flood-story#comments', 303);
+        self::assertSame(11, self::getContainer()->get(CommentQueries::class)->counts()['all']);
     }
 }
