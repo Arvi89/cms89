@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Mcp;
 
 use App\Tests\Support\TestDatabase;
+use App\Tests\Support\TestNetwork;
 use Cms89\Cms\Identity\Application\ManageUsers;
 use Cms89\Cms\Mcp\Application\Connections;
 use Cms89\Cms\Mcp\Domain\Connection;
@@ -222,6 +223,24 @@ final class SignInHttpTest extends WebTestCase
         $browser->request('GET', '/oauth/authorize?'.http_build_query($request));
         self::assertResponseStatusCodeSame(403);
         self::assertSelectorTextContains('[role="alert"]', 'Only editors');
+    }
+
+    public function testAppRegistrationsAreLimitedPerIpv6Slash64(): void
+    {
+        $browser = self::createClient();
+        TestDatabase::reset(self::getContainer()->get(EntityManagerInterface::class));
+        $network = TestNetwork::prefix();
+        for ($app = 1; $app <= 60; ++$app) {
+            // A new source address for every registration, all in one /64.
+            $browser->setServerParameter('REMOTE_ADDR', $network.dechex($app));
+            $this->register($browser, 'App '.$app, [self::CALLBACK]);
+        }
+        $browser->setServerParameter('REMOTE_ADDR', $network.'abcd:ef01:2345');
+        $browser->jsonRequest('POST', '/oauth/register', ['client_name' => 'One more', 'redirect_uris' => [self::CALLBACK]]);
+        self::assertResponseStatusCodeSame(429);
+        self::assertStringContainsString('from this network', self::json($browser)['error_description']);
+        $browser->setServerParameter('REMOTE_ADDR', TestNetwork::address());
+        $this->register($browser, 'Another network', [self::CALLBACK]);
     }
 
     /** @param list<string> $redirectUris */

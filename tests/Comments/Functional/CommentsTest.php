@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Comments\Functional;
 
 use App\Tests\Support\TestDatabase;
+use App\Tests\Support\TestNetwork;
 use Cms89\Cms\Blog\Application\ManageTaxonomy;
 use Cms89\Cms\Blog\Contracts\PostEditor;
 use Cms89\Cms\Comments\Application\CommentQueries;
@@ -27,7 +28,7 @@ final class CommentsTest extends WebTestCase
     protected function setUp(): void
     {
         $this->browser = self::createClient();
-        $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8::'.bin2hex(random_bytes(2)));
+        $this->browser->setServerParameter('REMOTE_ADDR', TestNetwork::address());
         $em = self::getContainer()->get(EntityManagerInterface::class);
         TestDatabase::reset($em);
         $users = self::getContainer()->get(ManageUsers::class);

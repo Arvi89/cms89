@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugins;
 
+use App\Tests\Support\TestNetwork;
 use Cms89\Cms\Content\Contracts\PageEditor;
 use Cms89\Cms\Identity\Application\ManageUsers;
 use Cms89\Cms\Identity\Application\PasswordHasher;
@@ -43,7 +44,7 @@ final class DirectoryPluginTest extends WebTestCase
         $this->environment = [$_SERVER['DATABASE_URL'] ?? null, $_ENV['DATABASE_URL'] ?? null];
         $_SERVER['DATABASE_URL'] = $_ENV['DATABASE_URL'] = 'sqlite:///'.$this->database;
         $this->browser = self::createClient();
-        $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8::'.bin2hex(random_bytes(2)));
+        $this->browser->setServerParameter('REMOTE_ADDR', TestNetwork::address());
         $em = self::getContainer()->get(EntityManagerInterface::class);
         self::assertSame($this->database, $em->getConnection()->getParams()['path'] ?? null);
         (new SchemaTool($em))->createSchema($em->getMetadataFactory()->getAllMetadata());

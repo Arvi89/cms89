@@ -19,8 +19,10 @@ Symfony rate limiters count attempts whose form is valid. A submission refused
 by a public form protection, such as a failed CAPTCHA, never reaches them.
 Their normal cache/lock backend owns the counters. A changed quota starts a new
 window for that quota; changing approval settings does not reset budgets.
-Network keys are HMACs of Symfony's resolved client address with the
-application secret. Raw IP addresses are not stored in the limiter state.
+A network is `ClientNetwork::of()` of the request: the IPv4 address Symfony
+resolves, or its IPv6 /64, since one IPv6 host can send from any address in
+its /64. Network keys are HMACs of it with the application secret, so neither
+IP addresses nor networks are stored in the limiter state.
 
 Cooldown and duplicate checks use saved comment timestamps. Duplicate matching
 uses the same author, post and trimmed plain-text body, across all moderation

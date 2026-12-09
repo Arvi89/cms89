@@ -96,12 +96,12 @@ final class CommentSubmissionProtectionTest extends KernelTestCase
         return new CommentView($comment->getId(), $post->getId(), $post->getTitle(), $post->getSlug(), $author, 'Reader', $comment->getBody(), 'pending', 1, $comment->getCreatedAt(), $comment->getUpdatedAt());
     }
 
-    private function submit(string $body, ?string $author = null, ?Post $post = null, ?string $ip = '192.0.2.1'): CommentView
+    private function submit(string $body, ?string $author = null, ?Post $post = null, string $network = '192.0.2.1'): CommentView
     {
         $author ??= $this->author;
         $post ??= $this->post;
 
-        return $this->protection->submit($author, $post->getId(), $body, $ip, fn () => $this->save($author, $post, $body));
+        return $this->protection->submit($author, $post->getId(), $body, $network, fn () => $this->save($author, $post, $body));
     }
 
     private function rejected(callable $operation, string $reason): CommentSubmissionRejected
@@ -196,7 +196,7 @@ final class CommentSubmissionProtectionTest extends KernelTestCase
         self::assertSame(2, $this->events);
     }
 
-    public function testNetworkMinuteQuotaLimitsMultipleAccountsWithoutStoringTheRawAddress(): void
+    public function testNetworkMinuteQuotaLimitsMultipleAccountsWithoutStoringTheNetwork(): void
     {
         $this->configure(['cooldownSeconds' => 0, 'minuteLimit' => 1, 'hourlyLimit' => 2, 'ipMinuteLimit' => 10, 'ipHourlyLimit' => 20, 'duplicateWindowSeconds' => 0]);
         for ($index = 0; $index < 10; ++$index) {
@@ -205,8 +205,10 @@ final class CommentSubmissionProtectionTest extends KernelTestCase
         $error = $this->rejected(fn () => $this->submit('Network flood.', author: bin2hex(random_bytes(16))), 'network');
         self::assertLessThanOrEqual(61, $error->retrySeconds);
         self::assertSame(10, $this->events);
-        self::assertNotNull($this->submit('Another network.', author: bin2hex(random_bytes(16)), ip: '192.0.2.2'));
-        self::assertStringNotContainsString('192.0.2.1', serialize($this->cache->getValues()));
+        self::assertNotNull($this->submit('Another network.', author: bin2hex(random_bytes(16)), network: '2001:db8:1:2::'));
+        $stored = serialize($this->cache->getValues());
+        self::assertStringNotContainsString('192.0.2.1', $stored);
+        self::assertStringNotContainsString('2001:db8', $stored);
     }
 
     public function testNetworkHourQuotaComplementsTheMinuteQuota(): void
@@ -230,13 +232,13 @@ final class CommentSubmissionProtectionTest extends KernelTestCase
                 new DoctrineCommentRepository($otherEm),
                 new LockFactory(new FlockStore($this->directory)), $this->cache, 'test-comment-secret',
             );
-            $first = $this->protection->submit($this->author, $this->post->getId(), 'Only once.', null, function () use ($other): CommentView {
-                $this->rejected(fn () => $other->submit($this->author, $this->post->getId(), 'Only once.', null, function () { self::fail('A concurrent request must not verify or save.'); }), 'busy');
+            $first = $this->protection->submit($this->author, $this->post->getId(), 'Only once.', '192.0.2.1', function () use ($other): CommentView {
+                $this->rejected(fn () => $other->submit($this->author, $this->post->getId(), 'Only once.', '192.0.2.1', function () { self::fail('A concurrent request must not verify or save.'); }), 'busy');
 
                 return $this->save($this->author, $this->post, 'Only once.');
             });
             self::assertNotNull($first);
-            $this->rejected(fn () => $other->submit($this->author, $this->post->getId(), 'Only once.', null, function () { self::fail('A duplicate must not verify or save.'); }), 'duplicate');
+            $this->rejected(fn () => $other->submit($this->author, $this->post->getId(), 'Only once.', '192.0.2.1', function () { self::fail('A duplicate must not verify or save.'); }), 'duplicate');
             self::assertSame(1, $this->events);
             self::assertSame(1, $this->comments->counts()['all']);
         } finally {

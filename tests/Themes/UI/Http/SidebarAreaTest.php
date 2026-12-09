@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Themes\UI\Http;
 
 use App\Tests\Support\TestDatabase;
+use App\Tests\Support\TestNetwork;
 use Cms89\Cms\Identity\Application\CreateAdministrator;
 use Cms89\Cms\Identity\Application\ManageUsers;
 use Cms89\Cms\Themes\Application\ThemeManager;
@@ -22,7 +23,7 @@ final class SidebarAreaTest extends WebTestCase
     protected function setUp(): void
     {
         $this->browser = self::createClient();
-        $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8::'.bin2hex(random_bytes(2)));
+        $this->browser->setServerParameter('REMOTE_ADDR', TestNetwork::address());
         $em = self::getContainer()->get(EntityManagerInterface::class);
         TestDatabase::reset($em);
         (self::getContainer()->get(CreateAdministrator::class))('admin@example.test', 'test-password-123');
