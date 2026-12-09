@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cms89\Cms;
 
+use Cms89\Cms\Forms\Contracts\PublicFormProtection;
 use Cms89\Cms\Shared\Http\ContentHashVersionStrategy;
 use Composer\InstalledVersions;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
@@ -98,6 +99,9 @@ final class Cms89CmsBundle extends AbstractBundle
         // a real MAILER_FROM, or an env(MAILER_FROM) parameter in the app, takes precedence.
         $configurator->parameters()->set('env(MAILER_FROM)', 'CMS89 <no-reply@example.test>');
         $configurator->import('../config/services.php');
+        // Contracts are not loaded as services, so an attribute on the interface would never be read.
+        // This tags every implementation, a plugin's included.
+        $container->registerForAutoconfiguration(PublicFormProtection::class)->addTag(PublicFormProtection::TAG);
     }
 
     /** @return list<string> */

@@ -23,7 +23,7 @@ use Symfony\Component\Lock\LockFactory;
 final readonly class ManagePlugins implements PluginManager
 {
     /** The plugin API this installation provides; composer.json provides the matching cms89/plugin-api version. */
-    public const API_VERSION = 3;
+    public const API_VERSION = 4;
 
     /** @var array<string, PluginProvider> */
     private array $providers;

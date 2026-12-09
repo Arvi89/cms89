@@ -5,10 +5,10 @@ import { createTestDom } from './helpers/svelte.js';
 
 let dom, window;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-const markup = () =>
-    '<form><textarea name="body">A carefully written comment</textarea><div data-cms89-captcha><input data-captcha-token value="spent-token"><div data-captcha-widget data-site-key="public-key"></div><p data-captcha-status role="status"></p><button type="button" data-captcha-retry hidden>Retry verification</button></div><button type="submit">Post comment</button></form>';
-function setup() {
-    window.document.body.innerHTML = markup();
+const markup = (widget = 'data-action="comment"') =>
+    `<form><textarea name="body">A carefully written comment</textarea><div data-cms89-captcha><input data-captcha-token value="spent-token"><div data-captcha-widget data-site-key="public-key" ${widget}></div><p data-captcha-status role="status"></p><button type="button" data-captcha-retry hidden>Retry verification</button></div><button type="submit">Post comment</button></form>`;
+function setup(widget) {
+    window.document.body.innerHTML = markup(widget);
     return window.document.querySelector('[data-cms89-captcha]');
 }
 function provider() {
@@ -36,7 +36,7 @@ after(async () => {
     await dom.cleanup();
 });
 
-test('a protected comment form gets an explicit correctly scoped widget and no spent token is reused', () => {
+test('a protected form gets an explicit widget scoped to its own action and no spent token is reused', () => {
     const container = setup(),
         api = provider();
     Object.defineProperty(container, 'clientWidth', { value: 260 });
@@ -44,8 +44,9 @@ test('a protected comment form gets an explicit correctly scoped widget and no s
     connectCaptcha(container, api);
     assert.equal(api.calls.renders.length, 1, 'initialization does not duplicate widgets');
     const { options } = api.calls.renders[0];
-    assert.equal(options.action, 'blog_comment');
+    assert.equal(options.action, 'comment');
     assert.equal(options.sitekey, 'public-key');
+    assert.equal('language' in options, false, 'Without a page language, Turnstile follows the browser.');
     assert.equal(options.size, 'compact');
     assert.equal(options['response-field'], false);
     const input = container.querySelector('[data-captcha-token]'),
@@ -62,6 +63,34 @@ test('a protected comment form gets an explicit correctly scoped widget and no s
     form.dispatchEvent(ready);
     assert.equal(ready.defaultPrevented, false);
     assert.match(container.querySelector('[role=status]').textContent, /Verification complete/);
+});
+
+test('the widget speaks the page language, with English for any message the page leaves out', () => {
+    const messages = JSON.stringify({
+        checking: 'Vérification en cours…',
+        complete: 'Vérification terminée.',
+        expired: 42,
+    });
+    const container = setup(`data-action="register" data-language="fr" data-messages='${messages}'`),
+        api = provider();
+    connectCaptcha(container, api);
+    const { options } = api.calls.renders[0],
+        status = container.querySelector('[role=status]');
+    assert.equal(options.action, 'register');
+    assert.equal(options.language, 'fr');
+    assert.equal(status.textContent, 'Vérification en cours…');
+    options.callback('fresh-token');
+    assert.equal(status.textContent, 'Vérification terminée.');
+    options['expired-callback']();
+    assert.equal(status.textContent, 'Verification expired. Please complete it again.');
+});
+
+test('unreadable page messages fall back to English', () => {
+    const container = setup(`data-action="contact" data-messages="not json"`),
+        api = provider();
+    connectCaptcha(container, api);
+    api.calls.renders[0].options.callback('fresh-token');
+    assert.equal(container.querySelector('[role=status]').textContent, 'Verification complete. You can send the form.');
 });
 
 test('widget appearance follows the host color scheme while unspecified themes keep provider auto mode', () => {

@@ -348,7 +348,7 @@ final class ContactFormTest extends WebTestCase
         }
     }
 
-    public function testInvalidCsrfAndInvalidInputKeepWritingOnThePageWithoutSavingAndTheHoneypotIsDiscarded(): void
+    public function testInvalidCsrfInvalidInputAndAFilledHoneypotKeepWritingOnThePageWithoutSaving(): void
     {
         $id = $this->enable();
         $pages = self::getContainer()->get(PageEditor::class);
@@ -379,12 +379,20 @@ final class ContactFormTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSame(0, $this->submissions()->count());
         $this->browser->request('GET', '/contact');
+        self::assertSelectorExists('#contact-form .form-trap[aria-hidden="true"] input[name="contact[protection][reference]"][tabindex="-1"][autocomplete="off"]');
         $this->browser->submitForm('Send message', [
-            'contact[name]' => 'Reader', 'contact[email]' => 'reader@example.test', 'contact[message]' => 'Bot message.',
-            'contact[website]' => 'https://spam.example.test',
+            'contact[name]' => 'Reader', 'contact[email]' => 'reader@example.test', 'contact[message]' => 'Perhaps filled in by autofill.',
+            'contact[protection][reference]' => 'https://spam.example.test',
         ]);
-        self::assertResponseRedirects('/contact#contact-form', 303);
+        // A person whose browser filled the hidden field is told, and can send again: it comes back empty.
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#contact-form', 'A hidden anti-spam field was filled in');
+        self::assertSelectorTextContains('textarea[name="contact[message]"]', 'Perhaps filled in by autofill.');
+        self::assertInputValueSame('contact[protection][reference]', '');
         self::assertSame(0, $this->submissions()->count());
+        $this->browser->submitForm('Send message');
+        self::assertResponseRedirects('/contact#contact-form', 303);
+        self::assertSame(1, $this->submissions()->count());
     }
 
     public function testAMessageWrittenBeforeThePageMovedIsSentToItsNewAddress(): void

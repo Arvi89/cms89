@@ -105,6 +105,14 @@ small {
     display: inline-block;
     flex-shrink: 0;
 }
+/* A public form's honeypot: out of sight and out of the keyboard order; its markup hides it from screen readers. */
+.form-trap {
+    position: absolute !important;
+    left: -10000px !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+}
 .sr-only {
     position: absolute;
     width: 1px;

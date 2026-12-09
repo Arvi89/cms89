@@ -15,3 +15,8 @@
         </ul>
     {% endif %}
 {% endblock %}
+
+{# A public form's protection fields, without a row of their own around them. #}
+{% block cms89_public_form_protection_row %}
+    {{- form_widget(form) -}}
+{% endblock %}

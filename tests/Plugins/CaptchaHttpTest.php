@@ -10,8 +10,13 @@ use Cms89\Captcha\Application\CaptchaSecret;
 use Cms89\Cms\Blog\Contracts\PostEditor;
 use Cms89\Cms\Comments\Application\CommentQueries;
 use Cms89\Cms\Comments\Application\ManageCommentSettings;
+use Cms89\Cms\Content\Contracts\PageEditor;
 use Cms89\Cms\Identity\Application\ManageUsers;
+use Cms89\Cms\Identity\Application\RegistrationSettings;
+use Cms89\Cms\Identity\Domain\UserRepository;
 use Cms89\Cms\Plugins\Contracts\PluginManager;
+use Cms89\Cms\Site\Contracts\SiteConfiguration;
+use Cms89\ContactForm\Domain\SubmissionRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -34,10 +39,11 @@ final class CaptchaHttpTest extends WebTestCase
     {
         $this->browser = self::createClient();
         $this->browser->disableReboot();
-        $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8::'.bin2hex(random_bytes(2)));
+        // A network of its own for each test: failed verifications are counted per IPv6 /64.
+        $this->browser->setServerParameter('REMOTE_ADDR', '2001:db8:'.bin2hex(random_bytes(2)).':'.bin2hex(random_bytes(2)).'::1');
         TestDatabase::reset(self::getContainer()->get(EntityManagerInterface::class));
         $this->secret = new CaptchaMemorySecret();
-        $this->reply = ['success' => true, 'hostname' => 'example.test', 'action' => 'blog_comment'];
+        $this->reply = ['success' => true, 'hostname' => 'example.test', 'action' => 'comment'];
         $this->http = new MockHttpClient(fn () => new MockResponse(json_encode($this->reply, JSON_THROW_ON_ERROR), ['http_code' => $this->replyStatus]));
         self::getContainer()->set(CaptchaSecret::class, $this->secret);
         self::getContainer()->set('cms89.captcha.http_client', $this->http);
@@ -82,7 +88,7 @@ final class CaptchaHttpTest extends WebTestCase
     private function submit(string $body, string $token = 'valid-token'): void
     {
         $crawler = $this->postForm();
-        $this->browser->submit($crawler->selectButton('Submit comment')->form(), ['comment[body]' => $body, 'comment[captcha]' => $token]);
+        $this->browser->submit($crawler->selectButton('Submit comment')->form(), ['comment[body]' => $body, 'comment[protection][captcha]' => $token]);
     }
 
     private function pending(): array
@@ -143,12 +149,12 @@ final class CaptchaHttpTest extends WebTestCase
         $this->configure();
         $this->login();
         $crawler = $this->postForm();
-        self::assertSelectorExists('[data-cms89-captcha] [data-captcha-widget][data-site-key="'.self::SITE.'"]');
+        self::assertSelectorExists('[data-cms89-captcha] [data-captcha-widget][data-site-key="'.self::SITE.'"][data-action="comment"]');
         $html = $this->browser->getResponse()->getContent();
         self::assertLessThan(strpos($html, '>Submit comment</button>'), strpos($html, 'data-cms89-captcha'));
         self::assertSelectorExists('script[type="module"][src^="/bundles/cms89captcha/turnstile.js"]');
         self::assertStringNotContainsString(self::SECRET, $html);
-        $this->browser->submit($crawler->selectButton('Submit comment')->form(), ['comment[body]' => 'A verified comment.', 'comment[captcha]' => 'valid-token']);
+        $this->browser->submit($crawler->selectButton('Submit comment')->form(), ['comment[body]' => 'A verified comment.', 'comment[protection][captcha]' => 'valid-token']);
         self::assertResponseRedirects('/blog/captcha-story#comments', 303);
         self::assertCount(1, $this->pending());
         self::assertSame(1, $this->http->getRequestsCount());
@@ -166,7 +172,7 @@ final class CaptchaHttpTest extends WebTestCase
         $this->submit('An expired challenge keeps this.', 'spent-token');
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('#comments [role="alert"]', 'failed or expired');
-        self::assertInputValueSame('comment[captcha]', '');
+        self::assertInputValueSame('comment[protection][captcha]', '');
         $this->replyStatus = 503;
         $this->submit('An outage keeps this.');
         self::assertResponseStatusCodeSame(422);
@@ -175,7 +181,7 @@ final class CaptchaHttpTest extends WebTestCase
         self::assertCount(0, $this->pending());
     }
 
-    public function testCoreLimitsAndDuplicateChecksRejectBeforeAnyExtraProviderOrSubmissionEvent(): void
+    public function testCoreLimitsAndDuplicateChecksStillRejectVerifiedCommentsBeforeAnySubmissionEvent(): void
     {
         $this->configure();
         $this->login();
@@ -186,15 +192,31 @@ final class CaptchaHttpTest extends WebTestCase
         self::assertResponseRedirects();
         self::assertSame(1, $this->http->getRequestsCount());
         self::assertSame(1, $events->count());
+        // Verification is part of the form, so it runs first; the comment limits then refuse the save.
         $this->submit('The original comment.');
         self::assertResponseStatusCodeSame(429);
-        self::assertSame(1, $this->http->getRequestsCount());
+        self::assertSame(2, $this->http->getRequestsCount());
         self::assertSame(1, $events->count());
         self::assertGreaterThan(60, (int) $this->browser->getResponse()->headers->get('Retry-After'), 'Duplicate rejection reports its actual longer window.');
         $this->submit('The account quota rejects this.');
         self::assertResponseStatusCodeSame(429);
-        self::assertSame(1, $this->http->getRequestsCount());
+        self::assertSame(3, $this->http->getRequestsCount());
         self::assertSame(1, $events->count());
+        self::assertCount(1, $this->pending());
+    }
+
+    public function testFailedVerificationNeverReachesTheCommentLimits(): void
+    {
+        $this->configure();
+        $this->login();
+        $settings = self::getContainer()->get(ManageCommentSettings::class);
+        $settings->configure(true, $settings->get()->version, ['minuteLimit' => 1]);
+        $this->reply = ['success' => false];
+        $this->submit('A failed challenge does not use the quota.', 'spent-token');
+        self::assertResponseStatusCodeSame(422);
+        $this->reply = ['success' => true, 'hostname' => 'example.test', 'action' => 'comment'];
+        $this->submit('A failed challenge does not use the quota.');
+        self::assertResponseRedirects('/blog/captcha-story#comments', 303);
         self::assertCount(1, $this->pending());
     }
 
@@ -206,7 +228,7 @@ final class CaptchaHttpTest extends WebTestCase
         $plugins = self::getContainer()->get(PluginManager::class);
         $before = $plugins->get('captcha');
         $plugins->disable('captcha', $before->version);
-        $this->browser->submit($old, ['comment[body]' => 'Submitted from a stale protected form.', 'comment[captcha]' => 'obsolete-token']);
+        $this->browser->submit($old, ['comment[body]' => 'Submitted from a stale protected form.', 'comment[protection][captcha]' => 'obsolete-token']);
         self::assertResponseRedirects('/blog/captcha-story#comments', 303);
         self::assertSame(0, $this->http->getRequestsCount());
         self::assertCount(1, $this->pending());
@@ -234,10 +256,11 @@ final class CaptchaHttpTest extends WebTestCase
     public function testSavedConfigurationCanBeTestedWhileDisabledWithoutCreatingAComment(): void
     {
         $this->configure(false);
+        $this->reply['action'] = 'captcha_test';
         $this->login('admin@example.test');
         $crawler = $this->browser->request('GET', '/admin/plugins/captcha/test');
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-cms89-captcha]');
+        self::assertSelectorExists('[data-cms89-captcha] [data-captcha-widget][data-action="captcha_test"]');
         self::assertSelectorTextContains('.settings-panel', 'works while the plugin is disabled');
         $this->browser->submit($crawler->selectButton('Test saved configuration')->form(), ['captcha_test[captcha]' => 'valid-test-token']);
         self::assertResponseRedirects('/admin/plugins/captcha/test', 303);
@@ -312,6 +335,121 @@ final class CaptchaHttpTest extends WebTestCase
         $this->browser->submit($old, ['captcha_test[captcha]' => 'token']);
         self::assertResponseStatusCodeSame(409);
         self::assertSelectorTextContains('[role="alert"]', 'Settings changed');
+        self::assertSame(0, $this->http->getRequestsCount());
+    }
+
+    public function testTheContactFormAsksForVerificationWithItsOwnAction(): void
+    {
+        $this->configure();
+        $plugins = self::getContainer()->get(PluginManager::class);
+        $plugins->enable('contact-form', $plugins->get('contact-form')->version);
+        $pages = self::getContainer()->get(PageEditor::class);
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Contact', 'contact', ['version' => 1, 'type' => 'doc', 'content' => [
+            ['type' => 'dynamicBlock', 'attrs' => ['name' => 'contact.form', 'settings' => []]],
+        ]]);
+        $pages->publish($page->id, $page->version);
+        $messages = self::getContainer()->get(SubmissionRepository::class);
+        $crawler = $this->browser->request('GET', '/contact');
+        self::assertSelectorExists('#contact-form [data-captcha-widget][data-action="contact"]');
+        $html = $this->browser->getResponse()->getContent();
+        self::assertLessThan(strpos($html, 'contact-form-privacy'), strpos($html, 'data-cms89-captcha'), 'The check sits above the submit button.');
+        $message = ['contact[name]' => 'Reader', 'contact[email]' => 'reader@example.test', 'contact[message]' => 'Keep my question.'];
+        $this->browser->submit($crawler->selectButton('Send message')->form(), [...$message, 'contact[protection][captcha]' => 'token-solved-on-a-comment-form']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#contact-form', 'could not be matched to this form');
+        self::assertSelectorTextContains('textarea[name="contact[message]"]', 'Keep my question.');
+        self::assertSame(0, $messages->count());
+        $this->reply['action'] = 'contact';
+        $this->browser->submit($this->browser->getCrawler()->selectButton('Send message')->form(), [...$message, 'contact[protection][captcha]' => 'fresh-token']);
+        self::assertResponseRedirects('/contact#contact-form', 303);
+        self::assertSame(1, $messages->count());
+        self::assertSame(2, $this->http->getRequestsCount());
+    }
+
+    public function testAccountFormsAskForVerificationWithTheirOwnActionButSignInNeverDoes(): void
+    {
+        $this->configure();
+        self::getContainer()->get(RegistrationSettings::class)->configure(true, 0);
+        $accounts = self::getContainer()->get(UserRepository::class);
+        $crawler = $this->browser->request('GET', '/register');
+        self::assertSelectorExists('[data-captcha-widget][data-action="register"]');
+        $account = [
+            'registration[username]' => 'new-reader', 'registration[displayName]' => 'New reader', 'registration[email]' => 'new@example.test',
+            'registration[plainPassword][first]' => 'new-reader-password-123', 'registration[plainPassword][second]' => 'new-reader-password-123',
+        ];
+        $this->browser->submit($crawler->selectButton('Create account')->form(), [...$account, 'registration[protection][captcha]' => 'token-solved-on-a-comment-form']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-alert', 'could not be matched to this form');
+        self::assertInputValueSame('registration[email]', 'new@example.test');
+        self::assertNull($accounts->findByEmail('new@example.test'));
+        $this->reply['action'] = 'register';
+        $this->browser->submit($this->browser->getCrawler()->selectButton('Create account')->form(), [...$account, 'registration[protection][captcha]' => 'fresh-token']);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Check your email');
+        self::assertNotNull($accounts->findByEmail('new@example.test'));
+
+        foreach (['/forgot-password' => 'password_reset', '/verify-email/resend' => 'verification_email'] as $url => $action) {
+            $form = $this->browser->request('GET', $url)->filter('form.member-form')->form();
+            self::assertSelectorExists('[data-captcha-widget][data-action="'.$action.'"]');
+            $this->browser->submit($form, ['account_email[email]' => 'reader@example.test']);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorTextContains('.form-alert', 'Complete the security verification');
+            $this->reply['action'] = $action;
+            $this->browser->submit($form, ['account_email[email]' => 'reader@example.test', 'account_email[protection][captcha]' => 'fresh-token']);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('h1', 'Check your email');
+        }
+        self::assertSame(4, $this->http->getRequestsCount());
+
+        $this->browser->request('GET', '/login');
+        self::assertSelectorNotExists('[data-cms89-captcha]');
+        $this->login();
+        self::assertSame(4, $this->http->getRequestsCount(), 'Signing in never calls the provider.');
+    }
+
+    public function testTheHiddenFieldIsCheckedBeforeAnyProviderRequest(): void
+    {
+        $this->configure();
+        $form = $this->browser->request('GET', '/forgot-password')->filter('form.member-form')->form();
+        $this->browser->submit($form, [
+            'account_email[email]' => 'reader@example.test',
+            'account_email[protection][reference]' => 'https://spam.example.test',
+            'account_email[protection][captcha]' => 'junk-token',
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-alert', 'A hidden anti-spam field was filled in');
+        self::assertSame(0, $this->http->getRequestsCount());
+    }
+
+    public function testVerificationRequestsAreLimitedPerNetwork(): void
+    {
+        $this->configure();
+        $this->reply = ['success' => false];
+        $form = $this->browser->request('GET', '/forgot-password')->filter('form.member-form')->form();
+        for ($attempt = 1; $attempt <= 30; ++$attempt) {
+            $this->browser->submit($form, ['account_email[email]' => 'reader@example.test', 'account_email[protection][captcha]' => 'junk-'.$attempt]);
+            self::assertResponseStatusCodeSame(422);
+        }
+        self::assertSame(30, $this->http->getRequestsCount());
+        $this->browser->submit($form, ['account_email[email]' => 'reader@example.test', 'account_email[protection][captcha]' => 'junk-31']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-alert', 'Too many failed verifications from your network');
+        self::assertSame(30, $this->http->getRequestsCount(), 'The 31st attempt never reaches Cloudflare.');
+    }
+
+    public function testVisitorsSeeTheWidgetAndItsRefusalsInTheSiteLanguage(): void
+    {
+        $configuration = self::getContainer()->get(SiteConfiguration::class);
+        $configuration->saveIdentity($configuration->get()->version, ['name' => 'Quartier', 'language' => 'fr']);
+        $this->configure();
+        $crawler = $this->browser->request('GET', '/forgot-password');
+        self::assertSelectorExists('[data-captcha-widget][data-language="fr"][data-action="password_reset"]');
+        self::assertSelectorTextContains('.captcha-label', 'Vérification de sécurité');
+        $messages = json_decode((string) $crawler->filter('[data-captcha-widget]')->attr('data-messages'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('Vérification terminée. Vous pouvez envoyer le formulaire.', $messages['complete']);
+        $this->browser->submit($crawler->filter('form.member-form')->form(), ['account_email[email]' => 'reader@example.test']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.form-alert', 'Terminez la vérification de sécurité avant d’envoyer le formulaire.');
         self::assertSame(0, $this->http->getRequestsCount());
     }
 }

@@ -165,7 +165,7 @@ final class MemberController extends AbstractController
         RateLimiterFactoryInterface $ipLimiter,
         bool $reset,
     ): Response {
-        $form = $this->createForm(AccountEmailType::class, ['email' => '']);
+        $form = $this->createForm(AccountEmailType::class, ['email' => ''], ['public_form' => $reset ? 'password_reset' : 'verification_email']);
         $form->handleRequest($request);
         $status = $form->isSubmitted() ? 422 : 200;
         if ($form->isSubmitted() && $form->isValid()) {

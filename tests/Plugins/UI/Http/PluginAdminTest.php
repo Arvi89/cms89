@@ -153,8 +153,8 @@ final class PluginAdminTest extends WebTestCase
     public function testSettingsSaveAndInboxKeepTheFilteredPluginList(): void
     {
         $this->login();
-        $list = '/admin/plugins?q=contact&status=disabled';
-        $settings = '/admin/plugins/contact-form?'.http_build_query(['plugins' => ['q' => 'contact', 'status' => 'disabled']]);
+        $list = '/admin/plugins?q=contact-form&status=disabled';
+        $settings = '/admin/plugins/contact-form?'.http_build_query(['plugins' => ['q' => 'contact-form', 'status' => 'disabled']]);
         $crawler = $this->browser->request('GET', $list);
         self::assertSelectorExists('.sidebar-subitems a[href="'.$settings.'"]');
         $this->browser->click($crawler->filter('[data-plugin-id="contact-form"] a[href="'.$settings.'"]')->link());

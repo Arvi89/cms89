@@ -12,10 +12,10 @@
             "dist": {
                 "type": "path",
                 "url": "packages/ai-moderation",
-                "reference": "8df6fe5527538b3096b7e888d659fc9feba355a5"
+                "reference": "ad7d15a527088ae9ac0d5b42c2394bcd4e8dd8ec"
             },
             "require": {
-                "cms89/plugin-api": "^3.0",
+                "cms89/plugin-api": "^4.0",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
@@ -63,10 +63,10 @@
             "dist": {
                 "type": "path",
                 "url": "packages/captcha",
-                "reference": "6bb0833ee8b28355f4df3d6bdaff36fe9c229a3b"
+                "reference": "e66774b1f8cb26d83d0ad365ebbb17510ce84592"
             },
             "require": {
-                "cms89/plugin-api": "^3.0",
+                "cms89/plugin-api": "^4.0",
                 "ext-sodium": "*",
                 "php": ">=8.4",
                 "symfony/asset": "^8.1",
@@ -75,7 +75,9 @@
                 "symfony/framework-bundle": "^8.1",
                 "symfony/http-client": "^8.1",
                 "symfony/lock": "^8.1",
+                "symfony/rate-limiter": "^8.1",
                 "symfony/security-csrf": "^8.1",
+                "symfony/translation": "^8.2",
                 "symfony/twig-bundle": "^8.1",
                 "symfony/validator": "^8.1"
             },
@@ -88,7 +90,7 @@
             "license": [
                 "GPL-3.0-or-later"
             ],
-            "description": "Optional Cloudflare Turnstile verification for CMS89 comments.",
+            "description": "Optional Cloudflare Turnstile verification for CMS89 public forms.",
             "homepage": "https://github.com/getcms89/cms89",
             "support": {
                 "issues": "https://github.com/getcms89/cms89/issues",
@@ -105,10 +107,10 @@
             "dist": {
                 "type": "path",
                 "url": "packages/classifieds",
-                "reference": "6a43a4694131b5984f908985c1d488ca08b03d31"
+                "reference": "1aad2c108a34c2b4a9460d110c2ae531271e1aea"
             },
             "require": {
-                "cms89/plugin-api": "^3.0",
+                "cms89/plugin-api": "^4.0",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
@@ -148,7 +150,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/cms",
-                "reference": "380bcd621e8847025805f08c323e145814eefb7a"
+                "reference": "1485ba3d98fbd3870efda0ff0e9ace1d3e0a454b"
             },
             "require": {
                 "doctrine/doctrine-bundle": "^3.3",
@@ -193,7 +195,7 @@
                 "symfony/validator": "^8.2"
             },
             "provide": {
-                "cms89/plugin-api": "3.0.0"
+                "cms89/plugin-api": "4.0.0"
             },
             "type": "symfony-bundle",
             "autoload": {
@@ -229,10 +231,10 @@
             "dist": {
                 "type": "path",
                 "url": "packages/contact-form",
-                "reference": "875a9ce6e74a9bceedd302bd0ec56a56012b7651"
+                "reference": "e808d49d5c62fab0c4a2d51a23df63b0f5007d42"
             },
             "require": {
-                "cms89/plugin-api": "^3.0",
+                "cms89/plugin-api": "^4.0",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
@@ -270,10 +272,10 @@
             "dist": {
                 "type": "path",
                 "url": "packages/directory",
-                "reference": "694e11e1984f32f7f6f9a8f6fc84f97280814bb6"
+                "reference": "c25221f75e1e45830bf403fae3cd1d769d9d16b5"
             },
             "require": {
-                "cms89/plugin-api": "^3.0",
+                "cms89/plugin-api": "^4.0",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
@@ -313,10 +315,10 @@
             "dist": {
                 "type": "path",
                 "url": "packages/editorial-review",
-                "reference": "c2df1516474dfd6a017794c3ee1dce55be13c2d1"
+                "reference": "a420f356f581bbd741bcb339ca65169822eb704b"
             },
             "require": {
-                "cms89/plugin-api": "^3.0",
+                "cms89/plugin-api": "^4.0",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",
@@ -360,10 +362,10 @@
             "dist": {
                 "type": "path",
                 "url": "packages/events",
-                "reference": "c3761b736a57de5844b5af71572dbeacb0f0bdcf"
+                "reference": "1c7a848dc98705a15fc6a388629ddf7c6d871725"
             },
             "require": {
-                "cms89/plugin-api": "^3.0",
+                "cms89/plugin-api": "^4.0",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/doctrine-migrations-bundle": "^4.0",
                 "doctrine/orm": "^3.7",

@@ -1,4 +1,4 @@
-# CMS89 plugin API 3
+# CMS89 plugin API 4
 
 Plugins are Composer-installed Symfony bundles. Installing supplies code, routes,
 schema and assets; enabling switches the feature on. Bundles remain registered
@@ -28,6 +28,27 @@ New plugins start disabled. The list explains unsupported API versions and
 missing/disabled dependencies. Disable enabled dependents before their required
 plugin. There is no uninstall or data-deletion UI: removing a package is a deployment
 change, described in [Removing a plugin](../../README.md#removing-a-plugin).
+
+## Upgrading from plugin API 3
+
+Plugin API 4 replaces the comment form extension with protections that guard
+every public form. Nothing else changes.
+
+1. Require **cms89/plugin-api:^4.0** and pass `apiVersion: 4` to
+   PluginDefinition.
+2. If the plugin adds a check to the comment form, make it a
+   [public form protection](#public-forms):
+
+| Plugin API 3 | Plugin API 4 |
+| --- | --- |
+| `Cms89\Cms\Comments\Contracts\CommentFormExtension`, tagged `comments.form_extension` | `Cms89\Cms\Forms\Contracts\PublicFormProtection`, tagged automatically |
+| `buildForm($builder)` adds fields to the comment form | `buildForm($group, $form)` adds them to the protection group of every public form |
+| `validate($form)` adds an error to the form | `verify($group, $form)` returns the refusal, or null |
+| Runs after the comment rate limits and duplicate check | Runs once the form's own fields are valid, before them |
+
+3. If the plugin has a form anyone can send, set its `public_form` option to the
+   form's purpose and render `form.protection` above the submit button. Remove a
+   hand-made honeypot field: the CMS adds one to every public form.
 
 ## Upgrading from plugin API 2
 
@@ -85,7 +106,7 @@ The bundled plugins are published as their own packages, such as
 **cms89/contact-form**. In the CMS89 repository they come from the Composer path
 repository that discovers packages/* directories.
 
-Use type **symfony-bundle**, require **cms89/plugin-api:^3.0**, and use PSR-4
+Use type **symfony-bundle**, require **cms89/plugin-api:^4.0**, and use PSR-4
 autoloading and a normal AbstractBundle. The CMS provides that Composer API
 capability, so incompatible hosts are rejected before installation.
 Import autowired/autoconfigured services in loadExtension. The bundle implements
@@ -126,7 +147,7 @@ Twig sandbox does not sandbox their PHP.
 
 Implement PluginProvider, tagged **cms89.plugin**. Its definition() returns a
 PluginDefinition with a unique stable ID, name, Composer package, description
-and apiVersion: 3. Optional requires lists required plugin IDs; settingsRoute names
+and apiVersion: 4. Optional requires lists required plugin IDs; settingsRoute names
 an administrator route; stylesheets lists installed relative CSS paths.
 
 normalizeSettings() supplies defaults and validates the complete settings object.
@@ -281,15 +302,64 @@ plugins, publish a document, disable the plugin, edit/save that document, then
 re-enable it and verify the block returns. Contact form and editor tests cover
 this lifecycle, including persisted settings and submissions.
 
-## Comment form extensions
+## Public forms
 
-The public CommentFormExtension contract uses Symfony Form to add unmapped
-fields and validate them after the core flood/duplicate gate, before a comment
-is saved or CommentSubmitted is dispatched. Mark implementations with the Symfony AutoconfigureTag attribute for
-comments.form_extension, matching the CAPTCHA adapter example. Keep provider calls out of ordinary
-Form constraints so rejected flood attempts never call remote services. The
-optional CAPTCHA package demonstrates a server-verified challenge and preserves
-the form's writing on errors.
+A form anyone can send sets the `public_form` option to its purpose: lowercase
+letters, digits and underscores, 32 at most.
+
+~~~php
+public function configureOptions(OptionsResolver $resolver): void
+{
+    $resolver->setDefaults(['public_form' => 'contact']);
+}
+~~~
+
+The CMS then adds an unmapped `protection` group after the form's fields.
+Render it above the submit button; `form_rest()` and `form_widget(form)` render
+it too:
+
+~~~twig
+{{ form_row(form.protection) }}
+~~~
+
+The form must be the one that is submitted, not a field of another form, and
+cannot have a field of its own named `protection`. A disabled form, such as an
+editor preview, gets an empty group.
+
+The CMS marks comments (`comment`), account sign-up (`register`), and password
+reset and verification email requests (`password_reset`, `verification_email`).
+Contact form (`contact`) and Classifieds (`classifieds_contact`) mark theirs.
+Sign-in is never a public form, so no protection can lock anyone out.
+
+Every public form gets the CMS's honeypot: a field hidden from people, which
+automated senders fill in. A filled-in field refuses the submission with a
+message, and the form comes back with what was written and the field empty.
+
+To guard every public form, implement
+`Cms89\Cms\Forms\Contracts\PublicFormProtection`. It is tagged
+`cms89.public_form_protection` automatically.
+
+- `buildForm($group, $form)` adds the protection's fields to the group, or
+  nothing while the plugin is disabled. `$form->purpose` names the form and
+  `$form->language` is its language: translate labels yourself. That is the
+  site's language, unless the form sets `public_form_language`, as Classifieds
+  does with its board's own.
+- `verify($group, $form)` runs once the form's own fields are valid. Return the
+  refusal in `$form->language`, or null. The first refusal is shown above the
+  form and skips the protections after it. It runs even when `buildForm` added
+  nothing, so check `$group->has()` before reading a field. Errors of the
+  fields you add, such as a constraint on a hidden token, are shown with the
+  form's own.
+- Protections run highest priority first; set it with
+  `#[AsTaggedItem(priority: …)]`. The honeypot is 1000. Keep remote calls below
+  local checks, and limit them yourself with a Symfony rate limiter: protections
+  run before the forms' own limits, such as the comment rate limits and
+  duplicate check, so they also see submissions those would refuse.
+
+The optional CAPTCHA package is the working example. It passes the form's
+purpose as the Turnstile action, so a token solved on one form is refused by
+every other, limits failed verifications per network, and keeps what visitors
+wrote when verification fails.
 
 A PluginProvider may also implement PluginActivationCheck. Its enableProblem
 method returns a friendly setup reason or null. The manager surfaces that reason

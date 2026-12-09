@@ -96,7 +96,7 @@ final class CommentSubmissionProtectionTest extends KernelTestCase
         return new CommentView($comment->getId(), $post->getId(), $post->getTitle(), $post->getSlug(), $author, 'Reader', $comment->getBody(), 'pending', 1, $comment->getCreatedAt(), $comment->getUpdatedAt());
     }
 
-    private function submit(string $body, ?string $author = null, ?Post $post = null, ?string $ip = '192.0.2.1'): ?CommentView
+    private function submit(string $body, ?string $author = null, ?Post $post = null, ?string $ip = '192.0.2.1'): CommentView
     {
         $author ??= $this->author;
         $post ??= $this->post;
@@ -171,21 +171,6 @@ final class CommentSubmissionProtectionTest extends KernelTestCase
         $this->em->flush();
         self::assertNotNull($this->submit('The same response.'));
         self::assertSame(4, $this->events);
-    }
-
-    public function testFailedCaptchaDoesNotCreateSavedCooldownButStillConsumesTheAttemptBudget(): void
-    {
-        $verified = 0;
-        $result = $this->protection->submit($this->author, $this->post->getId(), 'Try verification.', '192.0.2.1', static function () use (&$verified): ?CommentView {
-            ++$verified;
-
-            return null;
-        });
-        self::assertNull($result);
-        self::assertNull($this->comments->lastSubmittedAt($this->author));
-        self::assertSame(1, $verified);
-        self::assertNotNull($this->submit('Now verified.'));
-        self::assertSame(1, $this->events);
     }
 
     public function testMinuteQuotaIsSharedAcrossPostsAndPreventsTheRejectedCallback(): void

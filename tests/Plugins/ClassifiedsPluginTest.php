@@ -14,6 +14,7 @@ use Cms89\Classifieds\Domain\ListingStatus;
 use Cms89\Classifieds\Domain\Topic;
 use Cms89\Classifieds\Domain\TopicRepository;
 use Cms89\Classifieds\Infrastructure\ClassifiedsAiModeration;
+use Cms89\Classifieds\UI\ContactType;
 use Cms89\Cms\Content\Contracts\PageEditor;
 use Cms89\Cms\Identity\Application\ManageUsers;
 use Cms89\Cms\Identity\Contracts\ActiveAccounts;
@@ -24,6 +25,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
@@ -153,6 +155,15 @@ final class ClassifiedsPluginTest extends WebTestCase
         $this->browser->request('GET', $photo);
         self::assertResponseIsSuccessful();
         $this->browser->request('GET', '/classifieds/'.$id.'/contact');
+        self::assertSelectorExists('.form-trap input[name="classifieds_contact[protection][reference]"]');
+        // Refused replies, such as a filled hidden field, never use the five-reply quota.
+        for ($refused = 1; $refused <= 6; ++$refused) {
+            $this->browser->submitForm('Send reply', [
+                'classifieds_contact[email]' => 'visitor@example.test', 'classifieds_contact[message]' => 'Is it still available?',
+                'classifieds_contact[protection][reference]' => 'https://spam.example.test',
+            ]);
+            self::assertResponseStatusCodeSame(422);
+        }
         $this->browser->submitForm('Send reply', ['classifieds_contact[email]' => 'visitor@example.test', 'classifieds_contact[message]' => 'Is it still available?']);
         self::assertResponseStatusCodeSame(503);
 
@@ -172,6 +183,12 @@ final class ClassifiedsPluginTest extends WebTestCase
         $this->browser->submitForm('Withdraw listing');
         self::assertResponseRedirects('/account/classifieds', 303);
         self::assertSame(ListingStatus::Withdrawn, self::getContainer()->get(ListingRepository::class)->find($id)->getStatus());
+    }
+
+    public function testTheReplyFormsProtectionSpeaksTheBoardLanguageNotTheSites(): void
+    {
+        $form = self::getContainer()->get(FormFactoryInterface::class)->create(ContactType::class, null, ['language' => 'fr', 'csrf_protection' => false]);
+        self::assertSame('Laissez ce champ vide', $form->createView()->children['protection']->children['reference']->vars['label']);
     }
 
     public function testAdminsConfigureTopicsAndMembersCanOnlySaveFieldsOfTheSelectedTopic(): void
