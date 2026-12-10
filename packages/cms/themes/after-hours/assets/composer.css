@@ -31,6 +31,9 @@
 .theme-after-hours .rich-document :is(.composer-section-inner,.composer-column)>p:first-child:has(>[data-text-color=gray]:only-child) { display:flex; align-items:center; gap:8px; width:fit-content; max-width:100%; margin:0 0 14px; padding:4px 14px 4px 11px; border-radius:var(--after-pill); background:var(--after-tint); font:600 13px/1.6 var(--after-sans); letter-spacing:.01em; }
 .theme-after-hours .rich-document :is(.composer-section-inner,.composer-column)>p:first-child:has(>[data-text-color=gray]:only-child)::before { content:""; flex:none; width:6px; height:6px; border-radius:50%; background:var(--after-link); }
 .theme-after-hours .rich-document :is(.composer-section-inner,.composer-column)>p:first-child:has(>[data-text-color=gray]:only-child)>[data-text-color=gray] { color:var(--after-link); }
+/* The pill is only as wide as its words, so a centred or right-aligned label moves as a whole. */
+.theme-after-hours .rich-document :is(.composer-section-inner,.composer-column)>p[data-text-align=center]:first-child:has(>[data-text-color=gray]:only-child) { margin-inline:auto; }
+.theme-after-hours .rich-document :is(.composer-section-inner,.composer-column)>p[data-text-align=right]:first-child:has(>[data-text-color=gray]:only-child) { margin-inline:auto 0; }
 .theme-after-hours .rich-document :is(.composer-section-inner,.composer-column)>p:first-child+h2,
 .theme-after-hours .rich-document :is(.composer-section-inner,.composer-column)>p:first-child:has(>[data-text-color=gray]:only-child)+:is(h3,h4) { margin-top:0; }
 
@@ -198,6 +201,8 @@
 .theme-after-hours .rich-document>.composer-section:not(:first-child):last-child:is([data-tone=subtle],[data-tone=accent]):has(.composer-button) .composer-button>a[data-variant]:hover { color:color-mix(in srgb,var(--after-accent-deep) 72%,black); background:#ffffffe0; border-color:#ffffffe0; }
 .theme-after-hours .rich-document>.composer-section:not(:first-child):last-child:is([data-tone=subtle],[data-tone=accent]):has(.composer-button) .composer-button>a[data-variant=secondary] { color:#fff; background:transparent; border-color:#ffffff8c; }
 .theme-after-hours .rich-document>.composer-section:not(:first-child):last-child:is([data-tone=subtle],[data-tone=accent]):has(.composer-button) .composer-button>a[data-variant=secondary]:hover { color:#fff; background:#ffffff1a; border-color:#fff; }
+/* Focus rings are white on the band; one in the accent color would vanish into it. */
+.theme-after-hours .rich-document>.composer-section:not(:first-child):last-child:is([data-tone=subtle],[data-tone=accent]):has(.composer-button) a:focus-visible { outline-color:#fff; }
 
 @media(max-width:760px) {
     .after-page[data-introduction=photo] .rich-document>.composer-section:first-child[data-tone=accent] .composer-column:has(>.content-image[data-width]:only-child) { order:-1; justify-content:flex-start; }

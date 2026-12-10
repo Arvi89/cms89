@@ -92,13 +92,19 @@ final class AfterHoursThemeTest extends WebTestCase
             'name' => 'Field Notes', 'tagline' => 'Notes from the workbench.', 'contactEmail' => 'hello@example.test',
             'socialLinks' => [['label' => 'Mastodon', 'url' => 'https://example.test/@notes']],
         ]);
-        $this->browser->request('GET', '/');
+        $crawler = $this->browser->request('GET', '/');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.after-footer-intro .after-footer-brand', 'Field Notes');
         self::assertSelectorTextContains('.after-footer-intro .after-footer-tagline', 'Notes from the workbench.');
         self::assertSelectorExists('.after-footer-links .site-contact-links a[href="mailto:hello@example.test"]:not(.site-social-link)');
         self::assertSelectorExists('.after-footer-links .site-contact-links a.site-social-link[href="https://example.test/@notes"]');
         self::assertSelectorCount(1, '.after-footer .site-contact-links');
+        // However many links follow, the name and tagline keep a readable column while the links wrap, and the email
+        // button's white text sits on the deepened accent, darker still on hover, so any accent stays readable.
+        $css = $this->themeStylesheets($crawler);
+        self::assertStringContainsString('.after-footer-line { display:grid; grid-template-columns:minmax(min(16rem,100%),1fr) minmax(0,auto);', $css);
+        self::assertStringContainsString('.site-contact-links a:not(.site-social-link) { color:#fff; background:var(--after-accent-deep);', $css);
+        self::assertStringContainsString('.site-contact-links a:not(.site-social-link):hover { color:#fff; background:color-mix(in srgb,var(--after-accent-deep) 82%,black);', $css);
 
         // Without a tagline or links, the band keeps only the name and the small print.
         $configuration->saveIdentity($configuration->get()->version, ['name' => 'Field Notes', 'tagline' => '', 'contactEmail' => '', 'socialLinks' => []]);
@@ -254,7 +260,11 @@ final class AfterHoursThemeTest extends WebTestCase
             ),
             $section('subtle',
                 $columns('left-wide',
-                    [$heading(2, $text('Let’s talk.')), $paragraph($text('A backend problem worth a conversation?'))],
+                    [
+                        ['type' => 'paragraph', 'attrs' => ['textAlign' => 'center'], 'content' => [$gray('Say hello')]],
+                        $heading(2, $text('Let’s talk.')),
+                        $paragraph($text('A backend problem worth a conversation?')),
+                    ],
                     [['type' => 'button', 'attrs' => ['label' => 'Get in touch', 'href' => '/blog', 'variant' => 'primary', 'align' => 'left']]],
                 ),
             ),
@@ -290,6 +300,8 @@ final class AfterHoursThemeTest extends WebTestCase
         self::assertCount(2, $crawler->filter('.composer-columns[data-layout="right-wide"] > .composer-column:last-child > p:last-child > [data-text-color="gray"]'));
         // The closing tinted section with a button is the page's last block, as the call-to-action band expects.
         self::assertCount(1, $crawler->filter('.rich-document > .composer-section:last-child[data-tone="subtle"] .composer-button > a[data-variant="primary"]'));
+        // A label keeps the alignment its author chose.
+        self::assertCount(1, $crawler->filter('.composer-section:last-child .composer-column > p[data-text-align="center"]:first-child > [data-text-color="gray"]:only-child'));
 
         $css = $this->themeStylesheets($crawler);
         self::assertStringContainsString(':is(h1,h2) [data-text-color] { padding-inline:.06em; background:linear-gradient(', $css);
@@ -300,6 +312,11 @@ final class AfterHoursThemeTest extends WebTestCase
         self::assertStringContainsString(':is(h2,p)+'.$timeline, $css);
         self::assertStringContainsString($timeline.'+hr { display:none; }', $css);
         self::assertStringContainsString('.rich-document>.composer-section:not(:first-child):last-child:is([data-tone=subtle],[data-tone=accent]):has(.composer-button) { position:relative;', $css);
+        // Focus stays visible on the band: an accent-colored ring would vanish into it.
+        self::assertStringContainsString('.rich-document>.composer-section:not(:first-child):last-child:is([data-tone=subtle],[data-tone=accent]):has(.composer-button) a:focus-visible { outline-color:#fff; }', $css);
+        // A centred or right-aligned label moves as a whole pill instead of staying at the left edge.
+        self::assertStringContainsString(':is(.composer-section-inner,.composer-column)>p[data-text-align=center]:first-child:has(>[data-text-color=gray]:only-child) { margin-inline:auto; }', $css);
+        self::assertStringContainsString(':is(.composer-section-inner,.composer-column)>p[data-text-align=right]:first-child:has(>[data-text-color=gray]:only-child) { margin-inline:auto 0; }', $css);
         self::assertStringContainsString('.composer-button>a[data-variant][href^="http"]::after', $css);
         self::assertStringContainsString('.after-shell .blog-feed[data-layout=grid] .after-entry { background:var(--after-surface);', $css);
         // No :has() argument holds another :has(), at any depth: browsers reject that and drop the whole rule.

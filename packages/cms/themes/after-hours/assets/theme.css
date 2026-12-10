@@ -21,8 +21,9 @@
     --after-icon-external:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17L17 7M9 7h8v8'/%3E%3C/svg%3E");
     --control-bg:#171a21; --control-fg:var(--ink); --control-border:#363c46; --control-focus:var(--green); --control-radius:10px;
 }
-/* The call-to-action band's accent, no lighter than oklch 47%, so with a pale accent such as sand or sky its white
-   text still reads (at least 4.5:1, even on the band's lighter corner). Browsers without relative colors use the accent. */
+/* The accent behind white text in the call-to-action band and the footer's email button, no lighter than oklch 47%,
+   so with a pale accent such as sand or sky the text still reads (at least 4.5:1, even on the band's lighter corner).
+   Browsers without relative colors use the accent. */
 :root { --after-accent-deep:var(--green); }
 @supports (color:oklch(from red min(l,.47) c h)) { :root { --after-accent-deep:oklch(from var(--green) min(l,.47) c h); } }
 body.theme-after-hours { color:var(--ink); background:var(--paper); font:16px/1.65 var(--after-sans); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
@@ -160,7 +161,8 @@ body.theme-after-hours { color:var(--ink); background:var(--paper); font:16px/1.
 .after-footer-note { padding:36px 0 0; max-width:var(--after-reading); }
 .after-footer .theme-area { margin:0; padding:0; border:0; }
 .after-footer .sidebar-widget-title { color:var(--ink); font:700 20px/1.3 var(--after-sans); letter-spacing:-.02em; margin-bottom:12px; }
-.after-footer-line { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:24px 48px; padding:36px 0 0; color:var(--muted); font:14px/1.6 var(--after-sans); }
+/* The name and tagline keep at least 16rem however many contact links follow; the links wrap instead. */
+.after-footer-line { display:grid; grid-template-columns:minmax(min(16rem,100%),1fr) minmax(0,auto); align-items:center; gap:24px 48px; padding:36px 0 0; color:var(--muted); font:14px/1.6 var(--after-sans); }
 .after-footer-brand { color:var(--ink); font:700 20px/1.3 var(--after-sans); text-decoration:none; letter-spacing:-.02em; }
 .after-footer-tagline { margin:6px 0 0; max-width:44ch; color:var(--muted); font:15px/1.6 var(--after-sans); }
 .after-footer-line a { color:var(--muted); text-decoration:none; }
@@ -169,8 +171,9 @@ body.theme-after-hours { color:var(--ink); background:var(--paper); font:16px/1.
 .after-footer-line .site-contact-links { margin:0; padding:0; justify-content:flex-end; gap:10px; font:inherit; }
 .after-footer-line .site-contact-links a { gap:6px; min-height:44px; padding:0 18px; color:#d9dce1; font:500 15px/1.2 var(--after-sans); background:var(--paper); border:1px solid var(--line); border-radius:var(--after-pill); }
 .after-footer-line .site-contact-links a:hover { color:var(--ink); border-color:var(--muted); text-decoration:none; }
-.after-footer-line .site-contact-links a:not(.site-social-link) { color:#fff; background:var(--green); border-color:var(--green); }
-.after-footer-line .site-contact-links a:not(.site-social-link):hover { background:var(--green-dark); border-color:var(--green-dark); }
+/* The email button carries white text, so it uses the deepened accent and darkens on hover: readable with any accent. */
+.after-footer-line .site-contact-links a:not(.site-social-link) { color:#fff; background:var(--after-accent-deep); border-color:var(--after-accent-deep); }
+.after-footer-line .site-contact-links a:not(.site-social-link):hover { color:#fff; background:color-mix(in srgb,var(--after-accent-deep) 82%,black); border-color:color-mix(in srgb,var(--after-accent-deep) 82%,black); }
 .after-footer-base { grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px 24px; padding:16px 0 20px; border-top:1px solid var(--line); }
 .after-footer-top { display:inline-flex; align-items:center; gap:6px; min-height:44px; }
 .after-footer-account a { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:4px 16px; border:1px solid var(--line); border-radius:var(--after-pill); }

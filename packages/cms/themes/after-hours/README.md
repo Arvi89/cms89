@@ -59,7 +59,8 @@ written with the normal section, column and text tools, and leaves anything else
 as written:
 
 - **Label.** A first paragraph holding only **Gray** text becomes a small pill
-  badge above the heading, such as "Experience" or "01".
+  badge above the heading, such as "Experience" or "01". Center or right-align
+  the paragraph and the pill moves with it.
 - **Headline marker.** A colored phrase inside a heading, such as "Thinking out
   loud." in the accent color, gets a soft marker stroke beneath it.
 - **Cards.** A **Three equal columns** row of text (no images, galleries, videos or
