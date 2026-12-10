@@ -11,9 +11,16 @@
         {%- elseif mark.type == 'subscript' -%}<sub>{{ _self.marked(text, marks, index + 1) }}</sub>
         {%- elseif mark.type == 'textColor' -%}<span data-text-color="{{ mark.attrs.tone }}">{{ _self.marked(text, marks, index + 1) }}</span>
         {%- elseif mark.type == 'highlight' -%}<mark data-highlight="{{ mark.attrs.tone }}">{{ _self.marked(text, marks, index + 1) }}</mark>
-        {%- elseif mark.type == 'link' -%}<a href="{{ mark.attrs.href }}" rel="noopener noreferrer nofollow">{{ _self.marked(text, marks, index + 1) }}</a>
+        {%- elseif mark.type == 'link' -%}<a href="{{ mark.attrs.href }}" rel="noopener noreferrer nofollow"{% if document_link_leaves_site(mark.attrs.href) %} data-external{% endif %}>{{ _self.marked(text, marks, index + 1) }}</a>
         {%- endif -%}
     {%- endif -%}
+{% endmacro %}
+{#- The editor keeps an empty paragraph after the last block of a page, a section or a column, and adds one after every
+    inserted image; it would only add a blank line above whatever follows, so trailing empty paragraphs are left out. -#}
+{% macro blocks(children, context = {}) %}
+    {%- set length = 0 -%}
+    {%- for child in children -%}{%- if child.type != 'paragraph' or child.content|default([]) is not empty -%}{%- set length = loop.index -%}{%- endif -%}{%- endfor -%}
+    {%- for child in children|slice(0, length) %}{{ _self.node(child, context) }}{% endfor -%}
 {% endmacro %}
 {% macro node(node, context = {}) %}
     {%- if node.type == 'text' -%}{{ _self.marked(node.text, node.marks|default([])) }}
@@ -24,13 +31,13 @@
             {{ document_block(node.attrs.name, node.attrs.settings, context) }}
         {%- endif -%}
     {%- elseif node.type == 'section' -%}
-        <section class="composer-section" data-tone="{{ node.attrs.tone }}" data-width="{{ node.attrs.width }}" data-spacing="{{ node.attrs.spacing }}"><div class="composer-section-inner">{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</div></section>
+        <section class="composer-section" data-tone="{{ node.attrs.tone }}" data-width="{{ node.attrs.width }}" data-spacing="{{ node.attrs.spacing }}"><div class="composer-section-inner">{{ _self.blocks(node.content, context) }}</div></section>
     {%- elseif node.type == 'columns' -%}
         <div class="composer-columns" data-layout="{{ node.attrs.layout }}">{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</div>
     {%- elseif node.type == 'column' -%}
-        <div class="composer-column">{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</div>
+        <div class="composer-column">{{ _self.blocks(node.content, context) }}</div>
     {%- elseif node.type == 'button' -%}
-        <div class="composer-button" data-align="{{ node.attrs.align }}"><a href="{{ node.attrs.href }}" class="composer-button-link" data-variant="{{ node.attrs.variant }}">{{ node.attrs.label }}</a></div>
+        <div class="composer-button" data-align="{{ node.attrs.align }}"><a href="{{ node.attrs.href }}" class="composer-button-link" data-variant="{{ node.attrs.variant }}"{% if document_link_leaves_site(node.attrs.href) %} data-external{% endif %}>{{ node.attrs.label }}</a></div>
     {%- elseif node.type == 'linkCard' -%}
         <a class="composer-link-card" href="{{ node.attrs.href }}"><strong class="composer-link-card-title">{{ node.attrs.title }}</strong>{% if node.attrs.description %}<span class="composer-link-card-description">{{ node.attrs.description }}</span>{% endif %}<span class="composer-link-arrow" aria-hidden="true">→</span></a>
     {%- elseif node.type == 'embed' -%}
@@ -79,10 +86,6 @@
     {%- elseif node.type in ['tableCell', 'tableHeader'] -%}{% set tag = node.type == 'tableHeader' ? 'th' : 'td' %}<{{ tag }} colspan="{{ node.attrs.colspan }}" rowspan="{{ node.attrs.rowspan }}">{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</{{ tag }}>
     {%- elseif node.type == 'blockquote' -%}<blockquote>{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</blockquote>
     {%- elseif node.type == 'codeBlock' -%}<pre><code>{% for child in node.content|default([]) %}{{ _self.node(child, context) }}{% endfor %}</code></pre>
-    {%- elseif node.type == 'doc' -%}{% set context = document_context(node, context) %}
-        {#- The editor always keeps an empty paragraph at the end; it would only add a blank line above whatever follows. -#}
-        {%- set children = node.content|default([]) -%}{%- set length = 0 -%}
-        {%- for child in children -%}{%- if child.type != 'paragraph' or child.content|default([]) is not empty -%}{%- set length = loop.index -%}{%- endif -%}{%- endfor -%}
-        {%- for child in children|slice(0, length) %}{{ _self.node(child, context) }}{% endfor %}
+    {%- elseif node.type == 'doc' -%}{% set context = document_context(node, context) %}{{ _self.blocks(node.content|default([]), context) }}
     {%- endif -%}
 {% endmacro %}

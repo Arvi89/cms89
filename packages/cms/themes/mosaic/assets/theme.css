@@ -3,13 +3,28 @@
     color-scheme:light;
     --ink:var(--theme-text,#26211e);
     --paper:var(--theme-background,#fff9ef);
-    --green:var(--theme-accent,#b94025);
+    /* The owner's accent. The footer and the closing band repaint --green, so a color mixed from the accent for
+       them starts here, not from --green. */
+    --mosaic-accent:var(--theme-accent,#b94025);
+    --green:var(--mosaic-accent);
     --muted:var(--theme-muted,#72665c);
     --line:color-mix(in srgb,var(--ink) 22%,var(--paper));
     --sage:color-mix(in srgb,var(--green) 8%,var(--paper));
     --green-dark:color-mix(in srgb,var(--green) 85%,black);
     --mosaic-surface:color-mix(in srgb,var(--paper) 96%,white);
+    /* The accent on the dark footer and closing band: mostly cream, so it stays readable whatever the accent. */
+    --mosaic-accent-light:color-mix(in srgb,var(--mosaic-accent) 35%,#fff6e8);
+    /* White text sits on the accent deepened to at most oklch 48% lightness, so a pale accent stays readable on
+       the footer's email button. Browsers without relative colors use the accent. */
+    --mosaic-accent-deep:var(--green);
+    /* Small line icons for components, as data URIs so nothing is fetched from another site. */
+    --mosaic-icon-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+    --mosaic-icon-pin:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-7-6.2-7-11.2a7 7 0 0 1 14 0C19 14.8 12 21 12 21z'/%3E%3Ccircle cx='12' cy='9.8' r='2.6'/%3E%3C/svg%3E");
+    --mosaic-icon-tag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.7 7.7a1 1 0 0 1-1.4 0z'/%3E%3Ccircle cx='8' cy='8' r='1.3'/%3E%3C/svg%3E");
+    --mosaic-icon-calendar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E");
+    --mosaic-icon-external:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17L17 7M9 7h8v8'/%3E%3C/svg%3E");
 }
+@supports (color:oklch(from red min(l,.48) c h)){:root{--mosaic-accent-deep:oklch(from var(--green) min(l,.48) c h)}}
 body.theme-mosaic{background:var(--paper);color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif}
 .mosaic-shell{--mosaic-gutter:clamp(24px,4vw,64px);max-width:1480px;margin:0 auto;padding:0 var(--mosaic-gutter)}
 .mosaic-masthead{border-top:7px solid var(--green)}
@@ -21,7 +36,8 @@ body.theme-mosaic{background:var(--paper);color:var(--ink);font-family:"Segoe UI
 .mosaic-wordmark{min-width:0;overflow-wrap:anywhere;font:750 clamp(3.6rem,8.7vw,8rem)/.9 Georgia,"Times New Roman",serif;letter-spacing:-.075em;color:var(--ink);text-decoration:none}
 .mosaic-stamp{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;flex:0 0 58px;width:58px;height:58px;transform:rotate(-7deg)}
 .mosaic-stamp i{background:var(--green)}.mosaic-stamp i:nth-child(2){background:color-mix(in srgb,var(--green) 35%,var(--paper))}.mosaic-stamp i:nth-child(3){background:var(--ink)}.mosaic-stamp i:nth-child(4){border-radius:0 0 15px 0}
-.mosaic-navigation{padding:8px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);min-height:54px}
+.mosaic-navigation-strip{border-top:2px solid var(--ink);border-bottom:1px solid var(--ink)}
+.mosaic-navigation{padding:8px 0;min-height:54px}
 .mosaic-navigation>.site-menu{flex-wrap:wrap;gap:10px}
 .mosaic-navigation .site-menu-item>a,.mosaic-navigation .site-menu-disclosure>summary{color:var(--ink);font-weight:600;font-size:.79rem;border-radius:0}
 .mosaic-navigation .site-menu-item>a:hover,.mosaic-navigation .site-menu-disclosure>summary:hover,.mosaic-navigation .site-menu-disclosure[open]>summary{color:var(--green);background:var(--sage)}
@@ -111,7 +127,7 @@ body.theme-mosaic{background:var(--paper);color:var(--ink);font-family:"Segoe UI
 .mosaic-shell :focus-visible{outline:2px solid var(--green);outline-offset:4px}
 
 /* Three separate content areas form one visual footer, followed by the core site footer. */
-.mosaic-footer{--ink:#fff6e8;--paper:#292420;--muted:#cebdab;--green:#ffb89c;--line:#65584e;--sage:#3c3129;background:var(--paper);color:var(--ink);padding:0 var(--mosaic-gutter);margin:0 calc(0px - var(--mosaic-gutter))}
+.mosaic-footer{--ink:#fff6e8;--paper:#292420;--muted:#cebdab;--green:var(--mosaic-accent-light);--line:#65584e;--sage:#3c3129;background:var(--paper);color:var(--ink);padding:0 var(--mosaic-gutter);margin:0 calc(0px - var(--mosaic-gutter))}
 .mosaic-footer-regions{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:0;margin:0;border-top:4px solid var(--theme-accent,#b94025)}
 .mosaic-footer-regions[data-mosaic-columns="1"]{grid-template-columns:minmax(0,1fr)}
 .mosaic-footer-regions[data-mosaic-columns="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -123,10 +139,6 @@ body.theme-mosaic{background:var(--paper);color:var(--ink);font-family:"Segoe UI
 .mosaic-footer .sidebar-posts a{font:500 1rem/1.4 Georgia,serif}
 .mosaic-footer .sidebar-widget a{color:var(--ink)}
 .mosaic-footer .sidebar-widget a:hover{color:var(--green)}
-.mosaic-footer .site-footer{max-width:none;margin:0;padding:23px 0 28px;border-top:1px solid var(--line);color:var(--muted);gap:24px;font-size:.67rem}
-.mosaic-footer .brand-word{font:600 1rem Georgia,serif;color:var(--ink)}
-.mosaic-footer .site-footer>.brand-word .status-dot{display:none}
-.mosaic-footer .site-footer>a:last-child{color:var(--ink)}
 .mosaic-footer .blog-search-fields{flex-direction:column;gap:9px}
 .mosaic-footer .button{background:transparent;color:var(--green);border:1px solid var(--line);font-size:.75rem;padding:8px 12px;min-height:38px}
 .mosaic-shell[data-mosaic-footer=stacked] .mosaic-footer-regions{grid-template-columns:minmax(0,1fr)}
@@ -182,8 +194,6 @@ body.theme-mosaic{background:var(--paper);color:var(--ink);font-family:"Segoe UI
     .mosaic-footer-regions[data-mosaic-columns]{grid-template-columns:minmax(0,1fr)}
     .mosaic-footer-column,.mosaic-footer-column+.mosaic-footer-column{padding:26px 0;border-left:0;border-top:1px solid var(--line)}
     .mosaic-footer-column:first-child{border-top:0;border-bottom:0}
-    .mosaic-footer .site-footer{margin:0;flex-wrap:wrap;gap:17px}
-    .mosaic-footer .site-footer>span{width:100%;order:3}
 }
 
 
@@ -313,3 +323,45 @@ body.theme-mosaic{background:var(--paper);color:var(--ink);font-family:"Segoe UI
 .mosaic-story-heading .post-deck{margin:20px 0 0;max-width:46ch;color:var(--muted);font:1.2rem/1.6 var(--theme-font-body,Georgia,"Times New Roman",serif)}
 .mosaic-shell .blog-card-category{margin:0 0 8px;font:650 .62rem/1.4 "Segoe UI",sans-serif;letter-spacing:.1em;text-transform:uppercase}
 .mosaic-shell .blog-card-category a{color:var(--green);text-decoration:none}
+
+/* When breadcrumbs are shown they lead back already, so the separate back link would repeat them. */
+.mosaic-main-column:has(>.public-breadcrumbs) .back-link{display:none}
+
+/* On phones the navigation strip folds behind a labelled Menu button; without the script it simply stays open. */
+.mosaic-menu-toggle{display:none;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:0 2px;color:var(--ink);background:transparent;border:0;font:750 .82rem/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.mosaic-menu-toggle:hover{color:var(--green)}
+.mosaic-menu-toggle .mosaic-menu-close,.mosaic-menu-toggle[aria-expanded="true"] .mosaic-menu-open{display:none}
+.mosaic-menu-toggle[aria-expanded="true"] .mosaic-menu-close{display:inline}
+@media (max-width:700px){
+    .mosaic-menu-toggle:not([hidden]){display:flex}
+    .mosaic-navigation[data-navigation-enhanced]{padding:0 0 10px;min-height:0;border-top:1px solid var(--line)}
+    .mosaic-navigation[data-navigation-enhanced][data-navigation-open="false"]{display:none}
+    .mosaic-navigation[data-navigation-enhanced]>.site-menu{flex-direction:column;align-items:stretch;gap:0}
+    .mosaic-navigation[data-navigation-enhanced] .site-menu-item+.site-menu-item{border-top:1px solid var(--line)}
+    .mosaic-navigation[data-navigation-enhanced] :is(.site-menu-item>a,.site-menu-disclosure>summary){min-height:48px;padding:0 2px;font-size:.98rem;justify-content:space-between}
+}
+
+/* Every page ends on the footer line: the publication's name, how to reach its author, and a way back up or in. */
+.mosaic-footer .mosaic-footer-line{display:grid;grid-template-columns:minmax(min(16rem,100%),1fr) minmax(0,auto);align-items:center;gap:22px 48px;max-width:none;margin:0;padding:34px 0 0;border-top:1px solid var(--line);color:var(--muted);font:.9rem/1.6 "Segoe UI",system-ui,sans-serif}
+/* Without footer columns the line opens the footer, so it carries the accent rule the columns would have. */
+.mosaic-footer>.mosaic-footer-line:first-child{border-top:4px solid var(--theme-accent,#b94025)}
+.mosaic-footer-brand{color:var(--ink);font:600 1.6rem/1.1 Georgia,"Times New Roman",serif;letter-spacing:-.04em;text-decoration:none}
+.mosaic-footer-tagline{margin:8px 0 0;max-width:46ch;color:var(--muted);font:.9rem/1.6 "Segoe UI",system-ui,sans-serif}
+.mosaic-footer .site-contact-links{justify-content:flex-end;gap:10px;margin:0;padding:0;font:inherit}
+.mosaic-footer .site-contact-links a{gap:6px;min-height:44px;padding:0 18px;color:var(--ink);font:650 .78rem/1.2 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);border-radius:var(--theme-radius,0px)}
+.mosaic-footer .site-contact-links a:hover{color:var(--ink);border-color:var(--ink);text-decoration:none}
+/* The email address is the main way to get in touch, so it is the one filled button. */
+.mosaic-footer .site-contact-links a:not(.site-social-link){color:#fff;background:var(--mosaic-accent-deep);border-color:var(--mosaic-accent-deep)}
+.mosaic-footer .site-contact-links a:not(.site-social-link):hover{color:#fff;background:color-mix(in srgb,var(--mosaic-accent-deep) 80%,black);border-color:color-mix(in srgb,var(--mosaic-accent-deep) 80%,black)}
+.mosaic-footer-base{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px 24px;padding:14px 0 max(22px,env(safe-area-inset-bottom));border-top:1px solid var(--line);font-size:.82rem}
+.mosaic-footer-base a{color:var(--muted);text-decoration:none}
+.mosaic-footer-base a:hover{color:var(--ink)}
+.mosaic-footer-top{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.mosaic-footer-account a{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 14px;border:1px solid var(--line);border-radius:var(--theme-radius,0px)}
+.mosaic-footer-account a:hover{border-color:var(--ink)}
+.mosaic-footer-account svg{display:none}
+@media (max-width:700px){
+    .mosaic-footer .mosaic-footer-line{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:28px}
+    .mosaic-footer .site-contact-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-content:stretch}
+    .mosaic-footer .site-contact-links a{justify-content:center;padding-inline:12px}
+}

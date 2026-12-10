@@ -1,4 +1,4 @@
-<div class="after-shell" data-cover-style="{{ settings.coverStyle }}">
+<div class="after-shell" id="after-top" data-cover-style="{{ settings.coverStyle }}">
     <header class="after-header">
         <a class="after-wordmark" href="{{ site.homeUrl }}">{% if site.logo|default(null) %}<img src="{{ site.logo.src }}" alt="{{ site.logo.alt ?: site.name }}">{% else %}{{ settings.wordmark|trim ?: site.name }}{% endif %}</a>
         {% if slots.navigation|trim %}
@@ -24,7 +24,7 @@
             {% set contact_links %}{{ slots.contactLinks|default('') }}{% endset %}
             {% if contact_links|trim %}<div class="after-footer-links">{{ contact_links }}</div>{% endif %}
             <div class="after-footer-base">
-                <a class="after-footer-top" href="#main">{{ 'Back to top'|trans }}<span aria-hidden="true">↑</span></a>
+                <a class="after-footer-top" href="#after-top">{{ 'Back to top'|trans }}<span aria-hidden="true">↑</span></a>
                 {% set account_link %}{{ slots.accountLink|default('') }}{% endset %}
                 {% if account_link|trim %}<div class="after-footer-account">{{ account_link }}</div>{% endif %}
             </div>

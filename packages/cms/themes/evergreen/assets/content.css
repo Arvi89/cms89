@@ -91,7 +91,6 @@
 .theme-evergreen .sidebar-widget .rich-document .content-image{margin-block:20px}
 .theme-evergreen .sidebar-widget .blog-search-fields{flex-wrap:wrap}
 .theme-evergreen .sidebar-widget .button{min-height:40px}
-.theme-evergreen .site-footer{gap:22px;flex-wrap:wrap;color:var(--muted)}
 @container(max-width:650px){
     .theme-evergreen .blog-feed[data-layout=grid][data-columns="3"] .blog-posts{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -113,8 +112,6 @@
     .theme-evergreen .rich-document :is(pre,.content-callout){padding:18px}
     .theme-evergreen .rich-document :is(td,th){padding:9px 10px}
     .theme-evergreen .comment-pagination>span{width:100%;order:-1}
-    .theme-evergreen .site-footer{align-items:flex-start;flex-direction:column;gap:13px}
-    .theme-evergreen .site-footer>a:last-child{margin-left:0}
 }
 @media(hover:none){.theme-evergreen :is(.button,.site-menu-item>a,.site-menu-disclosure>summary,.site-menu-overview>a){min-height:44px}}
 @media(prefers-reduced-motion:reduce){.theme-evergreen *,.theme-evergreen *:before,.theme-evergreen *:after{transition:none!important;scroll-behavior:auto!important}}
