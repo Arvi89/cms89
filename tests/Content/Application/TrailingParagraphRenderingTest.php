@@ -21,6 +21,27 @@ final class TrailingParagraphRenderingTest extends KernelTestCase
         self::assertSame('', $this->render([$empty]));
     }
 
+    public function testSectionsAndColumnsDropTheEmptyParagraphTheEditorLeavesAfterTheirLastBlock(): void
+    {
+        $text = static fn (string $words): array => ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $words]]];
+        $empty = ['type' => 'paragraph'];
+        $rule = ['type' => 'horizontalRule'];
+        $section = ['type' => 'section', 'attrs' => ['tone' => 'default', 'width' => 'content', 'spacing' => 'normal'], 'content' => [
+            ['type' => 'columns', 'attrs' => ['layout' => 'two'], 'content' => [
+                ['type' => 'column', 'content' => [$rule, $empty]],
+                ['type' => 'column', 'content' => [$text('A'), $empty, $text('B'), $empty, $empty]],
+            ]],
+            $empty,
+        ]];
+
+        self::assertSame(
+            '<section class="composer-section" data-tone="default" data-width="content" data-spacing="normal"><div class="composer-section-inner">'
+            .'<div class="composer-columns" data-layout="two"><div class="composer-column"><hr></div><div class="composer-column"><p>A</p><p><br></p><p>B</p></div></div>'
+            .'</div></section>',
+            $this->render([$section]),
+        );
+    }
+
     /** @param list<array<string, mixed>> $content */
     private function render(array $content): string
     {

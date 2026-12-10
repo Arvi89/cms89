@@ -5,11 +5,11 @@
 {% set navigation_rail %}{% if navigation_mode != 'none' %}{{ theme_area('navigationRail') }}{% endif %}{% endset %}
 {% set has_rail = rail|trim is not empty %}
 {% set has_navigation = navigation_rail|trim is not empty %}
-<div class="mosaic-shell mosaic-site" data-mosaic-layout="{{ has_navigation and has_rail ? 'both' : (has_navigation ? 'navigation' : (has_rail ? 'discovery' : 'full')) }}" data-mosaic-footer="{{ settings.footerLayout }}">
+<div class="mosaic-shell mosaic-site" id="mosaic-top" data-mosaic-layout="{{ has_navigation and has_rail ? 'both' : (has_navigation ? 'navigation' : (has_rail ? 'discovery' : 'full')) }}" data-mosaic-footer="{{ settings.footerLayout }}">
     <header class="mosaic-masthead">
         <div class="mosaic-topline">{% if site.tagline|trim %}<p>{{ site.tagline }}</p>{% endif %}<div class="mosaic-account"><a class="mosaic-search" href="{{ site.homeUrl }}search/results"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>{{ 'Search'|trans }}</a>{{ slots.account }}</div></div>
         <div class="mosaic-brandline"><a class="mosaic-wordmark" href="{{ site.homeUrl }}">{% if site.logo|default(null) %}<img class="theme-brand-logo" src="{{ site.logo.src }}" alt="{{ site.logo.alt ?: site.name }}">{% else %}{{ site.name }}{% endif %}</a><span class="mosaic-stamp" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
-        {% if slots.navigation|trim %}<nav class="mosaic-navigation" aria-label="{{ site.navigationLabel|default('Main navigation'|trans) }}" data-site-navigation>{{ slots.navigation }}</nav>{% endif %}
+        {% if slots.navigation|trim %}<div class="mosaic-navigation-strip"><button class="mosaic-menu-toggle" type="button" data-navigation-toggle aria-controls="mosaic-menu" aria-expanded="false" hidden><span>{{ 'Menu'|trans }}</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path class="mosaic-menu-open" d="M4 7h16M4 12h16M4 17h16"/><path class="mosaic-menu-close" d="M6 6l12 12M18 6 6 18"/></svg></button><nav id="mosaic-menu" class="mosaic-navigation" aria-label="{{ site.navigationLabel|default('Main navigation'|trans) }}" data-site-navigation data-collapsible-navigation>{{ slots.navigation }}</nav></div>{% endif %}
     </header>
     <main id="main" class="mosaic-main{{ has_navigation ? ' has-navigation' : '' }}{{ has_rail ? ' has-discovery' : '' }}">
         <div class="mosaic-main-column">{{ slots.content }}</div>
@@ -29,6 +29,18 @@
                 </section>
             {% endif %}
         {% endif %}
-        {{ slots.footer }}
+        <footer class="site-footer mosaic-footer-line">
+            <div class="mosaic-footer-intro">
+                <a class="mosaic-footer-brand" href="{{ site.homeUrl }}">{{ site.name }}</a>
+                {% if site.tagline|trim %}<p class="mosaic-footer-tagline">{{ site.tagline }}</p>{% endif %}
+            </div>
+            {% set contact_links %}{{ slots.contactLinks|default('') }}{% endset %}
+            {% if contact_links|trim %}<div class="mosaic-footer-links">{{ contact_links }}</div>{% endif %}
+            <div class="mosaic-footer-base">
+                <a class="mosaic-footer-top" href="#mosaic-top">{{ 'Back to top'|trans }}<span aria-hidden="true">↑</span></a>
+                {% set account_link %}{{ slots.accountLink|default('') }}{% endset %}
+                {% if account_link|trim %}<div class="mosaic-footer-account">{{ account_link }}</div>{% endif %}
+            </div>
+        </footer>
     </div>
 </div>

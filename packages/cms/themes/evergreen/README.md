@@ -1,4 +1,4 @@
-# Evergreen 1.5.0
+# Evergreen
 
 A personal journal: a compact identity and navigation, warm paper, quiet reading pages, and open story cards. Grid feeds keep equal cards; list feeds place compact thumbnails beside the writing.
 
@@ -25,6 +25,51 @@ shared rules. Sidebar content remains shared and is edited in Appearance.
 Main sidebar accepts recent posts, search, categories and custom rich content.
 Post details and discussion remain part of the post template; choosing No sidebar
 moves date and topics into the article instead of hiding them.
+
+## Components from everyday sections
+
+Nothing here needs a special block or setting. Evergreen recognises patterns
+written with the normal section, column and text tools, and leaves anything else
+as written:
+
+- **Introduction.** A page's first **Accent** section with columns becomes an open
+  welcome on a soft green wash: the text beside its photo. An unsized photo gets
+  a cropped 4:3 frame; a sized photo alone in its column becomes a round portrait
+  in a thin green ring, shown first on phones. Two equal columns lean toward the
+  text, on whichever side the photo sits; other column layouts keep their own
+  proportions.
+- **Label.** A first paragraph holding only **Gray** text becomes a small pill
+  with a leaf, such as "Experience" or "01". Center or right-align the paragraph
+  and the pill moves with it.
+- **Headline marker.** A colored phrase inside a heading gets a soft highlighter
+  stroke beneath it.
+- **Cards.** A **Three equal columns** row of text (no images, galleries, videos or
+  embeds) becomes three white cards.
+- **Skill tile.** A paragraph that starts with bold text, then a line break
+  (Shift+Enter), then **Gray** text becomes a small tile: "**Backend**" over "Go,
+  PHP, PostgreSQL".
+- **Timeline.** A **Wide right column** row whose left column holds only **Gray**
+  paragraphs (the dates, then optionally a place) is one stop on a timeline: the
+  dates in a chip with a calendar icon, the place beside a pin, and the story in
+  a white card on a line, with leaf bullets and a last **Gray** paragraph shown as
+  a footer with a tag icon. The first stop after a heading gets a filled dot.
+  Divider lines between stops are hidden. Long dates wrap inside their column,
+  and on narrow screens the dates sit above each card.
+- **Call to action.** When the last section of a page has the **Subtle** or
+  **Accent** tone and contains a button, it becomes a deep green band with white
+  text and buttons. A pale accent is deepened so the white text stays readable,
+  and cards, tiles or timeline stops placed in the band take its colors.
+- **Buttons.** Buttons placed one after another share a row, and a button to
+  another site shows a small arrow (links to this site's own pages do not, even
+  written as a full address).
+
+## Menu and footer
+
+On phones the navigation folds behind a labelled **Menu** button. Every page
+ends on a footer band with the site name and tagline, the contact email and
+social links from **Settings > Site identity** as buttons, **Back to top**, and
+the sign-in link. Breadcrumbs replace the separate back link wherever they are
+shown.
 
 ## Useful design controls
 

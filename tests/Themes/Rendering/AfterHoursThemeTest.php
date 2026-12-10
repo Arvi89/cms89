@@ -79,7 +79,9 @@ final class AfterHoursThemeTest extends WebTestCase
         // Registration is closed, so the header offers no account links: the footer is the owner's way in.
         self::assertSelectorNotExists('.after-header .after-account');
         self::assertSelectorTextContains('.after-footer-line .after-footer-account a[href="/login"]', 'Sign in');
-        self::assertSelectorExists('.after-footer-base a.after-footer-top[href="#main"]');
+        // Back to top returns to the header, not to the content below it.
+        self::assertSelectorExists('.after-shell#after-top > .after-header');
+        self::assertSelectorExists('.after-footer-base a.after-footer-top[href="#after-top"]');
         self::assertSelectorTextContains('.after-header .after-menu-toggle', 'Menu');
         self::assertSame($this->homepage->document, self::getContainer()->get(PageEditor::class)->get($this->homepage->id)->document);
         self::assertNull(self::getContainer()->get(ThemeCatalog::class)->get('after-hours')->pageSidebar);
@@ -208,14 +210,15 @@ final class AfterHoursThemeTest extends WebTestCase
         // Only a first paragraph holding nothing but gray text is a label; a skill line with a bold name is not.
         self::assertSelectorCount(1, '.composer-column > p:first-child > [data-text-color="gray"]:only-child');
         self::assertSelectorExists('.composer-column > p:first-child > strong + br + [data-text-color="gray"]');
-        self::assertSelectorExists('.composer-column > h3 > a[href="https://example.com/"]');
+        // A heading link to another site is marked as leaving it, so the theme can add its arrow.
+        self::assertSelectorExists('.composer-column > h3 > a[href="https://example.com/"][data-external]');
 
         $css = $this->themeStylesheets($crawler);
         self::assertStringContainsString('.after-main:has(>.public-breadcrumbs) .back-link { display:none; }', $css);
         self::assertStringContainsString('.content-image:not([data-width]) .image-frame { width:100%; aspect-ratio:4/3;', $css);
         self::assertStringContainsString('.composer-button[data-align=left]+.composer-button[data-align=left] { display:inline-block;', $css);
         self::assertStringContainsString('>p:first-child:has(>[data-text-color=gray]:only-child) {', $css);
-        self::assertStringContainsString(':is(h1,h2,h3,h4)>a[href^="http"]::after', $css);
+        self::assertStringContainsString(':is(h1,h2,h3,h4)>a[data-external]::after', $css);
         // A sized introduction image alone in its column is a round portrait.
         self::assertStringContainsString('.composer-column:has(>.content-image[data-width]:only-child)>.content-image .image-frame { aspect-ratio:1; border-radius:50%; background:conic-gradient(', $css);
     }
@@ -310,14 +313,18 @@ final class AfterHoursThemeTest extends WebTestCase
         $timeline = '.composer-columns[data-layout=right-wide]:has(>.composer-column:first-child>p:first-child>[data-text-color=gray]):not(:has(>.composer-column:first-child>:not(p))):not(:has(>.composer-column:first-child>p>:not([data-text-color=gray],br)))';
         self::assertStringContainsString($timeline.' {', $css);
         self::assertStringContainsString(':is(h2,p)+'.$timeline, $css);
-        self::assertStringContainsString($timeline.'+hr { display:none; }', $css);
+        // Only a divider between two stops is hidden; one after the whole timeline stays.
+        self::assertStringContainsString($timeline.'+hr:has(+.composer-columns[data-layout=right-wide]) { display:none; }', $css);
+        self::assertStringNotContainsString($timeline.'+hr {', $css);
+        // In a tinted section the stop's card is lifted off the section, as the other cards are.
+        self::assertStringContainsString('.composer-section:is([data-tone=subtle],[data-tone=accent]) '.$timeline.'>.composer-column:last-child { background:var(--after-surface-strong); }', $css);
         self::assertStringContainsString('.rich-document>.composer-section:not(:first-child):last-child:is([data-tone=subtle],[data-tone=accent]):has(.composer-button) { position:relative;', $css);
         // Focus stays visible on the band: an accent-colored ring would vanish into it.
         self::assertStringContainsString('.rich-document>.composer-section:not(:first-child):last-child:is([data-tone=subtle],[data-tone=accent]):has(.composer-button) a:focus-visible { outline-color:#fff; }', $css);
         // A centred or right-aligned label moves as a whole pill instead of staying at the left edge.
         self::assertStringContainsString(':is(.composer-section-inner,.composer-column)>p[data-text-align=center]:first-child:has(>[data-text-color=gray]:only-child) { margin-inline:auto; }', $css);
         self::assertStringContainsString(':is(.composer-section-inner,.composer-column)>p[data-text-align=right]:first-child:has(>[data-text-color=gray]:only-child) { margin-inline:auto 0; }', $css);
-        self::assertStringContainsString('.composer-button>a[data-variant][href^="http"]::after', $css);
+        self::assertStringContainsString('.composer-button>a[data-variant][data-external]::after', $css);
         self::assertStringContainsString('.after-shell .blog-feed[data-layout=grid] .after-entry { background:var(--after-surface);', $css);
         // No :has() argument holds another :has(), at any depth: browsers reject that and drop the whole rule.
         self::assertGreaterThan(0, preg_match_all('/:has(\((?:[^()]++|(?1))*+\))/', $css, $arguments));
@@ -338,7 +345,8 @@ final class AfterHoursThemeTest extends WebTestCase
                         $paragraph($text('Backend engineer in Paris.')),
                         ['type' => 'button', 'attrs' => ['label' => 'Get in touch', 'href' => '/blog', 'variant' => 'primary', 'align' => 'left']],
                     ]],
-                    ['type' => 'column', 'content' => [$image(46, 'Ada at a meetup')]],
+                    // Inserting an image in the editor always leaves an empty paragraph after it.
+                    ['type' => 'column', 'content' => [$image(46, 'Ada at a meetup'), $paragraph()]],
                 ]],
             ]],
             $paragraph(),

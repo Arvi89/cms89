@@ -1,11 +1,26 @@
-<div class="evergreen-site">
+<div class="evergreen-site" id="evergreen-top">
     <header class="evergreen-header">
         <div class="evergreen-identity">
             <a class="evergreen-wordmark" href="{{ site.homeUrl }}">{% if site.logo|default(null) %}<img class="theme-brand-logo" src="{{ site.logo.src }}" alt="{{ site.logo.alt ?: site.name }}">{% else %}<span class="evergreen-mark" aria-hidden="true"></span>{{ site.name }}{% endif %}</a>
             {% if site.tagline|trim %}<p>{{ site.tagline }}</p>{% endif %}
         </div>
-        <nav class="site-navigation evergreen-navigation" aria-label="{{ site.navigationLabel|default('Main navigation'|trans) }}" data-site-navigation>{{ slots.navigation }}<a class="evergreen-search" href="{{ site.homeUrl }}search/results"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>{{ 'Search'|trans }}</a>{{ slots.account }}</nav>
+        {#- Without a menu the bar holds only Search and the account links, which need no folding. -#}
+        {% set has_menu = slots.navigation|trim is not empty %}
+        {% if has_menu %}<button class="evergreen-menu-toggle" type="button" data-navigation-toggle aria-controls="evergreen-menu" aria-expanded="false" hidden><span>{{ 'Menu'|trans }}</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="evergreen-menu-open" d="M4 7h16M4 12h16M4 17h16"/><path class="evergreen-menu-close" d="M6 6l12 12M18 6 6 18"/></svg></button>{% endif %}
+        <nav id="evergreen-menu" class="site-navigation evergreen-navigation" aria-label="{{ site.navigationLabel|default('Main navigation'|trans) }}" data-site-navigation{% if has_menu %} data-collapsible-navigation{% endif %}>{{ slots.navigation }}<a class="evergreen-search" href="{{ site.homeUrl }}search/results"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>{{ 'Search'|trans }}</a>{{ slots.account }}</nav>
     </header>
     <main id="main" class="site-main evergreen-main">{{ slots.content }}</main>
-    {{ slots.footer }}
+    <footer class="site-footer evergreen-footer">
+        <div class="evergreen-footer-intro">
+            <a class="evergreen-footer-brand" href="{{ site.homeUrl }}"><span class="evergreen-mark" aria-hidden="true"></span>{{ site.name }}</a>
+            {% if site.tagline|trim %}<p class="evergreen-footer-tagline">{{ site.tagline }}</p>{% endif %}
+        </div>
+        {% set contact_links %}{{ slots.contactLinks|default('') }}{% endset %}
+        {% if contact_links|trim %}<div class="evergreen-footer-links">{{ contact_links }}</div>{% endif %}
+        <div class="evergreen-footer-base">
+            <a class="evergreen-footer-top" href="#evergreen-top">{{ 'Back to top'|trans }}<span aria-hidden="true">↑</span></a>
+            {% set account_link %}{{ slots.accountLink|default('') }}{% endset %}
+            {% if account_link|trim %}<div class="evergreen-footer-account">{{ account_link }}</div>{% endif %}
+        </div>
+    </footer>
 </div>
