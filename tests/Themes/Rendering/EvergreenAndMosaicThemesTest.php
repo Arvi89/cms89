@@ -273,7 +273,7 @@ final class EvergreenAndMosaicThemesTest extends WebTestCase
         self::assertMatchesRegularExpression('/@container \(min-width:421px\) and \(max-width:640px\) \{[^@]*'.preg_quote($tiles.'>.composer-column:first-child { grid-row:span 2;', '/').'/', $css);
         // On the dark band and footer the accent is mixed mostly with cream, so it follows the owner's accent and
         // stays readable whatever it is.
-        self::assertStringContainsString('--mosaic-accent-light:color-mix(in srgb,var(--green) 35%,#fff6e8);', $css);
+        self::assertStringContainsString('--mosaic-accent-light:color-mix(in srgb,var(--mosaic-accent) 35%,#fff6e8);', $css);
         self::assertStringContainsString('.mosaic-footer{--ink:#fff6e8;--paper:#292420;--muted:#cebdab;--green:var(--mosaic-accent-light);', $css);
         preg_match_all('/([^{}]+)\{([^{}]*)\}/', $css, $rules, \PREG_SET_ORDER);
         $inner = array_values(array_filter($rules, static fn (array $rule): bool => str_ends_with(trim($rule[1]), $band.'>.composer-section-inner')));

@@ -3,14 +3,17 @@
     color-scheme:light;
     --ink:var(--theme-text,#26211e);
     --paper:var(--theme-background,#fff9ef);
-    --green:var(--theme-accent,#b94025);
+    /* The owner's accent. The footer and the closing band repaint --green, so a color mixed from the accent for
+       them starts here, not from --green. */
+    --mosaic-accent:var(--theme-accent,#b94025);
+    --green:var(--mosaic-accent);
     --muted:var(--theme-muted,#72665c);
     --line:color-mix(in srgb,var(--ink) 22%,var(--paper));
     --sage:color-mix(in srgb,var(--green) 8%,var(--paper));
     --green-dark:color-mix(in srgb,var(--green) 85%,black);
     --mosaic-surface:color-mix(in srgb,var(--paper) 96%,white);
     /* The accent on the dark footer and closing band: mostly cream, so it stays readable whatever the accent. */
-    --mosaic-accent-light:color-mix(in srgb,var(--green) 35%,#fff6e8);
+    --mosaic-accent-light:color-mix(in srgb,var(--mosaic-accent) 35%,#fff6e8);
     /* White text sits on the accent deepened to at most oklch 48% lightness, so a pale accent stays readable on
        the footer's email button. Browsers without relative colors use the accent. */
     --mosaic-accent-deep:var(--green);
