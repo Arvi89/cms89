@@ -79,6 +79,10 @@
     {%- elseif node.type in ['tableCell', 'tableHeader'] -%}{% set tag = node.type == 'tableHeader' ? 'th' : 'td' %}<{{ tag }} colspan="{{ node.attrs.colspan }}" rowspan="{{ node.attrs.rowspan }}">{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</{{ tag }}>
     {%- elseif node.type == 'blockquote' -%}<blockquote>{% for child in node.content %}{{ _self.node(child, context) }}{% endfor %}</blockquote>
     {%- elseif node.type == 'codeBlock' -%}<pre><code>{% for child in node.content|default([]) %}{{ _self.node(child, context) }}{% endfor %}</code></pre>
-    {%- elseif node.type == 'doc' -%}{% set context = document_context(node, context) %}{% for child in node.content|default([]) %}{{ _self.node(child, context) }}{% endfor %}
+    {%- elseif node.type == 'doc' -%}{% set context = document_context(node, context) %}
+        {#- The editor always keeps an empty paragraph at the end; it would only add a blank line above whatever follows. -#}
+        {%- set children = node.content|default([]) -%}{%- set length = 0 -%}
+        {%- for child in children -%}{%- if child.type != 'paragraph' or child.content|default([]) is not empty -%}{%- set length = loop.index -%}{%- endif -%}{%- endfor -%}
+        {%- for child in children|slice(0, length) %}{{ _self.node(child, context) }}{% endfor %}
     {%- endif -%}
 {% endmacro %}

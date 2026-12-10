@@ -1370,6 +1370,9 @@ textarea {
         sans-serif;
 }
 .site-contact-links a {
+    /* Centred, so plain links and profiles with an arrow line up when touch screens make them taller. */
+    display: inline-flex;
+    align-items: center;
     color: inherit;
     text-decoration: none;
 }

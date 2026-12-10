@@ -1,7 +1,10 @@
 # After Hours
 
 A dark personal journal with a balanced photo introduction, clean image grids,
-friendly sans-serif type, soft rounded corners and cobalt details. Navigation,
+friendly sans-serif type, soft rounded corners and cobalt details. Ordinary
+sections and columns turn into approachable components (pill labels, cards, a
+timeline, skill tiles, a round portrait and a call-to-action band), so a CV, a
+portfolio or a project page looks designed without special blocks. Navigation,
 labels, dates and buttons use the same readable system font as the text; a
 monospace font appears only in code. An oversized Anton cover is available as an
 explicit design choice. There are no widget sidebars.
@@ -23,26 +26,64 @@ Homepage content is normal editable sections and columns in Pages:
 
 Secondary pages can use the same first Accent section and two-column pattern for
 a balanced introduction. The oversized cover choice applies only to the homepage.
-An introduction image fills its column in a cropped 4:3 frame; give it a width in
-the editor, such as for a small portrait, and it keeps that width and its own
-shape instead of being enlarged.
+An introduction image fills its column in a cropped 4:3 frame. Give it a width in
+the editor, alone in its column, and it becomes a portrait instead: a round photo
+at that width, in a ring of the accent color with a soft glow behind it, and its
+caption, if any, below the circle. On phones the portrait comes first, like the
+top of a profile card. A sized image that shares its column with text, such as a
+small logo, keeps its own shape.
 
 Small details work the same on every page: buttons placed one after another sit
-on one row, a first paragraph holding only gray text becomes a small accent-colored
-label above the heading, and linked headings stay unstyled until hover, with an
-arrow when they lead to another site. When breadcrumbs are shown, they replace
-the separate back link. The standalone contact form uses a split introduction/form layout and stacks on
+on one row and wrap 12px apart on small screens, buttons that lead to another site
+show a small ↗, and linked headings stay unstyled until hover, with an arrow when
+they lead to another site. When breadcrumbs are shown, they replace the separate
+back link. The standalone contact form uses a split introduction/form layout and stacks on
 phones. Its heading and introduction stay editable in the Contact form plugin;
 the direct email link comes from the site identity.
 
 The cover image is reusable media and the layout is portable sections/columns,
 not HTML stored inside the theme. Switching themes retains the content. On phones
 the introduction and photo stack, grids become a single column, and navigation
-becomes a compact menu with a search shortcut.
+becomes a labelled **Menu** button with a search shortcut inside.
 
-The footer shows the site name, the contact and social links from Site settings,
-and a small **Sign in** button for visitors who are not signed in (**Workspace**
-for editors), so the site's own people can always find their way in.
+Every page ends on the footer band: the site name and tagline, the email address
+and social profiles from Site settings as buttons (the email in the accent color),
+then a **Back to top** link and a small **Sign in** button for visitors who are
+not signed in (**Workspace** for editors), so the site's own people can always
+find their way in.
+
+## Components from everyday sections
+
+Nothing here needs a special block or setting. After Hours recognises patterns
+written with the normal section, column and text tools, and leaves anything else
+as written:
+
+- **Label.** A first paragraph holding only **Gray** text becomes a small pill
+  badge above the heading, such as "Experience" or "01". Center or right-align
+  the paragraph and the pill moves with it.
+- **Headline marker.** A colored phrase inside a heading, such as "Thinking out
+  loud." in the accent color, gets a soft marker stroke beneath it.
+- **Cards.** A **Three equal columns** row of text (no images, galleries, videos or
+  embeds) becomes three cards of equal height: strengths, services, facts.
+- **Skill tile.** A paragraph that starts with bold text, then a line break
+  (Shift+Enter), then **Gray** text becomes a small tile: "**Backend**" over "Go,
+  PHP, PostgreSQL".
+- **Timeline.** A **Wide right column** row whose left column holds only **Gray**
+  paragraphs (the dates, then optionally a place) is one stop on a timeline. The
+  dates sit in a chip with a calendar icon, the place beside a pin, and the right
+  column becomes a card: its heading, a bold role line under it, a bulleted list
+  shown as check marks, and a last **Gray** paragraph (such as the tech stack)
+  shown as a footer with a tag icon. Consecutive stops share one line; the first
+  after a heading, usually the current job, gets a filled dot. Divider lines
+  between stops are hidden. On phones the dates sit above each card.
+- **Call to action.** When the last section of a page has the **Subtle** or
+  **Accent** tone and contains a button, it becomes a bright band in the accent
+  color with white buttons. A pale accent is deepened in the band so its white
+  text stays readable. A page whose only section is its introduction keeps the
+  introduction as it is.
+
+In a Blog posts grid every post is a card with a gentle lift on hover, and its
+categories are small pills.
 
 ## Theme controls
 
@@ -84,7 +125,10 @@ similar), so nothing is downloaded for body type. Anton, used only by the oversi
 cover, is bundled as WOFF2 with Latin and Latin Extended subsets and loads locally
 using font-display:swap. LICENSE.txt contains the full SIL Open Font License
 notice, sources and binary hashes. Version 1.3.0 replaced the IBM Plex Mono
-interface font and square controls with this friendlier look.
+interface font and square controls with this friendlier look; version 1.5.0 added
+the components above, the footer band and the labelled Menu button. Components are
+plain CSS selectors over portable composer markup (no theme JavaScript), and their
+icons are inline SVG data URIs, so nothing is fetched from another site.
 
 Post-card category/tag data are public scalar lists. readingMinutes can be null
 for custom/older renderers; hide unknown metadata instead of inventing a value.
