@@ -2,7 +2,7 @@
     <header class="after-header">
         <a class="after-wordmark" href="{{ site.homeUrl }}">{% if site.logo|default(null) %}<img src="{{ site.logo.src }}" alt="{{ site.logo.alt ?: site.name }}">{% else %}{{ settings.wordmark|trim ?: site.name }}{% endif %}</a>
         {% if slots.navigation|trim %}
-            <button class="after-menu-toggle" type="button" data-navigation-toggle aria-controls="after-hours-menu" aria-expanded="false" hidden><span class="sr-only">{{ 'Menu'|trans }}</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
+            <button class="after-menu-toggle" type="button" data-navigation-toggle aria-controls="after-hours-menu" aria-expanded="false" hidden><span>{{ 'Menu'|trans }}</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="after-menu-open" d="M4 7h16M4 12h16M4 17h16"/><path class="after-menu-close" d="M6 6l12 12M18 6 6 18"/></svg></button>
             <nav id="after-hours-menu" class="after-navigation" aria-label="{{ site.navigationLabel|default('Main navigation'|trans) }}" data-site-navigation data-collapsible-navigation>
                 {{ slots.navigation }}
                 <a class="after-navigation-search" href="{{ site.homeUrl }}search/results">{{ 'Search'|trans }}</a>
@@ -17,9 +17,14 @@
     <div class="after-footer">
         {% if note|trim %}<div class="after-footer-note">{{ note }}</div>{% endif %}
         <footer class="after-footer-line">
-            <a class="after-footer-brand" href="{{ site.homeUrl }}">{{ settings.wordmark|trim ?: site.name }}</a>
-            <div class="after-footer-end">
-                {{ slots.contactLinks|default('') }}
+            <div class="after-footer-intro">
+                <a class="after-footer-brand" href="{{ site.homeUrl }}">{{ settings.wordmark|trim ?: site.name }}</a>
+                {% if site.tagline|default('')|trim %}<p class="after-footer-tagline">{{ site.tagline }}</p>{% endif %}
+            </div>
+            {% set contact_links %}{{ slots.contactLinks|default('') }}{% endset %}
+            {% if contact_links|trim %}<div class="after-footer-links">{{ contact_links }}</div>{% endif %}
+            <div class="after-footer-base">
+                <a class="after-footer-top" href="#main">{{ 'Back to top'|trans }}<span aria-hidden="true">↑</span></a>
                 {% set account_link %}{{ slots.accountLink|default('') }}{% endset %}
                 {% if account_link|trim %}<div class="after-footer-account">{{ account_link }}</div>{% endif %}
             </div>

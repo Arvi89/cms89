@@ -22,6 +22,7 @@ use Cms89\Cms\Themes\Contracts\ThemeCatalog;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 final class AfterHoursThemeTest extends WebTestCase
 {
@@ -78,8 +79,32 @@ final class AfterHoursThemeTest extends WebTestCase
         // Registration is closed, so the header offers no account links: the footer is the owner's way in.
         self::assertSelectorNotExists('.after-header .after-account');
         self::assertSelectorTextContains('.after-footer-line .after-footer-account a[href="/login"]', 'Sign in');
+        self::assertSelectorExists('.after-footer-base a.after-footer-top[href="#main"]');
+        self::assertSelectorTextContains('.after-header .after-menu-toggle', 'Menu');
         self::assertSame($this->homepage->document, self::getContainer()->get(PageEditor::class)->get($this->homepage->id)->document);
         self::assertNull(self::getContainer()->get(ThemeCatalog::class)->get('after-hours')->pageSidebar);
+    }
+
+    public function testTheFooterBandIntroducesTheSiteAndOffersItsContactLinksAsButtons(): void
+    {
+        $configuration = self::getContainer()->get(SiteConfiguration::class);
+        $configuration->saveIdentity($configuration->get()->version, [
+            'name' => 'Field Notes', 'tagline' => 'Notes from the workbench.', 'contactEmail' => 'hello@example.test',
+            'socialLinks' => [['label' => 'Mastodon', 'url' => 'https://example.test/@notes']],
+        ]);
+        $this->browser->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.after-footer-intro .after-footer-brand', 'Field Notes');
+        self::assertSelectorTextContains('.after-footer-intro .after-footer-tagline', 'Notes from the workbench.');
+        self::assertSelectorExists('.after-footer-links .site-contact-links a[href="mailto:hello@example.test"]:not(.site-social-link)');
+        self::assertSelectorExists('.after-footer-links .site-contact-links a.site-social-link[href="https://example.test/@notes"]');
+        self::assertSelectorCount(1, '.after-footer .site-contact-links');
+
+        // Without a tagline or links, the band keeps only the name and the small print.
+        $configuration->saveIdentity($configuration->get()->version, ['name' => 'Field Notes', 'tagline' => '', 'contactEmail' => '', 'socialLinks' => []]);
+        $this->browser->request('GET', '/');
+        self::assertSelectorNotExists('.after-footer-tagline, .after-footer-links');
+        self::assertSelectorExists('.after-footer-base .after-footer-top');
     }
 
     public function testEachFeedRespectsItsOwnLayoutImagesExcerptsAndDates(): void
@@ -179,19 +204,165 @@ final class AfterHoursThemeTest extends WebTestCase
         self::assertSelectorExists('.composer-column > p:first-child > strong + br + [data-text-color="gray"]');
         self::assertSelectorExists('.composer-column > h3 > a[href="https://example.com/"]');
 
-        $styles = $crawler->filter('link[rel="stylesheet"][href*="/after-hours/"]')->each(static fn ($link): string => (string) $link->attr('href'));
-        self::assertCount(3, $styles);
-        $css = '';
-        foreach ($styles as $href) {
-            $this->browser->request('GET', $href);
-            self::assertResponseIsSuccessful();
-            $css .= $this->browser->getInternalResponse()->getContent();
-        }
+        $css = $this->themeStylesheets($crawler);
         self::assertStringContainsString('.after-main:has(>.public-breadcrumbs) .back-link { display:none; }', $css);
         self::assertStringContainsString('.content-image:not([data-width]) .image-frame { width:100%; aspect-ratio:4/3;', $css);
         self::assertStringContainsString('.composer-button[data-align=left]+.composer-button[data-align=left] { display:inline-block;', $css);
         self::assertStringContainsString('>p:first-child:has(>[data-text-color=gray]:only-child) {', $css);
         self::assertStringContainsString(':is(h1,h2,h3,h4)>a[href^="http"]::after', $css);
+        // A sized introduction image alone in its column is a round portrait.
+        self::assertStringContainsString('.composer-column:has(>.content-image[data-width]:only-child)>.content-image .image-frame { aspect-ratio:1; border-radius:50%; background:conic-gradient(', $css);
+    }
+
+    public function testACvWrittenWithEverydaySectionsGetsCardsTilesATimelineAndACallToAction(): void
+    {
+        $text = static fn (string $text, array $marks = []): array => ['type' => 'text', 'text' => $text, 'marks' => $marks];
+        $gray = static fn (string $value): array => $text($value, [['type' => 'textColor', 'attrs' => ['tone' => 'gray']]]);
+        $paragraph = static fn (array ...$inline): array => ['type' => 'paragraph', 'content' => $inline];
+        $heading = static fn (int $level, array ...$inline): array => ['type' => 'heading', 'attrs' => ['level' => $level], 'content' => $inline];
+        $section = static fn (string $tone, array ...$content): array => ['type' => 'section', 'attrs' => ['tone' => $tone, 'width' => 'wide', 'spacing' => 'compact'], 'content' => $content];
+        $columns = static fn (string $layout, array ...$columns): array => ['type' => 'columns', 'attrs' => ['layout' => $layout], 'content' => array_map(static fn (array $content): array => ['type' => 'column', 'content' => $content], $columns)];
+        $stop = static fn (string $dates, string $company, string $tech): array => $columns('right-wide',
+            [$paragraph($gray($dates)), $paragraph($gray('Paris'))],
+            [
+                $heading(3, $text($company)),
+                $paragraph($text('Senior Backend Developer', [['type' => 'bold']])),
+                ['type' => 'bulletList', 'content' => [['type' => 'listItem', 'content' => [$paragraph($text('Shipped a payments API.'))]]]],
+                $paragraph($gray($tech)),
+            ],
+        );
+        $document = ['version' => 1, 'type' => 'doc', 'content' => [
+            $section('default',
+                $paragraph($gray('At a glance')),
+                $heading(2, $text('Backend work, '), $text('calmly done.', [['type' => 'textColor', 'attrs' => ['tone' => 'blue']]])),
+                $columns('three',
+                    [$heading(3, $text('APIs')), $paragraph($text('Payment and identity APIs.'))],
+                    [$heading(3, $text('Migrations')), $paragraph($text('Production moves without downtime.'))],
+                    [$heading(3, $text('Teams')), $paragraph($text('Reviews, mentoring, docs.'))],
+                ),
+                $columns('two',
+                    [$paragraph($text('Backend', [['type' => 'bold']]), ['type' => 'hardBreak'], $gray('Go · PHP · PostgreSQL'))],
+                    [$paragraph($text('Infrastructure', [['type' => 'bold']]), ['type' => 'hardBreak'], $gray('Docker · Kafka'))],
+                ),
+            ),
+            $section('default',
+                $paragraph($gray('Experience')),
+                $heading(2, $text('Where I’ve worked.')),
+                $stop('2026 – now', 'Example Ltd', 'Go · Vault'),
+                ['type' => 'horizontalRule'],
+                $stop('2021 – 2026', 'Sample Inc', 'Symfony · Kafka'),
+            ),
+            $section('subtle',
+                $columns('left-wide',
+                    [$heading(2, $text('Let’s talk.')), $paragraph($text('A backend problem worth a conversation?'))],
+                    [['type' => 'button', 'attrs' => ['label' => 'Get in touch', 'href' => '/blog', 'variant' => 'primary', 'align' => 'left']]],
+                ),
+            ),
+        ]];
+        $pages = self::getContainer()->get(PageEditor::class);
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Curriculum vitae', 'curriculum-vitae', $document, showTitle: false, showDate: false);
+        $pages->publish($page->id, $page->version);
+
+        $crawler = $this->browser->request('GET', '/curriculum-vitae');
+        self::assertResponseIsSuccessful();
+        // Each component is recognised from this rendered markup, so the shapes it relies on must hold.
+        self::assertSelectorExists('.rich-document h2 > [data-text-color="blue"]');
+        self::assertSelectorCount(3, '.rich-document .composer-columns[data-layout="three"] > .composer-column > h3');
+        self::assertSelectorCount(2, '.rich-document .composer-column > p > strong:first-child + br + [data-text-color="gray"]');
+        $stops = $crawler->filter('.rich-document .composer-columns[data-layout="right-wide"]');
+        self::assertCount(2, $stops);
+        self::assertCount(1, $crawler->filter('.composer-section-inner > h2 + .composer-columns[data-layout="right-wide"]'));
+        self::assertCount(1, $crawler->filter('.composer-columns[data-layout="right-wide"] + hr + .composer-columns[data-layout="right-wide"]'));
+        // A stop's dates column holds nothing but paragraphs of gray text.
+        foreach ($stops as $row) {
+            self::assertInstanceOf(\DOMElement::class, $row);
+            $dates = $row->firstElementChild;
+            self::assertNotNull($dates);
+            $tags = [];
+            for ($child = $dates->firstElementChild; null !== $child; $child = $child->nextElementSibling) {
+                $tags[] = $child->tagName;
+            }
+            self::assertSame(['p', 'p'], $tags);
+            self::assertSame(2, (new Crawler($dates))->filter('p > [data-text-color="gray"]:only-child')->count());
+        }
+        self::assertCount(2, $crawler->filter('.composer-columns[data-layout="right-wide"] > .composer-column:last-child > h3 + p > strong'));
+        self::assertCount(2, $crawler->filter('.composer-columns[data-layout="right-wide"] > .composer-column:last-child > ul > li'));
+        self::assertCount(2, $crawler->filter('.composer-columns[data-layout="right-wide"] > .composer-column:last-child > p:last-child > [data-text-color="gray"]'));
+        // The closing tinted section with a button is the page's last block, as the call-to-action band expects.
+        self::assertCount(1, $crawler->filter('.rich-document > .composer-section:last-child[data-tone="subtle"] .composer-button > a[data-variant="primary"]'));
+
+        $css = $this->themeStylesheets($crawler);
+        self::assertStringContainsString(':is(h1,h2) [data-text-color] { padding-inline:.06em; background:linear-gradient(', $css);
+        self::assertStringContainsString('.composer-columns[data-layout=three]:not(:has(>.composer-column>:is(.content-image,.content-gallery,.content-video,.composer-embed)))>.composer-column { padding:', $css);
+        self::assertStringContainsString('.composer-column>p:has(>strong:first-child+br+[data-text-color=gray]) { display:grid;', $css);
+        $timeline = '.composer-columns[data-layout=right-wide]:has(>.composer-column:first-child>p:first-child>[data-text-color=gray]):not(:has(>.composer-column:first-child>:not(p))):not(:has(>.composer-column:first-child>p>:not([data-text-color=gray],br)))';
+        self::assertStringContainsString($timeline.' {', $css);
+        self::assertStringContainsString(':is(h2,p)+'.$timeline, $css);
+        self::assertStringContainsString($timeline.'+hr { display:none; }', $css);
+        self::assertStringContainsString('.rich-document>.composer-section:not(:first-child):last-child:is([data-tone=subtle],[data-tone=accent]):has(.composer-button) { position:relative;', $css);
+        self::assertStringContainsString('.composer-button>a[data-variant][href^="http"]::after', $css);
+        self::assertStringContainsString('.after-shell .blog-feed[data-layout=grid] .after-entry { background:var(--after-surface);', $css);
+        // No :has() argument holds another :has(), at any depth: browsers reject that and drop the whole rule.
+        self::assertGreaterThan(0, preg_match_all('/:has(\((?:[^()]++|(?1))*+\))/', $css, $arguments));
+        self::assertSame([], array_values(array_filter($arguments[1], static fn (string $argument): bool => str_contains($argument, ':has('))));
+    }
+
+    public function testAnIntroductionOnlyPageKeepsItsIntroductionAndOnlyALoneSizedImageBecomesARingedPortrait(): void
+    {
+        $text = static fn (string $text, array $marks = []): array => ['type' => 'text', 'text' => $text, 'marks' => $marks];
+        $paragraph = static fn (array ...$inline): array => ['type' => 'paragraph', 'content' => $inline];
+        $image = fn (int $width, string $caption = ''): array => ['type' => 'image', 'attrs' => [...$this->image(), 'width' => $width, 'caption' => $caption]];
+        $document = ['version' => 1, 'type' => 'doc', 'content' => [
+            ['type' => 'section', 'attrs' => ['tone' => 'accent', 'width' => 'wide', 'spacing' => 'compact'], 'content' => [
+                ['type' => 'columns', 'attrs' => ['layout' => 'two'], 'content' => [
+                    ['type' => 'column', 'content' => [
+                        $image(20),
+                        ['type' => 'heading', 'attrs' => ['level' => 1], 'content' => [$text('Ada Example')]],
+                        $paragraph($text('Backend engineer in Paris.')),
+                        ['type' => 'button', 'attrs' => ['label' => 'Get in touch', 'href' => '/blog', 'variant' => 'primary', 'align' => 'left']],
+                    ]],
+                    ['type' => 'column', 'content' => [$image(46, 'Ada at a meetup')]],
+                ]],
+            ]],
+            $paragraph(),
+        ]];
+        $pages = self::getContainer()->get(PageEditor::class);
+        $page = $pages->save(bin2hex(random_bytes(16)), 0, 'Ada Example', 'ada', $document, showTitle: false, showDate: false);
+        $pages->publish($page->id, $page->version);
+
+        $crawler = $this->browser->request('GET', '/ada');
+        self::assertResponseIsSuccessful();
+        // Without the editor's empty closing paragraph, the introduction with its button is the first and last section at once.
+        self::assertSelectorExists('.after-page[data-introduction="photo"] .rich-document > .composer-section:first-child:last-child[data-tone="accent"] .composer-button');
+        // The caption is part of the figure, after the photo frame, and the logo shares its column with text.
+        self::assertSelectorExists('.composer-column > .content-image[data-width="46"]:only-child > .image-frame + figcaption');
+        self::assertSelectorExists('.composer-column > .content-image[data-width="20"]:not(:only-child)');
+
+        $css = $this->themeStylesheets($crawler);
+        // The call-to-action band never claims a page's first section, so the introduction keeps its own look.
+        $band = ':last-child:is([data-tone=subtle],[data-tone=accent]):has(.composer-button)';
+        self::assertGreaterThan(0, substr_count($css, $band));
+        self::assertSame(substr_count($css, $band), substr_count($css, '>.composer-section:not(:first-child)'.$band));
+        // Only the frame of a sized image alone in its column is ringed and rounded, so the caption stays below the circle.
+        preg_match_all('/([^{}]+)\{([^{}]*)\}/', $css, $rules, \PREG_SET_ORDER);
+        $round = array_filter($rules, static fn (array $rule): bool => str_contains($rule[1], '.content-image[data-width]') && str_contains($rule[2], 'border-radius:50%'));
+        self::assertCount(2, $round);
+        foreach ($round as [, $selector]) {
+            self::assertStringContainsString('.composer-column:has(>.content-image[data-width]:only-child)>.content-image .image-frame', $selector);
+        }
+        // Three columns of photos are never painted as cards, in any section tone.
+        $guard = ':not(:has(>.composer-column>:is(.content-image,.content-gallery,.content-video,.composer-embed)))';
+        self::assertSame(substr_count($css, '[data-layout=three]'), substr_count($css, '[data-layout=three]'.$guard));
+        // The band puts white text on the accent deepened to at most oklch 47% lightness, with the accent itself where
+        // relative colors are unknown, so a pale accent stays readable; its text is solid white, never translucent.
+        self::assertStringContainsString(':root { --after-accent-deep:var(--green); }', $css);
+        self::assertStringContainsString('@supports (color:oklch(from red min(l,.47) c h)) { :root { --after-accent-deep:oklch(from var(--green) min(l,.47) c h); } }', $css);
+        $bandRules = array_filter($rules, static fn (array $rule): bool => str_contains($rule[1], $band));
+        self::assertNotSame([], $bandRules);
+        foreach ($bandRules as [, , $declarations]) {
+            self::assertStringNotContainsString('var(--green)', $declarations);
+            self::assertDoesNotMatchRegularExpression('/(?<![-\w])color:#ffffff[0-9a-f]{2}/', $declarations);
+        }
     }
 
     public function testPostDisplayChoicesAndTopicsDoNotRemoveTheCoreDiscussionForm(): void
@@ -336,6 +507,21 @@ final class AfterHoursThemeTest extends WebTestCase
     {
         $manager = self::getContainer()->get(ThemeManager::class);
         $manager->activate($theme, $manager->state()->version);
+    }
+
+    /** The three After Hours stylesheets the page links to, as served. */
+    private function themeStylesheets(Crawler $crawler): string
+    {
+        $styles = $crawler->filter('link[rel="stylesheet"][href*="/after-hours/"]')->each(static fn (Crawler $link): string => (string) $link->attr('href'));
+        self::assertCount(3, $styles);
+        $css = '';
+        foreach ($styles as $href) {
+            $this->browser->request('GET', $href);
+            self::assertResponseIsSuccessful();
+            $css .= $this->browser->getInternalResponse()->getContent();
+        }
+
+        return $css;
     }
 
     private function login(): void
